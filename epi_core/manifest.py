@@ -97,6 +97,12 @@ class CaptureManifest(BaseModel):
     declaration_source: str = "none"
     enforcement: str = "not_applicable"
     scope_scheme: str | None = None
+    # Instrumentation provenance (P2): what the recorder reported installing in
+    # this process, and how strongly each boundary is enforced. Distinct from
+    # active_surfaces, which is inferred from evidence and therefore cannot show
+    # a surface that was never instrumented.
+    activated_surfaces: list[str] = Field(default_factory=list)
+    surface_enforcement: dict[str, str] = Field(default_factory=dict)
 
 
 def get_recorder_version() -> str:
@@ -307,6 +313,34 @@ def build_capture_manifest(
 
     declaration = read_declaration(source_dir) or {}
 
+    # Instrumentation provenance: what this process actually installed.
+    activated: list[str] = []
+    surface_enforcement: dict[str, str] = {}
+    try:
+        from epi_recorder.instrumentation import snapshot
+
+        for item in snapshot():
+            name = str(item.get("surface") or "")
+            if name and name not in activated:
+                activated.append(name)
+                surface_enforcement[name] = str(
+                    item.get("enforcement") or "self_attested"
+                )
+    except Exception:
+        # Provenance is additive; an import failure must not stop sealing.
+        pass
+
+    # A gateway runs in its own process, so the registry above cannot see it.
+    # Its segments are the evidence that routing actually passed through it.
+    if gateway_segments and "gateway" not in activated:
+        activated.append("gateway")
+        surface_enforcement["gateway"] = (
+            "gateway_fail_closed" if global_enf == "fail_closed" else "gateway"
+        )
+    elif global_path == "caller_provided" and "caller_provided" not in activated:
+        activated.append("caller_provided")
+        surface_enforcement["caller_provided"] = "caller_provided"
+
     return CaptureManifest(
         schema_version=MANIFEST_SCHEMA_VERSION,
         capture_path=global_path,
@@ -323,6 +357,8 @@ def build_capture_manifest(
         declaration_source=str(declaration.get("declaration_source") or "none"),
         enforcement=str(declaration.get("enforcement") or "not_applicable"),
         scope_scheme=declaration.get("scheme"),
+        activated_surfaces=activated,
+        surface_enforcement=surface_enforcement,
     )
 
 
