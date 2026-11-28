@@ -415,4 +415,7 @@ def wrap_anthropic(client: Any) -> TracedAnthropic:
                 messages=[{"role": "user", "content": "Explain quantum computing"}]
             )
     """
+    from epi_recorder.instrumentation import activate
+
+    activate("anthropic.messages")
     return TracedAnthropic(client)

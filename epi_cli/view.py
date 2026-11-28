@@ -450,6 +450,44 @@ def _build_viewer_context(epi_path: Path) -> dict:
                 report.setdefault("timestamps", {})["key_binding"] = _kb
     except Exception:
         pass
+    # Completeness facts for the viewer. This reuses the verifier's own
+    # contracts; the viewer only displays what the CLI computed and never
+    # re-derives a verdict in JavaScript.
+    try:
+        from epi_core.capture_scope import assess_capture_scope
+        from epi_core.operation_identity import audit_event_sequence
+
+        _steps = EPIContainer.read_steps(epi_path)
+        _answered: set[str] = set()
+        _case_level = False
+        _human = report.get("human_approval") or {}
+        if isinstance(_human, dict):
+            for _req in _human.get("requests") or []:
+                if _req.get("approval_id") and _req.get("status") in ("approved", "denied"):
+                    _answered.add(str(_req["approval_id"]))
+            _case_level = any(
+                item.get("case_level")
+                and item.get("classification") == "human_signed"
+                for item in _human.get("approvals") or []
+            )
+        _audit = audit_event_sequence(_steps, _answered, _case_level)
+        report["facts"]["event_audit"] = {
+            key: value
+            for key, value in _audit.items()
+            if key not in ("gaps", "warnings")
+        }
+        try:
+            _capture = EPIContainer.read_member_json(epi_path, "artifacts/manifest.json")
+        except Exception:
+            _capture = None
+        report["facts"]["capture_scope"] = assess_capture_scope(
+            _capture if isinstance(_capture, dict) else None,
+            getattr(manifest, "spec_version", None),
+        )
+    except Exception:
+        # Completeness display is additive; never break opening the viewer.
+        pass
+
     return report
 
 

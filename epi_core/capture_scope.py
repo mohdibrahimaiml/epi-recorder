@@ -33,6 +33,7 @@ SOURCE_CALLER = "caller"
 VERDICT_UNKNOWN = "unknown"
 VERDICT_CONSISTENT = "consistent_with_declaration"
 VERDICT_UNMET = "declaration_unmet"
+VERDICT_NOT_INSTRUMENTED = "declaration_not_instrumented"
 
 
 def _version_tuple(value: Any) -> tuple[int, ...] | None:
@@ -156,6 +157,8 @@ def assess_capture_scope(
     observed: list[str] = []
     declared: list[str] = []
     exclusions: list[str] = []
+    activated: list[str] = []
+    surface_enforcement: dict[str, str] = {}
     source = SOURCE_NONE
     enforcement = "not_applicable"
 
@@ -169,8 +172,20 @@ def assess_capture_scope(
         raw_exclusions = capture_manifest.get("capture_exclusions") or []
         if isinstance(raw_exclusions, list):
             exclusions = sorted({str(item) for item in raw_exclusions if str(item)})
+        raw_activated = capture_manifest.get("activated_surfaces") or []
+        if isinstance(raw_activated, list):
+            activated = sorted({str(item) for item in raw_activated if str(item)})
+        raw_enforcement = capture_manifest.get("surface_enforcement") or {}
+        if isinstance(raw_enforcement, dict):
+            surface_enforcement = {
+                str(key): str(value) for key, value in raw_enforcement.items()
+            }
         source = str(capture_manifest.get("declaration_source") or SOURCE_NONE)
         enforcement = str(capture_manifest.get("enforcement") or "not_applicable")
+
+    provenance_available = bool(activated)
+    observed_canonical = {_canonical_surface(item) for item in observed}
+    activated_canonical = {_canonical_surface(item) for item in activated}
 
     if source == SOURCE_NONE or not declared:
         return {
@@ -179,23 +194,58 @@ def assess_capture_scope(
             "declaration_source": SOURCE_NONE,
             "declared": [],
             "observed": observed,
+            "activated": activated,
+            "surface_enforcement": surface_enforcement,
+            "provenance_available": provenance_available,
             "declared_not_observed": [],
+            "declared_not_activated": [],
+            "activated_not_observed": [],
             "observed_not_declared": [],
+            "observed_not_activated": [],
             "exclusions": exclusions,
             "enforcement": enforcement,
             "verdict": VERDICT_UNKNOWN,
             "enforced": enforced,
         }
 
-    declared_not_observed = [
-        item for item in declared if _canonical_surface(item) not in {
-            _canonical_surface(seen) for seen in observed
-        }
-    ]
     declared_canonical = {_canonical_surface(item) for item in declared}
+
+    declared_not_observed = [
+        item for item in declared if _canonical_surface(item) not in observed_canonical
+    ]
     observed_not_declared = [
         item for item in observed if _canonical_surface(item) not in declared_canonical
     ]
+    # Provenance only exists for artifacts whose recorder reported activations.
+    # Without it, abstain rather than accuse the declaration of not being wired.
+    declared_not_activated = (
+        [
+            item
+            for item in declared
+            if _canonical_surface(item) not in activated_canonical
+        ]
+        if provenance_available
+        else []
+    )
+    activated_not_observed = [
+        item for item in activated if _canonical_surface(item) not in observed_canonical
+    ]
+    observed_not_activated = (
+        [
+            item
+            for item in observed
+            if _canonical_surface(item) not in activated_canonical
+        ]
+        if provenance_available
+        else []
+    )
+
+    if declared_not_activated:
+        verdict = VERDICT_NOT_INSTRUMENTED
+    elif declared_not_observed:
+        verdict = VERDICT_UNMET
+    else:
+        verdict = VERDICT_CONSISTENT
 
     return {
         "status": "declared",
@@ -203,12 +253,16 @@ def assess_capture_scope(
         "declaration_source": source,
         "declared": declared,
         "observed": observed,
+        "activated": activated,
+        "surface_enforcement": surface_enforcement,
+        "provenance_available": provenance_available,
         "declared_not_observed": declared_not_observed,
+        "declared_not_activated": declared_not_activated,
+        "activated_not_observed": activated_not_observed,
         "observed_not_declared": observed_not_declared,
+        "observed_not_activated": observed_not_activated,
         "exclusions": exclusions,
         "enforcement": enforcement,
-        "verdict": (
-            VERDICT_UNMET if declared_not_observed else VERDICT_CONSISTENT
-        ),
+        "verdict": verdict,
         "enforced": enforced,
     }

@@ -1237,11 +1237,57 @@ function renderIntegrity(caseData, context) {
   if (liveSeq) {
     if (liveSeq.ok) setDiag(compEl, 'OK', 'ok', pairingNote);
     else setDiag(compEl, 'GAPS (' + liveSeq.gaps.length + ')', 'flagged', liveSeq.gaps.slice(0, 8).join('\n'));
+  } else if (context?.facts?.event_audit) {
+    // Prefer the verifier's per-family audit: it knows whether the pairing was
+    // decided by recorder-owned identity or by name alone.
+    const audit = context.facts.event_audit;
+    const basis = audit.basis === 'operation_identity' ? 'operation identity'
+      : audit.basis === 'mixed' ? 'mixed (some families name-only)'
+      : 'name only';
+    const findingCount = ['missing_terminals', 'orphan_terminals', 'duplicate_operations',
+      'duplicate_terminals', 'unresolved_commitments', 'unbound_commitments'].reduce(
+      (n, key) => n + ((audit[key] || []).length), 0);
+    if (audit.status === 'complete') {
+      setDiag(compEl, 'OK', 'ok', 'Audited by ' + basis + '. ' + pairingNote);
+    } else if (audit.status === 'incomplete') {
+      setDiag(compEl, 'GAPS (' + findingCount + ')', 'flagged',
+        'Audited by ' + basis + '. ' + pairingNote);
+    } else if (audit.status === 'no_observed_lifecycle_events') {
+      setDiag(compEl, 'NOTHING TO AUDIT', 'unknown',
+        'No LLM, tool or approval operations were recorded. That does not establish that the agent made none.');
+    } else {
+      setDiag(compEl, 'NAME ONLY', 'unknown',
+        'Audited by ' + basis + '; recorder-owned operation identity was not recorded. ' +
+        'Re-seal with a current recorder to prove pairing.');
+    }
   } else if (reportedComp != null) {
     setDiag(compEl, reportedComp ? 'OK (reported)' : 'GAPS', reportedComp ? 'ok' : 'flagged',
       pairingNote + ' Reported by the verifier that prepared this page.');
   } else {
     setDiag(compEl, 'NOT CHECKED HERE', 'unknown', 'Run: epi verify <file>.epi');
+  }
+
+  // Capture scope: what the owner declared vs what the run observed. Display
+  // only — the verifier decides; the viewer never upgrades a verdict.
+  const scopeEl = document.getElementById('diag-scope');
+  const scope = context?.facts?.capture_scope;
+  if (scopeEl) {
+    if (!scope || scope.status !== 'declared') {
+      setDiag(scopeEl, 'UNDECLARED', 'unknown',
+        'No declared capture scope. Nobody stated which parts of the application ' +
+        'should have been inside the boundary, so coverage is unknown.');
+    } else if (scope.verdict === 'declaration_not_instrumented') {
+      setDiag(scopeEl, 'NOT INSTRUMENTED', 'flagged',
+        'Declared but never instrumented: ' + (scope.declared_not_activated || []).join(', ') +
+        '. Evidence from it could not have been captured.');
+    } else if (scope.verdict === 'declaration_unmet') {
+      setDiag(scopeEl, 'PARTLY OBSERVED', 'flagged',
+        'Declared but not observed in this run: ' + (scope.declared_not_observed || []).join(', ') +
+        '. The declaration may be broader than the run.');
+    } else {
+      setDiag(scopeEl, 'DECLARED', 'ok',
+        'Declared by ' + (scope.declaration_source || 'the owner') + '; every declared surface was observed.');
+    }
   }
 
   const pkEl = document.getElementById('diag-pubkey');

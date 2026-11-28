@@ -144,6 +144,12 @@ class EpiCallbackHandler(BaseCallbackHandler):
         self._llm_models: Dict[str, str] = {}
         # run_id -> epi-operation/v1 identity minted at start, consumed at terminal
         self._correlations: Dict[str, Dict[str, Any]] = {}
+        try:
+            from epi_recorder.instrumentation import activate
+
+            activate("integration.langchain", detail="callback handler constructed")
+        except Exception:  # pragma: no cover - activation must never break the run
+            pass
 
     # ------------------------------------------------------------------ logging
 

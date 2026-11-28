@@ -457,4 +457,7 @@ def wrap_openai(client: Any, provider: str = "openai") -> TracedOpenAI:
         with record("my_agent.epi"):
             response = client.chat.completions.create(...)
     """
+    from epi_recorder.instrumentation import activate
+
+    activate("openai.chat.completions", detail=f"provider={provider}")
     return TracedOpenAI(client, provider)
