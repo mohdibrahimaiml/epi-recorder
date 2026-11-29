@@ -223,7 +223,9 @@ def _write_outbox_unlocked(entries: list[dict[str, Any]], path: Path) -> None:
 
 
 def _write_outbox(entries: list[dict[str, Any]], path: Path) -> None:
-    with _OutboxFileLock(path, timeout=30.0):
+    # Delivery is retried from the outbox; keep availability here. A call site
+    # that needs the exclusion (e.g. the seal ledger) uses the default raise.
+    with _OutboxFileLock(path, timeout=30.0, raise_on_timeout=False):
         _write_outbox_unlocked(entries, path)
 
 
@@ -249,7 +251,7 @@ def drop_outbox_entries(ids: list[str], path: Path | None = None) -> list[dict[s
     drop = {str(i) for i in ids}
     if not drop:
         return []
-    with _APPEND_LOCK, _OutboxFileLock(target, timeout=30.0):
+    with _APPEND_LOCK, _OutboxFileLock(target, timeout=30.0, raise_on_timeout=False):
         entries = read_outbox(target)
         removed = [e for e in entries if str(e.get("id")) in drop]
         if removed:
@@ -296,7 +298,7 @@ def append_outbox_entry(
         entry["headers_by_url"] = {k: dict(v) for k, v in headers_by_url.items()}
     data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
     target.parent.mkdir(parents=True, exist_ok=True)
-    with _APPEND_LOCK, _OutboxFileLock(target, timeout=10.0):
+    with _APPEND_LOCK, _OutboxFileLock(target, timeout=10.0, raise_on_timeout=False):
         fd = os.open(str(target), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
         try:
             view = memoryview(data)

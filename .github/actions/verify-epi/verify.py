@@ -2,108 +2,183 @@
 """
 EPI Verify — GitHub Action verification script.
 
-Scans a path for .epi files, verifies integrity and signatures,
-and outputs results for the GitHub Actions runner.
+This runs the same checks as ``epi verify`` (container/mimetype validation,
+per-file hashes, step hash chain, completeness, step count, and signature).
+A green result here must mean the CLI would also pass: this script deliberately
+does not re-implement verification, it calls the same ``epi_core`` /
+``epi_cli.verify`` helpers.
+
+Exit codes:
+    0  pass
+    1  verification failed (tampered / chain break / bad signature)
+    2  the verifier itself could not run (missing install, bad arguments)
 """
+
+from __future__ import annotations
 
 import argparse
 import json
 import os
 import sys
-import zipfile
 from pathlib import Path
 
 
-def find_epi_files(path: str) -> list:
+def _configure_stdio() -> None:
+    """CI logs are UTF-8; Windows consoles are not. Never crash on the emoji."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
+def _require_core() -> None:
+    """Fail loudly when epi_core is missing instead of mislabelling every file."""
+    try:
+        import epi_core  # noqa: F401
+        from epi_cli.verify import (  # noqa: F401
+            _audit_step_sequence_completeness,
+            _verify_step_chain,
+        )
+        from epi_core.container import EPIContainer  # noqa: F401
+        from epi_core.trust import verify_embedded_manifest_signature  # noqa: F401
+    except Exception as exc:  # pragma: no cover - environment dependent
+        print(
+            "::error::EPI verifier could not be imported "
+            f"({exc}). Install EPI Recorder in this job "
+            '(pip install "epi-recorder" or the action repository) before running.',
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
+def find_epi_files(path: str) -> list[Path]:
     """Find all .epi files in path."""
     p = Path(path)
-    if p.is_file() and p.suffix == '.epi':
+    if p.is_file() and p.suffix == ".epi":
         return [p]
     if p.is_dir():
         return sorted(p.rglob("*.epi"))
     return []
 
 
-def verify_single(epi_path: Path) -> dict:
-    """Verify a single .epi file."""
+def _identity(
+    manifest,
+    trusted_keys_dir: Path | None,
+) -> tuple[str, str | None]:
+    """Return (status, signer_name) from pinned keys only.
+
+    No network: CI must be deterministic. No key pinning configured means
+    identity is *unchecked*, not trusted and not a failure.
+    """
+    if not manifest.public_key:
+        return ("UNSIGNED", None)
+    if not trusted_keys_dir or not Path(trusted_keys_dir).exists():
+        return ("UNCHECKED", None)
+    try:
+        from epi_core.trust import TrustRegistry
+
+        registry = TrustRegistry(trusted_keys_dir=Path(trusted_keys_dir))
+        registry.offline = True  # never resolve did:web or fetch a registry in CI
+        trusted, name, detail = registry.verify_key_trust(
+            manifest.public_key, getattr(manifest, "governance", None)
+        )
+        status = "KNOWN" if trusted else ("REVOKED" if "REVOKED" in detail else "UNKNOWN")
+        return (status, name)
+    except Exception:
+        return ("ERROR", None)
+
+
+def verify_single(epi_path: Path, trusted_keys_dir: Path | None = None) -> dict:
+    """Verify a single .epi file using the real EPI verification pipeline."""
     result = {
         "file": str(epi_path),
         "name": epi_path.name,
-        "valid_archive": False,
-        "has_manifest": False,
+        "container_ok": False,
+        "integrity_ok": False,
         "has_steps": False,
+        "chain_ok": False,
+        "chain_breaks": [],
+        "completeness_ok": False,
+        "completeness_gaps": [],
+        "step_count_ok": False,
         "signed": False,
         "signature_valid": None,
+        "signer_name": None,
+        "identity": "UNCHECKED",
         "tampered": False,
         "error": None,
     }
 
+    from epi_cli.verify import (
+        _audit_step_sequence_completeness,
+        _verify_step_chain,
+    )
+    from epi_core.container import EPIContainer
+    from epi_core.trust import verify_embedded_manifest_signature
+
     try:
-        if not zipfile.is_zipfile(epi_path):
-            result["error"] = "Not a valid ZIP archive"
-            result["tampered"] = True
-            return result
+        # Enforces the .epi container contract: envelope magic, ZIP payload,
+        # mimetype first + stored + no extra field. A re-zipped or forged
+        # container is rejected here, before any content is trusted.
+        EPIContainer.detect_container_format(epi_path)
+        result["container_ok"] = True
 
-        result["valid_archive"] = True
+        manifest = EPIContainer.read_manifest(epi_path)
 
-        with zipfile.ZipFile(epi_path, 'r') as zf:
-            names = zf.namelist()
+        integrity_ok, mismatches = EPIContainer.verify_integrity(epi_path)
+        result["integrity_ok"] = bool(integrity_ok)
+        if mismatches:
+            result["error"] = "Integrity mismatch: " + ", ".join(sorted(mismatches)[:5])
 
-            # Check manifest
-            if 'manifest.json' in names:
-                result["has_manifest"] = True
-                manifest = json.loads(zf.read('manifest.json').decode('utf-8'))
+        steps = EPIContainer.read_steps(epi_path)
+        result["has_steps"] = bool(steps)
 
-                # Check signature
-                if manifest.get("signature"):
-                    result["signed"] = True
+        chain_ok, chain_breaks = _verify_step_chain(
+            steps, spec_version=getattr(manifest, "spec_version", None)
+        )
+        result["chain_ok"] = bool(chain_ok)
+        result["chain_breaks"] = list(chain_breaks)
+        if not chain_ok and not result["error"]:
+            result["error"] = "Step chain broken: " + "; ".join(chain_breaks[:3])
 
-                    # Verify signature using epi_core
-                    try:
-                        from epi_core.trust import verify_signature
-                        from epi_core.schemas import ManifestModel
+        completeness_ok, gaps = _audit_step_sequence_completeness(steps)
+        result["completeness_ok"] = bool(completeness_ok)
+        result["completeness_gaps"] = list(gaps)
 
-                        manifest_model = ManifestModel(**manifest)
+        claimed = manifest.total_steps
+        result["step_count_ok"] = claimed is None or len(steps) == claimed
+        if not result["step_count_ok"] and not result["error"]:
+            result["error"] = (
+                f"Step count mismatch: manifest claims {claimed}, archive has {len(steps)}"
+            )
 
-                        # Extract public key from manifest (stored as hex)
-                        public_key_hex = manifest.get("public_key")
-                        if public_key_hex:
-                            public_key_bytes = bytes.fromhex(public_key_hex)
-                            is_valid, msg = verify_signature(manifest_model, public_key_bytes)
-                            result["signature_valid"] = is_valid
-                            if not is_valid:
-                                result["tampered"] = True
-                                result["error"] = msg
-                        else:
-                            # Signed but no public key embedded — can't verify
-                            result["signature_valid"] = None
-                            result["error"] = "Signed but no public key in manifest"
-                    except Exception as e:
-                        result["signature_valid"] = False
-                        result["error"] = f"Signature verification failed: {e}"
-                        result["tampered"] = True
+        result["signed"] = bool(manifest.signature)
+        signature_valid, signer_name, message = verify_embedded_manifest_signature(manifest)
+        result["signature_valid"] = signature_valid
+        result["signer_name"] = signer_name
+        if signature_valid is False and not result["error"]:
+            result["error"] = f"Signature invalid: {message}"
 
-                # Check file hashes
-                file_hashes = manifest.get("file_hashes", {})
-                if file_hashes:
-                    import hashlib
-                    for filename, expected_hash in file_hashes.items():
-                        if filename in names:
-                            actual = hashlib.sha256(zf.read(filename)).hexdigest()
-                            if actual != expected_hash:
-                                result["tampered"] = True
-                                result["error"] = f"Hash mismatch: {filename}"
-                                break
-            else:
-                result["error"] = "Missing manifest.json"
-                result["tampered"] = True
+        signed = bool(manifest.signature)
+        result["tampered"] = bool(
+            not result["integrity_ok"]
+            or not result["chain_ok"]
+            or not result["step_count_ok"]
+            or (signed and signature_valid is False)
+        )
 
-            # Check steps
-            if 'steps.jsonl' in names:
-                result["has_steps"] = True
+        if not signed:
+            status, _ = _identity(manifest, trusted_keys_dir)
+            result["identity"] = status
+        else:
+            status, name = _identity(manifest, trusted_keys_dir)
+            result["identity"] = status
+            if name:
+                result["signer_name"] = result["signer_name"] or name
 
-    except Exception as e:
-        result["error"] = str(e)
+    except Exception as exc:
+        result["error"] = str(exc)
         result["tampered"] = True
 
     return result
@@ -117,8 +192,8 @@ def generate_github_summary(results: list, total: int, verified: int, tampered: 
 
     lines = [
         "## 🔒 EPI Verification Results\n",
-        f"| Metric | Count |",
-        f"|:-------|------:|",
+        "| Metric | Count |",
+        "|:-------|------:|",
         f"| Total .epi files | {total} |",
         f"| ✅ Verified | {verified} |",
         f"| ❌ Tampered | {tampered} |",
@@ -128,19 +203,22 @@ def generate_github_summary(results: list, total: int, verified: int, tampered: 
 
     if results:
         lines.append("### Details\n")
-        lines.append("| File | Signed | Valid | Status |")
-        lines.append("|:-----|:------:|:-----:|:------:|")
+        lines.append("| File | Signed | Signature | Chain | Identity | Status |")
+        lines.append("|:-----|:------:|:---------:|:-----:|:--------:|:------:|")
 
         for r in results:
             signed = "✅" if r["signed"] else "⚠️"
-            valid = "✅" if r["signature_valid"] else ("❌" if r["tampered"] else "—")
+            sig = {True: "✅", False: "❌", None: "—"}.get(r["signature_valid"], "—")
+            chain = "✅" if r["chain_ok"] else "❌"
             status = "❌ TAMPERED" if r["tampered"] else "✅ OK"
-            lines.append(f"| `{r['name']}` | {signed} | {valid} | {status} |")
+            lines.append(
+                f"| `{r['name']}` | {signed} | {sig} | {chain} | {r['identity']} | {status} |"
+            )
 
     lines.append("")
-    lines.append(f"*Verified by [EPI Recorder](https://github.com/mohdibrahimaiml/epi-recorder)*")
+    lines.append("*Verified by [EPI Recorder](https://github.com/mohdibrahimaiml/epi-recorder)*")
 
-    with open(summary_file, "a") as f:
+    with open(summary_file, "a", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
 
@@ -148,7 +226,7 @@ def set_output(name: str, value: str):
     """Set a GitHub Actions output variable."""
     output_file = os.environ.get("GITHUB_OUTPUT")
     if output_file:
-        with open(output_file, "a") as f:
+        with open(output_file, "a", encoding="utf-8") as f:
             f.write(f"{name}={value}\n")
     else:
         # Fallback for local testing
@@ -161,13 +239,26 @@ def main():
     parser.add_argument("--fail-on-tampered", default="true")
     parser.add_argument("--fail-on-unsigned", default="false")
     parser.add_argument("--generate-summary", default="true")
+    parser.add_argument(
+        "--trusted-keys-dir",
+        default="",
+        help="Directory of pinned *.pub keys (identity is UNCHECKED without it)",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print a machine-readable JSON result to stdout",
+    )
     args = parser.parse_args()
+
+    _configure_stdio()
+    _require_core()
 
     fail_tampered = args.fail_on_tampered.lower() == "true"
     fail_unsigned = args.fail_on_unsigned.lower() == "true"
     gen_summary = args.generate_summary.lower() == "true"
+    trusted_dir = Path(args.trusted_keys_dir) if args.trusted_keys_dir else None
 
-    # Find files
     epi_files = find_epi_files(args.path)
 
     if not epi_files:
@@ -179,37 +270,53 @@ def main():
         set_output("result", "pass")
         return
 
-    # Verify each file
     results = []
     for epi_file in epi_files:
-        print(f"Verifying: {epi_file.name} ... ", end="")
-        result = verify_single(epi_file)
+        print(f"Verifying: {epi_file.name} ... ", end="", flush=True)
+        result = verify_single(epi_file, trusted_dir)
         results.append(result)
 
         if result["tampered"]:
             print(f"❌ TAMPERED ({result.get('error', 'unknown')})")
         elif not result["signed"]:
-            print("⚠️  UNSIGNED (valid archive)")
+            print("⚠️  UNSIGNED (internally consistent)")
         else:
             print("✅ VERIFIED")
 
-    # Count results
     total = len(results)
     tampered = sum(1 for r in results if r["tampered"])
     unsigned = sum(1 for r in results if not r["signed"] and not r["tampered"])
     verified = total - tampered - unsigned
 
-    # Set outputs
     set_output("total", str(total))
     set_output("verified", str(verified))
     set_output("tampered", str(tampered))
     set_output("unsigned", str(unsigned))
 
-    # Generate summary
     if gen_summary:
         generate_github_summary(results, total, verified, tampered, unsigned)
 
-    # Determine pass/fail
+    if args.json:
+        # Emit a fixed schema of booleans and constant statuses. Free-form
+        # values (exception text, signer names) are derived from key material
+        # and must not be logged in clear text; the CLI has full detail.
+        safe = [
+            {
+                "name": r.get("name"),
+                "container_ok": r.get("container_ok"),
+                "integrity_ok": r.get("integrity_ok"),
+                "chain_ok": r.get("chain_ok"),
+                "completeness_ok": r.get("completeness_ok"),
+                "step_count_ok": r.get("step_count_ok"),
+                "signed": r.get("signed"),
+                "signature_valid": r.get("signature_valid"),
+                "identity": r.get("identity"),
+                "tampered": r.get("tampered"),
+            }
+            for r in results
+        ]
+        print(json.dumps({"results": safe}, ensure_ascii=False))
+
     failed = False
     if fail_tampered and tampered > 0:
         print(f"\n❌ FAIL: {tampered} tampered file(s) found")
@@ -220,10 +327,10 @@ def main():
 
     if failed:
         set_output("result", "fail")
-        sys.exit(1)
-    else:
-        print(f"\n✅ PASS: {verified}/{total} verified, {unsigned} unsigned")
-        set_output("result", "pass")
+        raise SystemExit(1)
+
+    print(f"\n✅ PASS: {verified}/{total} verified, {unsigned} unsigned")
+    set_output("result", "pass")
 
 
 if __name__ == "__main__":
