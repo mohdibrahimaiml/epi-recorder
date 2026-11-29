@@ -84,6 +84,21 @@ All notable changes to EPI Recorder are documented here.
 - With no terminal (a pipe or a script), it keeps the old usage error and exit
   code 2, so nothing that depends on the command-line contract changes.
 
+### Fixed: only an explicit `agent.run.start` opens a recoverable session
+
+- The case store used to open a session for **any** event that carried a
+  `workflow_id`, and only `agent.run.end`/`agent.run.recovered` closed it. A
+  run that never logged `agent.run.start` — a gateway stream projection, an
+  LLM-only capture, a crashed process — therefore left a session open forever,
+  and the next gateway start wrote a false `agent.run.recovered` step and a
+  "Run recovered after gateway restart" note.
+- Session tracking now follows the event that actually means "a run began":
+  `agent.run.start` opens it, `agent.run.end` and `agent.run.recovered` close
+  it, and every other event leaves it alone. `find_case_id_for_workflow` still
+  resolves the case, because it reads the `cases` table first.
+- A run that really did start and then crashed still leaves one open session,
+  so it is still recovered exactly once.
+
 ## [4.11.2] - 2026-11-26
 
 ### Fixed: the Windows build could not run `epi demo`
