@@ -6,8 +6,11 @@ The lock is an adjacent ``<path>.lock`` file created with O_CREAT|O_EXCL,
 which IS atomic on Windows and POSIX. Stale locks (crashed holder) are
 reaped by mtime.
 
-Never raises: on timeout the caller proceeds unlocked with a warning
-(availability over perfection; contention windows are milliseconds).
+By default a timeout raises :class:`LockTimeoutError` instead of silently
+continuing unlocked: a caller that needs the exclusion (a monotonic sequence
+number, an append-only log) must never write without it. Callers that can
+tolerate a best-effort lock pass ``raise_on_timeout=False`` and get the old
+behaviour (warning + ``False``), which is explicit at the call site.
 
 Extracted from the witness outbox in ``epi_core/webhook.py`` so the seal
 ledger uses the identical, already-proven mechanism instead of a second
@@ -24,23 +27,45 @@ from pathlib import Path
 logger = logging.getLogger("epi.filelock")
 
 
+class LockTimeoutError(TimeoutError):
+    """The lock could not be taken before the timeout and the caller asked to fail."""
+
+
 class FileLock:
     """Exclusive, cross-process lock implemented as ``<path>.lock``."""
 
     def __init__(
-        self, target: Path, *, timeout: float = 10.0, stale_after: float = 30.0
+        self,
+        target: Path,
+        *,
+        timeout: float = 10.0,
+        stale_after: float = 30.0,
+        raise_on_timeout: bool = True,
     ) -> None:
         self._lock_path = Path(str(target) + ".lock")
         self._timeout = max(0.5, float(timeout))
         self._stale_after = max(1.0, float(stale_after))
+        self._raise_on_timeout = bool(raise_on_timeout)
         self._locked = False
+
+    def _give_up(self) -> bool:
+        if self._raise_on_timeout:
+            raise LockTimeoutError(
+                f"Could not acquire lock {self._lock_path} within {self._timeout:.1f}s"
+            )
+        logger.warning(
+            "State lock could not be taken for %s; proceeding unlocked "
+            "(raise_on_timeout=False)",
+            self._lock_path,
+        )
+        return False
 
     def __enter__(self) -> bool:
         deadline = time.monotonic() + self._timeout
         try:
             self._lock_path.parent.mkdir(parents=True, exist_ok=True)
         except Exception:
-            return False
+            return self._give_up()
         while True:
             try:
                 fd = os.open(str(self._lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -60,16 +85,11 @@ class FileLock:
                 # releasing the lock at the same instant. That is contention,
                 # not permission to run unlocked: retry until the deadline.
                 if time.monotonic() >= deadline:
-                    logger.warning(
-                        "State lock could not be taken for %s; proceeding unlocked",
-                        self._lock_path,
-                    )
-                    return False
+                    return self._give_up()
                 time.sleep(0.01)
                 continue
             if time.monotonic() >= deadline:
-                logger.warning("State lock timed out for %s; proceeding unlocked", self._lock_path)
-                return False
+                return self._give_up()
             time.sleep(0.01)
 
     def __exit__(self, *exc) -> None:

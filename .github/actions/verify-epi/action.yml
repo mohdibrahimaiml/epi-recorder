@@ -19,6 +19,13 @@ inputs:
     description: 'Fail the workflow if any .epi file is unsigned'
     required: false
     default: 'false'
+  trusted-keys-dir:
+    description: >-
+      Directory of pinned *.pub keys used for identity (optional). Without it
+      identity is reported as UNCHECKED; integrity and signatures are still
+      verified.
+    required: false
+    default: ''
   python-version:
     description: 'Python version to use'
     required: false
@@ -53,13 +60,25 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Install EPI Recorder from repository source
+    # Install the action's own repository, not the caller's workspace.
+    # github.action_path points at .github/actions/verify-epi in the action
+    # repo checkout; three levels up is its root. If the action was vendored
+    # into another repo, fall back to the published package.
+    - name: Install EPI Recorder verifier
       shell: bash
-      run: pip install .
+      run: |
+        ACTION_ROOT="${{ github.action_path }}/../../.."
+        if grep -q '^name = "epi-recorder"' "$ACTION_ROOT/pyproject.toml" 2>/dev/null; then
+          pip install --quiet "$ACTION_ROOT"
+        else
+          pip install --quiet epi-recorder
+        fi
 
     - name: Verify EPI recordings
       id: verify
       shell: bash
+      env:
+        EPI_TRUSTED_KEYS_DIR: ${{ inputs.trusted-keys-dir }}
       run: |
         python "${{ github.action_path }}/verify.py" \
           --path "${{ inputs.path }}" \

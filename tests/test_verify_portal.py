@@ -641,3 +641,68 @@ def test_verify_sample_epi_high(
     assert report["facts"]["signature_valid"] is True
     assert report["identity"]["status"] == "KNOWN"
     assert report["trust_level"] == "HIGH"
+
+
+# ---------------------------------------------------------------------------
+# Fail-closed forensics & honest identity
+# ---------------------------------------------------------------------------
+
+def test_forensics_failure_fails_closed(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A forensic pass that raises must not leave chain_ok at True."""
+    epi_path, _ = make_decision_epi(tmp_path, signed=True)
+
+    def _boom(_path):
+        raise RuntimeError("simulated parser failure")
+
+    monkeypatch.setattr(EPIContainer, "read_steps", staticmethod(_boom))
+
+    with open(epi_path, "rb") as f:
+        r = client.post(
+            "/api/verify",
+            files={"file": ("test.epi", f, "application/epi+zip")},
+            data={"aiuc1": "false"},
+        )
+    assert r.status_code == 200
+    report = r.json()
+    assert report["facts"]["chain_ok"] is False
+    assert report["summary"]["integrity"] == "FAILED"
+    assert report["trust_level"] == "NONE"
+
+
+def test_public_registry_listing_is_not_a_pin(
+    client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A key in EPI Labs' public registry reads UNKNOWN until the user pins it."""
+    epi_path, _ = make_decision_epi(tmp_path, signed=True)
+    manifest = EPIContainer.read_manifest(epi_path)
+    assert manifest.public_key
+
+    # No pins of the verifier's own.
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(tmp_path / "no_such_dir"))
+
+    import verify_portal.main as portal_main
+
+    monkeypatch.setattr(
+        portal_main,
+        "_load_public_registry_keys",
+        lambda: frozenset({manifest.public_key.lower()}),
+    )
+
+    with open(epi_path, "rb") as f:
+        r = client.post(
+            "/api/verify",
+            files={"file": ("test.epi", f, "application/epi+zip")},
+            data={"aiuc1": "false"},
+        )
+    assert r.status_code == 200
+    report = r.json()
+    assert report["identity"]["status"] == "UNKNOWN"
+    assert report["identity"]["public_registry_listed"] is True
+    assert "not your pin" in report["identity"]["public_registry_note"]
+    assert report["trust_level"] != "HIGH"

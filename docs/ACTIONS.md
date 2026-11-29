@@ -8,7 +8,7 @@ There is **no** `epi-evidence` composite action in this repository. To record te
 
 ## `verify-epi`
 
-Verifies `.epi` files in a workflow: integrity and signatures. Source: `.github/actions/verify-epi/`.
+Verifies `.epi` files in a workflow with the same checks as `epi verify`: container/mimetype rules, per-file SHA-256, the step hash chain, step-sequence completeness, the manifest step count, and the Ed25519 signature. Source: `.github/actions/verify-epi/`.
 
 ```yaml
 name: Verify sealed runs
@@ -23,11 +23,14 @@ jobs:
           path: './epi-recordings'
           fail-on-tampered: true
           generate-summary: true
+          # Optional: pin the sealer key(s) you trust. Without this the job
+          # reports identity as UNCHECKED; integrity is still verified.
+          trusted-keys-dir: './trusted-keys'
 ```
 
-Inputs that exist today: `path`, `fail-on-tampered`, `fail-on-unsigned`, `python-version`, `generate-summary`.
+Inputs that exist today: `path`, `fail-on-tampered`, `fail-on-unsigned`, `trusted-keys-dir`, `python-version`, `generate-summary`.
 
-A green job means those files still match their sealed hashes and (when signed) their signatures. It does not mean the agent captured every call, or that a reviewer has pinned the sealer key.
+A green job means those files still match their sealed hashes, their step chain and step count are intact, and (when signed) the signature verifies. It does not mean the agent captured every call, and it does not mean a reviewer trusts the sealer key unless `trusted-keys-dir` is set.
 
 ## `annex-iv-compliance` (EPI Enterprise)
 

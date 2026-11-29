@@ -2139,8 +2139,19 @@ def verify_command(
                         step_count_ok = actual_step_count == claimed_step_count
 
         except Exception as _e:
-            if verbose:
-                console.print(f"  [yellow]![/yellow] Forensic audit warning: {_e}")
+            # Fail closed. A forensic pass that could not run is not a pass:
+            # leaving chain_ok/step_count_ok at their optimistic defaults
+            # would let a malformed steps.jsonl verify cleanly.
+            if not json_output:
+                console.print(
+                    f"  [yellow]![/yellow] Forensic audit failed (fail-closed): {_e}"
+                )
+            chain_ok = False
+            step_count_ok = False
+            completeness_ok = False
+            steps_hash_ok = False
+            chain_breaks = [f"forensic audit could not run: {_e}"]
+            seq_comp_gaps = [f"forensic audit could not run: {_e}"]
 
         if not event_audit:
             # No audited lifecycle events (or the step block could not read
