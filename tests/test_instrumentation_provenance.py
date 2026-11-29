@@ -234,4 +234,4 @@ def test_verify_json_reports_activation(tmp_path, monkeypatch):
     scope = json.loads(result.stdout)["facts"]["capture_scope"]
     assert "openai.chat.completions" in scope["activated"]
     assert scope["provenance_available"] is True
-    assert scope["enforced"] is False  # 4.11.2
+    assert scope["enforced"] is True  # 4.12.0

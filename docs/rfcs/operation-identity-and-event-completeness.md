@@ -15,11 +15,11 @@
 | P0b — legacy patcher (OpenAI v1/legacy, Gemini) | complete |
 | P0b — `wrappers/base.py` | deprecated, accepts `correlation=` |
 | Producer conformance gate | `tests/test_producer_conformance.py` |
-| P1 — capture scope declaration | implemented; policy gated at `4.12.0` (dormant) |
+| P1 — capture scope declaration | implemented; strict policy gate active for `4.12.0+` artifacts |
 | P2 — instrumentation provenance | implemented; additive |
 | P3 — viewer + website surfaces | implemented |
 | P3 — stable failure codes | implemented (`decision.failure_codes`) |
-| Version bump | not made; `pyproject.toml` remains `4.11.2` until release |
+| Version bump | prepared: `pyproject.toml` is `4.12.0`; capture-scope policy is active for new artifacts |
 
 ### P1 as implemented
 
@@ -32,11 +32,12 @@ Declared capture scope is sealed beside the artifact, not asserted by the verifi
 - `epi verify` assesses it in `facts.capture_scope`: `declared`, `observed`,
   `declared_not_observed`, `observed_not_declared`, `exclusions`, `enforcement`,
   `verdict` and `enforced`.
-- Policy consequence is gated on `SCOPE_ENFORCED_VERSION` (`4.12.0`). Because
-  this branch does not bump `spec_version`, the data is reported everywhere and
-  no artifact's verdict changes. When the release bumps the version, strict
-  gains: no declaration → WARN; `declaration_unmet` → WARN. Never a FAIL —
-  scope is disclosure, not proof.
+- Policy consequence is gated on `SCOPE_ENFORCED_VERSION` (`4.12.0`). The
+  release sets new artifacts' default `spec_version` to `4.12.0`, activating the
+  gate. Under strict policy: no declaration → WARN; `declaration_unmet` → WARN;
+  `declaration_not_instrumented` → WARN. These are never integrity FAILs —
+  scope is disclosure, not proof. Pre-4.12.0 artifacts are not retroactively
+  subjected to the scope gate.
 - A declaration that was never observed means the declaration was broader than
   the run, not that evidence was lost. That distinction is why scope cannot
   fail verification.
@@ -471,9 +472,10 @@ so a premature bump commits every untouched producer at once.
 2. Add a release-gating test, `test_all_producers_emit_correlation`, that fails if any
    lifecycle producer lacks `epi-operation/v1`. Shipping the bump early becomes impossible
    rather than discouraged.
-3. `pyproject.toml` stays at `4.11.2` on this branch. New-protocol tests construct
-   manifests with an explicit `spec_version="4.12.0"`. The bump is the final commit of P4,
-   after every producer has migrated.
+3. The release commit sets `pyproject.toml` to `4.12.0` only after the producer
+   conformance gate passes. New artifacts now activate the capture-scope gate;
+   artifacts sealed with an earlier `spec_version` retain their prior scope-policy
+   behavior.
 
 ---
 

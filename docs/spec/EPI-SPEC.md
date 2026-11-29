@@ -1,8 +1,8 @@
-# EPI File Format Specification v4.11.2
+# EPI File Format Specification v4.12.0
 
 **Status:** Active  
-**Date:** 2026-11-08  
-**Version:** 4.11.2  
+**Date:** 2026-11-29  
+**Version:** 4.12.0  
 **Category:** Standards Track
 
 ---
@@ -179,6 +179,8 @@ standards.
 | `artifacts/notarization/digest.ots` | OpenTimestamps proof (when available) |
 | `artifacts/sbom/` | CycloneDX SBOM artifacts |
 | `artifacts/agt_export.json` | AGT compliance export |
+| `artifacts/manifest.json` | Capture manifest: declared, activated and observed surfaces, recorder version and enforcement modes; distinct from the root signed `manifest.json` |
+| `artifacts/capture_scope.json` | Optional caller declaration of the capture boundary (`epi-capture-scope/v1`) |
 
 ### 3.3 Reserved Root Names
 
@@ -404,6 +406,10 @@ terminated by `
 | `governance` | object | No | Step-level governance metadata |
 | `source_type` | string | No | Actor type: `"user"`, `"tool"`, `"reasoning"`, `"system"` |
 
+For lifecycle steps, `content.correlation` optionally carries the operation
+identity defined in §6.2.1. It is nested in `content` so existing step kinds
+and the top-level step schema remain compatible.
+
 The `source_type` field is excluded from canonical hash computation to
 maintain backward compatibility with artifacts sealed before this field was
 added.
@@ -414,8 +420,11 @@ added.
 |------|-------------|
 | `session.start` | Recording session started |
 | `session.end` | Recording session ended |
-| `llm.request` | LLM API request (model, messages, parameters) |
-| `llm.response` | LLM API response (completion, tokens, latency) |
+| `llm.request` | LLM API request (model, messages, parameters); LLM lifecycle start |
+| `llm.call` | LLM lifecycle start alias used by framework adapters |
+| `llm.pre_commit` | Pre-execution commitment bound to the same operation identity as its LLM request |
+| `llm.response` | LLM API response (completion, tokens, latency); LLM lifecycle terminal |
+| `llm.error` | LLM call failed; LLM lifecycle terminal |
 | `tool.call` | Tool invocation (name, input) |
 | `tool.response` | Tool result (what the verifier pairs with `tool.call`) |
 | `tool.output` | Legacy alias for a tool result; readers accept it |
@@ -443,6 +452,38 @@ added.
 
 Custom step kinds are permitted but SHOULD use a namespace prefix
 (e.g., `integration.mykind`).
+
+### 6.2.1 Operation identity and lifecycle pairing (`epi-operation/v1`)
+
+Current recorder producers place this object in `content.correlation` on
+lifecycle starts, commitments and terminals:
+
+```json
+{
+  "scheme": "epi-operation/v1",
+  "group_id": "opg_<hex>",
+  "operation_id": "opo_<hex>",
+  "attempt": 1,
+  "external_id": "provider-or-framework-id"
+}
+```
+
+- `operation_id` is minted by the recorder and uniquely identifies one
+  observed attempt. `group_id` groups attempts only when the recorder observes
+  their retry relationship. `attempt` is 1-based.
+- `external_id` is optional diagnostic metadata. It MUST NOT be used as the
+  authoritative pairing key.
+- The LLM lifecycle is `llm.request` or `llm.call` → optional
+  `llm.pre_commit` → `llm.response` or `llm.error`. The commitment carries
+  the same correlation as its request.
+- The tool lifecycle is `tool.call` → `tool.response`; the approval
+  lifecycle is `agent.approval.request` → `agent.approval.response`.
+- A verifier MUST pair governed events by valid operation identity. It MUST
+  NOT use file order, FIFO, or the next pending event as a substitute.
+- Legacy artifacts without this scheme may be checked using unique legacy
+  identifiers or event names for compatibility. Ambiguous candidates are not
+  paired. A legacy audit MUST NOT claim `complete`; unambiguous missing or
+  orphan events remain incomplete.
 
 ### 6.3 Complete JSON Schema
 
@@ -556,6 +597,29 @@ A conformant verifier MUST perform checks in this order:
 
 ### Pass 5: Completeness
 - `manifest.total_steps` matches the number of lines in `steps.jsonl`.
+- Recompute the event lifecycle audit from `steps.jsonl`; never trust a
+  producer-written verdict. For `epi-operation/v1` families, pair starts,
+  commitments and terminals by operation identity only. Missing, orphaned,
+  duplicate, mismatched or uncorrelated governed events are findings; ordering
+  MUST NOT be used to pair them.
+- Legacy events may be reconciled by a unique legacy identifier or name, but
+  ambiguity MUST NOT consume a pending event and a legacy audit MUST NOT be
+  reported as proven `complete`. An unambiguous legacy gap remains incomplete.
+- An event stream with no audited lifecycle operations is reported as
+  `no_observed_lifecycle_events`; the verifier MUST NOT invent a missing
+  operation from that absence alone.
+
+### Capture-scope assessment
+
+For manifests with `spec_version >= 4.12.0`, the verifier assesses the optional
+`epi-capture-scope/v1` declaration against declared, activated and observed
+surfaces. This is disclosure about the declared boundary, not proof that an
+application could not bypass instrumentation. Under strict policy, no
+declaration (`EVIDENCE_SCOPE_UNKNOWN`), a declared surface not observed
+(`EVIDENCE_DECLARATION_UNMET`), or a declared surface not instrumented
+(`INSTRUMENTATION_NOT_ACTIVATED`) produces WARN, not an integrity FAIL.
+Artifacts with earlier `spec_version` values are not retroactively subjected
+to this scope gate. Standard policy does not apply the strict-scope requirement.
 
 ### Pass 6: MIME Type
 - `mimetype` file contains exactly `application/vnd.epi+zip`.
@@ -661,6 +725,7 @@ produces valid files is partially conformant.
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 4.12.0 | 2026-11-29 | Recorder-minted operation identity (`epi-operation/v1`), identity-only lifecycle pairing, declared capture scope (`epi-capture-scope/v1`), instrumentation provenance and verifier-derived failure codes. Strict policy warns on missing or unmet scope for 4.12.0+ artifacts. |
 | 4.10.0 | 2026-11-08 | No breaking format change. The signed manifest may carry `seal_chain` (ledger id, key fingerprint, sequence, previous sequence and digest) and `release_ref` (approved release id and digest); a run may seal `approval.request`, `approval.response` and `approval.executed` steps. All fields are omitted from the signature preimage when absent, so older artifacts keep their verdict |
 | 4.9.0 | 2026-11-01 | No format change. Oversight totals count only files that are the version the witness recorded; the DEMO trust page prints the byte count it serves |
 | 4.8.0 | 2026-10-30 | Tool-call decisions sealed (`tool_calls` / `tool_use`, `served_model`, `response_id`, request settings); approval version 1.1.0 adds `signed_at` inside the signed entry; the approval's review hash is independently timestamped (RFC 3161) in `review_timestamps/<id>.json`, outside the review ledger namespace |

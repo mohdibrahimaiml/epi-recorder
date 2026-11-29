@@ -89,7 +89,7 @@ exact upload path was not recorded. Treat 4.6.2 and 4.6.3 as unattested.
 4.7.0 is the first release published through the workflow above and it shows
 **Attestations** on PyPI.
 
-## Every release (example: v4.7.0)
+## Every release (example: v4.12.0)
 
 1. Make sure `main` is green and `CHANGELOG.md` has the version section dated.
    If any shipped sample was rebuilt, re-seal it at the current spec, then run
@@ -111,7 +111,7 @@ exact upload path was not recorded. Treat 4.6.2 and 4.6.3 as unattested.
    do not merge a website version bump days before the release, or the
    banner will claim a version that isn't out yet.
 3. GitHub → **Releases** → **Draft a new release**.
-4. Tag: **`v4.7.0`** (must match `pyproject.toml`; the workflow refuses a
+4. Tag: **`v4.12.0`** (must match `pyproject.toml`; the workflow refuses a
    mismatch), target: `main`. **Sign the tag** (`git tag -s v4.7.0 -m "…"`;
    verify with `git tag -v`). This is convention, not a gate — no workflow
    checks the signature yet, so the releaser owns it. Unsigned tags are a

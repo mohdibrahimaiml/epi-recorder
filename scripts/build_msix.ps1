@@ -1,7 +1,7 @@
 # Build the Microsoft Store package (.msix) from the PyInstaller bundle.
 #
 #   pyinstaller epi.spec --clean --noconfirm        # builds dist\epi\
-#   .\scripts\build_msix.ps1 -Version 4.11.2 `
+#   .\scripts\build_msix.ps1 -Version 4.12.0 `
 #       -IdentityName "<from Partner Center>" `
 #       -Publisher "CN=<from Partner Center>" `
 #       -PublisherDisplayName "EPI Labs"
