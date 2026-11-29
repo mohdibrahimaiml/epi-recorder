@@ -1196,6 +1196,14 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
                     "No declared capture scope. Event completeness was audited, "
                     "but whether every operation was captured is not established."
                 )
+            elif _scope.get("verdict") == "declaration_not_instrumented":
+                missing = ", ".join(_scope.get("declared_not_activated") or [])
+                decision["status"] = "WARN"
+                decision["reason"] = (
+                    "Declared capture surface was never instrumented "
+                    f"({missing}). The recorder did not install it in this run, so "
+                    "its evidence could not have been captured."
+                )
             elif _scope.get("verdict") == "declaration_unmet":
                 missing = ", ".join(_scope.get("declared_not_observed") or [])
                 decision["status"] = "WARN"

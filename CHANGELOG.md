@@ -37,6 +37,16 @@ All notable changes to EPI Recorder are documented here.
   capture scope and instrumentation provenance are follow-on work.
 - The CLI and `--json` report are the only surfaces that show this. The viewer
   and epilabs.org/verify do not, and neither claims completeness.
+- **Viewer and website:** the viewer's integrity section now shows a Capture
+  scope row and labels the pairing basis (operation identity, name only or
+  mixed). epilabs.org/verify states that completeness and capture scope are
+  computed by `epi verify` on the user's machine and are not evaluated in a
+  browser tab.
+- **Instrumentation provenance:** the capture manifest records which surfaces
+  the recorder installed (`activated_surfaces`) and how strongly each boundary
+  is enforced (`surface_enforcement`). `facts.capture_scope` reports declared
+  versus activated versus observed, including declared surfaces the recorder
+  never installed.
 
 ### Security: a manifest with a duplicate JSON key no longer verifies (red-team F-07)
 

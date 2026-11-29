@@ -16,7 +16,8 @@
 | P0b — `wrappers/base.py` | deprecated, accepts `correlation=` |
 | Producer conformance gate | `tests/test_producer_conformance.py` |
 | P1 — capture scope declaration | implemented; policy gated at `4.12.0` (dormant) |
-| P2 — instrumentation provenance | not started |
+| P2 — instrumentation provenance | implemented; additive |
+| P3 — viewer + website surfaces | implemented; failure codes not started |
 | Version bump | not made; `pyproject.toml` remains `4.11.2` until release |
 
 ### P1 as implemented
@@ -38,6 +39,36 @@ Declared capture scope is sealed beside the artifact, not asserted by the verifi
 - A declaration that was never observed means the declaration was broader than
   the run, not that evidence was lost. That distinction is why scope cannot
   fail verification.
+
+### P2 as implemented
+
+- `epi_recorder/instrumentation.py` is a process-level activation registry:
+  `wrap_openai`, `wrap_anthropic` and `EpiCallbackHandler` register the surface
+  they installed and its enforcement mode
+  (`self_attested`, `gateway`, `gateway_fail_closed`, `caller_provided`).
+- The capture manifest gains `activated_surfaces` and `surface_enforcement`.
+  Gateway segments and caller-provided records are recorded from evidence,
+  because those run in another process and cannot register themselves.
+- `facts.capture_scope` gains `activated`, `surface_enforcement`,
+  `provenance_available`, `declared_not_activated`, `activated_not_observed`
+  and `observed_not_activated`.
+- New verdict `declaration_not_instrumented`: a declared surface the recorder
+  never installed. Stronger than `declaration_unmet` — its evidence could not
+  have existed.
+- Old artifacts report `provenance_available: false`, so the assessment abstains
+  instead of accusing a declaration of not being wired.
+
+### P3 as implemented
+
+- The viewer's integrity section gains a Capture scope row and prefers
+  `facts.event_audit` for the pairing row, labelling the basis
+  (`operation identity` / `name only` / `mixed`). It displays only what the CLI
+  computed; a double-clicked page still shows "not verified here".
+- `website/verify/index.html` (and the three synced mirrors) now states that
+  operation completeness and declared scope are computed by `epi verify` on the
+  user's machine, and that the page does not claim every action was captured.
+- Stable machine-readable `failure_codes` remain unimplemented; the reason
+  strings and `event_audit` findings carry the information today.
 **Scope:** P0 / P0b (event pairing). P1/P2 (capture scope) are referenced, not implemented here.
 **Related:** `docs/VERIFICATION_CONTRACT.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/adr/`
 
