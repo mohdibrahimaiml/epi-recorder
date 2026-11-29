@@ -1,7 +1,7 @@
 # Operation Identity and Event Completeness (`epi-operation/v1`)
 
 **Status:** Approved implementation contract
-**Branch:** `feat/epi-operation-identity`
+**Branch:** `main` (P0–P3 merged; 4.12.0 prepared on `release/4.12.0`)
 
 ## Implementation status
 

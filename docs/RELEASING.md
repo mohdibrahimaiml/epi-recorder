@@ -1,5 +1,10 @@
 # Releasing epi-recorder
 
+**4.12.0 prepared (29 Nov 2026; not yet published).** The package/spec
+version bump activates the strict capture-scope gate for new artifacts. README,
+site and docs identify the release as prepared; PyPI publication and attestations
+are still pending.
+
 **4.11.2 status (26 Nov 2026): published.** Fixes the frozen Windows build: `epi demo` and
 the `epi dev` verify/view steps re-entered the CLI through `sys.executable`, so `epi demo` failed
 with "No such command '...demo_refund.py'" in the installer.
@@ -112,7 +117,7 @@ exact upload path was not recorded. Treat 4.6.2 and 4.6.3 as unattested.
    banner will claim a version that isn't out yet.
 3. GitHub → **Releases** → **Draft a new release**.
 4. Tag: **`v4.12.0`** (must match `pyproject.toml`; the workflow refuses a
-   mismatch), target: `main`. **Sign the tag** (`git tag -s v4.7.0 -m "…"`;
+   mismatch), target: `main`. **Sign the tag** (`git tag -s v4.12.0 -m "…" `;
    verify with `git tag -v`). This is convention, not a gate — no workflow
    checks the signature yet, so the releaser owns it. Unsigned tags are a
    supply-chain gap.
