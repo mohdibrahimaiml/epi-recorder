@@ -85,8 +85,8 @@ def _identity(
         )
         status = "KNOWN" if trusted else ("REVOKED" if "REVOKED" in detail else "UNKNOWN")
         return (status, name)
-    except Exception as exc:
-        return (f"ERROR: {exc}", None)
+    except Exception:
+        return ("ERROR", None)
 
 
 def verify_single(epi_path: Path, trusted_keys_dir: Path | None = None) -> dict:
@@ -297,7 +297,25 @@ def main():
         generate_github_summary(results, total, verified, tampered, unsigned)
 
     if args.json:
-        print(json.dumps({"results": results}, ensure_ascii=False))
+        # Emit a fixed schema of booleans and constant statuses. Free-form
+        # values (exception text, signer names) are derived from key material
+        # and must not be logged in clear text; the CLI has full detail.
+        safe = [
+            {
+                "name": r.get("name"),
+                "container_ok": r.get("container_ok"),
+                "integrity_ok": r.get("integrity_ok"),
+                "chain_ok": r.get("chain_ok"),
+                "completeness_ok": r.get("completeness_ok"),
+                "step_count_ok": r.get("step_count_ok"),
+                "signed": r.get("signed"),
+                "signature_valid": r.get("signature_valid"),
+                "identity": r.get("identity"),
+                "tampered": r.get("tampered"),
+            }
+            for r in results
+        ]
+        print(json.dumps({"results": safe}, ensure_ascii=False))
 
     failed = False
     if fail_tampered and tampered > 0:
