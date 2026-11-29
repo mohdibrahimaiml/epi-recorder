@@ -433,7 +433,7 @@ The seal proves that a `.epi` file was not altered **after** it was sealed. It d
 The gateway complements `record()` — it does not prove artifact completeness:
 
 - It only witnesses **LLM traffic routed through the proxy** (`/v1/chat/completions`, `/v1/messages`). Tool calls, approvals, and decisions are still recorded in-process and are exactly what the completeness check audits.
-- **Streaming is captured** (epi-enterprise release that ships the streaming journal; version TBD at release). The request record is fsynced before the upstream is contacted, each response group is appended to `events/streams/<stream_id>.jsonl` and fsynced **before** those bytes are forwarded, and the stream ends with exactly one terminal outcome (`completed`, `provider_error`, `timeout`, `cancelled`, `capture_failure`, `interrupted`). A crash recovers as `interrupted`, never `completed`. What that still does not establish is listed below.
+- **Streaming is captured** (`epi-enterprise` 1.3.0 and later, on an `epi-recorder` release that includes `epi_core.operation_identity`). The request record is fsynced before the upstream is contacted, each response group is appended to `events/streams/<stream_id>.jsonl` and fsynced **before** those bytes are forwarded, and the stream ends with exactly one terminal outcome (`completed`, `provider_error`, `timeout`, `cancelled`, `capture_failure`, `interrupted`). A crash recovers as `interrupted`, never `completed`. On the current public release (4.11.2), which has no `epi_core.operation_identity`, a streaming request still returns `501` with an upgrade message; the gateway's journal and health endpoints work normally there. What streaming capture still does not establish is listed below.
 - Capture was **async-enqueued**: accepted events lived only in the worker's in-memory queue until a batch flush (50 events or 2 s), and spool batches were written with a plain `open("w")`, so a crash in that window could lose the queue and a crash mid-write could leave a batch that startup replay quarantined as corrupt.
   **Fixed in `epi-enterprise` 1.3.0 (durable gateway journal).** Accepting an event now appends it to `<storage>/events/journal.jsonl` and `fsync`s before the request is answered, and spool batches are written to a temp file, `fsync`ed, and atomically renamed. On start the journal is replayed after the spool. Recovery is **at-least-once with dedup by `event_id`**, not exactly-once: an event can be delivered twice across a crash boundary and is dropped by the `INSERT OR IGNORE` on the events table. Artifacts written by older gateways still carry the original gap.
 
@@ -494,7 +494,7 @@ ranks above the CLI for the same bytes.
 Recording gaps that survive this rule (no silent completeness claim):
 
 - SDK `record()` is self-attestation; gateway witnesses LLM proxy traffic only.
-- Gateway streaming is captured per committed group (epi-enterprise streaming release):
+- Gateway streaming is captured per committed group (`epi-enterprise` 1.3.0):
   the journal bounds are the remaining limit, and coverage of traffic that never
   reaches the proxy is still not established.
 - Legacy artifacts: pre-4.4.3 truncation (WARN), `controls_failed` undercount
