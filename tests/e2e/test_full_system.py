@@ -317,5 +317,7 @@ class TestReportStructureStability:
             "verifier_version",
         }
         assert set(report["summary"].keys()) == {"integrity", "trust", "transparency"}
-        assert set(report["decision"].keys()) == {"policy", "status", "reason"}
+        assert set(report["decision"].keys()) == {
+            "policy", "status", "reason", "failure_codes",
+        }
         assert report["trust_level"] in {"HIGH", "MEDIUM", "LOW", "NONE", "INVALID"}

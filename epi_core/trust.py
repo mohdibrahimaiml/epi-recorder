@@ -1005,6 +1005,117 @@ def _event_audit_status(facts: dict) -> str | None:
     return None
 
 
+#: Stable, machine-readable reasons a verification is not a clean PASS.
+#: Scripts should branch on these, never on the human `reason` string. Codes are
+#: additive: a new code may appear, an existing code's meaning must not change.
+FAILURE_CODES: tuple[str, ...] = (
+    "ARTIFACT_INTEGRITY_FAILED",
+    "ARTIFACT_UNREADABLE",
+    "SIGNATURE_INVALID",
+    "UNSIGNED_ARTIFACT",
+    "IDENTITY_REVOKED",
+    "IDENTITY_MISMATCH",
+    "IDENTITY_NOT_TRUSTED",
+    "CHAIN_ABSENT",
+    "CHAIN_BROKEN",
+    "SEQUENCE_INVALID",
+    "EVIDENCE_INCOMPLETE",
+    "EVIDENCE_NOT_EVALUATED",
+    "NO_LIFECYCLE_EVENTS",
+    "EVIDENCE_SCOPE_UNKNOWN",
+    "EVIDENCE_DECLARATION_UNMET",
+    "INSTRUMENTATION_NOT_ACTIVATED",
+    "WITNESS_MISMATCH",
+    "WITNESS_NOT_IN_LOG",
+    "WITNESS_NOT_CONFIRMED",
+    "CONTENT_TRUNCATED",
+    "ENFORCEMENT_DOWNGRADED",
+)
+
+
+def _derive_failure_codes(facts: dict, identity: dict, report: dict) -> list[str]:
+    """Map the report's facts to stable codes. Deterministic and sorted."""
+    codes: set[str] = set()
+
+    if facts.get("integrity_ok") is False:
+        codes.add("ARTIFACT_INTEGRITY_FAILED")
+    signature = facts.get("signature_valid")
+    if signature is False:
+        codes.add("SIGNATURE_INVALID")
+    elif signature is None:
+        codes.add("UNSIGNED_ARTIFACT")
+
+    status = identity.get("status")
+    if status == "REVOKED":
+        codes.add("IDENTITY_REVOKED")
+    elif status == "MISMATCH":
+        codes.add("IDENTITY_MISMATCH")
+    elif status == "UNKNOWN":
+        codes.add("IDENTITY_NOT_TRUSTED")
+
+    if facts.get("chain_ok") is False:
+        codes.add("CHAIN_BROKEN")
+    if facts.get("chain_present") is False:
+        codes.add("CHAIN_ABSENT")
+    if facts.get("sequence_ok") is False:
+        codes.add("SEQUENCE_INVALID")
+    if facts.get("completeness_ok") is False:
+        codes.add("EVIDENCE_INCOMPLETE")
+
+    audit_status = _event_audit_status(facts)
+    if audit_status == "incomplete":
+        codes.add("EVIDENCE_INCOMPLETE")
+    elif audit_status == "consistent_scope_unknown":
+        codes.add("EVIDENCE_NOT_EVALUATED")
+    elif audit_status == "no_observed_lifecycle_events":
+        codes.add("NO_LIFECYCLE_EVENTS")
+
+    scope = facts.get("capture_scope")
+    if isinstance(scope, dict) and scope.get("enforced"):
+        if scope.get("status") != "declared":
+            codes.add("EVIDENCE_SCOPE_UNKNOWN")
+        elif scope.get("verdict") == "declaration_not_instrumented":
+            codes.add("INSTRUMENTATION_NOT_ACTIVATED")
+        elif scope.get("verdict") == "declaration_unmet":
+            codes.add("EVIDENCE_DECLARATION_UNMET")
+
+    witness = report.get("witness") or {}
+    witness_status = witness.get("status") if isinstance(witness, dict) else None
+    if witness_status == "MISMATCH":
+        codes.add("WITNESS_MISMATCH")
+    elif witness_status == "NOT IN WITNESS LOG":
+        codes.add("WITNESS_NOT_IN_LOG")
+    elif witness_status == "NOT CONFIRMED":
+        codes.add("WITNESS_NOT_CONFIRMED")
+
+    if facts.get("content_truncated") is True:
+        codes.add("CONTENT_TRUNCATED")
+    if report.get("enforcement_downgraded"):
+        codes.add("ENFORCEMENT_DOWNGRADED")
+
+    return sorted(codes)
+
+
+def stamp_failure_codes(report: dict) -> dict:
+    """Attach ``decision.failure_codes`` to a finished report.
+
+    A clean PASS carries an empty list. Everything else carries at least one
+    code; if nothing matched, ``VERIFICATION_NOT_CLEAN`` says so rather than
+    leaving an empty list that would read like a pass.
+    """
+    decision = report.get("decision")
+    if not isinstance(decision, dict):
+        return report
+    if decision.get("status") == "PASS":
+        decision["failure_codes"] = []
+        return report
+    facts = report.get("facts") or {}
+    identity = report.get("identity") or {}
+    codes = _derive_failure_codes(facts, identity, report)
+    decision["failure_codes"] = codes or ["VERIFICATION_NOT_CLEAN"]
+    return report
+
+
 def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.STANDARD) -> dict:
     """
     Evaluate a verification report against a specific governance policy.
@@ -1213,4 +1324,4 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
                 )
 
     report["decision"] = decision
-    return report
+    return stamp_failure_codes(report)

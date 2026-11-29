@@ -258,4 +258,5 @@ def test_apply_policy_produces_decision_keys():
     )
     report = apply_policy(report, VerificationPolicy.STANDARD)
     decision_keys = set(report["decision"].keys())
-    assert decision_keys == {"policy", "status", "reason"}
+    # failure_codes added with P3: stable machine-readable reasons, [] on PASS.
+    assert decision_keys == {"policy", "status", "reason", "failure_codes"}

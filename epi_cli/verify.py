@@ -1627,7 +1627,16 @@ def _build_failure_report(
             "integrity": "FAILED",
             "trust": "NONE",
         },
-        "decision": {"status": "FAIL", "policy": "none", "reason": message},
+        "decision": {
+            "status": "FAIL",
+            "policy": "none",
+            "reason": message,
+            "failure_codes": (
+                ["ARTIFACT_INTEGRITY_FAILED"]
+                if error_type == "integrity_failed"
+                else ["ARTIFACT_UNREADABLE"]
+            ),
+        },
         # Legacy flat fields for backward compatibility
         "integrity_ok": False,
         "signature_valid": signature_valid,
@@ -2935,6 +2944,11 @@ def verify_command(
                     console.print("  [red][FAIL][/red] Review trust verification failed")
 
         # ========== OUTPUT REPORT ==========
+        # Recompute after every late override (witness, enforcement, review) so
+        # the machine-readable codes always describe the final decision.
+        from epi_core.trust import stamp_failure_codes
+
+        stamp_failure_codes(report)
         if json_output:
             # JSON output (write directly to stdout to avoid Rich line-wrapping
             # inserted newlines that would corrupt machine-readable JSON).
