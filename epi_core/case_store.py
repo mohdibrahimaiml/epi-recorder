@@ -1901,18 +1901,12 @@ class CaseStore:
             connection.execute("DELETE FROM open_sessions WHERE workflow_id = ?", (workflow_id,))
             return
 
-        if event.kind == "agent.run.start":
-            connection.execute(
-                """
-                INSERT INTO open_sessions (workflow_id, case_id, started_at, last_event_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(workflow_id) DO UPDATE SET
-                    case_id = COALESCE(excluded.case_id, open_sessions.case_id),
-                    started_at = excluded.started_at,
-                    last_event_at = excluded.last_event_at
-                """,
-                (workflow_id, case_id, captured_at, captured_at),
-            )
+        # Only an explicit run start opens a session. Any other event that
+        # happens to carry a workflow_id (an LLM call, a tool call, a projected
+        # gateway stream, a decision) must not open one: nothing is guaranteed
+        # to close it, and the next gateway start would then report a false
+        # "run recovered" fault for a run that never opened a session.
+        if event.kind != "agent.run.start":
             return
 
         connection.execute(
@@ -1921,6 +1915,7 @@ class CaseStore:
             VALUES (?, ?, ?, ?)
             ON CONFLICT(workflow_id) DO UPDATE SET
                 case_id = COALESCE(excluded.case_id, open_sessions.case_id),
+                started_at = excluded.started_at,
                 last_event_at = excluded.last_event_at
             """,
             (workflow_id, case_id, captured_at, captured_at),
