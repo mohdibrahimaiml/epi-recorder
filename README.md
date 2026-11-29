@@ -22,6 +22,7 @@ epi demo --no-browser    # record → seal → verify, no API key
 Release **v4.11.2** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
 **[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
+**[Interactive demo: Forge a log in 3s vs `.epi`](https://epilabs.org/forge-a-log/)** ·
 [What a `.epi` is](#what-a-epi-file-is) ·
 [Verify one](#verify-a-file-you-received) ·
 [CLI](#cli) ·

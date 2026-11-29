@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forge Any AI Audit Log in 3 Seconds — Then Try .epi | EPI Labs</title>
+  <meta name="description" content="Watch how easy it is to rewrite a normal AI JSON audit log from DENY to APPROVE in 3 seconds—then try the exact same edit on a signed .epi file in your browser.">
+  <meta property="og:title" content="Forge Any AI Audit Log in 3 Seconds — Then Try .epi | EPI Labs">
+  <meta property="og:description" content="Interactive demo: rewrite a cloud AI decision log in 2 clicks with zero detection—then watch WebCrypto reject the exact same edit on a sealed .epi file.">
+  <meta property="og:url" content="https://epilabs.org/forge-a-log/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Forge Any AI Audit Log in 3 Seconds — Then Try .epi">
+  <meta name="twitter:description" content="Editable AI logs vs. Ed25519-sealed .epi decision records: test both live in your browser.">
+  <link rel="canonical" href="https://epilabs.org/forge-a-log/">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Forge Any AI Log vs .epi Tamper Demo","url":"https://epilabs.org/forge-a-log/","applicationCategory":"SecurityApplication","operatingSystem":"Any","description":"Client-side demonstration comparing mutable AI JSON logs with Ed25519-signed .epi decision records verified via WebCrypto.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/" class="z-nav__link">Platform</a>
+        <details class="z-nav__menu">
+          <summary class="z-nav__link">Architecture</summary>
+          <div class="z-nav__panel">
+            <a href="/how-it-works">How it works</a>
+            <a href="/decision-record">Decision Record</a>
+            <a href="/proof/">Tamper test</a>
+          </div>
+        </details>
+        <a href="/verify/" class="z-nav__link">Verify</a>
+        <a href="/trust" class="z-nav__link">Trust model</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop"><a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a></span>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/">Platform</a>
+    <details class="z-mobile-menu__group">
+      <summary>Architecture</summary>
+      <a href="/how-it-works">How it works</a>
+      <a href="/decision-record">Decision Record</a>
+      <a href="/proof/">Tamper test</a>
+    </details>
+    <a href="/verify/">Verify a .epi file</a>
+    <a href="/trust">Trust model</a>
+    <a href="/plans">Pricing</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <header class="z-intro-grid__title z-blur-in z-blur-in--d1" style="border-right:0">
+        <span class="z-eyebrow">Interactive Proof</span>
+        <h1 class="z-h1" style="margin-top:1rem">Forge an AI audit log in 3 seconds. Then try a <code class="k">.epi</code> file.</h1>
+        <p class="z-body" style="margin-top:1.25rem;max-width:42rem">
+          Most AI observability exports are plain JSON, CSV, or PDF files generated from a database the vendor controls. Try rewriting a \$18,400 claim decision below—then watch what happens when you make the exact same edit inside a real signed <code class="k">.epi</code> file.
+        </p>
+      </header>
+
+      <div style="padding:2rem clamp(1.5rem, 5vw, 3rem) 4rem">
+        <div style="max-width:56rem;display:grid;gap:2.5rem">
+          <section aria-labelledby="step1-title" style="border:1px solid var(--border-grid);padding:1.5rem;background:var(--stage)">
+            <span style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Part 1 · Mutable Cloud / JSON Log</span>
+            <h2 id="step1-title" class="z-h2" style="margin-top:0.4rem">Rewrite history in 2 clicks</h2>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1.5rem;margin-top:1.25rem">
+              <div style="display:grid;gap:0.75rem;align-content:start">
+                <label style="font-size:0.8rem;color:var(--text-secondary)">Claim ID
+                  <input id="forgeClaimId" type="text" value="CLM-4471" style="width:100%;margin-top:0.25rem;padding:0.5rem;background:var(--background);color:var(--foreground);border:1px solid var(--border-grid);font-family:var(--font-mono);font-size:0.82rem">
+                </label>
+                <label style="font-size:0.8rem;color:var(--text-secondary)">AI Decision
+                  <select id="forgeDecision" style="width:100%;margin-top:0.25rem;padding:0.5rem;background:var(--background);color:var(--foreground);border:1px solid var(--border-grid);font-family:var(--font-mono);font-size:0.82rem">
+                    <option value="DENY">DENY</option>
+                    <option value="APPROVE">APPROVE</option>
+                  </select>
+                </label>
+                <label style="font-size:0.8rem;color:var(--text-secondary)">Approved Payout (USD)
+                  <input id="forgePayout" type="number" value="0" style="width:100%;margin-top:0.25rem;padding:0.5rem;background:var(--background);color:var(--foreground);border:1px solid var(--border-grid);font-family:var(--font-mono);font-size:0.82rem">
+                </label>
+                <label style="font-size:0.8rem;color:var(--text-secondary)">Recorded Reason
+                  <input id="forgeReason" type="text" value="Gradual seepage exclusion applies under HO-3 Section I." style="width:100%;margin-top:0.25rem;padding:0.5rem;background:var(--background);color:var(--foreground);border:1px solid var(--border-grid);font-family:var(--font-mono);font-size:0.82rem">
+                </label>
+                <label style="font-size:0.8rem;color:var(--text-secondary)">Reviewer / Override
+                  <input id="forgeReviewer" type="text" value="claims-auto-router" style="width:100%;margin-top:0.25rem;padding:0.5rem;background:var(--background);color:var(--foreground);border:1px solid var(--border-grid);font-family:var(--font-mono);font-size:0.82rem">
+                </label>
+                <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.4rem">
+                  <button type="button" id="btnPresetApprove" class="z-btn-primary">Forge to APPROVE (\$18,400)</button>
+                  <button type="button" id="btnPresetReset" class="z-btn-ghost">Reset</button>
+                  <button type="button" id="btnDownloadFake" class="z-btn-ghost">Download Forged JSON</button>
+                </div>
+              </div>
+
+              <div style="display:grid;gap:0.6rem;align-content:start">
+                <div id="forgeLogBadge" style="font-family:var(--font-mono);font-size:0.74rem;font-weight:600">ORIGINAL CLOUD LOG EXPORT</div>
+                <pre id="forgeJsonPreview" style="margin:0;overflow-x:auto;font-family:var(--font-mono);font-size:0.76rem;line-height:1.55;color:var(--text-secondary);background:var(--background);padding:1rem;border:1px solid var(--border-grid)"></pre>
+                <p id="forgeTimerNote" class="z-body" style="font-size:0.8rem;margin:0"></p>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="step2-title" style="border:1px solid var(--border-grid);padding:1.5rem;background:var(--stage)">
+            <span style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Part 2 · Real Sealed .epi Artifact (Live WebCrypto)</span>
+            <h2 id="step2-title" class="z-h2" style="margin-top:0.4rem">Now try the exact same edit on <code class="k">/assets/sample.epi</code></h2>
+            <p class="z-body" style="margin-top:0.65rem">
+              Click <strong>Forge &amp; Rebuild ZIP</strong> below. Your browser unzips the real sealed <code class="k">sample.epi</code>, appends a forged approval to <code class="k">steps.jsonl</code>, cleanly re-compresses the ZIP with valid CRC-32 checksums, and runs the real Ed25519 + SHA-256 verifier.
+            </p>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1.1rem">
+              <button type="button" id="btnForgeEpi" class="z-btn-primary">Forge steps.jsonl &amp; Rebuild ZIP</button>
+              <button type="button" id="btnVerifyOrig" class="z-btn-ghost">Re-Verify Original sample.epi</button>
+              <button type="button" id="btnDownloadTampered" class="z-btn-ghost" disabled>Download Tampered .epi</button>
+            </div>
+            <div id="epiStatusBox" style="margin-top:1.25rem;padding:1rem 1.15rem;border:1px solid var(--border-grid);background:var(--background)">
+              <div id="epiStatusTitle" style="font-family:var(--font-mono);font-size:0.86rem;font-weight:700">Loading sample.epi...</div>
+              <div id="epiStatusMeta" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--text-muted);margin-top:0.35rem;word-break:break-all"></div>
+              <p id="epiStatusDetail" class="z-body" style="font-size:0.83rem;margin-top:0.5rem;margin-bottom:0"></p>
+            </div>
+          </section>
+
+          <section aria-labelledby="step3-title" style="border:1px solid var(--border-grid);padding:1.5rem">
+            <span style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">For Risk, Insurance &amp; Procurement Teams</span>
+            <h2 id="step3-title" class="z-h2" style="margin-top:0.4rem">Copy-paste AI Vendor Audit Clause</h2>
+            <p class="z-body" style="margin-top:0.65rem">Put this single sentence in your AI vendor review or RFP so vendors stop sending editable spreadsheets and portal screenshots:</p>
+            <blockquote id="rfpClauseText" style="margin:1rem 0 0;padding:0.9rem 1rem;border-left:2px solid var(--acc);background:var(--stage);font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--foreground)">For automated or AI-assisted consequential decisions, Vendor shall supply exportable, offline-verifiable decision records (such as signed .epi files or equivalent) containing inputs, policy references, model identifiers, human approvals, and cryptographic integrity checks verifiable without Vendor portal access.</blockquote>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem">
+              <button type="button" id="btnCopyRfp" class="z-btn-ghost">Copy RFP Clause</button>
+              <button type="button" id="btnCopyDemoLink" class="z-btn-ghost">Copy Demo Link</button>
+              <a href="/verify/" class="z-btn-ghost">Verify Any .epi File</a>
+              <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-btn-primary">Star epi-recorder on GitHub</a>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Solutions</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI Auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI Explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI Observability</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.11.2</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/jszip.min.js"></script>
+  <script src="/js/epi-manifest-preimage.js"></script>
+  <script src="/js/epi-verify-core.js"></script>
+  <script src="/js/forge-demo.js"></script>
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>
