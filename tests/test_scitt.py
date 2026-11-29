@@ -5,21 +5,25 @@ COSE_Sign1 statement/receipt creation and verification.
 
 from __future__ import annotations
 
-import cbor2
-
 from pathlib import Path
 from uuid import uuid4
 
+import cbor2
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from epi_core.container import EPIContainer
 from epi_core.schemas import ManifestModel
 from epi_core.scitt import (
+    COSE_HDR_CONTENT_TYPE,
+    COSE_HDR_TREE_HEAD,
     SCITTVerificationError,
+    _cose_sign1_encode,
+    _ed25519_sign,
     create_scitt_receipt,
     create_scitt_statement,
     extract_scitt_artifacts,
+    parse_scitt_receipt,
     parse_scitt_statement,
     scitt_governance_from_info,
     verify_scitt_receipt,
@@ -554,3 +558,96 @@ class TestSCITTCLI:
             assert "SCITT receipt signature verified" in result.output
         finally:
             epi_cli.verify._fetch_scitt_service_key = original_fetcher
+
+
+# ─────────────────────────────────────────────────────────────
+# Signed tree head binding (inclusion proofs)
+# ─────────────────────────────────────────────────────────────
+
+class TestSignedTreeHeadBinding:
+    """The Merkle root must be signed, or the "proof" proves nothing.
+
+    Previously the inclusion proof lived entirely in the unprotected header
+    and the verifier compared the audit path with the root that proof itself
+    declared: anyone could build a tree around any entry and attach a matching
+    proof. The root now travels in the protected header, so the receipt
+    signature covers it.
+    """
+
+    def test_new_receipt_has_signed_tree_head(self, signed_manifest, private_key, mock_service):
+        statement = create_scitt_statement(signed_manifest, private_key, issuer="test")
+        receipt_bytes, _ = mock_service.register(statement)
+
+        parsed = parse_scitt_receipt(receipt_bytes)
+        assert COSE_HDR_TREE_HEAD in parsed.protected
+
+        valid, proof, message = verify_scitt_receipt_with_proof(
+            receipt_bytes,
+            statement,
+            mock_service.public_key_bytes,
+            require_signed_tree_head=True,
+        )
+        assert valid is True
+        assert "signed tree head" in message.lower()
+
+    def test_swapped_proof_root_is_rejected(self, signed_manifest, private_key, mock_service):
+        """Editing the unprotected proof cannot change the signed root."""
+        statement = create_scitt_statement(signed_manifest, private_key, issuer="test")
+        receipt_bytes, _ = mock_service.register(statement)
+        parsed = parse_scitt_receipt(receipt_bytes)
+
+        forged_proof = cbor2.dumps(
+            {
+                2: 0,
+                3: [],
+                4: {"tree_size": 1, "root_hash": "00" * 32},
+                5: 1,
+            }
+        )
+        unprotected = dict(parsed.unprotected)
+        unprotected[-261] = forged_proof
+        forged_receipt = _cose_sign1_encode(
+            parsed.protected, unprotected, parsed.payload, parsed.signature
+        )
+
+        valid, proof, message = verify_scitt_receipt_with_proof(
+            forged_receipt, statement, mock_service.public_key_bytes
+        )
+        assert valid is False
+        assert "signed tree head" in message.lower()
+
+    def test_legacy_receipt_verifies_but_is_marked_unauthenticated(
+        self, signed_manifest, private_key, mock_service
+    ):
+        """Old receipts without a protected root still work, with a caveat."""
+        statement = create_scitt_statement(signed_manifest, private_key, issuer="test")
+        receipt_bytes, _ = mock_service.register(statement)
+        parsed = parse_scitt_receipt(receipt_bytes)
+
+        legacy_protected = {
+            key: value
+            for key, value in parsed.protected.items()
+            if key != COSE_HDR_TREE_HEAD
+        }
+        assert COSE_HDR_CONTENT_TYPE in legacy_protected
+        legacy_signature = _ed25519_sign(
+            mock_service._private_key, legacy_protected, parsed.payload
+        )
+        legacy_receipt = _cose_sign1_encode(
+            legacy_protected, parsed.unprotected, parsed.payload, legacy_signature
+        )
+
+        valid, _proof, message = verify_scitt_receipt_with_proof(
+            legacy_receipt, statement, mock_service.public_key_bytes
+        )
+        assert valid is True
+        assert "not signed" in message.lower()
+
+        valid_strict, _proof, message_strict = verify_scitt_receipt_with_proof(
+            legacy_receipt,
+            statement,
+            mock_service.public_key_bytes,
+            require_signed_tree_head=True,
+        )
+        assert valid_strict is False
+        assert "no signed tree head" in message_strict.lower()

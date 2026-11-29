@@ -58,6 +58,12 @@ COSE_HDR_CONTENT_TYPE = 3
 # until the IANA registration process concludes.
 COSE_HDR_CWT_CLAIMS = -260
 
+# Signed tree head binding for receipts that carry a Merkle inclusion proof.
+# The root lives in the *protected* header so the Receipt signature covers it;
+# the audit path stays in the unprotected header (label -261) and is checked
+# against this authenticated root. Without it a proof is only self-consistent.
+COSE_HDR_TREE_HEAD = -262
+
 # CWT claim keys (IANA-registered for CWT)
 CWT_ISS = 1
 CWT_SUB = 2
@@ -494,18 +500,31 @@ def create_scitt_receipt_with_proof(
     The receipt payload is SHA-256(statement), preserving compatibility
     with verify_scitt_receipt. The inclusion proof data is embedded
     in the unprotected headers.
+
+    The tree head (root hash + size) is copied into the *protected* header
+    before signing, so the service signature authenticates the root the
+    audit path resolves to. An attacker can still edit the unprotected
+    audit path, but only into another path that resolves to the same signed
+    root — which still proves inclusion in that tree.
     """
     receipt_payload = hashlib.sha256(statement_bytes).digest()
     protected = {
         COSE_HDR_ALG: COSE_ALG_EDDSA,
         COSE_HDR_CONTENT_TYPE: SCITT_RECEIPT_CONTENT_TYPE,
     }
+    proof = _parse_inclusion_proof(proof_data)
+    if proof is not None:
+        protected[COSE_HDR_TREE_HEAD] = {
+            "tree_size": proof.tree_size,
+            "root_hash": proof.root_hash.hex(),
+        }
     unprotected = {
         COSE_HDR_KID: kid,
         -261: proof_data,  # Private-use label for inclusion proof
     }
     signature = _ed25519_sign(service_private_key, protected, receipt_payload)
     return _cose_sign1_encode(protected, unprotected, receipt_payload, signature)
+
 
 def parse_scitt_receipt(cose_bytes: bytes) -> SCITTReceipt:
     """Parse a SCITT Receipt."""
@@ -574,9 +593,17 @@ def verify_scitt_receipt_with_proof(
     receipt_bytes: bytes,
     statement_bytes: bytes,
     service_public_key_bytes: bytes,
+    *,
+    require_signed_tree_head: bool = False,
 ) -> tuple[bool, InclusionProof | None, str]:
     """
     Verify a SCITT receipt including Merkle inclusion proof.
+
+    The proof's audit path is checked against the tree head in the receipt's
+    *protected* header, which the service signature covers. Receipts created
+    before that binding existed carry no protected tree head: they still
+    verify (backward compatibility) but the message says the root was not
+    signed. Pass ``require_signed_tree_head=True`` to reject those.
 
     Returns:
         (valid, inclusion_proof, message) tuple.
@@ -589,7 +616,7 @@ def verify_scitt_receipt_with_proof(
     if receipt.payload is None:
         return False, None, "SCITT receipt has detached payload"
 
-    # Verify service signature
+    # Verify service signature (covers protected headers, including any tree head)
     expected_hash = hashlib.sha256(statement_bytes).digest()
     if receipt.payload != expected_hash:
         return False, None, "Receipt payload does not match statement hash"
@@ -607,15 +634,45 @@ def verify_scitt_receipt_with_proof(
     if proof is None:
         return False, None, "Receipt contains malformed inclusion proof"
 
+    # The root the audit path must resolve to. Prefer the signed tree head;
+    # only fall back to the proof's self-declared root for legacy receipts.
+    signed_tree_head = receipt.protected.get(COSE_HDR_TREE_HEAD)
+    root_authenticated = False
+    if isinstance(signed_tree_head, dict):
+        try:
+            signed_root = bytes.fromhex(str(signed_tree_head.get("root_hash", "")))
+            signed_size = int(signed_tree_head.get("tree_size"))
+        except (TypeError, ValueError):
+            return False, proof, "Receipt has malformed signed tree head"
+        if signed_root != proof.root_hash or signed_size != proof.tree_size:
+            return False, proof, (
+                "Inclusion proof does not match the signed tree head "
+                "(root or tree size was altered)"
+            )
+        root = signed_root
+        root_authenticated = True
+    else:
+        if require_signed_tree_head:
+            return False, proof, (
+                "Receipt has no signed tree head; inclusion proof is not authenticated"
+            )
+        root = proof.root_hash
+
     entry_hash = hashlib.sha256(statement_bytes).digest()
     leaf_hash = _compute_leaf_hash(proof.tree_index, entry_hash)
-    if _verify_audit_path(leaf_hash, proof.tree_index, proof.audit_path, proof.root_hash):
-        return True, proof, "valid"
+    if _verify_audit_path(leaf_hash, proof.tree_index, proof.audit_path, root):
+        return True, proof, "valid (signed tree head)" if root_authenticated else (
+            "valid (legacy: tree root was not signed by the service)"
+        )
     # Backward compat: old receipts used index-prefixed leaf hash
     legacy_leaf = _compute_leaf_hash_legacy(proof.tree_index, entry_hash)
-    if _verify_audit_path(legacy_leaf, proof.tree_index, proof.audit_path, proof.root_hash):
-        return True, proof, "valid (legacy leaf hash)"
+    if _verify_audit_path(legacy_leaf, proof.tree_index, proof.audit_path, root):
+        return True, proof, (
+            "valid (signed tree head, legacy leaf hash)" if root_authenticated else
+            "valid (legacy: index-prefixed leaf hash, tree root was not signed)"
+        )
     return False, proof, "Inclusion proof verification failed: audit path does not match root"
+
 
 
 # ─────────────────────────────────────────────────────────────

@@ -201,7 +201,20 @@ def pytest_runtest_teardown(item, nextitem):
             result_data["error"] = report.longreprtext[:2000]  # Truncate
 
         session.log_step("test.result", result_data)
-        session.__exit__(None, None, None)
+        # Propagate the outcome into session.end.success. The session is
+        # finalized manually, so passing (None, None, None) always recorded
+        # success=True — even for a failing test, which made the artifact lie.
+        if outcome == "failed":
+            exc_info = (AssertionError, AssertionError(f"pytest: {item.nodeid} failed"), None)
+        elif outcome == "unknown":
+            exc_info = (
+                RuntimeError,
+                RuntimeError(f"pytest: outcome unknown for {item.nodeid}"),
+                None,
+            )
+        else:
+            exc_info = (None, None, None)
+        session.__exit__(*exc_info)
 
         keep_on_pass = item.config.getoption("--epi-on-pass", default=False)
         output_path = getattr(item, "_epi_output_path", None)
@@ -216,7 +229,7 @@ def pytest_runtest_teardown(item, nextitem):
         import warnings
         warnings.warn(f"EPI recording teardown failed: {e}", RuntimeWarning)
         try:
-            session.__exit__(None, None, None)
+            session.__exit__(RuntimeError, RuntimeError("EPI teardown failed"), None)
         except Exception:
             pass
 
