@@ -80,8 +80,13 @@ runs:
       env:
         EPI_TRUSTED_KEYS_DIR: ${{ inputs.trusted-keys-dir }}
       run: |
+        EXTRA=()
+        if [ -n "$EPI_TRUSTED_KEYS_DIR" ]; then
+          EXTRA+=(--trusted-keys-dir "$EPI_TRUSTED_KEYS_DIR")
+        fi
         python "${{ github.action_path }}/verify.py" \
           --path "${{ inputs.path }}" \
           --fail-on-tampered "${{ inputs.fail-on-tampered }}" \
           --fail-on-unsigned "${{ inputs.fail-on-unsigned }}" \
-          --generate-summary "${{ inputs.generate-summary }}"
+          --generate-summary "${{ inputs.generate-summary }}" \
+          "${EXTRA[@]}"

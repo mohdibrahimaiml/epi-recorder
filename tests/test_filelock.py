@@ -52,3 +52,26 @@ def test_stale_lock_is_reaped(tmp_path: Path) -> None:
     os.utime(lock_path, (old, old))
     with FileLock(target, timeout=1.0, stale_after=30.0) as acquired:
         assert acquired is True
+
+
+def test_dead_holder_pid_is_reaped_immediately(tmp_path: Path) -> None:
+    """A crashed holder must not block the next writer for stale_after."""
+    target = tmp_path / "state.json"
+    lock_path = Path(str(target) + ".lock")
+    lock_path.write_text("4000000", encoding="ascii")  # no such process
+
+    started = time.monotonic()
+    with FileLock(target, timeout=2.0, stale_after=3600) as acquired:
+        assert acquired is True
+    assert time.monotonic() - started < 1.5
+
+
+def test_live_holder_pid_is_not_reaped(tmp_path: Path) -> None:
+    """Our own pid is alive; the lock must not be stolen."""
+    target = tmp_path / "state.json"
+    lock_path = Path(str(target) + ".lock")
+    lock_path.write_text(str(os.getpid()), encoding="ascii")
+
+    with pytest.raises(LockTimeoutError):
+        with FileLock(target, timeout=0.5, stale_after=3600):
+            pytest.fail("must not steal a live holder's lock")

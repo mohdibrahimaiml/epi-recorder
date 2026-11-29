@@ -241,7 +241,7 @@ def main():
     parser.add_argument("--generate-summary", default="true")
     parser.add_argument(
         "--trusted-keys-dir",
-        default=os.environ.get("EPI_TRUSTED_KEYS_DIR", ""),
+        default="",
         help="Directory of pinned *.pub keys (identity is UNCHECKED without it)",
     )
     parser.add_argument(
