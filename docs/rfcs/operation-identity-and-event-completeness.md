@@ -17,7 +17,8 @@
 | Producer conformance gate | `tests/test_producer_conformance.py` |
 | P1 — capture scope declaration | implemented; policy gated at `4.12.0` (dormant) |
 | P2 — instrumentation provenance | implemented; additive |
-| P3 — viewer + website surfaces | implemented; failure codes not started |
+| P3 — viewer + website surfaces | implemented |
+| P3 — stable failure codes | implemented (`decision.failure_codes`) |
 | Version bump | not made; `pyproject.toml` remains `4.11.2` until release |
 
 ### P1 as implemented
@@ -67,8 +68,12 @@ Declared capture scope is sealed beside the artifact, not asserted by the verifi
 - `website/verify/index.html` (and the three synced mirrors) now states that
   operation completeness and declared scope are computed by `epi verify` on the
   user's machine, and that the page does not claim every action was captured.
-- Stable machine-readable `failure_codes` remain unimplemented; the reason
-  strings and `event_audit` findings carry the information today.
+- Stable machine-readable `decision.failure_codes` are implemented in
+  `epi_core/trust.py` (`FAILURE_CODES`). A clean PASS carries `[]`; a non-PASS
+  always carries at least one code (`VERIFICATION_NOT_CLEAN` when no specific
+  fact matched). Scripts branch on codes, never on the prose `reason`.
+  Codes are additive: a new one may appear, an existing one's meaning must not
+  change.
 **Scope:** P0 / P0b (event pairing). P1/P2 (capture scope) are referenced, not implemented here.
 **Related:** `docs/VERIFICATION_CONTRACT.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/adr/`
 

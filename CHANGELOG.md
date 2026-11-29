@@ -47,6 +47,13 @@ All notable changes to EPI Recorder are documented here.
   is enforced (`surface_enforcement`). `facts.capture_scope` reports declared
   versus activated versus observed, including declared surfaces the recorder
   never installed.
+- **`decision.failure_codes` is added to `epi verify --json`.** A stable,
+  machine-readable list of why a verification is not a clean PASS
+  (`ARTIFACT_INTEGRITY_FAILED`, `SIGNATURE_INVALID`, `CHAIN_ABSENT`,
+  `EVIDENCE_INCOMPLETE`, `EVIDENCE_NOT_EVALUATED`, `EVIDENCE_SCOPE_UNKNOWN`,
+  `INSTRUMENTATION_NOT_ACTIVATED`, `WITNESS_NOT_IN_LOG`, and others). A PASS
+  carries an empty list. Scripts should branch on these codes, never on the
+  prose `reason`. Codes are additive and their meaning does not change.
 
 ### Security: a manifest with a duplicate JSON key no longer verifies (red-team F-07)
 
