@@ -585,7 +585,9 @@ Starts the EPI AI capture gateway (part of EPI Enterprise; requires a licence).
 
 ```bash
 pip install epi-recorder
-pip install --index-url https://token:<TOKEN>@pypi.epilabs.org/simple/ --no-deps epi-enterprise
+pip install --index-url https://token:<TOKEN>@pypi.epilabs.org/simple/ --extra-index-url https://pypi.org/simple epi-enterprise==1.3.0
+# The second index is safe: public epi-enterprise is a 0.0.0 name holder, so pip picks this one.
+# Do not add --no-deps on a fresh machine: it also skips fastapi/uvicorn and the gateway will not start.
 # or, with the wheel EPI Labs sends you:
 # pip install ./epi_enterprise-1.3.0-py3-none-any.whl
 epi gateway serve
