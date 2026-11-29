@@ -433,7 +433,7 @@ The seal proves that a `.epi` file was not altered **after** it was sealed. It d
 The gateway complements `record()` — it does not prove artifact completeness:
 
 - It only witnesses **LLM traffic routed through the proxy** (`/v1/chat/completions`, `/v1/messages`). Tool calls, approvals, and decisions are still recorded in-process and are exactly what the completeness check audits.
-- **Streaming requests are rejected with 501**, so streaming apps either fail or bypass the proxy entirely.
+- **Streaming is captured** (`epi-enterprise` 1.3.0 and later, on an `epi-recorder` release that includes `epi_core.operation_identity`). The request record is fsynced before the upstream is contacted, each response group is appended to `events/streams/<stream_id>.jsonl` and fsynced **before** those bytes are forwarded, and the stream ends with exactly one terminal outcome (`completed`, `provider_error`, `timeout`, `cancelled`, `capture_failure`, `interrupted`). A crash recovers as `interrupted`, never `completed`. On the current public release (4.11.2), which has no `epi_core.operation_identity`, a streaming request still returns `501` with an upgrade message; the gateway's journal and health endpoints work normally there. What streaming capture still does not establish is listed below.
 - Capture was **async-enqueued**: accepted events lived only in the worker's in-memory queue until a batch flush (50 events or 2 s), and spool batches were written with a plain `open("w")`, so a crash in that window could lose the queue and a crash mid-write could leave a batch that startup replay quarantined as corrupt.
   **Fixed in `epi-enterprise` 1.3.0 (durable gateway journal).** Accepting an event now appends it to `<storage>/events/journal.jsonl` and `fsync`s before the request is answered, and spool batches are written to a temp file, `fsync`ed, and atomically renamed. On start the journal is replayed after the spool. Recovery is **at-least-once with dedup by `event_id`**, not exactly-once: an event can be delivered twice across a crash boundary and is dropped by the `INSERT OR IGNORE` on the events table. Artifacts written by older gateways still carry the original gap.
 
@@ -451,7 +451,7 @@ The gateway complements `record()` — it does not prove artifact completeness:
 - **Coverage.** The journal proves accepted events are durable, not that every action was sent to the gateway. Traffic that bypasses the proxy is still invisible; that is the capture-scope question, not a durability one.
 - **Exactly-once.** Delivery is at-least-once with idempotent ingestion. A duplicate can be attempted across a crash boundary; `event_id` dedup prevents a duplicate row, but no component claims exactly-once delivery.
 - **Integrity of the upstream exchange.** The journal stores what the gateway recorded, not proof of what the provider actually returned.
-- **Streaming.** Streaming requests are still rejected with `501`; the journal does not change that path yet.
+- **Streaming capture does not widen coverage.** It records streams that pass through the proxy, per committed group, and records the outcome. Traffic that never reaches the proxy is still invisible, and delivery is at-least-once with `event_id` dedup, not exactly-once. Compressed upstream streams are forwarded but not parsed (`accept-encoding: identity` is forced for the proxy path).
 
 
 ## RFC 3161 timestamps are validated by `epi verify` (fixed in 4.6.0)
@@ -494,10 +494,9 @@ ranks above the CLI for the same bytes.
 Recording gaps that survive this rule (no silent completeness claim):
 
 - SDK `record()` is self-attestation; gateway witnesses LLM proxy traffic only.
-- Gateway streaming is rejected with 501 (streaming apps bypass or fail). The
-  accepted-event crash window is closed by the durable journal (at-least-once,
-  deduped by `event_id`); coverage of traffic that never reaches the proxy is
-  still not established.
+- Gateway streaming is captured per committed group (`epi-enterprise` 1.3.0):
+  the journal bounds are the remaining limit, and coverage of traffic that never
+  reaches the proxy is still not established.
 - Legacy artifacts: pre-4.4.3 truncation (WARN), `controls_failed` undercount
   4.4.1–4.4.6 (recount `results`), all-zero viewer-hash polyglots **without** a
   signed `viewer.html` manifest entry (display layer not integrity-covered;
