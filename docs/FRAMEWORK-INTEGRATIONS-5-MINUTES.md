@@ -4,7 +4,7 @@
 
 Pick the integration that already matches your stack. The goal is to get one good `.epi` artifact quickly, not redesign your whole system.
 
-The free `epi-recorder` install records, seals and verifies, and includes the OpenAI and Anthropic wrappers and the LangChain callback (`pip install "epi-recorder[langchain]"`). LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry and Guardrails adapters ship with **EPI Enterprise** (Growth, Enterprise and the full engagement): `pip install "epi-enterprise[litellm]"` or `pip install "epi-enterprise[opentelemetry]"`.
+The free `epi-recorder` install records, seals and verifies, and includes the OpenAI and Anthropic wrappers and the LangChain callback (`pip install "epi-recorder[langchain]"`). LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry and Guardrails adapters ship with **EPI Enterprise** (Growth, Enterprise and the full engagement), installed from the private index or the wheel EPI Labs sends with your licence — `epi-enterprise` on public PyPI is a 0.0.0 name holder with no code. Install the framework dependency from PyPI first, then the paid package without resolving dependencies: `pip install litellm` then `pip install --no-deps "./epi_enterprise-1.3.0-py3-none-any.whl[litellm]"`.
 
 ## Fast comparison
 

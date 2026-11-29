@@ -4,7 +4,9 @@
 The gateway ships in the paid `epi-enterprise` package, not in this repository:
 
 ```bash
-pip install epi-enterprise   # from the private index, with a licence
+pip install epi-recorder
+pip install --index-url https://token:<TOKEN>@pypi.epilabs.org/simple/ --no-deps epi-enterprise
+# or the wheel EPI Labs sends with your licence; public PyPI's epi-enterprise is a 0.0.0 name holder with no code
 python -c "import json; from epi_enterprise.gateway.main import app; json.dump(app.openapi(), open('docs/api/openapi.gateway.json','w'), indent=2)"
 ```
 

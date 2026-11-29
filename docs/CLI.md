@@ -584,7 +584,10 @@ When `--users-file` is set, the browser app shows a small local sign-in form and
 Starts the EPI AI capture gateway (part of EPI Enterprise; requires a licence).
 
 ```bash
-pip install epi-enterprise   # the gateway ships with Growth, Enterprise and the full engagement
+pip install epi-recorder
+pip install --index-url https://token:<TOKEN>@pypi.epilabs.org/simple/ --no-deps epi-enterprise
+# or, with the wheel EPI Labs sends you:
+# pip install ./epi_enterprise-1.3.0-py3-none-any.whl
 epi gateway serve
 epi gateway serve --port 9000 --storage-dir ./gateway-vault
 epi gateway serve --retention-mode redacted_hashes --proxy-failure-mode fail-closed
