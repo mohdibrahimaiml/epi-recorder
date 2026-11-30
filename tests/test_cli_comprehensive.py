@@ -78,7 +78,7 @@ class TestVerifyCommandVariations:
             manifest = ManifestModel(cli_command="test")
             EPIContainer.pack(source_dir, manifest, output_path)
 
-            result = runner.invoke(app, ["verify", str(output_path)])
+            result = runner.invoke(app, ["verify", str(output_path), "-v"])
 
             assert result.exit_code == 0, result.output
             assert "https://epilabs.org/verify" in result.stdout
@@ -100,7 +100,7 @@ class TestViewCommandVariations:
         """Test view with valid .epi file."""
         opened_urls = []
 
-        def mock_open(url):
+        def mock_open(url, **_kwargs):
             opened_urls.append(url)
             return True
 

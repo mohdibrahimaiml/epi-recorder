@@ -190,7 +190,7 @@ def test_release_approve_and_decision_matches(monkeypatch, tmp_path: Path) -> No
     }
     assert code == 0
 
-    human = runner.invoke(cli_app, ["verify", str(decision), "--release", str(release)])
+    human = runner.invoke(cli_app, ["verify", str(decision), "--release", str(release), "-v"])
     assert "MATCHES" in human.output
     assert "Release:" in human.output
 
@@ -207,7 +207,7 @@ def test_approval_after_the_decision_is_not_matches(monkeypatch, tmp_path: Path)
 
     strict = runner.invoke(
         cli_app,
-        ["verify", str(decision), "--release", str(release), "--require-release"],
+        ["verify", str(decision), "--release", str(release), "--require-release", "-v"],
     )
     assert strict.exit_code == 1
     assert "APPROVED AFTER USE" in strict.output
@@ -227,7 +227,7 @@ def test_second_unpinned_model_is_undeclared(monkeypatch, tmp_path: Path) -> Non
         item["name"] == "openai:gpt-x" for item in report["release"]["undeclared"]
     )
 
-    human = runner.invoke(cli_app, ["verify", str(decision), "--release", str(release)])
+    human = runner.invoke(cli_app, ["verify", str(decision), "--release", str(release), "-v"])
     assert "UNDECLARED" in human.output
 
 
@@ -261,7 +261,7 @@ def test_identical_release_copies_are_not_ambiguous(monkeypatch, tmp_path: Path)
     assert parsed["release"]["release_duplicates_skipped"] == 1
 
     human = runner.invoke(
-        cli_app, ["verify", str(decision), "--release-dir", str(tmp_path)]
+        cli_app, ["verify", str(decision), "--release-dir", str(tmp_path), "-v"]
     )
     assert "MATCHES" in human.output
     assert "ignored 1 identical copy" in human.output

@@ -74,18 +74,16 @@ def _actual(tmp_path: Path) -> dict:
     _tamper(SOURCE, forged / "tampered.epi")
     _resign(SOURCE, forged / "resigned.epi")
 
-    files = sorted((REPO / "docs" / "assets").glob("*.epi")) + [
-        REPO / "website" / "assets" / "sample.epi",
-        forged / "tampered.epi",
-        forged / "resigned.epi",
+    files = [
+        (path.relative_to(REPO).as_posix(), path)
+        for path in sorted((REPO / "docs" / "assets").glob("*.epi"))
+    ] + [
+        ("website/assets/sample.epi", REPO / "website" / "assets" / "sample.epi"),
+        ("forged/tampered.epi", forged / "tampered.epi"),
+        ("forged/resigned.epi", forged / "resigned.epi"),
     ]
     actual: dict[str, dict] = {}
-    for path in files:
-        label = (
-            path.relative_to(REPO).as_posix()
-            if REPO in path.parents
-            else f"forged/{path.name}"
-        )
+    for label, path in files:
         actual[label] = {}
         for policy in ("standard", "strict"):
             proc = subprocess.run(

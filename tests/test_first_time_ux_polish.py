@@ -44,13 +44,18 @@ def _top_names() -> list[str]:
     return sorted(set(names))
 
 
+def _plain(text: str) -> str:
+    """Drop ANSI styling; CI renders help with colour even when captured."""
+    return re.sub(r"\x1b\[[0-9;]*m", "", text)
+
+
 # ------------------------------------------------------------------ U1
 
 
 def test_default_help_is_short_and_grouped():
     result = _run_cli("--help")
     assert result.returncode == 0
-    output = result.stdout
+    output = _plain(result.stdout)
     visible = [
         "demo", "keys", "run", "record", "verify", "view",
         "export-summary", "export-html", "share", "ls", "status", "doctor",
@@ -64,7 +69,7 @@ def test_default_help_is_short_and_grouped():
 def test_help_all_lists_every_command():
     result = _run_cli("--help", "--all")
     assert result.returncode == 0
-    text = result.stdout
+    text = _plain(result.stdout)
     missing = [name for name in _top_names() if name not in text]
     assert not missing, missing
 
@@ -233,8 +238,9 @@ def test_multi_file_verify_reports_different_signers(tmp_path, monkeypatch):
 def test_keys_trust_help_documents_the_file_route():
     result = runner.invoke(app, ["keys", "trust", "--help"])
     assert result.exit_code == 0
-    assert "file.epi" in result.output
-    assert "--fingerprint" in result.output
+    text = _plain(result.output)
+    assert "file.epi" in text
+    assert "--fingerprint" in text
 
 
 # ------------------------------------------------------------------ U4

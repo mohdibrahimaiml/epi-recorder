@@ -303,6 +303,7 @@ def test_colocated_approver_key_is_openly_flagged(monkeypatch, tmp_path: Path) -
                 "--witness-log",
                 str(log),
                 "--require-pre-action-approval",
+                "-v",
             ],
         )
         assert "approver key on agent host" in human.output

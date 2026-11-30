@@ -69,7 +69,7 @@ def test_verify_warn_uses_yellow_not_red_fail_chrome(tmp_path: Path, monkeypatch
     # Isolate local keys so we don't get LOCAL from developer machine keys
     monkeypatch.setenv("EPI_KEYS_DIR", str(tmp_path / "no_local_keys"))
 
-    result = runner.invoke(app, ["verify", str(epi)])
+    result = runner.invoke(app, ["verify", str(epi), "-v"])
     out = result.output
     assert result.exit_code == 0, out
     assert "WARN" in out

@@ -172,7 +172,7 @@ def test_verify_unpinned_vs_untrusted_key(monkeypatch, tmp_path: Path) -> None:
     other_file = _sealed_with(other_private, other_hex, tmp_path, "other", None)
 
     # No pins at all: soft NOT_PINNED.
-    result = runner.invoke(cli_app, ["verify", str(other_file)])
+    result = runner.invoke(cli_app, ["verify", str(other_file), "-v"])
     assert result.exit_code == 0, result.output
     assert "NOT_PINNED" in result.output
     assert "NOT A KEY YOU TRUST" not in result.output
@@ -182,7 +182,7 @@ def test_verify_unpinned_vs_untrusted_key(monkeypatch, tmp_path: Path) -> None:
     (tmp_path / "home" / "trusted" / "vendor.pub").write_text(vendor_hex + "\n")
     # This is the impersonation case pinning exists to catch: it must FAIL
     # (non-zero exit), and must never suggest pinning the key from the file.
-    result = runner.invoke(cli_app, ["verify", str(other_file)])
+    result = runner.invoke(cli_app, ["verify", str(other_file), "-v"])
     assert result.exit_code != 0, result.output
     text = result.output.replace("\n", " ")
     assert "NOT A KEY YOU TRUST" in text
@@ -192,7 +192,7 @@ def test_verify_unpinned_vs_untrusted_key(monkeypatch, tmp_path: Path) -> None:
     assert f'epi keys trust "{other_file}"' not in text
 
     # Pinned key itself: KNOWN, no red line.
-    result = runner.invoke(cli_app, ["verify", str(vendor_file)])
+    result = runner.invoke(cli_app, ["verify", str(vendor_file), "-v"])
     assert "NOT A KEY YOU TRUST" not in result.output
 
 
@@ -202,7 +202,7 @@ def test_verify_offline_did_declared(monkeypatch, tmp_path: Path) -> None:
     vendor_file = _sealed_with(vendor_private, vendor_hex, tmp_path, "vendor-offline", VENDOR_DID)
 
     # Offline, no pins: declared but unresolved.
-    result = runner.invoke(cli_app, ["verify", str(vendor_file), "--offline"])
+    result = runner.invoke(cli_app, ["verify", str(vendor_file), "--offline", "-v"])
     assert result.exit_code == 0, result.output
     text = result.output.replace("\n", " ")
     assert f"DID declared ({VENDOR_DID}), not resolved offline" in text
@@ -210,7 +210,7 @@ def test_verify_offline_did_declared(monkeypatch, tmp_path: Path) -> None:
     # Offline with the key pinned: pinned key matches.
     (tmp_path / "home" / "trusted").mkdir(parents=True, exist_ok=True)
     (tmp_path / "home" / "trusted" / "vendor.pub").write_text(vendor_hex + "\n")
-    result = runner.invoke(cli_app, ["verify", str(vendor_file), "--offline"])
+    result = runner.invoke(cli_app, ["verify", str(vendor_file), "--offline", "-v"])
     assert result.exit_code == 0, result.output
     assert "pinned key matches" in result.output.replace("\n", " ")
 

@@ -146,7 +146,7 @@ class TestCLIView:
         # Mock webbrowser.open to avoid actually opening browser
         opened_url = []
         
-        def mock_open(url):
+        def mock_open(url, **_kwargs):
             opened_url.append(url)
             return True
         

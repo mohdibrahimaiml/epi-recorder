@@ -575,7 +575,7 @@ def _show_demo_script_output(stdout: str, stderr: str) -> None:
         line = raw.strip()
         if not line:
             continue
-        if line.startswith("[EPI] ") and " steps \u2192 " in line:
+        if line.startswith("[EPI] ") and "\u2192" in line:
             skip_breakdown = True  # the next indented line is the step-type breakdown
             continue
         if skip_breakdown and raw.startswith("      "):

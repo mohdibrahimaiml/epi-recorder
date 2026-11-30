@@ -175,7 +175,7 @@ def test_registry_line_in_human_output(monkeypatch, tmp_path: Path) -> None:
     _as_auditor(monkeypatch, tmp_path)
     _fake_registry(monkeypatch, {"trusted_keys": {key: "Mallory"}, "revoked_keys": []})
 
-    res = runner.invoke(cli_app, ["verify", str(out)])
+    res = runner.invoke(cli_app, ["verify", str(out), "-v"])
     assert res.exit_code == 0, res.output
     import re
 
