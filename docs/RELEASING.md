@@ -2,6 +2,8 @@
 
 **4.12.0 status (30 Nov 2026): prepared.** Identity-based completeness audit, declared capture scope with the strict-policy gate active for new artifacts, instrumentation provenance and stable failure codes. Tag and publication use the same Trusted Publishing workflow as 4.11.2.
 
+- Tag `v4.12.0` on the release commit; GitHub Release published, which starts Trusted Publishing.
+
 **4.11.2 status (26 Nov 2026): published.** Fixes the frozen Windows build: `epi demo` and
 the `epi dev` verify/view steps re-entered the CLI through `sys.executable`, so `epi demo` failed
 with "No such command '...demo_refund.py'" in the installer.
