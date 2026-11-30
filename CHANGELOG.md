@@ -2,6 +2,52 @@
 
 All notable changes to EPI Recorder are documented here.
 
+## [4.12.1] - 2026-11-30
+
+Patch release for defects found by real-user testing of 4.12.0. No format change;
+artifacts sealed by 4.12.0 keep the same bytes and verdicts, except where a false
+PASS is corrected.
+
+### Fixed
+
+- **Recording crashed on the 17th wrapped AI call.** The background checkpoint
+  thread could be the first importer of `httpx`, while openai 3.x inspected it on
+  the main thread, producing `AttributeError: partially initialized module
+  'httpx'`. Notarization dependencies are now imported before the worker starts.
+  100 wrapped calls in one `record()` succeed, as do streaming calls.
+- **`epi export-summary` could present a forged file as "Approved".** A file
+  changed after sealing, or with an invalid signature, is now refused (exit 1).
+  `--allow-invalid` produces an explicitly marked copy whose first line says
+  `INVALID — DO NOT RELY ON THIS`. A signer that is not pinned (or is
+  self-asserted via `did:web`) is named in the first lines.
+- **`--strict` exited 0 on WARN.** Strict is the documented pass/fail gate, so a
+  WARN now exits **2** (FAIL remains **1**, PASS **0**). Standard policy still
+  exits 0 on WARN unless `--fail-on-warn` is passed.
+- **Wrapped calls made in worker threads were silently dropped.** When exactly
+  one recording is active, a call from a thread that did not inherit the
+  context is attributed to it. If several recordings are active, the call warns
+  even with `EPI_QUIET=1` instead of disappearing.
+- **Upstream errors on a normal gateway call were not recorded** (gateway
+  package). See the epi-enterprise 1.3.1 changelog.
+- **Crash-recovered streaming text was missing from the record** (gateway
+  package). See the epi-enterprise 1.3.1 changelog.
+
+### Changed
+
+- Manual `tool_call`/`tool_result`, approval and split LLM logging now emit
+  `epi-operation/v1` identity by default, so the documented examples produce a
+  provable pair. An explicit `operation_id`/`call_id` still wins.
+- A current-spec file whose events are name-based is no longer called a "legacy
+  artifact" or told to re-seal the same code; the reason names the families and
+  the APIs that add identity. A pending approval reports "awaiting human
+  approval" (WARN) instead of a lost response.
+- `capture_scope` surface names are validated at `record()` time. Unknown names
+  are rejected with the valid list; a declared surface that was observed is no
+  longer reported as "not instrumented"; unmet scope is never printed as `[OK]`.
+  LangChain's observed surface now matches its activation.
+- The OpenAI streaming wrapper is a context manager and records a `cancelled`
+  terminal on close/del, so `with client...create(stream=True) as stream:` works.
+
 ## [Unreleased]
 
 ## [4.12.0] - 2026-11-30
