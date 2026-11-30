@@ -81,6 +81,7 @@ def test_the_page_commands_pass_in_a_clean_home(tmp_path):
         env.pop(key, None)
 
     output = ""
+    detail = ""
     for command in _commands():
         result = subprocess.run(
             [sys.executable, "-m", "epi_cli", *command],
@@ -96,9 +97,23 @@ def test_the_page_commands_pass_in_a_clean_home(tmp_path):
         assert result.returncode == 0, (
             f"page command failed: epi {' '.join(command)}\n{output[-4000:]}"
         )
+        if command and command[0] == "verify":
+            # The page shows the default (short) command. The detailed labels
+            # it asserts below are the -v view, which is unchanged.
+            richer = subprocess.run(
+                [sys.executable, "-m", "epi_cli", *command, "-v"],
+                cwd=work,
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=180,
+            )
+            detail += richer.stdout + richer.stderr
 
-    assert "DECISION: PASS" in output, output[-4000:]
-    assert re.search(r"Release:\s+claims-policy 1\.4\s+MATCHES", output), output[-4000:]
-    assert "APPROVED BEFORE ACTION" in output, output[-4000:]
+    assert "DECISION: PASS" in detail, detail[-4000:]
+    assert re.search(r"Release:\s+claims-policy 1\.4\s+MATCHES", detail), detail[-4000:]
+    assert "APPROVED BEFORE ACTION" in detail, detail[-4000:]
     # The failure this test exists for must not be possible to ship silently.
     assert "NOT THE VERSION REPORTED TO YOU" not in output

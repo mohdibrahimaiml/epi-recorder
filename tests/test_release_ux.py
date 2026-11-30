@@ -48,6 +48,10 @@ def test_no_timestamp_is_announced_at_seal_time(monkeypatch, tmp_path: Path, cap
     monkeypatch.setattr(
         "epi_core.notarize._submit_opentimestamps", lambda _d: (None, "")
     )
+    # The warning is once per process; reset for this isolated seal.
+    import epi_core.container as _container
+
+    _container._TSA_WARNING_PRINTED = False
     _seal(monkeypatch, tmp_path, tmp_path / "run.epi")
     err = capsys.readouterr().err
     assert "No trusted timestamp" in err
@@ -130,7 +134,7 @@ def test_reseal_not_in_witness_log_is_never_a_clean_pass(monkeypatch, tmp_path: 
     )
     assert strict.exit_code == 1, strict.output
 
-    human = runner.invoke(cli_app, ["verify", str(resealed), "--witness-log", str(log)])
+    human = runner.invoke(cli_app, ["verify", str(resealed), "--witness-log", str(log), "-v"])
     assert "NOT IN YOUR WITNESS LOG" in human.output.replace("\n", " ")
 
 
@@ -138,7 +142,7 @@ def test_mistyped_witness_log_path_fails_loudly(monkeypatch, tmp_path: Path) -> 
     _hermetic(monkeypatch, tmp_path)
     out = _seal(monkeypatch, tmp_path, tmp_path / "run.epi")
     res = runner.invoke(
-        cli_app, ["verify", str(out), "--witness-log", str(tmp_path / "recieved.jsonl")]
+        cli_app, ["verify", str(out), "--witness-log", str(tmp_path / "recieved.jsonl"), "-v"]
     )
     assert res.exit_code != 0
     assert "DECISION: FAIL" in res.output
@@ -202,7 +206,7 @@ def test_one_fingerprint_everywhere(monkeypatch, tmp_path: Path) -> None:
     # Witness log carries the same value (ungrouped).
     assert payload["key_fingerprint"] == fp.replace(" ", "")
     # verify prints it.
-    assert fp in runner.invoke(cli_app, ["verify", str(out)]).output
+    assert fp in runner.invoke(cli_app, ["verify", str(out), "-v"]).output
     # keys export prints it.
     assert fp in runner.invoke(cli_app, ["keys", "export"]).output
     # keys trust prints it, and keys list shows the pin with it.
@@ -290,7 +294,7 @@ def test_local_scitt_receipt_is_not_labelled_verified(monkeypatch, tmp_path: Pat
 
     import re
 
-    text = re.sub(r"[│\s]+", " ", runner.invoke(cli_app, ["verify", str(out)]).output)
+    text = re.sub(r"[│\s]+", " ", runner.invoke(cli_app, ["verify", str(out), "-v"]).output)
     assert "Receipt is self-issued (local)" in text
     assert "not from an independent transparency service" in text
     assert "VERIFIED (SCITT)" not in text
@@ -309,7 +313,7 @@ def test_local_scitt_receipt_on_another_machine_is_unknown_not_failed(
     monkeypatch.setenv("EPI_HOME", str(tmp_path / "auditor"))
     import re
 
-    text = re.sub(r"[│\s]+", " ", runner.invoke(cli_app, ["verify", str(out)]).output)
+    text = re.sub(r"[│\s]+", " ", runner.invoke(cli_app, ["verify", str(out), "-v"]).output)
     assert "only checkable on the machine that issued it" in text
     assert "FAILED (SCITT)" not in text
     assert not (tmp_path / "auditor" / "local-scitt" / "service.pub").exists()
@@ -337,7 +341,7 @@ def test_verify_never_suggests_pinning_from_the_file(monkeypatch, tmp_path: Path
     out = _seal(monkeypatch, tmp_path, tmp_path / "run.epi")
     # Verifier's machine: no local signing key, nothing pinned.
     monkeypatch.setenv("EPI_KEYS_DIR", str(tmp_path / "verifier-keys"))
-    text = runner.invoke(cli_app, ["verify", str(out)]).output
+    text = runner.invoke(cli_app, ["verify", str(out), "-v"]).output
     assert f'epi keys trust "{out}"' not in text
     assert "keys trust <file.epi>" not in text
     assert "never from this file" in text.replace("\n", " ")
@@ -358,12 +362,12 @@ def test_revoke_applies_to_the_key_and_can_be_undone(monkeypatch, tmp_path: Path
     assert runner.invoke(cli_app, ["keys", "revoke", "vendor-did"]).exit_code == 0
     listing = re.sub(r"\s+", " ", runner.invoke(cli_app, ["keys", "list"]).output)
     assert "vendor │" in listing and "trusted" not in listing.split("Trusted Keys")[1]
-    assert runner.invoke(cli_app, ["verify", str(out)]).exit_code == 1
+    assert runner.invoke(cli_app, ["verify", str(out), "-v"]).exit_code == 1
 
     res = runner.invoke(cli_app, ["keys", "unrevoke", "vendor-did"])
     assert res.exit_code == 0, res.output
     assert not list(trusted.glob("*.revoked"))
-    assert runner.invoke(cli_app, ["verify", str(out)]).exit_code == 0
+    assert runner.invoke(cli_app, ["verify", str(out), "-v"]).exit_code == 0
 
 
 def test_incomplete_evidence_is_warn_not_pass_under_standard(monkeypatch, tmp_path: Path) -> None:
@@ -408,7 +412,7 @@ def test_unreported_reexport_with_same_workflow_is_not_called_altered(
     assert report["facts"]["integrity_ok"] is True  # the file itself is intact
     assert "Not the version reported to you" in report["decision"]["reason"]
 
-    text = runner.invoke(cli_app, ["verify", str(out), "--witness-log", str(log)]).output
+    text = runner.invoke(cli_app, ["verify", str(out), "--witness-log", str(log), "-v"]).output
     assert "NOT THE VERSION REPORTED TO YOU" in text
     assert "FILE ALTERED" not in text
 

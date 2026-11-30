@@ -156,6 +156,12 @@ def ls(
         console.print("[dim]Tip: Run an instrumented script with python, or use 'epi record --out demo.epi -- python my_script.py'.[/dim]")
         return
 
+    if not all_dirs:
+        console.print(
+            "[dim]Scope: ./epi-recordings/. "
+            "Use `epi ls --all` to include .epi files in the current folder.[/dim]"
+        )
+
     # Collect info for all recordings
     infos = [_get_recording_info(r) for r in recordings]
 

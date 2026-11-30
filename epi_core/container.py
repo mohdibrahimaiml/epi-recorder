@@ -33,6 +33,9 @@ from epi_core.manifest_members import (
 )
 from epi_core.schemas import ManifestModel
 from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
+
+# One TSA-unreachable warning per process: a batch of seals must not repeat it.
+_TSA_WARNING_PRINTED = False
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
 
 EPI_MIMETYPE = "application/vnd.epi"
@@ -1522,20 +1525,22 @@ class EPIContainer:
                     )
                     embed_notarization(source_dir, notarization_result)
                     if notarization_result.tsa_token is None:
-                        import sys as _sys
-                        from urllib.parse import urlparse as _urlparse
+                        global _TSA_WARNING_PRINTED
+                        if not _TSA_WARNING_PRINTED:
+                            _TSA_WARNING_PRINTED = True
+                            import sys as _sys
+                            from urllib.parse import urlparse as _urlparse
 
-                        _hosts = ", ".join(
-                            _urlparse(u).hostname or u
-                            for u in notarization_result.tsa_urls_tried
-                        ) or "none configured"
-                        print(
-                            "[EPI] No trusted timestamp: time-stamp service unreachable "
-                            f"({_hosts}). Sealed without independent time; verifiers using "
-                            "--require-timestamp will reject this file. Use your own TSA "
-                            "with EPI_TSA_URLS, or skip timestamps with EPI_NOTARIZE=0.",
-                            file=_sys.stderr,
-                        )
+                            _hosts = ", ".join(
+                                _urlparse(u).hostname or u
+                                for u in notarization_result.tsa_urls_tried
+                            ) or "none configured"
+                            print(
+                                "[EPI] No trusted timestamp: time-stamp service "
+                                f"unreachable ({_hosts}); sealed without independent "
+                                "time. Set EPI_NOTARIZE=0 to skip this check.",
+                                file=_sys.stderr,
+                            )
             except Exception as _ne:
                 import sys as _sys
                 print(f"[EPI] Notarization unavailable ({_ne}), sealing without timestamp anchor", file=_sys.stderr)

@@ -1,0 +1,307 @@
+"""First-time UX polish: short help, short verify, clear trust mismatch.
+
+These tests assert presentation only. The verdict-equivalence test lives in
+tests/test_polish_verdicts_unchanged.py.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from epi_cli.main import app
+
+REPO = Path(__file__).resolve().parents[1]
+runner = CliRunner()
+
+
+def _run_cli(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-m", "epi_cli", *args],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
+    )
+
+
+def _top_names() -> list[str]:
+    names = []
+    for info in app.registered_commands:
+        name = info.name or getattr(info.callback, "__name__", None)
+        if name:
+            names.append(name)
+    for group in app.registered_groups:
+        names.append(group.name)
+    return sorted(set(names))
+
+
+# ------------------------------------------------------------------ U1
+
+
+def test_default_help_is_short_and_grouped():
+    result = _run_cli("--help")
+    assert result.returncode == 0
+    output = result.stdout
+    visible = [
+        "demo", "keys", "run", "record", "verify", "view",
+        "export-summary", "export-html", "share", "ls", "status", "doctor",
+    ]
+    assert all(name in output for name in visible)
+    for advanced in ("join-pilot", "telemetry", "associate", "migrate"):
+        assert advanced not in output
+    assert "--help --all" in output
+
+
+def test_help_all_lists_every_command():
+    result = _run_cli("--help", "--all")
+    assert result.returncode == 0
+    text = result.stdout
+    missing = [name for name in _top_names() if name not in text]
+    assert not missing, missing
+
+
+def test_every_existing_command_still_has_help():
+    for name in _top_names():
+        result = runner.invoke(app, [name, "--help"])
+        assert result.exit_code == 0, (name, result.output)
+
+
+# ------------------------------------------------------------------ U2
+
+
+def _pin_signer(epi_path: Path, trust_dir: Path) -> None:
+    from epi_core.container import EPIContainer
+    from epi_core.keys import key_fingerprint
+
+    trust_dir.mkdir(parents=True, exist_ok=True)
+    public_key = EPIContainer.read_manifest(epi_path).public_key
+    assert public_key
+    (trust_dir / "vendor.pub").write_text(str(public_key), encoding="utf-8")
+
+
+def _record_case(path: Path, *, signed: bool = True) -> Path:
+    from epi_recorder import record
+
+    with record(
+        str(path),
+        capture_prints=False,
+        auto_sign=signed,
+        capture_scope=["agent framework"],
+    ) as epi:
+        epi.log("agent.decision", decision="APPROVE")
+    return path
+
+
+def _tamper(source: Path, target: Path) -> None:
+    with zipfile.ZipFile(source) as z:
+        infos = [z.getinfo(n) for n in z.namelist()]
+        data = {i.filename: z.read(i.filename) for i in infos}
+    data["steps.jsonl"] = data["steps.jsonl"].replace(b"APPROVE", b"DENY") + b"\n"
+    with zipfile.ZipFile(target, "w") as z:
+        for info in infos:
+            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
+            zi.compress_type = info.compress_type
+            zi.external_attr = info.external_attr
+            z.writestr(zi, data[info.filename])
+
+
+def _lines(output: str) -> list[str]:
+    return [line for line in output.splitlines() if line.strip()]
+
+
+def test_short_verify_line_count_and_verdicts(tmp_path, monkeypatch):
+    keys = tmp_path / "keys"
+    trust = tmp_path / "trusted"
+    verifier = tmp_path / "verifier"
+    for d in (keys, trust, verifier):
+        d.mkdir()
+    monkeypatch.setenv("EPI_KEYS_DIR", str(keys))
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(trust))
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+
+    genuine = _record_case(tmp_path / "genuine.epi")
+    _pin_signer(genuine, trust)
+    monkeypatch.setenv("EPI_KEYS_DIR", str(verifier))
+
+    result = runner.invoke(app, ["verify", str(genuine)])
+    assert result.exit_code == 0, result.output
+    assert len(_lines(result.output)) <= 10, result.output
+    assert "Intact" in result.output
+
+    verbose = runner.invoke(app, ["verify", str(genuine), "-v"])
+    assert len(_lines(verbose.output)) > 10
+    assert "SEAL" in verbose.output or "DECISION:" in verbose.output
+
+    tampered = tmp_path / "tampered.epi"
+    _tamper(genuine, tampered)
+    bad = runner.invoke(app, ["verify", str(tampered)])
+    assert bad.exit_code == 1
+    assert len(_lines(bad.output)) <= 10, bad.output
+    assert "Changed after sealing" in bad.output
+
+    unsigned = _record_case(tmp_path / "unsigned.epi", signed=False)
+    uns = runner.invoke(app, ["verify", str(unsigned)])
+    assert len(_lines(uns.output)) <= 10, uns.output
+    assert "Unsigned" in uns.output
+
+
+def test_resigned_short_verdict_is_not_a_clean_pass(tmp_path, monkeypatch):
+    from epi_core.container import EPIContainer
+    from epi_core.keys import KeyManager
+    from epi_core.trust import sign_manifest
+
+    keys = tmp_path / "keys"
+    trust = tmp_path / "trusted"
+    verifier = tmp_path / "verifier"
+    for d in (keys, trust, verifier):
+        d.mkdir()
+    monkeypatch.setenv("EPI_KEYS_DIR", str(keys))
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(trust))
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+
+    genuine = _record_case(tmp_path / "genuine.epi")
+    _pin_signer(genuine, trust)
+    attacker = KeyManager(keys_dir=tmp_path / "attacker")
+    attacker.generate_keypair("attacker", overwrite=True)
+    workspace = tmp_path / "ws"
+    EPIContainer.unpack(genuine, workspace)
+    manifest = EPIContainer.read_manifest(genuine)
+    forged = tmp_path / "forged.epi"
+    EPIContainer.pack(
+        workspace,
+        manifest,
+        forged,
+        signer_function=lambda m: sign_manifest(
+            m, attacker.load_private_key("attacker"), "attacker"
+        ),
+        preserve_generated=True,
+        generate_analysis=False,
+    )
+    monkeypatch.setenv("EPI_KEYS_DIR", str(verifier))
+
+    result = runner.invoke(app, ["verify", str(forged), "--policy", "strict"])
+    assert result.exit_code == 1
+    assert len(_lines(result.output)) <= 10, result.output
+    assert "not fully proven" in result.output or "requirement was not met" in result.output
+
+
+# ------------------------------------------------------------------ U3
+
+
+def test_wrong_fingerprint_names_the_mismatch(tmp_path, monkeypatch):
+    monkeypatch.setenv("EPI_KEYS_DIR", str(tmp_path / "keys"))
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(tmp_path / "trusted"))
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    (tmp_path / "trusted").mkdir()
+    epi = _record_case(tmp_path / "case.epi")
+
+    result = runner.invoke(
+        app,
+        ["keys", "trust", str(epi), "--name", "vendor", "--fingerprint", "0000 0000 0000 0000"],
+    )
+    assert result.exit_code != 0
+    assert "does NOT match" in result.output
+    assert "Do not trust this file" in result.output
+
+
+def test_multi_file_verify_reports_different_signers(tmp_path, monkeypatch):
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    first_keys = tmp_path / "first"
+    second_keys = tmp_path / "second"
+    first_keys.mkdir()
+    second_keys.mkdir()
+
+    monkeypatch.setenv("EPI_KEYS_DIR", str(first_keys))
+    first = _record_case(tmp_path / "first.epi")
+    monkeypatch.setenv("EPI_KEYS_DIR", str(second_keys))
+    second = _record_case(tmp_path / "second.epi")
+
+    result = runner.invoke(app, ["verify", str(first), str(second)])
+    assert result.exit_code == 0, result.output
+    assert "2 different keys" in result.output
+
+
+def test_keys_trust_help_documents_the_file_route():
+    result = runner.invoke(app, ["keys", "trust", "--help"])
+    assert result.exit_code == 0
+    assert "file.epi" in result.output
+    assert "--fingerprint" in result.output
+
+
+# ------------------------------------------------------------------ U4
+
+
+def test_view_without_browser_does_not_claim_opened(monkeypatch, tmp_path):
+    import epi_cli.view as view_mod
+
+    stopped = {"called": False}
+    monkeypatch.setattr(view_mod.webbrowser, "open", lambda *a, **k: False)
+    monkeypatch.setattr(
+        view_mod.os,
+        "startfile",
+        lambda *a, **k: (_ for _ in ()).throw(OSError("no browser")),
+        raising=False,
+    )
+    monkeypatch.setattr(
+        view_mod,
+        "_spawn_detached_viewer_server",
+        lambda *a, **k: "http://127.0.0.1:12345/viewer.html",
+    )
+    monkeypatch.setattr(view_mod, "_wait_for_port", lambda *a, **k: True)
+    monkeypatch.setattr(
+        view_mod, "_stop_last_viewer_server", lambda: stopped.update(called=True)
+    )
+    viewer = tmp_path / "viewer.html"
+    viewer.write_text("<html></html>", encoding="utf-8")
+    opened = view_mod._open_in_browser(viewer)
+    assert opened is False
+    assert stopped["called"] is True
+
+
+def test_demo_closing_has_no_pricing_or_personal_email():
+    from epi_cli.dev import _demo_done_lines
+
+    lines = "\n".join(_demo_done_lines(epi_path=Path("demo.epi"), pushed=False))
+    assert "epilabs.org/plans" not in lines
+    assert "mohdibrahim@epilabs.org" not in lines
+    assert "Questions? epilabs.org" in lines
+
+
+def test_remove_data_refuses_without_yes_and_never_touches_keys(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    recordings = tmp_path / "epi-recordings"
+    recordings.mkdir()
+    (recordings / "x.epi").write_text("x", encoding="utf-8")
+
+    refused = runner.invoke(app, ["keys", "remove-data"])
+    assert refused.exit_code == 1
+    assert "Refusing to delete without --yes" in refused.output
+    assert recordings.exists()
+
+    confirmed = runner.invoke(app, ["keys", "remove-data", "--yes"])
+    assert confirmed.exit_code == 0, confirmed.output
+    assert not recordings.exists()
+    assert "NEVER deleted" in confirmed.output
+
+
+def test_p4_ignores_bookkeeping_tail():
+    from epi_core.fault_analyzer import FaultAnalyzer
+
+    steps = [
+        {"index": i, "kind": "agent.message", "content": {"order_id": "ORD-9001"}}
+        for i in range(8)
+    ] + [
+        {"index": 8, "kind": "session.end", "content": {}},
+        {"index": 9, "kind": "environment.captured", "content": {}},
+    ]
+    flags = FaultAnalyzer()._pass8_context_drop(steps)
+    assert not [f for f in flags if getattr(f, "rule_id", None) == "P4"]

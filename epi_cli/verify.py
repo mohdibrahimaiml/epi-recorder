@@ -3016,16 +3016,19 @@ def verify_command(
             # Rich formatted output
             gov = getattr(manifest, "governance", None) or {}
             org_root = gov.get("org_root") if isinstance(gov, dict) else None
-            print_trust_report(report, epi_file, verbose, org_root=org_root)
-            if review_report is not None:
-                print_review_trust_report(review_report)
-            elif _latest_review is not None:
-                # Discoverability: surface that a review exists without failing the run
-                who = getattr(_latest_review, "reviewed_by", None) or "reviewer"
-                console.print(
-                    f"\n[dim]Human review present (by {who}). "
-                    f"Full binding check: [cyan]epi verify \"{epi_file}\" --review[/cyan][/dim]"
-                )
+            if verbose:
+                print_trust_report(report, epi_file, verbose, org_root=org_root)
+                if review_report is not None:
+                    print_review_trust_report(review_report)
+                elif _latest_review is not None:
+                    # Discoverability: surface that a review exists without failing the run
+                    who = getattr(_latest_review, "reviewed_by", None) or "reviewer"
+                    console.print(
+                        f"\n[dim]Human review present (by {who}). "
+                        f"Full binding check: [cyan]epi verify \"{epi_file}\" --review[/cyan][/dim]"
+                    )
+            else:
+                print_short_verification(report, epi_file)
 
         # ========== WRITE REPORT FILE ==========
         if report_out is not None:
@@ -3034,7 +3037,7 @@ def verify_command(
             if not json_output:
                 console.print(f"[green][OK][/green] Verification report written: {dest}")
 
-        if not json_output and integrity_ok and signature_valid is not False:
+        if verbose and not json_output and integrity_ok and signature_valid is not False:
             _print_share_hint()
             try:
                 from epi_cli.telemetry_hint import maybe_print_telemetry_hint
@@ -3192,6 +3195,84 @@ def _sealed_decision_summary(steps: list) -> str | None:
                         rendered = str(args)
                 tool_call = f"{call.get('name') or 'tool'}({rendered})"
     return tool_call
+
+
+def print_short_verification(report: dict, epi_file: Path) -> None:
+    """A first-run summary: the verdict, who signed, one next step.
+
+    Deliberately reads only report fields; it never changes them. `-v` keeps
+    the full report, and `--json` is untouched.
+    """
+    facts = report.get("facts", {})
+    identity = report.get("identity", {})
+    decision = report.get("decision", {})
+
+    integrity_ok = bool(facts.get("integrity_ok"))
+    signature_valid = facts.get("signature_valid")
+    status = str(decision.get("status") or "FAIL").upper()
+    reason = str(decision.get("reason") or "").strip()
+    id_status = str(identity.get("status") or "UNKNOWN").upper()
+    pin_source = str(identity.get("pin_source") or "none").lower()
+    signer = identity.get("name") or identity.get("public_key_id") or "unknown signer"
+    fingerprint = identity.get("fingerprint") or identity.get("public_key_fingerprint") or ""
+    timestamp_ok = bool(facts.get("timestamp_verified"))
+
+    if not integrity_ok:
+        verdict = "✘ Changed after sealing — do not rely on it"
+    elif signature_valid is False:
+        verdict = "✘ Signature invalid — do not rely on it"
+    elif signature_valid is None:
+        verdict = "? Unsigned — authorship is not established"
+    elif status == "PASS":
+        verdict = "✔ Intact — not changed since it was sealed"
+    elif status == "WARN":
+        verdict = "! Intact — but not fully proven"
+    else:
+        verdict = "✘ Intact, but the requirement was not met"
+
+    if id_status == "KNOWN" and pin_source == "did_web":
+        signer_state = "self-asserted, not pinned"
+    elif id_status == "KNOWN":
+        signer_state = "pinned"
+    elif id_status == "LOCAL":
+        signer_state = "key on this computer, not pinned"
+    elif id_status == "REVOKED":
+        signer_state = "REVOKED"
+    elif id_status == "MISMATCH":
+        signer_state = "identity mismatch"
+    else:
+        signer_state = "not pinned"
+
+    signer_line = f"Signer: {signer}"
+    if fingerprint:
+        signer_line += f" ({fingerprint})"
+    signer_line += f" — {signer_state}"
+
+    if not integrity_ok or signature_valid is False:
+        next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
+    elif id_status not in ("KNOWN",) or pin_source == "did_web":
+        next_step = "Next step: pin the sender's key (epi keys trust <file.epi> --help)"
+    elif status == "PASS":
+        next_step = f'Next step: epi view "{epi_file}" to review the decision'
+    else:
+        next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
+
+    console.print(verdict, markup=False, no_wrap=True, overflow="ellipsis")
+    console.print(
+        signer_line, markup=False, no_wrap=True, overflow="ellipsis"
+    )
+    console.print(
+        f"Decision: {status} — {reason}" if reason else f"Decision: {status}",
+        markup=False,
+        no_wrap=True,
+        overflow="ellipsis",
+    )
+    console.print(
+        "Timestamp: verified" if timestamp_ok else "Timestamp: none",
+        markup=False,
+    )
+    console.print(next_step, markup=False, no_wrap=True, overflow="ellipsis")
+    console.print("[dim]Full detail: add -v[/dim]", markup=True)
 
 
 def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_root: str | None = None):

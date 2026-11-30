@@ -2352,10 +2352,27 @@ class FaultAnalyzer:
         Only fires when there are enough steps to make the comparison meaningful.
         """
         flags = []
+        # Bookkeeping (session/environment/artifact/policy) is not agent work.
+        # Counting it as the "final third" made a normal README run flag P4
+        # simply because the last steps were seal bookkeeping.
+        _BOOKKEEPING_PREFIXES = (
+            "session.",
+            "environment.",
+            "artifact.",
+            "policy.",
+            "agent.run.",
+            "security.redaction",
+            "review.handoff",
+        )
+        steps = [
+            s
+            for s in steps
+            if not str(s.get("kind") or "").startswith(_BOOKKEEPING_PREFIXES)
+        ]
         if len(steps) < 8:
             return flags
 
-        # Steps that naturally drop entity context — no false positive needed
+        # Steps that naturally drop entity context - no false positive needed
         _TERMINAL_KINDS = {
             "review.handoff", "agent.run.end", "session.end",
             "environment.captured", "agent.run.start",

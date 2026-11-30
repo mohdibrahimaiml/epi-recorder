@@ -907,9 +907,7 @@ def _demo_done_lines(
         # The one moment where the reader is a producer who has just succeeded, and
         # the only place in the product where the done-for-you offer belongs.
         lines.append("")
-        lines.append(
-            "[dim]One real decision, sealed for you: mohdibrahim@epilabs.org[/dim]"
-        )
+        lines.append("[dim]Questions? epilabs.org[/dim]")
     return lines
 
 

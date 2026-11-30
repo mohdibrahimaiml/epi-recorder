@@ -126,7 +126,7 @@ def test_self_asserted_identity_is_not_described_as_pinned(tmp_path, attacker_di
     artifact, pub_hex = _build(tmp_path, did=ATTACKER_DID)
     attacker_did_resolves["pub_hex"] = pub_hex
 
-    result = runner.invoke(app, ["verify", str(artifact)])
+    result = runner.invoke(app, ["verify", str(artifact), "-v"])
     assert result.exit_code == 0, result.output
     out = result.output
 
@@ -159,7 +159,7 @@ def test_real_local_pin_still_says_identity_pinned(tmp_path, monkeypatch):
     (trusted / "acme.pub").write_text(pub_hex, encoding="utf-8")
     monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(trusted))
 
-    result = runner.invoke(app, ["verify", str(artifact)])
+    result = runner.invoke(app, ["verify", str(artifact), "-v"])
     assert result.exit_code == 0, result.output
     out = result.output
 

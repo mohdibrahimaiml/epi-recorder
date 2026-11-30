@@ -2,6 +2,35 @@
 
 All notable changes to EPI Recorder are documented here.
 
+## [Unreleased]
+
+### Changed (first-time UX; no verdict changes)
+
+- `epi --help` now lists 12 essential commands in labelled groups and points to
+  `epi --help --all`, which lists every command. No command or flag was removed
+  or renamed.
+- `epi verify` prints a short summary by default (verdict, signer, decision,
+  timestamp, one next step). `-v/--verbose` keeps the full report; `--json` is
+  unchanged, as are decision status, exit codes, failure codes and facts.
+- A wrong `--fingerprint` when trusting an `.epi` file now says explicitly that
+  it does not match the key that signed the file, and says not to trust it.
+  Multi-file verification names how many different keys signed the files.
+- `epi keys trust --help` shows the file/fingerprint and key-file routes, and
+  `epi keys --help` documents where keys and data live.
+- `epi view` no longer says "Opened" when no browser was found; it prints the
+  URL and stops the local viewer unless `--keep-viewer` is given.
+- Seal output says "N decision steps (M records including session/environment)"
+  so it no longer disagrees with `epi verify`'s count.
+- The TSA-unreachable warning prints once per process, one line, with
+  `EPI_NOTARIZE=0` as the opt-out.
+- `epi analyze` ignores session/environment bookkeeping when checking for a
+  dropped context (the README example no longer gets a P4 note).
+- `epi ls` states its scope, and `epi status` includes `.epi` files in the
+  current folder.
+- `epi demo` ends with "Questions? epilabs.org" instead of pricing/email.
+- `epi keys remove-data` lists what it would delete and refuses without
+  `--yes`; it never deletes keys or trust pins.
+
 ## [4.12.1] - 2026-11-30
 
 Patch release for defects found by real-user testing of 4.12.0. No format change;
@@ -47,8 +76,6 @@ PASS is corrected.
   LangChain's observed surface now matches its activation.
 - The OpenAI streaming wrapper is a context manager and records a `cancelled`
   terminal on close/del, so `with client...create(stream=True) as stream:` works.
-
-## [Unreleased]
 
 ## [4.12.0] - 2026-11-30
 
