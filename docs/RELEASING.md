@@ -1,13 +1,16 @@
 # Releasing epi-recorder
 
-**4.12.1 status (30 Nov 2026): release prep, publish pending.** Bug-fix patch for the
-real-user findings (checkpoint import race, forged summary, strict WARN exit code,
-worker-thread capture, identity defaults, capture-scope wording, stream finalization).
+**4.12.1 status (1 Dec 2026): published.** Bug-fix patch for the real-user findings
+(checkpoint import race, forged summary, strict WARN exit code, worker-thread
+capture, identity defaults, capture-scope wording, stream finalization).
 
-- Tag `v4.12.1` on the release commit; publishing the GitHub Release starts Trusted Publishing.
-- Prepared wheel: `epi_recorder-4.12.1-py3-none-any.whl`, 979,895 bytes,
-  SHA-256 `CB2CDD6B947BC7A69A44D8A03EF41BDE1B7D9FE5EC4ABA224CD12707D75A6F57`.
-- J1–J4 acceptance journeys pass on that wheel (see `tests/acceptance/`).
+- Tag `v4.12.1` on `a8fb1646`; GitHub Release published, which started Trusted Publishing.
+- PyPI wheel `epi_recorder-4.12.1-py3-none-any.whl`, 974,104 bytes, SHA-256
+  `064eb2e2f1ffc99fb504ab31eb9be218315dd555fc63e341de93b775be0cebd2`; sdist
+  `epi_recorder-4.12.1.tar.gz`, 1,598,537 bytes, SHA-256
+  `b9113605cac25568cfd511cc905832ceced726401ca9e8f7b00463f6e47f55f6`.
+- These are the hashes of the exact files uploaded by Trusted Publishing, not a
+  local rebuild. J1-J4 acceptance journeys pass on the prepared wheel.
 
 **4.12.0 status (30 Nov 2026): published.** Identity-based completeness audit, declared capture scope with the strict-policy gate active for new artifacts, instrumentation provenance and stable failure codes.
 
