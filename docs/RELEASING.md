@@ -1,6 +1,12 @@
 # Releasing epi-recorder
 
-**4.12.0 status (30 Nov 2026): prepared.** Identity-based completeness audit, declared capture scope with the strict-policy gate active for new artifacts, instrumentation provenance and stable failure codes. Tag and publication use the same Trusted Publishing workflow as 4.11.2.
+**4.12.0 status (30 Nov 2026): published.** Identity-based completeness audit, declared capture scope with the strict-policy gate active for new artifacts, instrumentation provenance and stable failure codes.
+
+- Tag `v4.12.0` on `e258c287`; GitHub Release published, which started Trusted Publishing.
+- PyPI wheel (`epi_recorder-4.12.0-py3-none-any.whl`, 966,800 bytes) and sdist
+  (`epi_recorder-4.12.0.tar.gz`, 1,580,436 bytes); both provenance URLs return 200.
+- `pip install epi-recorder==4.12.0` in a clean environment reports 4.12.0, ships
+  `epi_core.operation_identity`, and seals new artifacts at `spec_version` 4.12.0.
 
 - Tag `v4.12.0` on the release commit; GitHub Release published, which starts Trusted Publishing.
 
