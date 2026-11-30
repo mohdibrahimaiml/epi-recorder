@@ -70,5 +70,6 @@ epi migrate case.epi --out case-data.epi --legacy-zip
   transcripts — re-record if you need the tail.
 - `epi_signature_valid` in the old AGT helper was presence-only; current
   code runs a real check. Re-verify, don't trust old helper output.
-- Gateway streaming is rejected (501): streaming apps must use the SDK path
-  or bypass explicitly — either way the gap is declared, not silent.
+- Gateway streaming was rejected (`501`) before `epi-recorder` 4.12.0 with
+  `epi-enterprise` 1.3.0. On that pair, streamed calls are captured per committed
+  group; older gateways still reject them, so the gap is declared, not silent.

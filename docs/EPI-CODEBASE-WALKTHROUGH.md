@@ -164,15 +164,15 @@ Important files:
 - `epi_cli/share.py`
 - `epi_cli/policy.py`
 - `epi_cli/export_summary.py`
-- `epi_cli/connect.py`
-- `epi_cli/gateway.py`
 - `epi_cli/run.py`
 - `epi_cli/ls.py`
 
 The compliance-team commands (`audit`, `annex`, `notify`, `enterprise`, `chat`)
 are not in this package. They ship in the private `epi-enterprise` package and
-plug in through `epi.plugins`; the public CLI is complete without them. The
-checker and approver commands (`approvers`, `review`, `oversight`, `org`) stay
+plug in through `epi.plugins`; the public CLI is complete without them. `connect`
+and `gateway` moved there too: this repository has no `epi_cli/connect.py` or
+`epi_cli/gateway.py`. The checker and approver commands (`approvers`, `review`,
+`oversight`, `org`) stay
 here and need no licence.
 
 This package answers:
@@ -912,13 +912,12 @@ Responsibilities:
 This is important because it bridges the technical artifact world and the
 regulatory/compliance presentation world.
 
-#### `epi_cli/connect.py`
+#### `epi-enterprise`: connect and gateway
 
-Responsibilities:
-
-- run a local browser workspace
-- host a local bridge for reviewers and connectors
-- open the team review flow in one command
+These are not in this repository. `epi_enterprise/cli_connect.py` runs the local
+browser workspace and reviewer bridge; `epi_enterprise/cli_gateway.py` starts the
+capture gateway, exports cases and manages the witness/DID settings. Both require
+an `epi-enterprise` licence and register through `epi.plugins`.
 
 ## 10. Wrappers and Integrations
 

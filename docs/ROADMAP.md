@@ -18,6 +18,16 @@ and the standing rule for everything else.
   `PRIVATE-EPI/cloud/` -> Cloudflare Worker. The duplicate `wrangler.jsonc`
   docs Worker is retired.
 
+## Shipped in 4.12.0
+
+- **Gateway streaming capture (#31).** Streamed `/v1/chat/completions` and
+  `/v1/messages` calls are captured per committed group on `epi-recorder` 4.12.0
+  with `epi-enterprise` 1.3.0. Older recorders still reject streaming with `501`.
+- **Identity-based completeness audit.** Lifecycle events pair by
+  `epi-operation/v1` identity, not position; ambiguity is reported.
+- **Declared capture scope.** `record(..., capture_scope=...)` is sealed, and the
+  strict-policy gate is active for artifacts sealed from 4.12.0 onward.
+
 ## Shipped in 4.9.0
 
 - **Open core, corrected.** The checker and approver stay free:
@@ -46,8 +56,6 @@ and the standing rule for everything else.
   or passphrase-wrapped).
 - **#76 - `.epi` evidence files vs HTTP API receipts.** Positioning question,
   not a build task yet.
-- **#31 - gateway streaming capture.** 501 forces streamed calls onto the
-  weaker path; fixing means closing the completeness gap honestly.
 - **Account linking.** GitHub and Google are separate identities today. Link
   them only when both emails are verified, or show the provider clearly enough
   that an empty workspace is never a surprise.
