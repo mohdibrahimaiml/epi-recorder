@@ -290,48 +290,65 @@ def _set_local_home(monkeypatch, tmp_path, home: Path, state: Path) -> None:
     monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(home / ".epi" / "trusted_keys"))
 
 
-def test_remove_data_default_clears_only_caches(tmp_path, monkeypatch):
+def test_remove_data_keeps_the_seal_ledger_and_sequence(tmp_path, monkeypatch):
+    from epi_core.container import EPIContainer
+
     home = tmp_path / "home"
     state = tmp_path / "state"
-    keys = home / ".epi" / "keys"
-    trusted = home / ".epi" / "trusted_keys"
-    caches = [
-        home / ".epi" / "view-cache",
-        state / "seal_ledger",
-        state / "local-scitt",
-        state / "shares",
-        state / "state",
-    ]
-    for d in (keys, trusted, *caches):
-        d.mkdir(parents=True)
-    (keys / "default.pub").write_text("pub", encoding="utf-8")
-    (trusted / "vendor.pub").write_text("pin", encoding="utf-8")
-    (state / "seal_ledger" / "state.json").write_text("{}", encoding="utf-8")
-    (home / ".epi" / "view-cache" / "viewer.html").write_text("x", encoding="utf-8")
-
-    recordings = tmp_path / "epi-recordings"
-    recordings.mkdir()
-    (recordings / "keep.epi").write_text("evidence", encoding="utf-8")
-
+    view_cache = home / ".epi" / "view-cache"
+    view_cache.mkdir(parents=True)
+    (view_cache / "viewer.html").write_text("cache", encoding="utf-8")
     _set_local_home(monkeypatch, tmp_path, home, state)
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
 
-    refused = runner.invoke(app, ["keys", "remove-data"])
-    assert refused.exit_code == 1
-    assert "This would delete local caches" in refused.output
-    assert "state.json" in refused.output
-    assert "kept" in refused.output
-    assert "without --yes" in refused.output
-    assert (state / "seal_ledger" / "state.json").exists()
-    assert (recordings / "keep.epi").exists()
+    first = _record_case(tmp_path / "first.epi")
+    first_chain = EPIContainer.read_manifest(first).seal_chain
+    assert first_chain is not None and first_chain.seq == 1
+    assert (state / "seal_ledger").is_dir()
 
     removed = runner.invoke(app, ["keys", "remove-data", "--yes"])
     assert removed.exit_code == 0, removed.output
-    assert not (state / "seal_ledger").exists()
-    assert not (state / "local-scitt").exists()
-    assert not (home / ".epi" / "view-cache").exists()
-    assert (keys / "default.pub").exists()
-    assert (trusted / "vendor.pub").exists()
-    assert (recordings / "keep.epi").exists()
+    assert not view_cache.exists()
+    # The seal ledger is integrity state, not a cache.
+    assert (state / "seal_ledger").is_dir()
+
+    second = _record_case(tmp_path / "second.epi")
+    second_chain = EPIContainer.read_manifest(second).seal_chain
+    assert second_chain is not None
+    assert second_chain.seq == 2
+    assert second_chain.prev_seq == 1
+    assert second_chain.prev_content_digest != "genesis"
+    assert second_chain.ledger_id == first_chain.ledger_id
+
+
+def test_remove_data_keeps_integrity_state(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    state = tmp_path / "state"
+    view_cache = home / ".epi" / "view-cache"
+    view_cache.mkdir(parents=True)
+    (view_cache / "viewer.html").write_text("cache", encoding="utf-8")
+
+    protected_files = [
+        state / "seal_ledger" / "state.json",
+        state / "witness_outbox.jsonl",
+        state / "witness_outbox.jsonl.tmp-1",
+        home / ".epi" / "trusted_keys" / "vendor.pub",
+        home / ".epi" / "approver_keys" / "approver.key",
+        home / ".epi" / "local-scitt" / "service.key",
+        state / "shares" / "shared.epi",
+        home / ".epi" / "config.toml",
+    ]
+    for path in protected_files:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("keep", encoding="utf-8")
+
+    _set_local_home(monkeypatch, tmp_path, home, state)
+
+    removed = runner.invoke(app, ["keys", "remove-data", "--yes"])
+    assert removed.exit_code == 0, removed.output
+    assert not view_cache.exists()
+    for path in protected_files:
+        assert path.exists(), f"remove-data deleted integrity state: {path}"
 
 
 def test_remove_data_recordings_need_the_explicit_flag(tmp_path, monkeypatch):
@@ -367,6 +384,16 @@ def test_remove_data_recordings_need_the_explicit_flag(tmp_path, monkeypatch):
     assert (keys / "default.pub").exists()
 
 
+def test_remove_data_says_nothing_to_remove(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    state = tmp_path / "state"
+    _set_local_home(monkeypatch, tmp_path, home, state)
+
+    result = runner.invoke(app, ["keys", "remove-data", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "Nothing to remove" in result.output
+
+
 def test_remove_data_never_deletes_a_keys_directory(tmp_path, monkeypatch):
     home = tmp_path / "home"
     state = tmp_path / "state"
@@ -380,6 +407,7 @@ def test_remove_data_never_deletes_a_keys_directory(tmp_path, monkeypatch):
         app, ["keys", "remove-data", "--include-recordings", "--yes"]
     )
     assert result.exit_code == 0, result.output
+    assert "Nothing to remove" in result.output
     assert (keys / "default.pub").exists()
 
 

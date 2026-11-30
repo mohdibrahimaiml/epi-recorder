@@ -28,11 +28,12 @@ All notable changes to EPI Recorder are documented here.
 - `epi ls` states its scope, and `epi status` includes `.epi` files in the
   current folder.
 - `epi demo` ends with "Questions? epilabs.org" instead of pricing/email.
-- `epi keys remove-data` now deletes only local caches (view cache, seal ledger,
-  local SCITT ledger, offline shares, transient state, witness outbox) and keeps
-  every key and trust pin. Sealed recordings in `./epi-recordings/` and
-  `./evidence_vault/` are kept unless `--include-recordings` is given. Every file
-  is listed first and `--yes` is required.
+- `epi keys remove-data` now deletes only rebuildable local caches (the view
+  cache and the Windows association probe marker) and keeps every key, trust
+  pin, the seal ledger, witness state, credentials and configuration. Sealed
+  recordings in `./epi-recordings/` and `./evidence_vault/` are kept unless
+  `--include-recordings` is given. Every file is listed first and `--yes` is
+  required; with nothing to remove it says "Nothing to remove".
 - The short `epi verify` summary labels its verdict line `Result:` instead of
   `Decision:`, so it is not confused with the agent's recorded decision.
 

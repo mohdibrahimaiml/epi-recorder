@@ -1595,8 +1595,10 @@ def keys(
     Where data lives: private keys and trust pins are under ~/.epi/ (override
     with EPI_KEYS_DIR or EPI_HOME); recordings are in ./epi-recordings/ and
     gateway evidence in ./evidence_vault/. `epi keys remove-data` deletes only
-    local caches by default; add --include-recordings to delete recordings too.
-    It lists every file first, requires --yes, and never deletes keys or pins.
+    rebuildable caches (the view cache) by default; add
+    --include-recordings to delete recordings too. It lists every file first,
+    requires --yes, and never deletes keys, trust pins, the seal ledger, witness
+    state or configuration.
     """
     from epi_cli.keys import KeyManager, print_keys_table
     from epi_core.trust import TrustRegistry
@@ -1624,30 +1626,19 @@ def keys(
     trusted_keys_dir = TrustRegistry().trusted_keys_dir
 
     if action == "remove-data":
-        # Local caches are regenerable. Recordings are the evidence itself and
-        # need an explicit flag; keys, pins, credentials and settings are never
-        # touched (the user may still need them to open old evidence).
+        # Allow-list only: delete just true caches that EPI can rebuild without
+        # changing any future seal or verification. Seal ledgers, witness state,
+        # keys, trust/approver registries, credentials and configuration are
+        # integrity state and are never deleted, in any mode.
         import shutil as _shutil
 
-        from epi_core.seal_ledger import ledger_dir as _ledger_dir
         from epi_core.telemetry import state_dir as _state_dir
 
         state = _state_dir()
         real_epi = Path.home() / ".epi"
-        cache_targets: list[Path] = []
-        for root in (state, real_epi):
-            cache_targets.extend(
-                [
-                    root / "view-cache",
-                    root / "seal_ledger",
-                    root / "local-scitt",
-                    root / "shares",
-                    root / "state",
-                ]
-            )
-            cache_targets.extend(sorted(root.glob("witness_outbox.jsonl*")))
-        if os.getenv("EPI_SEAL_LEDGER_DIR"):
-            cache_targets.append(_ledger_dir())
+        allowed_cache_paths: list[Path] = [
+            root / "view-cache" for root in (state, real_epi)
+        ]
 
         protected = {
             Path(os.getenv("EPI_KEYS_DIR") or (real_epi / "keys")),
@@ -1681,9 +1672,9 @@ def keys(
 
         unique_cache: list[Path] = []
         seen: set[str] = set()
-        for path in cache_targets:
+        for path in allowed_cache_paths:
             key = str(path.expanduser().resolve())
-            if key in seen or _unsafe(path):
+            if key in seen or not path.exists() or _unsafe(path):
                 continue
             seen.add(key)
             unique_cache.append(path)
@@ -1705,18 +1696,23 @@ def keys(
                 return sorted(p for p in path.rglob("*") if p.is_file())
             return []
 
+        if not cache_targets and not recording_targets:
+            console.print("Nothing to remove.")
+            if not include_recordings:
+                console.print(
+                    "  [dim]Recordings in ./epi-recordings/ and ./evidence_vault/ are "
+                    "kept. Add --include-recordings to delete them.[/dim]"
+                )
+            return
+
         console.print(
             "[bold]This would delete local caches"
             + (" and recordings" if include_recordings else "")
             + ":[/bold]"
         )
-        listed = 0
         for path in cache_targets + recording_targets:
             for item in _files_under(path):
-                listed += 1
                 console.print(f"  {item}", soft_wrap=True, markup=False)
-        if listed == 0:
-            console.print("  (nothing found)")
         if include_recordings:
             console.print(
                 "  [dim]Recordings requested with --include-recordings.[/dim]"
@@ -1727,8 +1723,9 @@ def keys(
                 "kept. Add --include-recordings to delete them.[/dim]"
             )
         console.print(
-            "  [dim]Keys, trust pins, credentials and configuration under ~/.epi "
-            "are NEVER deleted.[/dim]"
+            "  [dim]Keys, trust pins, credentials, configuration and integrity "
+            "state (seal ledger, witness outbox, trust/approver registries) are "
+            "NEVER deleted.[/dim]"
         )
         if not yes:
             console.print(
