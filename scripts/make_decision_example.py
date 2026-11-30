@@ -527,6 +527,7 @@ def _verify_demo(state: dict) -> str:
             "--min-approvals",
             "1",
             "--require-pre-action-approval",
+            "-v",
         ],
         env=env,
         capture_output=True,

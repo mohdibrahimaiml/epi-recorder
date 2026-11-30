@@ -266,7 +266,7 @@ def test_cli_verify_prints_signed_in_line_only_for_a_verified_file(idp, tmp_path
     cb, _ = _sign_in(client, reg)
     _, sealed = _seal_with(_token(client, reg, cb)["access_token"], tmp_path)
     assert sealed["sealer_identity"]["verified"] is True and sealed["sealer_identity"]["who"] == "alice@corp.example"
-    out = CliRunner().invoke(app, ["verify", sealed["epi_path"]]).output
+    out = CliRunner().invoke(app, ["verify", sealed["epi_path"], "-v"]).output
     assert "Signed in:" in out and "alice@corp.example" in out
 
 
@@ -328,7 +328,7 @@ def test_github_sign_in_records_public_username_not_email(github, tmp_path):
 
     from epi_cli.main import app
 
-    out = CliRunner().invoke(app, ["verify", sealed["epi_path"]]).output
+    out = CliRunner().invoke(app, ["verify", sealed["epi_path"], "-v"]).output
     assert "@octocat" in out and "github.com" in out
 
 
