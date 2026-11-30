@@ -586,7 +586,9 @@ def test_pack_downloads_verified_zip(servers, browser, tmp_path) -> None:
     assert nokey_report["decision"]["status"] == "FAIL", nokey_report["decision"]
 
     # The full README flow an auditor follows: pin the confirmed vendor key
-    # (step 1), then the exact step-3 command. Must reach a clear PASS.
+    # (step 1), then the exact step-3 command. Witness confirmation must hold;
+    # since 4.12.0 the strict capture-scope gate makes an undeclared scope a
+    # WARN rather than a PASS.
     import os
     import subprocess
     import sys
@@ -610,7 +612,9 @@ def test_pack_downloads_verified_zip(servers, browser, tmp_path) -> None:
         capture_output=True, text=True, timeout=180, cwd=str(REPO), env=env,
     )
     pinned = json.loads(proc.stdout)
-    assert pinned["decision"]["status"] == "PASS", pinned["decision"]
+    assert pinned["decision"]["status"] == "WARN", pinned["decision"]
+    assert "EVIDENCE_SCOPE_UNKNOWN" in pinned["decision"]["failure_codes"]
+    assert "No declared capture scope" in pinned["decision"]["reason"]
     assert pinned["witness"]["status"] == "WITNESSED", pinned["witness"]
 
     kinds = _event_kinds(state)
