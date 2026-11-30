@@ -1,8 +1,8 @@
-# EPI File Format Specification v4.11.2
+# EPI File Format Specification v4.12.0
 
 **Status:** Active  
 **Date:** 2026-11-08  
-**Version:** 4.11.2  
+**Version:** 4.12.0  
 **Category:** Standards Track
 
 ---

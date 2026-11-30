@@ -103,7 +103,7 @@ def test_empty_lifecycle_artifact_standard_still_passes(tmp_path, monkeypatch):
     assert exit_code == 0
 
 
-def test_empty_lifecycle_artifact_strict_passes_without_coverage_claim(
+def test_empty_lifecycle_artifact_strict_warns_without_declared_scope(
     tmp_path, monkeypatch
 ):
     artifact = _seal(tmp_path, monkeypatch, EMPTY_STEPS)
@@ -113,14 +113,15 @@ def test_empty_lifecycle_artifact_strict_passes_without_coverage_claim(
     # Nothing was audited, so nothing failed. The status stays honest and the
     # reason must not read as a coverage claim.
     assert report["facts"]["event_audit"]["status"] == "no_observed_lifecycle_events"
-    assert report["decision"]["status"] == "PASS", report["decision"]
-    assert "does not establish" in report["decision"]["reason"]
+    assert report["decision"]["status"] == "WARN", report["decision"]
+    assert "EVIDENCE_SCOPE_UNKNOWN" in report["decision"]["failure_codes"]
+    assert "No declared capture scope" in report["decision"]["reason"]
 
 
 # ---------------------------------------------------------------- governed
 
 
-def test_governed_artifact_passes_both_policies(tmp_path, monkeypatch):
+def test_governed_artifact_standard_passes_and_strict_warns_without_scope(tmp_path, monkeypatch):
     artifact = _seal(tmp_path, monkeypatch, GOVERNED_STEPS)
     trusted = _pin(tmp_path, artifact)
 
@@ -129,5 +130,6 @@ def test_governed_artifact_passes_both_policies(tmp_path, monkeypatch):
     assert standard["decision"]["status"] == "PASS"
 
     _exit_code, strict = _verify(monkeypatch, artifact, trusted, "--policy", "strict")
-    assert strict["decision"]["status"] == "PASS", strict["decision"]
-    assert "capture scope not declared" in strict["decision"]["reason"]
+    assert strict["decision"]["status"] == "WARN", strict["decision"]
+    assert "EVIDENCE_SCOPE_UNKNOWN" in strict["decision"]["failure_codes"]
+    assert "No declared capture scope" in strict["decision"]["reason"]

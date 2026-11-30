@@ -2,8 +2,8 @@
 
 Scope is disclosure, not proof. A declared surface that was never observed means
 the declaration was broader than the run; it is never a completeness failure.
-The policy consequence is gated on ``SCOPE_ENFORCED_VERSION`` so artifacts sealed
-today keep their verdict.
+The policy consequence is gated on ``SCOPE_ENFORCED_VERSION`` so pre-gate artifacts keep
+their original verdict.
 """
 
 from __future__ import annotations
@@ -253,4 +253,4 @@ def test_verify_json_exposes_capture_scope(tmp_path, monkeypatch):
     scope = report["facts"]["capture_scope"]
     assert scope["status"] == "declared"
     assert scope["declared"] == ["openai.chat.completions"]
-    assert scope["enforced"] is False  # 4.11.2: data reported, policy dormant
+    assert scope["enforced"] is True  # 4.12.0: strict scope gate is active

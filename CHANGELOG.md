@@ -4,6 +4,8 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.0] - 2026-11-30
+
 ### Changed: `epi verify` audits operation lifecycles by identity, not by order
 
 - **The completeness audit no longer pairs events by their position in the
@@ -98,6 +100,27 @@ All notable changes to EPI Recorder are documented here.
   resolves the case, because it reads the `cases` table first.
 - A run that really did start and then crashed still leaves one open session,
   so it is still recovered exactly once.
+
+### Fixed: verification and session gaps from the full-repo audit
+
+- The `verify-epi` GitHub Action runs the real pipeline (container and mimetype,
+  manifest hashes, step chain, completeness, step count, signature), installs the
+  action repo instead of the caller workspace, supports key pinning, and reports
+  identity as `UNCHECKED` when it cannot check it.
+- SCITT receipts bind the Merkle tree head into the signed protected headers and
+  verify inclusion proofs against it. Legacy receipts still verify but are marked
+  `unsigned-root`; `require_signed_tree_head` lets a caller insist.
+- `epi verify` and the hosted portal fail closed when the forensic pass raises,
+  instead of leaving chain and step-count checks at `True`.
+- The portal no longer merges the bundled public registry into the trust
+  directory; it reports `public_registry_listed` without turning it into a known
+  signer.
+- `filelock` raises `LockTimeoutError` by default, reaps a lock whose owner is
+  gone, and no longer starves a healthy holder. The witness outbox opts into
+  best-effort explicitly.
+- The pytest plugin's `session.end.success` reflects the test outcome.
+- The `verify-epi` JSON output uses only constant statuses, so key material cannot
+  reach logs.
 
 ## [4.11.2] - 2026-11-26
 

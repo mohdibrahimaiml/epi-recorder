@@ -27,7 +27,7 @@ Workflow: `.github/workflows/build-msix.yml`. Manifest:
    - `MSIX_PUBLISHER` = Package/Identity/Publisher (starts with `CN=`)
    - `MSIX_PUBLISHER_DISPLAY_NAME` = Package/Properties/PublisherDisplayName
 4. **Run** Actions > Build MSIX (Microsoft Store) with the release tag (e.g.
-   `v4.11.2`). Download the `epi-msix` artifact.
+   `v4.12.0`). Download the `epi-msix` artifact.
 5. **Submit** the `.msix` in Partner Center. Declare the `runFullTrust`
    capability as required for a desktop command-line tool. Microsoft signs the
    package on publication.
