@@ -7,12 +7,12 @@
     "url": "https://github.com/mohdibrahimaiml/epi-recorder",
     "source": "github"
   },
-  "version": "4.11.2",
+  "version": "4.12.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "epi-recorder",
-      "version": "4.11.2",
+      "version": "4.12.0",
       "transport": {
         "type": "stdio"
       }

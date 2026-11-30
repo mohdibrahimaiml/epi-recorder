@@ -28,6 +28,10 @@ def test_runtime_code_has_no_hardcoded_current_release_literal():
     ]
     allowed_files = {
         repo_root / "epi_core" / "_version.py",
+        # The scope gate is a historical policy boundary ("enforcement starts at
+        # this version"), not a mirror of the current release. It must keep its
+        # literal after every later bump, or old artifacts change verdict.
+        repo_root / "epi_core" / "capture_scope.py",
     }
 
     offenders: list[str] = []

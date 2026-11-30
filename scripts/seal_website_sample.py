@@ -6,6 +6,7 @@ with record(
     workflow_name="epilabs-org-sample",
     goal="Website sample.epi for browser verify",
     notes="Unpinned sealer \u2014 UNVERIFIED IDENTITY is expected",
+    with_viewer=True,
 ) as epi:
     epi.log_step(
         "stdout.print",

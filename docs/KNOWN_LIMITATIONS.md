@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.11.2**.
-Published on PyPI: **4.11.2** (26 Nov 2026).
+Current release line: **4.12.0**.
+Published on PyPI: **4.12.0** (30 Nov 2026).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -363,7 +363,7 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.11.2**, published on PyPI: **4.11.2** (26 Nov
+Current release line: **4.12.0**, published on PyPI: **4.12.0** (30 Nov
 2026) through **Trusted Publishing**. Both files carry **PEP 740
 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
@@ -433,13 +433,13 @@ The seal proves that a `.epi` file was not altered **after** it was sealed. It d
 The gateway complements `record()` — it does not prove artifact completeness:
 
 - It only witnesses **LLM traffic routed through the proxy** (`/v1/chat/completions`, `/v1/messages`). Tool calls, approvals, and decisions are still recorded in-process and are exactly what the completeness check audits.
-- **Streaming is captured** (`epi-enterprise` 1.3.0 and later, on an `epi-recorder` release that includes `epi_core.operation_identity`). The request record is fsynced before the upstream is contacted, each response group is appended to `events/streams/<stream_id>.jsonl` and fsynced **before** those bytes are forwarded, and the stream ends with exactly one terminal outcome (`completed`, `provider_error`, `timeout`, `cancelled`, `capture_failure`, `interrupted`). A crash recovers as `interrupted`, never `completed`. On the current public release (4.11.2), which has no `epi_core.operation_identity`, a streaming request still returns `501` with an upgrade message; the gateway's journal and health endpoints work normally there. What streaming capture still does not establish is listed below.
+- **Streaming is captured** (`epi-enterprise` 1.3.0 and later, on an `epi-recorder` release that includes `epi_core.operation_identity`). The request record is fsynced before the upstream is contacted, each response group is appended to `events/streams/<stream_id>.jsonl` and fsynced **before** those bytes are forwarded, and the stream ends with exactly one terminal outcome (`completed`, `provider_error`, `timeout`, `cancelled`, `capture_failure`, `interrupted`). A crash recovers as `interrupted`, never `completed`. On 4.11.2 and earlier, which have no `epi_core.operation_identity`, a streaming request returns `501` with an upgrade message; the journal and health endpoints work there. From 4.12.0 onward streaming is captured as described. What streaming capture still does not establish is listed below.
 - Capture was **async-enqueued**: accepted events lived only in the worker's in-memory queue until a batch flush (50 events or 2 s), and spool batches were written with a plain `open("w")`, so a crash in that window could lose the queue and a crash mid-write could leave a batch that startup replay quarantined as corrupt.
   **Fixed in `epi-enterprise` 1.3.0 (durable gateway journal).** Accepting an event now appends it to `<storage>/events/journal.jsonl` and `fsync`s before the request is answered, and spool batches are written to a temp file, `fsync`ed, and atomically renamed. On start the journal is replayed after the spool. Recovery is **at-least-once with dedup by `event_id`**, not exactly-once: an event can be delivered twice across a crash boundary and is dropped by the `INSERT OR IGNORE` on the events table. Artifacts written by older gateways still carry the original gap.
 
 ## Gateway journals: what they now guarantee, and what they do not
 
-**What is now true** (`epi-enterprise` 1.3.0 and later; verified against `epi-recorder` 4.11.2):
+**What is now true** (`epi-enterprise` 1.3.0 and later; verified against `epi-recorder` 4.11.2 and 4.12.0):
 
 - A response that says `X-EPI-Capture-Status: captured` in fail-closed mode means the event was fsynced to the journal before the response was sent. A crash immediately after does not lose it.
 - A journal write failure makes the enqueue raise, so the route returns `502` with `X-EPI-Capture-Status: failed-closed` instead of acknowledging an event it could not persist.
