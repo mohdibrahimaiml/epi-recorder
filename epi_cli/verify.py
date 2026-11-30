@@ -3262,7 +3262,7 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         signer_line, markup=False, no_wrap=True, overflow="ellipsis"
     )
     console.print(
-        f"Decision: {status} — {reason}" if reason else f"Decision: {status}",
+        f"Result: {status} - {reason}" if reason else f"Result: {status}",
         markup=False,
         no_wrap=True,
         overflow="ellipsis",

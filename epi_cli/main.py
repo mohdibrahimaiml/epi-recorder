@@ -1567,6 +1567,14 @@ def keys(
         "--yes",
         help="'remove-data': confirm deletion. Without it the command only lists what it would remove.",
     ),
+    include_recordings: bool = typer.Option(
+        False,
+        "--include-recordings",
+        help=(
+            "'remove-data': also delete ./epi-recordings/ and ./evidence_vault/ "
+            "(sealed .epi evidence). Without it, recordings are kept."
+        ),
+    ),
     uri: Optional[str] = typer.Option(
         None,
         "--uri",
@@ -1586,8 +1594,9 @@ def keys(
 
     Where data lives: private keys and trust pins are under ~/.epi/ (override
     with EPI_KEYS_DIR or EPI_HOME); recordings are in ./epi-recordings/ and
-    gateway evidence in ./evidence_vault/. `epi keys remove-data` lists what it
-    would delete and requires --yes; it never deletes keys or pins.
+    gateway evidence in ./evidence_vault/. `epi keys remove-data` deletes only
+    local caches by default; add --include-recordings to delete recordings too.
+    It lists every file first, requires --yes, and never deletes keys or pins.
     """
     from epi_cli.keys import KeyManager, print_keys_table
     from epi_core.trust import TrustRegistry
@@ -1609,38 +1618,133 @@ def keys(
     fingerprint = _resolve_opt(fingerprint)
     uri = _resolve_opt(uri)
     yes = bool(_resolve_opt(yes, False))
+    include_recordings = bool(_resolve_opt(include_recordings, False))
 
     key_manager = KeyManager()
     trusted_keys_dir = TrustRegistry().trusted_keys_dir
 
     if action == "remove-data":
-        # Never touch keys or pins here: the user may still need to open old
-        # evidence, and deleting a private key is irreversible.
+        # Local caches are regenerable. Recordings are the evidence itself and
+        # need an explicit flag; keys, pins, credentials and settings are never
+        # touched (the user may still need them to open old evidence).
         import shutil as _shutil
 
-        targets = [
-            Path(os.getenv("EPI_RECORDINGS_DIR", "epi-recordings")),
-            Path(os.getenv("EPI_GATEWAY_STORAGE_DIR", "evidence_vault")),
-        ]
-        existing = [p for p in targets if p.exists()]
-        console.print("[bold]This would delete:[/bold]")
-        for path in existing:
-            count = sum(1 for _ in path.rglob("*") if _.is_file())
-            console.print(f"  {path.resolve()}  ({count} file(s))")
-        if not existing:
-            console.print("  (nothing found)")
+        from epi_core.seal_ledger import ledger_dir as _ledger_dir
+        from epi_core.telemetry import state_dir as _state_dir
+
+        state = _state_dir()
+        real_epi = Path.home() / ".epi"
+        cache_targets: list[Path] = []
+        for root in (state, real_epi):
+            cache_targets.extend(
+                [
+                    root / "view-cache",
+                    root / "seal_ledger",
+                    root / "local-scitt",
+                    root / "shares",
+                    root / "state",
+                ]
+            )
+            cache_targets.extend(sorted(root.glob("witness_outbox.jsonl*")))
+        if os.getenv("EPI_SEAL_LEDGER_DIR"):
+            cache_targets.append(_ledger_dir())
+
+        protected = {
+            Path(os.getenv("EPI_KEYS_DIR") or (real_epi / "keys")),
+            Path(os.getenv("EPI_TRUSTED_KEYS_DIR") or (real_epi / "trusted_keys")),
+            Path(
+                os.getenv("EPI_TRUSTED_APPROVERS_DIR")
+                or (real_epi / "trusted_approvers")
+            ),
+            Path(
+                os.getenv("EPI_APPROVER_KEYS_DIR")
+                or (real_epi / "approver_keys")
+            ),
+            real_epi / "scitt_service_keys",
+            state / "keys",
+            state / "trusted_keys",
+            state / "trusted_approvers",
+            state / "approver_keys",
+            key_manager.keys_dir,
+            trusted_keys_dir,
+        }
+        protected = {p.expanduser().resolve() for p in protected}
+
+        def _unsafe(path: Path) -> bool:
+            rp = path.expanduser().resolve()
+            if rp == Path(rp.anchor) or rp == Path.home().resolve():
+                return True
+            for protect in protected:
+                if rp == protect or protect in rp.parents or rp in protect.parents:
+                    return True
+            return False
+
+        unique_cache: list[Path] = []
+        seen: set[str] = set()
+        for path in cache_targets:
+            key = str(path.expanduser().resolve())
+            if key in seen or _unsafe(path):
+                continue
+            seen.add(key)
+            unique_cache.append(path)
+        cache_targets = sorted(unique_cache)
+
+        recording_targets: list[Path] = []
+        if include_recordings:
+            for path in (
+                Path(os.getenv("EPI_RECORDINGS_DIR", "epi-recordings")),
+                Path(os.getenv("EPI_GATEWAY_STORAGE_DIR", "evidence_vault")),
+            ):
+                if path.exists() and not _unsafe(path):
+                    recording_targets.append(path)
+
+        def _files_under(path: Path) -> list[Path]:
+            if path.is_file():
+                return [path]
+            if path.is_dir():
+                return sorted(p for p in path.rglob("*") if p.is_file())
+            return []
+
         console.print(
-            "  [dim]Keys and trusted pins under ~/.epi are NEVER deleted.[/dim]"
+            "[bold]This would delete local caches"
+            + (" and recordings" if include_recordings else "")
+            + ":[/bold]"
+        )
+        listed = 0
+        for path in cache_targets + recording_targets:
+            for item in _files_under(path):
+                listed += 1
+                console.print(f"  {item}", soft_wrap=True, markup=False)
+        if listed == 0:
+            console.print("  (nothing found)")
+        if include_recordings:
+            console.print(
+                "  [dim]Recordings requested with --include-recordings.[/dim]"
+            )
+        else:
+            console.print(
+                "  [dim]Recordings in ./epi-recordings/ and ./evidence_vault/ are "
+                "kept. Add --include-recordings to delete them.[/dim]"
+            )
+        console.print(
+            "  [dim]Keys, trust pins, credentials and configuration under ~/.epi "
+            "are NEVER deleted.[/dim]"
         )
         if not yes:
             console.print(
                 "[yellow]Refusing to delete without --yes.[/yellow] "
-                "Re-run: epi keys remove-data --yes"
+                "Re-run the same command with --yes to delete the files listed."
             )
             raise typer.Exit(1)
-        for path in existing:
-            _shutil.rmtree(path)
-        console.print("[green][OK][/green] Local recordings and evidence storage removed.")
+        for path in cache_targets + recording_targets:
+            if path.is_dir():
+                _shutil.rmtree(path)
+            elif path.exists():
+                path.unlink()
+        console.print(
+            "[green][OK][/green] Local caches removed."
+            + (" Recordings removed." if include_recordings else " Recordings kept.")
+        )
         return
 
     if action == "generate":

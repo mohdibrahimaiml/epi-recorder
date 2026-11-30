@@ -5,14 +5,12 @@ tests/test_polish_verdicts_unchanged.py.
 """
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
-import pytest
 from typer.testing import CliRunner
 
 from epi_cli.main import app
@@ -85,7 +83,6 @@ def test_every_existing_command_still_has_help():
 
 def _pin_signer(epi_path: Path, trust_dir: Path) -> None:
     from epi_core.container import EPIContainer
-    from epi_core.keys import key_fingerprint
 
     trust_dir.mkdir(parents=True, exist_ok=True)
     public_key = EPIContainer.read_manifest(epi_path).public_key
@@ -141,6 +138,9 @@ def test_short_verify_line_count_and_verdicts(tmp_path, monkeypatch):
     assert result.exit_code == 0, result.output
     assert len(_lines(result.output)) <= 10, result.output
     assert "Intact" in result.output
+    # The summary line is the verification result, not the agent's decision.
+    assert "Result:" in result.output
+    assert "Decision:" not in result.output
 
     verbose = runner.invoke(app, ["verify", str(genuine), "-v"])
     assert len(_lines(verbose.output)) > 10
@@ -282,21 +282,105 @@ def test_demo_closing_has_no_pricing_or_personal_email():
     assert "Questions? epilabs.org" in lines
 
 
-def test_remove_data_refuses_without_yes_and_never_touches_keys(tmp_path, monkeypatch):
+def _set_local_home(monkeypatch, tmp_path, home: Path, state: Path) -> None:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: home))
+    monkeypatch.setenv("EPI_HOME", str(state))
+    monkeypatch.setenv("EPI_KEYS_DIR", str(home / ".epi" / "keys"))
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(home / ".epi" / "trusted_keys"))
+
+
+def test_remove_data_default_clears_only_caches(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    state = tmp_path / "state"
+    keys = home / ".epi" / "keys"
+    trusted = home / ".epi" / "trusted_keys"
+    caches = [
+        home / ".epi" / "view-cache",
+        state / "seal_ledger",
+        state / "local-scitt",
+        state / "shares",
+        state / "state",
+    ]
+    for d in (keys, trusted, *caches):
+        d.mkdir(parents=True)
+    (keys / "default.pub").write_text("pub", encoding="utf-8")
+    (trusted / "vendor.pub").write_text("pin", encoding="utf-8")
+    (state / "seal_ledger" / "state.json").write_text("{}", encoding="utf-8")
+    (home / ".epi" / "view-cache" / "viewer.html").write_text("x", encoding="utf-8")
+
     recordings = tmp_path / "epi-recordings"
     recordings.mkdir()
-    (recordings / "x.epi").write_text("x", encoding="utf-8")
+    (recordings / "keep.epi").write_text("evidence", encoding="utf-8")
+
+    _set_local_home(monkeypatch, tmp_path, home, state)
 
     refused = runner.invoke(app, ["keys", "remove-data"])
     assert refused.exit_code == 1
-    assert "Refusing to delete without --yes" in refused.output
-    assert recordings.exists()
+    assert "This would delete local caches" in refused.output
+    assert "state.json" in refused.output
+    assert "kept" in refused.output
+    assert "without --yes" in refused.output
+    assert (state / "seal_ledger" / "state.json").exists()
+    assert (recordings / "keep.epi").exists()
 
-    confirmed = runner.invoke(app, ["keys", "remove-data", "--yes"])
-    assert confirmed.exit_code == 0, confirmed.output
+    removed = runner.invoke(app, ["keys", "remove-data", "--yes"])
+    assert removed.exit_code == 0, removed.output
+    assert not (state / "seal_ledger").exists()
+    assert not (state / "local-scitt").exists()
+    assert not (home / ".epi" / "view-cache").exists()
+    assert (keys / "default.pub").exists()
+    assert (trusted / "vendor.pub").exists()
+    assert (recordings / "keep.epi").exists()
+
+
+def test_remove_data_recordings_need_the_explicit_flag(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    state = tmp_path / "state"
+    keys = home / ".epi" / "keys"
+    keys.mkdir(parents=True)
+    (keys / "default.pub").write_text("pub", encoding="utf-8")
+
+    recordings = tmp_path / "epi-recordings"
+    recordings.mkdir()
+    (recordings / "one.epi").write_text("evidence", encoding="utf-8")
+    vault = tmp_path / "evidence_vault"
+    vault.mkdir()
+    (vault / "two.epi").write_text("evidence", encoding="utf-8")
+
+    _set_local_home(monkeypatch, tmp_path, home, state)
+
+    refused = runner.invoke(app, ["keys", "remove-data", "--include-recordings"])
+    assert refused.exit_code == 1
+    assert "one.epi" in refused.output
+    assert "two.epi" in refused.output
+    assert "without --yes" in refused.output
+    assert (recordings / "one.epi").exists()
+    assert (vault / "two.epi").exists()
+
+    removed = runner.invoke(
+        app, ["keys", "remove-data", "--include-recordings", "--yes"]
+    )
+    assert removed.exit_code == 0, removed.output
     assert not recordings.exists()
-    assert "NEVER deleted" in confirmed.output
+    assert not vault.exists()
+    assert (keys / "default.pub").exists()
+
+
+def test_remove_data_never_deletes_a_keys_directory(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    state = tmp_path / "state"
+    keys = home / ".epi" / "keys"
+    keys.mkdir(parents=True)
+    (keys / "default.pub").write_text("pub", encoding="utf-8")
+    _set_local_home(monkeypatch, tmp_path, home, state)
+    monkeypatch.setenv("EPI_RECORDINGS_DIR", str(keys))
+
+    result = runner.invoke(
+        app, ["keys", "remove-data", "--include-recordings", "--yes"]
+    )
+    assert result.exit_code == 0, result.output
+    assert (keys / "default.pub").exists()
 
 
 def test_p4_ignores_bookkeeping_tail():

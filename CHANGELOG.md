@@ -9,7 +9,7 @@ All notable changes to EPI Recorder are documented here.
 - `epi --help` now lists 12 essential commands in labelled groups and points to
   `epi --help --all`, which lists every command. No command or flag was removed
   or renamed.
-- `epi verify` prints a short summary by default (verdict, signer, decision,
+- `epi verify` prints a short summary by default (verdict, signer, result,
   timestamp, one next step). `-v/--verbose` keeps the full report; `--json` is
   unchanged, as are decision status, exit codes, failure codes and facts.
 - A wrong `--fingerprint` when trusting an `.epi` file now says explicitly that
@@ -28,8 +28,13 @@ All notable changes to EPI Recorder are documented here.
 - `epi ls` states its scope, and `epi status` includes `.epi` files in the
   current folder.
 - `epi demo` ends with "Questions? epilabs.org" instead of pricing/email.
-- `epi keys remove-data` lists what it would delete and refuses without
-  `--yes`; it never deletes keys or trust pins.
+- `epi keys remove-data` now deletes only local caches (view cache, seal ledger,
+  local SCITT ledger, offline shares, transient state, witness outbox) and keeps
+  every key and trust pin. Sealed recordings in `./epi-recordings/` and
+  `./evidence_vault/` are kept unless `--include-recordings` is given. Every file
+  is listed first and `--yes` is required.
+- The short `epi verify` summary labels its verdict line `Result:` instead of
+  `Decision:`, so it is not confused with the agent's recorded decision.
 
 ## [4.12.1] - 2026-11-30
 
