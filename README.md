@@ -48,9 +48,6 @@ carriers, banks and auditors reviewing them. The question that stalls every revi
 not answer it and a vendor dashboard is what the reviewer trusts least. EPI answers with **one file
 per decision** that leaves your platform and is checkable by the party who does not trust you.
 
-If you would rather not instrument it yourself, we run a readiness assessment: one workflow, 5 working days, €4,500. See https://epilabs.org/plans.
-
-
 ## 60-second path
 
 No API key, no account:
@@ -84,6 +81,7 @@ separate facts. A reviewer pins your key, obtained out of band — never from th
 
 ```bash
 epi keys trust vendor.pub --name acme
+epi keys trust claim.epi --name acme --fingerprint "6090 c0d9 4782 bb06"  # read to you by phone
 epi keys trust --from-did did:web:vendor.example --name acme
 ```
 
@@ -255,6 +253,8 @@ epi demo            # record, seal, upload for that customer
 Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly.
 On paid plans every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals and shares but does not witness.
 Recording and verification never depend on Cloud.
+Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
+`epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. It lists every file first, requires `--yes`, and never deletes keys, trust pins, the seal ledger, witness state or configuration.
 
 ## Security defaults
 

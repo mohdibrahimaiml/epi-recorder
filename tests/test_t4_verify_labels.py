@@ -32,7 +32,8 @@ runner = CliRunner()
 
 def _invoke_verify(artifact: Path, extra_args: list[str] | None = None) -> str:
     """Run epi verify on artifact and return combined output."""
-    args = ["verify", str(artifact)] + (extra_args or [])
+    # Labels and detail live in the full report (-v); default is the short UX.
+    args = ["verify", str(artifact), "-v"] + (extra_args or [])
     result = runner.invoke(cli_app, args)
     return result.output
 

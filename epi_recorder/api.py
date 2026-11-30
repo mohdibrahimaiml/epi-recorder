@@ -2444,7 +2444,13 @@ class EpiRecorderSession:
 
         # Print to the real stderr (may have been swapped during capture)
         target = self._original_stderr if self._original_stderr is not None else sys.stderr
-        print(f"\n[EPI] {total_user_steps} steps \u2192 {path_str}  {trust}", file=target)
+        total_records = getattr(self.recording_context, "step_index", total_user_steps)
+        print(
+            f"\n[EPI] {total_user_steps} decision steps "
+            f"({total_records} records incl. session/environment) \u2192 "
+            f"{path_str}  {trust}",
+            file=target,
+        )
         if parts:
             breakdown = " \u00b7 ".join(parts)
             print(f"      {breakdown}", file=target)

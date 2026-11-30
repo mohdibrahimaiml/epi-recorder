@@ -1,0 +1,2694 @@
+{
+  "docs/assets/demo-banking-aml.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-finance-loan-underwriter.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 5,
+            "orphaned": 0,
+            "started": 5
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 5,
+            "orphaned": 0,
+            "started": 5
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-healthcare-clinical-triage.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 4,
+            "orphaned": 0,
+            "started": 4
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 4,
+            "orphaned": 0,
+            "started": 4
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-hiring-screening.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-insurance-claim-adjudication.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 4,
+            "orphaned": 0,
+            "started": 4
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 4,
+            "orphaned": 0,
+            "started": 4
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-insurance-underwriting.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-legal-contract-review.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/demo-lending-affordability.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/readme-demo.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework",
+            "sdk_wrapper:openai.chat.completions"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 6,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 1,
+            "orphaned": 0,
+            "started": 2
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [
+            {
+              "ambiguous_family": true,
+              "family": "llm",
+              "index": 5,
+              "kind": "llm.request"
+            }
+          ],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "review.handoff",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework",
+            "sdk_wrapper:openai.chat.completions"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 6,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 1,
+            "orphaned": 0,
+            "started": 2
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [
+            {
+              "ambiguous_family": true,
+              "family": "llm",
+              "index": 5,
+              "kind": "llm.request"
+            }
+          ],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "review.handoff",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/refund_case.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "unknown:provider.zenmux"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 4,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 1,
+            "orphaned": 0,
+            "started": 2
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [
+            {
+              "ambiguous_family": true,
+              "family": "llm",
+              "index": 3,
+              "kind": "llm.request"
+            }
+          ],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "stdout.print",
+            "decision",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "unknown:provider.zenmux"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 4,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 1,
+            "orphaned": 0,
+            "started": 2
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [
+            {
+              "ambiguous_family": true,
+              "family": "llm",
+              "index": 3,
+              "kind": "llm.request"
+            }
+          ],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "stdout.print",
+            "decision",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/sample-hello.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": false,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": false,
+        "content_truncated": null,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 1,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 0,
+            "orphaned": 0,
+            "started": 0
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "CHAIN_ABSENT",
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": false,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": false,
+        "content_truncated": null,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 1,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 0,
+            "orphaned": 0,
+            "started": 0
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "CHAIN_ABSENT",
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "docs/assets/sample-refund-ord9001.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": false,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": false,
+        "content_truncated": null,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 4,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            },
+            {
+              "family": "tool",
+              "index": 2,
+              "kind": "tool.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 0,
+            "orphaned": 0,
+            "started": 1
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [
+            {
+              "ambiguous_family": true,
+              "family": "llm",
+              "index": 3,
+              "kind": "llm.request"
+            }
+          ],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "tool.request",
+            "decision",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "CHAIN_ABSENT",
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": false,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": false,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": false,
+        "content_truncated": null,
+        "event_audit": {
+          "ambiguous_correlations": [
+            {
+              "family": "llm",
+              "index": 4,
+              "kind": "llm.response",
+              "reason": "no_pairing_identity"
+            },
+            {
+              "family": "tool",
+              "index": 2,
+              "kind": "tool.response",
+              "reason": "no_pairing_identity"
+            }
+          ],
+          "basis": "name_based",
+          "counts": {
+            "completed": 0,
+            "orphaned": 0,
+            "started": 1
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "llm": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [
+            {
+              "ambiguous_family": true,
+              "family": "llm",
+              "index": 3,
+              "kind": "llm.request"
+            }
+          ],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "tool.request",
+            "decision",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "CHAIN_ABSENT",
+        "EVIDENCE_NOT_EVALUATED",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "forged/resigned.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "forged/tampered.epi": {
+    "standard": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": false,
+        "mismatches": {
+          "steps.jsonl": "Hash mismatch: expected 688fdf7d355adefa6ea7514b7dc3ad51297a7e2ef06da172575820289ed16805, got 787df3aa7bdcc732d5a524dbe209a564233f61e80fd452f80221f0f851477fd3"
+        },
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "ARTIFACT_INTEGRITY_FAILED",
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [
+            "sdk_wrapper:agent framework"
+          ],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "name_based",
+          "counts": {
+            "completed": 3,
+            "orphaned": 0,
+            "started": 3
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {
+            "approval": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            },
+            "tool": {
+              "basis": "name_based",
+              "status": "consistent_scope_unknown"
+            }
+          },
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "consistent_scope_unknown",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "agent.run.start",
+            "policy.check",
+            "agent.decision",
+            "agent.run.end",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": false,
+        "mismatches": {
+          "steps.jsonl": "Hash mismatch: expected 688fdf7d355adefa6ea7514b7dc3ad51297a7e2ef06da172575820289ed16805, got 787df3aa7bdcc732d5a524dbe209a564233f61e80fd452f80221f0f851477fd3"
+        },
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "ARTIFACT_INTEGRITY_FAILED",
+        "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "website/assets/sample.epi": {
+    "standard": {
+      "exit": 0,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "none",
+          "counts": {
+            "completed": 0,
+            "orphaned": 0,
+            "started": 0
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {},
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "no_observed_lifecycle_events",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "stdout.print",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED",
+        "NO_LIFECYCLE_EVENTS"
+      ],
+      "status": "WARN"
+    },
+    "strict": {
+      "exit": 1,
+      "facts": {
+        "capture_scope": {
+          "activated": [],
+          "activated_not_observed": [],
+          "declaration_source": "none",
+          "declared": [],
+          "declared_not_activated": [],
+          "declared_not_observed": [],
+          "enforced": true,
+          "enforcement": "not_applicable",
+          "exclusions": [],
+          "observed": [],
+          "observed_not_activated": [],
+          "observed_not_declared": [],
+          "provenance_available": false,
+          "scheme": null,
+          "status": "unknown",
+          "surface_enforcement": {},
+          "verdict": "unknown"
+        },
+        "chain_ok": true,
+        "chain_present": true,
+        "completeness_gaps": [],
+        "completeness_ok": true,
+        "content_complete_asserted": true,
+        "content_truncated": false,
+        "event_audit": {
+          "ambiguous_correlations": [],
+          "basis": "none",
+          "counts": {
+            "completed": 0,
+            "orphaned": 0,
+            "started": 0
+          },
+          "duplicate_operations": [],
+          "duplicate_terminals": [],
+          "families": {},
+          "family_mismatches": [],
+          "missing_terminals": [],
+          "orphan_terminals": [],
+          "scheme": null,
+          "status": "no_observed_lifecycle_events",
+          "unbound_commitments": [],
+          "ungoverned_kinds": [
+            "session.start",
+            "stdout.print",
+            "environment.captured",
+            "session.end"
+          ],
+          "ungoverned_steps": [],
+          "unresolved_commitments": []
+        },
+        "forensic_reason": null,
+        "has_signature": true,
+        "integrity_ok": true,
+        "mismatches": {},
+        "scitt_self_issued": false,
+        "sequence_ok": true,
+        "signature_valid": true,
+        "signer_not_confirmed": true,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
+        "transparency_ok": null
+      },
+      "failure_codes": [
+        "EVIDENCE_SCOPE_UNKNOWN",
+        "IDENTITY_NOT_TRUSTED",
+        "NO_LIFECYCLE_EVENTS"
+      ],
+      "status": "FAIL"
+    }
+  }
+}

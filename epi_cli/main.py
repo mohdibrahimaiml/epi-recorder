@@ -4,6 +4,7 @@ EPI CLI Main - Entry point for the EPI command-line interface.
 Provides the main CLI application with frictionless first-run experience.
 """
 
+import os
 import sys
 import tempfile
 import time
@@ -34,25 +35,10 @@ app = typer.Typer(
     name="epi",
     help="""EPI — sealed portable evidence for AI agent runs.
 
-Start here (no API key):
-  epi demo
-  epi view <file.epi>
-  epi verify <file.epi>
-  epi cloud login        connect this computer to EPI Cloud
+Start here:  epi demo   epi verify FILE   epi view FILE
+Also:        run/record, export, share, keys, ls, status, doctor
 
-Everyday:
-  epi run <script.py>
-  epi export-html <file.epi>
-  epi export-summary <file.epi>
-  epi share <file.epi>
-  epi doctor
-
-In code:
-  from epi_recorder import record, wrap_openai
-  with record("my_agent.epi"):
-      ...
-
-Help is grouped: Start here · Everyday · Advanced · Team.
+Run `epi --help --all` for all commands.
 """,
     add_completion=False,
     no_args_is_help=True,
@@ -581,7 +567,7 @@ from epi_core.trust import VerificationPolicy
 )
 def verify(
     ctx: typer.Context,
-    epi_file: str = typer.Argument(..., help="Path to .epi file to verify"),
+    epi_files: list[str] = typer.Argument(..., help="Path to one or more .epi files to verify"),
     json_output: bool = typer.Option(False, "--json", help="Output as JSON"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
     report_out: Path | None = typer.Option(
@@ -686,21 +672,52 @@ def verify(
         help="Witness Ed25519 public key (hex) for signed receipts. Overrides EPI_WITNESS_PUBKEY and package-pinned keys. A key shipped inside the log file itself is never trusted.",
     ),
 ):
-    return verify_command(
-        ctx, Path(epi_file), json_output, verbose, report_out,
-        review=review, strict=strict, policy=policy, aiuc1=aiuc1,
-        fail_on_warn=fail_on_warn, web=web, qr=qr,
-        offline=offline,
-        witness_log=witness_log,
-        witness_pubkey=witness_pubkey,
-        tsa_root=tsa_root, require_timestamp=require_timestamp,
-        require_human_approval=require_human_approval,
-        release=release,
-        release_dir=release_dir,
-        min_approvals=min_approvals,
-        require_release=require_release,
-        require_pre_action_approval=require_pre_action_approval,
-    )
+    if len(epi_files) > 1 and json_output:
+        console.print("[red][FAIL][/red] --json accepts one file at a time.")
+        raise typer.Exit(2)
+
+    exit_codes: list[int] = []
+    signers: list[str] = []
+    for item in epi_files:
+        path = Path(item)
+        try:
+            from epi_core.container import EPIContainer as _EC
+            from epi_core.keys import key_fingerprint as _fp
+
+            _pk = getattr(_EC.read_manifest(path), "public_key", None)
+            if _pk:
+                fp = _fp(_pk)
+                if fp and fp not in signers:
+                    signers.append(fp)
+        except Exception:
+            pass
+        try:
+            verify_command(
+                ctx, path, json_output, verbose, report_out,
+                review=review, strict=strict, policy=policy, aiuc1=aiuc1,
+                fail_on_warn=fail_on_warn, web=web, qr=qr,
+                offline=offline,
+                witness_log=witness_log,
+                witness_pubkey=witness_pubkey,
+                tsa_root=tsa_root, require_timestamp=require_timestamp,
+                require_human_approval=require_human_approval,
+                release=release,
+                release_dir=release_dir,
+                min_approvals=min_approvals,
+                require_release=require_release,
+                require_pre_action_approval=require_pre_action_approval,
+            )
+        except typer.Exit as exc:
+            exit_codes.append(int(exc.exit_code or 0))
+
+    if len(signers) > 1 and not json_output:
+        console.print(
+            f"[yellow]These files were signed by {len(signers)} different keys:[/yellow] "
+            + ", ".join(signers)
+        )
+    if not exit_codes:
+        return
+    raise typer.Exit(max(exit_codes))
 
 # Phase 2: record command (legacy/advanced) - lazy import to avoid loading the
 # recording engine for simple read-only commands like version/ls/verify.
@@ -755,8 +772,13 @@ def view(
     extract: str = typer.Option(None, "--extract", help="Destination directory to extract the viewer.html and assets instead of opening browser"),
     browser: bool = typer.Option(False, "--browser", help="Open in the browser review flow (default behavior)."),
     native: bool = typer.Option(False, "--native", help="Force the native desktop viewer instead of the browser review flow."),
+    keep_viewer: bool = typer.Option(
+        False,
+        "--keep-viewer",
+        help="Keep the local viewer server running after the command exits.",
+    ),
 ):
-    return view_command(ctx, epi_file, extract, browser, native)
+    return view_command(ctx, epi_file, extract, browser, native, keep_viewer)
 
 
 @app.command(
@@ -1518,7 +1540,7 @@ def unassociate():
 def keys(
     action: str = typer.Argument(
         ...,
-        help="Action: generate, link, list, export, trust, revoke, unrevoke, bundle-export, bundle-import, did",
+        help="Action: generate, link, list, export, trust, revoke, unrevoke, bundle-export, bundle-import, did, remove-data",
     ),
     key: Optional[str] = typer.Argument(None, help="Key name, path, or bundle path"),
     name: str = typer.Option("default", "--name", "-n", help="Key pair or trusted key name"),
@@ -1540,13 +1562,44 @@ def keys(
         "--fingerprint",
         help="'trust' from an .epi file: the fingerprint you confirmed with the sender (required).",
     ),
+    yes: bool = typer.Option(
+        False,
+        "--yes",
+        help="'remove-data': confirm deletion. Without it the command only lists what it would remove.",
+    ),
+    include_recordings: bool = typer.Option(
+        False,
+        "--include-recordings",
+        help=(
+            "'remove-data': also delete ./epi-recordings/ and ./evidence_vault/ "
+            "(sealed .epi evidence). Without it, recordings are kept."
+        ),
+    ),
     uri: Optional[str] = typer.Option(
         None,
         "--uri",
         help="'link': Ed25519 key in an HSM or KMS (pkcs11:..., awskms:..., gcpkms:...). See docs/KEY-CUSTODY.md.",
     ),
 ):
-    """Manage Ed25519 key pairs and the local trust registry."""
+    """Manage Ed25519 key pairs and the local trust registry.
+
+    Trust a sender (the safe routes):
+      epi keys trust vendor.pub --name acme
+      epi keys trust file.epi --name acme --fingerprint "6090 c0d9 4782 bb06"
+        (use the fingerprint the sender read to you, never one copied from the file)
+      epi keys trust --from-did did:web:vendor.example --name acme
+
+    Other actions: generate, list, export, revoke, unrevoke, bundle-export,
+    bundle-import, did, remove-data.
+
+    Where data lives: private keys and trust pins are under ~/.epi/ (override
+    with EPI_KEYS_DIR or EPI_HOME); recordings are in ./epi-recordings/ and
+    gateway evidence in ./evidence_vault/. `epi keys remove-data` deletes only
+    rebuildable caches (the view cache) by default; add
+    --include-recordings to delete recordings too. It lists every file first,
+    requires --yes, and never deletes keys, trust pins, the seal ledger, witness
+    state or configuration.
+    """
     from epi_cli.keys import KeyManager, print_keys_table
     from epi_core.trust import TrustRegistry
 
@@ -1566,9 +1619,130 @@ def keys(
     cloud_url = _resolve_opt(cloud_url)
     fingerprint = _resolve_opt(fingerprint)
     uri = _resolve_opt(uri)
+    yes = bool(_resolve_opt(yes, False))
+    include_recordings = bool(_resolve_opt(include_recordings, False))
 
     key_manager = KeyManager()
     trusted_keys_dir = TrustRegistry().trusted_keys_dir
+
+    if action == "remove-data":
+        # Allow-list only: delete just true caches that EPI can rebuild without
+        # changing any future seal or verification. Seal ledgers, witness state,
+        # keys, trust/approver registries, credentials and configuration are
+        # integrity state and are never deleted, in any mode.
+        import shutil as _shutil
+
+        from epi_core.telemetry import state_dir as _state_dir
+
+        state = _state_dir()
+        real_epi = Path.home() / ".epi"
+        allowed_cache_paths: list[Path] = [
+            root / "view-cache" for root in (state, real_epi)
+        ]
+
+        protected = {
+            Path(os.getenv("EPI_KEYS_DIR") or (real_epi / "keys")),
+            Path(os.getenv("EPI_TRUSTED_KEYS_DIR") or (real_epi / "trusted_keys")),
+            Path(
+                os.getenv("EPI_TRUSTED_APPROVERS_DIR")
+                or (real_epi / "trusted_approvers")
+            ),
+            Path(
+                os.getenv("EPI_APPROVER_KEYS_DIR")
+                or (real_epi / "approver_keys")
+            ),
+            real_epi / "scitt_service_keys",
+            state / "keys",
+            state / "trusted_keys",
+            state / "trusted_approvers",
+            state / "approver_keys",
+            key_manager.keys_dir,
+            trusted_keys_dir,
+        }
+        protected = {p.expanduser().resolve() for p in protected}
+
+        def _unsafe(path: Path) -> bool:
+            rp = path.expanduser().resolve()
+            if rp == Path(rp.anchor) or rp == Path.home().resolve():
+                return True
+            for protect in protected:
+                if rp == protect or protect in rp.parents or rp in protect.parents:
+                    return True
+            return False
+
+        unique_cache: list[Path] = []
+        seen: set[str] = set()
+        for path in allowed_cache_paths:
+            key = str(path.expanduser().resolve())
+            if key in seen or not path.exists() or _unsafe(path):
+                continue
+            seen.add(key)
+            unique_cache.append(path)
+        cache_targets = sorted(unique_cache)
+
+        recording_targets: list[Path] = []
+        if include_recordings:
+            for path in (
+                Path(os.getenv("EPI_RECORDINGS_DIR", "epi-recordings")),
+                Path(os.getenv("EPI_GATEWAY_STORAGE_DIR", "evidence_vault")),
+            ):
+                if path.exists() and not _unsafe(path):
+                    recording_targets.append(path)
+
+        def _files_under(path: Path) -> list[Path]:
+            if path.is_file():
+                return [path]
+            if path.is_dir():
+                return sorted(p for p in path.rglob("*") if p.is_file())
+            return []
+
+        if not cache_targets and not recording_targets:
+            console.print("Nothing to remove.")
+            if not include_recordings:
+                console.print(
+                    "  [dim]Recordings in ./epi-recordings/ and ./evidence_vault/ are "
+                    "kept. Add --include-recordings to delete them.[/dim]"
+                )
+            return
+
+        console.print(
+            "[bold]This would delete local caches"
+            + (" and recordings" if include_recordings else "")
+            + ":[/bold]"
+        )
+        for path in cache_targets + recording_targets:
+            for item in _files_under(path):
+                console.print(f"  {item}", soft_wrap=True, markup=False)
+        if include_recordings:
+            console.print(
+                "  [dim]Recordings requested with --include-recordings.[/dim]"
+            )
+        else:
+            console.print(
+                "  [dim]Recordings in ./epi-recordings/ and ./evidence_vault/ are "
+                "kept. Add --include-recordings to delete them.[/dim]"
+            )
+        console.print(
+            "  [dim]Keys, trust pins, credentials, configuration and integrity "
+            "state (seal ledger, witness outbox, trust/approver registries) are "
+            "NEVER deleted.[/dim]"
+        )
+        if not yes:
+            console.print(
+                "[yellow]Refusing to delete without --yes.[/yellow] "
+                "Re-run the same command with --yes to delete the files listed."
+            )
+            raise typer.Exit(1)
+        for path in cache_targets + recording_targets:
+            if path.is_dir():
+                _shutil.rmtree(path)
+            elif path.exists():
+                path.unlink()
+        console.print(
+            "[green][OK][/green] Local caches removed."
+            + (" Recordings removed." if include_recordings else " Recordings kept.")
+        )
+        return
 
     if action == "generate":
         try:
@@ -1823,11 +1997,23 @@ def keys(
                 _file_fp = _key_fp(_file_pk)
                 _norm = lambda v: "".join(str(v or "").split()).lower()  # noqa: E731
                 if not fingerprint or _norm(fingerprint) != _norm(_file_fp):
-                    console.print(
-                        "[red][FAIL] Not pinned.[/red] A file can carry anyone's key, so pinning "
-                        "from a file needs the fingerprint you confirmed with the sender."
-                    )
-                    console.print(f"  This file's key fingerprint: [bold]{_file_fp}[/bold]")
+                    if fingerprint:
+                        console.print(
+                            "[bold red][FAIL] The fingerprint you typed does NOT match the key "
+                            "that signed this file.[/bold red]"
+                        )
+                        console.print(f"  You typed:      [bold]{fingerprint}[/bold]")
+                        console.print(f"  This file's key: [bold]{_file_fp}[/bold]")
+                        console.print(
+                            "  Do not trust this file. Confirm the sender's fingerprint by phone "
+                            "before pinning anything."
+                        )
+                    else:
+                        console.print(
+                            "[red][FAIL] Not pinned.[/red] A file can carry anyone's key, so pinning "
+                            "from a file needs the fingerprint you confirmed with the sender."
+                        )
+                        console.print(f"  This file's key fingerprint: [bold]{_file_fp}[/bold]")
                     console.print(
                         "  1. Ask the sender (by phone, not by email from the same source) to read "
                         "you THEIR fingerprint. Do not copy the one above."
@@ -2889,6 +3075,14 @@ def cli_main():
     except Exception:
         pass
 
+    # Top-level help is deliberately short. `--help --all` lists every command
+    # (including hidden advanced/team ones) without changing what is runnable.
+    _argv = _sys.argv[1:]
+    if "--all" in _argv and _argv and _argv[0] in ("--help", "-h"):
+        _print_all_help()
+        return
+
+    _apply_default_visibility()
     _paid_command_hint(_sys.argv[1:])
     app()
 
@@ -2935,19 +3129,25 @@ def status():
     # ── Recordings ────────────────────────────────────────────────────────────
     rec_dir = Path.cwd() / "epi-recordings"
     epi_files: list[Path] = []
-    if rec_dir.exists():
-        epi_files = sorted(
-            (p for p in rec_dir.glob("*.epi") if p.is_file()),
-            key=lambda p: p.stat().st_mtime,
-        )
+    _seen: set[Path] = set()
+    for candidate in (
+        list(rec_dir.glob("*.epi")) if rec_dir.exists() else []
+    ) + list(Path.cwd().glob("*.epi")):
+        if candidate.is_file():
+            resolved = candidate.resolve()
+            if resolved not in _seen:
+                _seen.add(resolved)
+                epi_files.append(candidate)
+    if epi_files:
+        epi_files.sort(key=lambda p: p.stat().st_mtime)
         console.print(
-            f"[green]✅  Recordings:[/green]  epi-recordings/ found "
+            f"[green]✅  Recordings:[/green]  epi-recordings/ and current folder "
             f"([bold]{len(epi_files)}[/bold] artifact(s))"
         )
     else:
         console.print(
-            "[dim]ℹ️   Recordings:  No epi-recordings/ directory yet "
-            "(run an instrumented workflow to create one)[/dim]"
+            "[dim]ℹ️   Recordings:  No .epi files in ./epi-recordings/ or the "
+            "current folder (run an instrumented workflow to create one)[/dim]"
         )
 
     # ── Signing key ───────────────────────────────────────────────────────────
@@ -2979,6 +3179,74 @@ def status():
             pass
 
     console.print()
+
+
+_VISIBLE_COMMANDS = {
+    "demo",
+    "keys",
+    "run",
+    "record",
+    "verify",
+    "view",
+    "export-summary",
+    "export-html",
+    "share",
+    "ls",
+    "status",
+    "doctor",
+}
+_VISIBLE_GROUPS = {"demo", "keys"}
+
+
+def _apply_default_visibility() -> None:
+    """Hide rare/internal commands from the default help, not from the CLI.
+
+    Hidden commands still resolve and their `--help` still works; `epi --help
+    --all` lists everything. Idempotent.
+    """
+    for info in app.registered_commands:
+        name = info.name or getattr(info.callback, "__name__", None)
+        if name not in _VISIBLE_COMMANDS:
+            info.hidden = True
+    for group in app.registered_groups:
+        if group.name not in _VISIBLE_GROUPS:
+            group.hidden = True
+
+
+def _print_all_help() -> None:
+    """`epi --help --all`: every top-level command and group, grouped by panel."""
+    from rich.markup import escape
+
+    panels: dict[str, list[tuple[str, str]]] = {}
+    for info in app.registered_commands:
+        name = info.name or getattr(info.callback, "__name__", None)
+        if not name:
+            continue
+        help_text = info.help or getattr(info.callback, "__doc__", "") or ""
+        panels.setdefault(info.rich_help_panel or "Other", []).append(
+            (name, help_text.strip().splitlines()[0] if help_text.strip() else "")
+        )
+    for group in app.registered_groups:
+        help_text = getattr(group, "help", "") or ""
+        panels.setdefault(group.rich_help_panel or "Other", []).append(
+            (group.name, help_text.strip().splitlines()[0] if help_text.strip() else "")
+        )
+
+    console.print("\n[bold]EPI — all commands[/bold]\n")
+    order = ["Start here", "Everyday", "Advanced", "Team", "Other"]
+    for panel in order + [p for p in panels if p not in order]:
+        rows = sorted(panels.get(panel, []))
+        if not rows:
+            continue
+        console.print(f"[bold]{escape(panel)}[/bold]")
+        width = max(len(name) for name, _ in rows)
+        for name, help_text in rows:
+            console.print(f"  [cyan]{escape(name):<{width}}[/cyan]  {escape(help_text)}")
+        console.print()
+    console.print("[dim]Run `epi <command> --help` for details.[/dim]")
+
+
+_apply_default_visibility()
 
 
 if __name__ == "__main__":

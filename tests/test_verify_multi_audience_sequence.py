@@ -88,7 +88,7 @@ def _verify(epi: Path, log: Path, tmp_path: Path) -> tuple[int, str]:
         }
     )
     result = subprocess.run(
-        [sys.executable, "-m", "epi_cli", "verify", str(epi), "--witness-log", str(log)],
+        [sys.executable, "-m", "epi_cli", "verify", str(epi), "--witness-log", str(log), "-v"],
         env=env,
         capture_output=True,
         text=True,

@@ -214,7 +214,7 @@ def test_witness_log_verdicts(monkeypatch, tmp_path: Path) -> None:
 
         # Human output carries the verdict.
         result = runner.invoke(
-            cli_app, ["verify", str(out), "--witness-log", str(received)]
+            cli_app, ["verify", str(out), "--witness-log", str(received), "-v"]
         )
         assert "WITNESSED" in result.output
     finally:
@@ -577,7 +577,7 @@ def test_verify_shows_the_sequence_and_old_files_are_unsequenced(
         assert sequence["contiguous"] is True
 
         human = runner.invoke(
-            cli_app, ["verify", str(sealed), "--witness-log", str(log)]
+            cli_app, ["verify", str(sealed), "--witness-log", str(log), "-v"]
         )
         assert "Sequence:" in human.output
         assert "#1 of chain" in human.output

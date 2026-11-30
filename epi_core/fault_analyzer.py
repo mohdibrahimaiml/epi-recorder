@@ -2355,7 +2355,32 @@ class FaultAnalyzer:
         if len(steps) < 8:
             return flags
 
-        # Steps that naturally drop entity context — no false positive needed
+        # Bookkeeping (session/environment/artifact/policy) is not agent work.
+        # A normal README run ends with seal bookkeeping, and counting it as the
+        # "final third" flagged P4 even though the agent never dropped context.
+        # Trim only the trailing bookkeeping; the threshold above still uses the
+        # original run so a short but real workflow is not skipped.
+        _BOOKKEEPING_PREFIXES = (
+            "session.",
+            "environment.",
+            "artifact.",
+            "policy.",
+            "agent.run.",
+            "security.redaction",
+            "review.handoff",
+        )
+
+        def _is_bookkeeping(step: dict) -> bool:
+            return str(step.get("kind") or "").startswith(_BOOKKEEPING_PREFIXES)
+
+        working_steps = list(steps)
+        while working_steps and _is_bookkeeping(working_steps[-1]):
+            working_steps.pop()
+        if len(working_steps) >= len(steps):
+            working_steps = steps
+        steps = working_steps if working_steps else steps
+
+        # Steps that naturally drop entity context - no false positive needed
         _TERMINAL_KINDS = {
             "review.handoff", "agent.run.end", "session.end",
             "environment.captured", "agent.run.start",

@@ -279,6 +279,25 @@ def _wait_for_port(port: int, timeout_seconds: float = 15.0, _connect=None) -> b
         time.sleep(0.1)
 
 
+_LAST_VIEWER_PROC = None
+
+
+def _stop_last_viewer_server() -> None:
+    """Stop the viewer process started by this command (best effort)."""
+    global _LAST_VIEWER_PROC
+    proc, _LAST_VIEWER_PROC = _LAST_VIEWER_PROC, None
+    if proc is None:
+        return
+    try:
+        proc.terminate()
+        proc.wait(timeout=5)
+    except Exception:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+
 def _spawn_detached_viewer_server(
     viewer_path: Path,
     *,
@@ -322,8 +341,9 @@ def _spawn_detached_viewer_server(
     else:
         popen_kwargs["start_new_session"] = True
 
+    global _LAST_VIEWER_PROC
     try:
-        subprocess.Popen(cmd, **popen_kwargs)
+        _LAST_VIEWER_PROC = subprocess.Popen(cmd, **popen_kwargs)
     except Exception:
         return None
 
@@ -332,8 +352,13 @@ def _spawn_detached_viewer_server(
     return url
 
 
-def _open_in_browser(viewer_path: Path) -> None:
-    """Open the viewer simply: background server + browser, then return."""
+def _open_in_browser(viewer_path: Path, *, keep_viewer: bool = False) -> bool:
+    """Open the viewer; return True only when a browser was actually opened.
+
+    If no browser can be opened, the URL is printed and the viewer server is
+    stopped unless the caller asked to keep it. A background server left after
+    the command exits is a surprise, not a feature.
+    """
     opened = False
 
     # 1) Detached localhost HTTP (reliable in Edge/Chrome; CLI can exit)
@@ -348,12 +373,22 @@ def _open_in_browser(viewer_path: Path) -> None:
         server_ready = _wait_for_port(port, timeout_seconds=15.0) if port else False
         if server_ready:
             try:
-                webbrowser.open(http_url)
-                opened = True
-                console.print(f"[green]Opened viewer[/green]  {http_url}")
+                opened = bool(webbrowser.open(http_url))
             except Exception:
                 opened = False
+            if opened:
+                console.print(f"[green]Opened viewer[/green]  {http_url}")
+            else:
+                console.print(
+                    "[yellow]No browser was found.[/yellow] "
+                    f"The viewer is running at {http_url}"
+                )
+                console.print("  Open that URL yourself in a browser.")
+                if not keep_viewer:
+                    _stop_last_viewer_server()
+                    console.print("  [dim]The local viewer has been stopped.[/dim]")
         else:
+            _stop_last_viewer_server()
             console.print(
                 "[yellow]Local viewer server did not start in time; "
                 "falling back to opening the file directly.[/yellow]"
@@ -371,9 +406,9 @@ def _open_in_browser(viewer_path: Path) -> None:
     # 3) file:// last resort
     if not opened:
         try:
-            webbrowser.open(viewer_path.as_uri())
-            opened = True
-            console.print(f"[green]Opened viewer[/green]  {viewer_path}")
+            opened = bool(webbrowser.open(viewer_path.as_uri()))
+            if opened:
+                console.print(f"[green]Opened viewer[/green]  {viewer_path}")
         except Exception:
             pass
 
@@ -382,6 +417,7 @@ def _open_in_browser(viewer_path: Path) -> None:
         console.print(f"  Open this file yourself: {viewer_path}")
         console.print("  Or check the artifact in a browser: https://epilabs.org/verify")
         console.print("  [dim](device-local; `epi verify` stays authoritative)[/dim]")
+    return opened
 
 
 def _cleanup_after_delay(temp_dir: Path, delay_seconds: float = 30.0) -> None:
@@ -897,6 +933,11 @@ def view(
     extract: str = typer.Option(None, "--extract", help="Destination directory to extract the viewer.html and assets instead of opening browser"),
     browser: bool = typer.Option(False, "--browser", help="Open in the browser review flow (default behavior)."),
     native: bool = typer.Option(False, "--native", help="Force the native desktop viewer instead of the browser review flow."),
+    keep_viewer: bool = typer.Option(
+        False,
+        "--keep-viewer",
+        help="Keep the local viewer server running after the command exits.",
+    ),
 ):
     """
     Open .epi file in browser viewer.
@@ -1013,8 +1054,9 @@ def view(
             viewer = _refresh_viewer_html(viewer_dir, resolved_path)
             _inject_viewer_context(viewer, viewer_context)
 
-        _open_in_browser(viewer)
-        console.print(f"[green][OK][/green] Opened: {resolved_path.name}")
+        opened = _open_in_browser(viewer, keep_viewer=keep_viewer)
+        if opened:
+            console.print(f"[green][OK][/green] Opened: {resolved_path.name}")
         _altered = _print_seal_verdict(resolved_path, viewer_context)
         _print_share_hint()
         _emit_view_telemetry(resolved_path)

@@ -575,7 +575,7 @@ def _show_demo_script_output(stdout: str, stderr: str) -> None:
         line = raw.strip()
         if not line:
             continue
-        if line.startswith("[EPI] ") and " steps \u2192 " in line:
+        if line.startswith("[EPI] ") and "\u2192" in line:
             skip_breakdown = True  # the next indented line is the step-type breakdown
             continue
         if skip_breakdown and raw.startswith("      "):
@@ -907,9 +907,7 @@ def _demo_done_lines(
         # The one moment where the reader is a producer who has just succeeded, and
         # the only place in the product where the done-for-you offer belongs.
         lines.append("")
-        lines.append(
-            "[dim]One real decision, sealed for you: mohdibrahim@epilabs.org[/dim]"
-        )
+        lines.append("[dim]Questions? epilabs.org[/dim]")
     return lines
 
 

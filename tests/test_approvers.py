@@ -417,7 +417,7 @@ def test_cli_verify_rejects_a_copied_approval(tmp_path, capsys):
     _copy_review_members(source, target)
 
     with pytest.raises(typer.Exit) as exit_info:
-        verify_command(ctx=MagicMock(), epi_file=target, require_human_approval=True)
+        verify_command(ctx=MagicMock(), verbose=True, epi_file=target, require_human_approval=True)
 
     assert exit_info.value.exit_code == 1
     assert "does not match this artifact binding" in _flat(capsys.readouterr().out)
@@ -479,7 +479,7 @@ def test_require_human_approval_is_per_request(tmp_path):
     assert [item["status"] for item in state["requests"]] == ["approved", "missing"]
     assert state["requirement_met"] is False
     with pytest.raises(typer.Exit):
-        verify_command(ctx=MagicMock(), epi_file=epi_path, require_human_approval=True)
+        verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path, require_human_approval=True)
 
     add_review_to_artifact(
         epi_path,
@@ -489,7 +489,7 @@ def test_require_human_approval_is_per_request(tmp_path):
     state = verify_human_approvals(epi_path)
     assert [item["status"] for item in state["requests"]] == ["approved", "approved"]
     assert state["requirement_met"] is True
-    verify_command(ctx=MagicMock(), epi_file=epi_path, require_human_approval=True)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path, require_human_approval=True)
 
 
 def test_deny_on_a_request_fails_the_requirement(tmp_path):
@@ -505,7 +505,7 @@ def test_deny_on_a_request_fails_the_requirement(tmp_path):
     assert state["status"] == "denied"  # a person really signed it, and said no
     assert state["requirement_met"] is False
     with pytest.raises(typer.Exit):
-        verify_command(ctx=MagicMock(), epi_file=epi_path, require_human_approval=True)
+        verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path, require_human_approval=True)
 
 
 def test_case_level_approval_satisfies_a_run_with_requests(tmp_path):
@@ -518,7 +518,7 @@ def test_case_level_approval_satisfies_a_run_with_requests(tmp_path):
         private_key=approver,
     )
     assert verify_human_approvals(epi_path)["requirement_met"] is True
-    verify_command(ctx=MagicMock(), epi_file=epi_path, require_human_approval=True)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path, require_human_approval=True)
 
 
 def test_no_requests_and_no_approval_fails_the_requirement(tmp_path):
@@ -527,7 +527,7 @@ def test_no_requests_and_no_approval_fails_the_requirement(tmp_path):
     assert state["status"] == "none"
     assert state["requirement_met"] is False
     with pytest.raises(typer.Exit):
-        verify_command(ctx=MagicMock(), epi_file=epi_path, require_human_approval=True)
+        verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path, require_human_approval=True)
 
 
 def test_agent_reported_only_is_never_verified(tmp_path):
@@ -562,7 +562,7 @@ def test_approval_id_not_a_sealed_request_does_not_satisfy(tmp_path):
 
 def test_verify_is_silent_for_a_run_with_no_approvals(tmp_path, capsys):
     epi_path, _ = _sealed_epi(tmp_path)
-    verify_command(ctx=MagicMock(), epi_file=epi_path)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path)
     assert "Human approval" not in capsys.readouterr().out
 
 
@@ -571,7 +571,7 @@ def test_verify_headline_summarises_the_requests(tmp_path, capsys):
     approver = Ed25519PrivateKey.generate()
     _pin(tmp_path, "alice@bank.com", approver)
     add_review_to_artifact(epi_path, _approval_record(signing_key=approver), private_key=approver)
-    verify_command(ctx=MagicMock(), epi_file=epi_path)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path)
     assert (
         "Human approval: VERIFIED — 1 of 1 requests signed off by pinned approvers after sealing"
         in _flat(capsys.readouterr().out)
@@ -587,7 +587,7 @@ def test_verify_prints_the_approvers_own_clock_for_a_case_level_run(tmp_path, ca
         _approval_record(signing_key=approver, approval_id=None, case_level=True, action=""),
         private_key=approver,
     )
-    verify_command(ctx=MagicMock(), epi_file=epi_path)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path)
     out = _flat(capsys.readouterr().out)
     assert "Human approval: VERIFIED" in out
     assert "approver's clock" in out
@@ -924,7 +924,7 @@ def test_a_key_pinned_without_the_approver_role_is_never_human_signed(tmp_path):
     assert state["requirement_met"] is False
     assert state["status"] == "incomplete"
     with pytest.raises(typer.Exit):
-        verify_command(ctx=MagicMock(), epi_file=epi_path, require_human_approval=True)
+        verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path, require_human_approval=True)
 
 
 def test_an_approval_for_a_request_not_in_the_run_is_not_verified(tmp_path):
@@ -991,7 +991,7 @@ def test_headline_reports_incomplete_and_denied(tmp_path, capsys):
         _approval_record(signing_key=approver, approval_id="refund-7"),
         private_key=approver,
     )
-    verify_command(ctx=MagicMock(), epi_file=epi_path)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=epi_path)
     assert (
         "Human approval: INCOMPLETE — 1 of 2 requests signed off; missing: refund-8"
         in _flat(capsys.readouterr().out)
@@ -1003,7 +1003,7 @@ def test_headline_reports_incomplete_and_denied(tmp_path, capsys):
     add_review_to_artifact(
         denied_epi, _approval_record(signing_key=approver, decision="deny"), private_key=approver
     )
-    verify_command(ctx=MagicMock(), epi_file=denied_epi)
+    verify_command(ctx=MagicMock(), verbose=True, epi_file=denied_epi)
     assert (
         "Human approval: DENIED — refund-7 denied by alice@bank.com"
         in _flat(capsys.readouterr().out)
@@ -1111,7 +1111,7 @@ def _verify_strict(epi_path: Path, *, allow_warn: bool = False) -> None:
     """
     try:
         verify_command(
-            ctx=MagicMock(),
+            ctx=MagicMock(), verbose=True,
             epi_file=epi_path,
             strict=True,
             require_human_approval=True,

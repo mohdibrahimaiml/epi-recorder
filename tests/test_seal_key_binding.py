@@ -126,7 +126,7 @@ def test_record_seal_binds_the_signing_key(
     from epi_cli.verify import verify_command
 
     try:
-        verify_command(None, out, False, False, None, tsa_root=[root_pem])
+        verify_command(None, out, False, True, None, tsa_root=[root_pem])
     except typer.Exit:
         pass
     human = capsys.readouterr().out

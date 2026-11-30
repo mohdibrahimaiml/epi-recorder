@@ -154,7 +154,7 @@ def test_full_resign_forgery_standard_warn_not_seal_ok(tmp_path: Path, monkeypat
     assert not reason.strip().upper().startswith("SEAL OK")
     assert "unverified identity" in reason.lower() or "not pinned" in reason.lower()
 
-    result_human = runner.invoke(app, ["verify", str(forged)])
+    result_human = runner.invoke(app, ["verify", str(forged), "-v"])
     out = result_human.output
     assert result_human.exit_code == 0, out
     assert "UNVERIFIED IDENTITY" in out
@@ -186,7 +186,7 @@ def test_full_resign_local_attacker_still_warn_and_strict_fail(
     assert report["decision"]["status"] == "WARN"
     assert not report["decision"]["reason"].strip().upper().startswith("SEAL OK")
 
-    human = runner.invoke(app, ["verify", str(forged)])
+    human = runner.invoke(app, ["verify", str(forged), "-v"])
     assert "LOCAL SEALER" in human.output or "UNVERIFIED IDENTITY" in human.output
     assert "SEAL OK" not in human.output
 

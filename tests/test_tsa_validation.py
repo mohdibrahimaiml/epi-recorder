@@ -479,7 +479,7 @@ def test_end_to_end_tampered_token_fails(
     assert report["facts"]["integrity_ok"] is True
 
     with pytest.raises(typer.Exit):
-        verify_command(None, out2, False, False, None, tsa_root=[root_pem])
+        verify_command(None, out2, False, True, None, tsa_root=[root_pem])
     human = capsys.readouterr().out
     assert "INVALID" in human
 
