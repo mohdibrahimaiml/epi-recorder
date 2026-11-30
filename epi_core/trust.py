@@ -1005,6 +1005,88 @@ def _event_audit_status(facts: dict) -> str | None:
     return None
 
 
+def _name_based_families(facts: dict) -> list[str]:
+    """Event families whose pairing was decided by name, not identity."""
+    audit = facts.get("event_audit")
+    if not isinstance(audit, dict):
+        return []
+    families = audit.get("families")
+    if not isinstance(families, dict):
+        return []
+    return sorted(
+        str(name)
+        for name, entry in families.items()
+        if isinstance(entry, dict) and entry.get("basis") == "name_based"
+    )
+
+
+def _pending_approval_only(facts: dict) -> bool:
+    """True when the only incompleteness is an approval awaiting a human.
+
+    ``approval_request()`` documents that the agent never answers its own
+    request: a person approves after sealing with ``epi review``. Until that
+    happens the request has no in-run terminal, which must read as
+    "awaiting human approval", not as a lost response.
+    """
+    audit = facts.get("event_audit")
+    if not isinstance(audit, dict) or audit.get("status") != "incomplete":
+        return False
+    for key in (
+        "orphan_terminals",
+        "duplicate_operations",
+        "duplicate_terminals",
+        "unresolved_commitments",
+        "unbound_commitments",
+        "ambiguous_correlations",
+        "family_mismatches",
+        "ungoverned_steps",
+    ):
+        if audit.get(key):
+            return False
+    missing = audit.get("missing_terminals")
+    if not isinstance(missing, list) or not missing:
+        return False
+    return all(
+        isinstance(item, dict) and item.get("family") == "approval" for item in missing
+    )
+
+
+def _version_at_least(value: object, floor: str) -> bool:
+    """Compare dotted versions without importing packaging."""
+    def _parts(raw: object) -> tuple[int, ...] | None:
+        if not isinstance(raw, str):
+            return None
+        out: list[int] = []
+        for chunk in raw.split("."):
+            digits = "".join(ch for ch in chunk if ch.isdigit())
+            if not digits:
+                break
+            out.append(int(digits))
+        return tuple(out) if out else None
+
+    current = _parts(value)
+    target = _parts(floor)
+    if current is None or target is None:
+        return False
+    width = max(len(current), len(target))
+    return current + (0,) * (width - len(current)) >= target + (0,) * (width - len(target))
+
+
+def _scope_note(facts: dict) -> str:
+    """One clause describing the declared capture scope, without contradictions."""
+    scope = facts.get("capture_scope")
+    if not isinstance(scope, dict) or scope.get("status") != "declared":
+        return " Capture scope was not declared, so coverage is unknown."
+    verdict = scope.get("verdict")
+    if verdict == "declaration_unmet":
+        missing = ", ".join(scope.get("declared_not_observed") or [])
+        return f" Declared capture scope was not fully observed ({missing})."
+    if verdict == "declaration_not_instrumented":
+        missing = ", ".join(scope.get("declared_not_activated") or [])
+        return f" Declared capture surface was never instrumented ({missing})."
+    return " Declared capture scope was satisfied."
+
+
 #: Stable, machine-readable reasons a verification is not a clean PASS.
 #: Scripts should branch on these, never on the human `reason` string. Codes are
 #: additive: a new code may appear, an existing code's meaning must not change.
@@ -1251,6 +1333,16 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
                 "directly, then confirm its fingerprint by phone)"
                 f"{_did_hint}"
             )
+        elif _pending_approval_only(facts):
+            # The agent asked a person and the answer (a signed review) has not
+            # been attached yet. That is an expected state, not a lost response.
+            decision["status"] = "WARN"
+            decision["reason"] = (
+                "Awaiting human approval — the approval request has no in-run "
+                "response by design. Add the person's signed decision with "
+                "epi review <file.epi> approve --approval-id <id> --as <name>, "
+                "then verify with --require-human-approval."
+            )
         elif not facts["completeness_ok"]:
             decision["reason"] = (
                 "Evidence incomplete (Strict Policy requires full telemetry coverage)"
@@ -1266,14 +1358,36 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
                 "could be rewritten and re-signed without detection."
             )
         elif _event_audit_status(facts) == "consistent_scope_unknown":
-            # Legacy artifact: events may pair, but operation identity was never
-            # recorded, so pairing was decided by name only. Never a clean PASS.
+            # Events may pair, but operation identity was never recorded, so
+            # pairing was decided by name only. Never a clean PASS. The wording
+            # must be actionable: a file sealed seconds ago by the current
+            # recorder is not a "legacy artifact" and cannot be fixed by
+            # re-sealing the same code.
             decision["status"] = "WARN"
-            decision["reason"] = (
-                "Event completeness audited by name only; operation identity is not "
-                "proven (legacy artifact). Re-seal with a current recorder to obtain a "
-                "provable audit. Capture scope was not checked."
-            )
+            families = _name_based_families(facts)
+            family_text = ", ".join(families) if families else "some events"
+            from epi_core.capture_scope import SCOPE_ENFORCED_VERSION
+
+            if _version_at_least(report.get("spec_version"), SCOPE_ENFORCED_VERSION):
+                decision["reason"] = (
+                    "Event completeness is name-based for: "
+                    f"{family_text}. These steps carry no epi-operation/v1 identity, "
+                    "so request/response pairing is not proven. Record pairs with "
+                    "session.tool_call()/tool_result(), "
+                    "session.approval_request()/approval_response(), or "
+                    "session.log_llm_request()/log_llm_response() (or include "
+                    "operation_id in session.log() content)."
+                    f"{_scope_note(facts)}"
+                )
+            else:
+                from epi_core.capture_scope import SCOPE_ENFORCED_VERSION as _current
+
+                decision["reason"] = (
+                    "Event completeness audited by name only; operation identity is not "
+                    "proven (sealed by an older recorder, before epi-operation/v1). "
+                    f"Re-seal with recorder {_current} or later to obtain a provable audit."
+                    f"{_scope_note(facts)}"
+                )
         elif _event_audit_status(facts) == "no_observed_lifecycle_events":
             # Nothing was audited, so nothing failed. `event_audit.status`
             # already says so; the decision must not invent a gap it never
@@ -1282,14 +1396,15 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
             decision["status"] = "PASS"
             decision["reason"] = (
                 "All strict criteria met (Integrity, Identity). No audited lifecycle "
-                "events were present and capture scope is not declared, so this does "
-                "not establish that every operation was captured."
+                "events were present, so this does not establish that every "
+                "operation was captured."
+                f"{_scope_note(facts)}"
             )
         else:
             decision["status"] = "PASS"
             decision["reason"] = (
-                "All strict criteria met (Integrity, Identity, Event completeness "
-                "- capture scope not declared)"
+                "All strict criteria met (Integrity, Identity, Event completeness)."
+                f"{_scope_note(facts)}"
             )
 
         # P1 declared capture scope. Dormant until SCOPE_ENFORCED_VERSION, so

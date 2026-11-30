@@ -1,6 +1,6 @@
-# EPI CLI Reference (v4.12.0)
+# EPI CLI Reference (v4.12.1)
 
-**Version:** 4.12.0  
+**Version:** 4.12.1  
 **Primary entrypoint:** `epi`  
 **Docs map:** [README.md](./README.md)
 
@@ -410,10 +410,10 @@ Options (from `epi verify --help`):
 | `--verbose`, `-v` | Verbose output. |
 | `--report <path>` | Write a verification report to this file (e.g. `verification_report.txt`). |
 | `--review` | Verify embedded human review ledger, signature, chain, and artifact binding. |
-| `--strict` | Enforce STRICT policy (fails on any warning, unsigned, or forensic gaps). |
+| `--strict` | Enforce STRICT policy. Exits 2 on WARN (unsigned, unknown signer, forensic gap), 1 on FAIL, 0 on PASS. |
 | `--policy permissive\|standard\|strict` | PERMISSIVE (integrity only), STANDARD (dev default — unpinned identity is WARN, not claim-ready), STRICT (enterprise/insurance — requires org-pinned sealer; use for claim acceptance). Default: `standard`. |
 | `--aiuc1` | Include AIUC-1 trust domain mapping in the verification report. |
-| `--fail-on-warn` | Exit 1 on WARN as well as FAIL. Default is off, so a WARN still exits 0. |
+| `--fail-on-warn` | Standard policy only: exit 1 on WARN. Default is off, so a standard WARN exits 0. Under `--strict`/`--policy strict`, WARN always exits 2. |
 | `--tsa-root <path>` | Extra TSA trust root (PEM). Repeatable. Adds to the pinned roots for timestamp validation. |
 | `--require-timestamp` | FAIL unless at least one seal-time RFC 3161 token validates. |
 | `--web` | Open verification results in browser at verify.epilabs.org after CLI check. |
@@ -526,7 +526,7 @@ epi doctor
 
 Creates and validates `epi_policy.json` files that define acceptable agent behavior.
 
-In the current **v4.12.0** line, `epi policy init` is the guided front door for
+In the current **v4.12.1** line, `epi policy init` is the guided front door for
 policy. It asks a small number of business-language questions and writes the
 machine-readable rulebook for you.
 It now shares the same starter rule shapes as the browser Rules editor, and the custom starter path can be pinned with repeated `--starter-rule` options.

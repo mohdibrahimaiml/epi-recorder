@@ -689,6 +689,7 @@ def _build_html_summary(
     signer_name: str | None,
     steps: list[dict[str, Any]],
     context: dict[str, Any],
+    banner: list[str] | None = None,
 ) -> str:
     analysis = context.get("analysis") or {}
     policy = context.get("policy") or {}
@@ -789,6 +790,15 @@ def _build_html_summary(
         "decision": decision_step.get("content") if decision_step else None,
     }
     technical_json = _html.escape(json.dumps(technical_payload, indent=2, ensure_ascii=False))
+
+    banner_html = ""
+    if banner:
+        banner_html = (
+            '<section class="record-card" style="border:2px solid #8b2414;'
+            'background:#f8dfd9;color:#8b2414;font-weight:700;">'
+            + "".join(f"<p>{_html.escape(line)}</p>" for line in banner)
+            + "</section>"
+        )
 
     timeline_html = "".join(
         f"""
@@ -1025,6 +1035,7 @@ def _build_html_summary(
 </head>
 <body>
   <div class="page">
+    {banner_html}
     <section class="record-card cover">
       <div class="cover-top">
         <div>
@@ -1186,11 +1197,98 @@ def _build_html_summary(
 </html>"""
 
 
+def _signer_trust(manifest) -> tuple[str | None, bool, bool, bool, str]:
+    """(fingerprint, trusted, revoked, local_self_match, source) for the signer.
+
+    Uses the same local trust registry `epi verify` uses, offline only: a
+    summary must never contact the network to decide whether to trust a key.
+    """
+    public_key = getattr(manifest, "public_key", None)
+    if not public_key:
+        return None, False, False, False, "none"
+    try:
+        from epi_core.keys import key_fingerprint
+        from epi_core.trust import TrustRegistry, _match_local_signing_key_name
+
+        fingerprint = key_fingerprint(str(public_key), grouped=False)
+    except Exception:
+        fingerprint = None
+    try:
+        registry = TrustRegistry()
+        registry.offline = True
+        trusted, _name, _detail, source = registry.verify_key_trust_with_source(
+            str(public_key), governance=getattr(manifest, "governance", None)
+        )
+        revoked = source == "revoked"
+        local_self = False
+        if not trusted and not revoked:
+            try:
+                local_self = _match_local_signing_key_name(str(public_key)) is not None
+            except Exception:
+                local_self = False
+        return fingerprint, bool(trusted), revoked, local_self, source
+    except Exception:
+        return fingerprint, False, False, False, "none"
+
+
+def _invalidity_banner(
+    integrity_ok: bool,
+    signature_valid: bool | None,
+    fingerprint: str | None,
+    pinned: bool,
+    revoked: bool,
+    local_self: bool,
+    source: str = "none",
+) -> list[str]:
+    """Lines that must appear before any outcome. Empty for a clean file."""
+    lines: list[str] = []
+    if not integrity_ok:
+        lines.append(
+            "INVALID — DO NOT RELY ON THIS: the file was changed after it was "
+            "sealed (integrity check failed)."
+        )
+    if signature_valid is False:
+        lines.append(
+            "INVALID — DO NOT RELY ON THIS: the seal does not match the file "
+            "(signature invalid)."
+        )
+    if signature_valid is None:
+        lines.append(
+            "UNSIGNED — authorship is not established. Anyone could have "
+            "produced this file."
+        )
+    if signature_valid is True and pinned and source == "did_web":
+        lines.append(
+            "Signer identity is self-asserted (did:web), not a pin you chose: "
+            f"{fingerprint or 'unknown'}. Confirm with the sender before relying "
+            "on it."
+        )
+    if signature_valid is True and not pinned:
+        if revoked:
+            lines.append(
+                f"Signer key is REVOKED: {fingerprint or 'unknown'}. Do not rely "
+                "on this record."
+            )
+        elif local_self:
+            lines.append(
+                "Signer is a key on this computer, not a verified sender pin: "
+                f"{fingerprint or 'unknown'}. Confirm with the sender before "
+                "relying on it."
+            )
+        else:
+            lines.append(
+                f"Signer not verified: {fingerprint or 'unknown'}. Confirm with "
+                "the sender before relying on it."
+            )
+    return lines
+
+
 def _export_decision_record(
     epi_file: str,
     out: Optional[Path] = None,
     output_dir: Optional[Path] = None,
     text: bool = False,
+    allow_invalid: bool = False,
 ) -> None:
     """Shared implementation for flat and legacy `summary` invocation forms."""
     try:
@@ -1202,6 +1300,7 @@ def _export_decision_record(
     out = _resolve_option_value(out)
     output_dir = _resolve_option_value(output_dir)
     text = bool(_resolve_option_value(text, False))
+    allow_invalid = bool(_resolve_option_value(allow_invalid, False))
 
     try:
         manifest = EPIContainer.read_manifest(epi_path)
@@ -1211,21 +1310,52 @@ def _export_decision_record(
 
     integrity_ok, _ = EPIContainer.verify_integrity(epi_path)
     signature_valid, signer_name, _ = verify_embedded_manifest_signature(manifest)
+    fingerprint, pinned, revoked, local_self, trust_source = _signer_trust(manifest)
     steps = _read_steps(epi_path)
     context = _read_artifact_context(epi_path)
 
-    if text:
+    # A Decision Record is the document a reviewer forwards. It must not lead
+    # with "Outcome: Approved" for a file whose contents were changed after
+    # sealing, or whose signature is invalid. Refuse by default and require an
+    # explicit override; when overridden, the warning is the first thing read.
+    invalid = (not integrity_ok) or (signature_valid is False)
+    if invalid and not allow_invalid:
         console.print(
-            _build_text_summary(
-                epi_path,
-                manifest,
-                integrity_ok,
-                signature_valid,
-                signer_name,
-                steps,
-                context,
-            )
+            "[bold red][FAIL] Not producing a decision summary:[/bold red] this "
+            "file was changed after it was sealed or its signature is invalid."
         )
+        console.print(
+            f'[red]  Check it first: epi verify "{epi_path}"[/red]'
+        )
+        console.print(
+            "[dim]  To generate an explicitly marked, non-authoritative copy, "
+            "re-run with --allow-invalid.[/dim]"
+        )
+        raise typer.Exit(1)
+
+    banner = _invalidity_banner(
+        integrity_ok,
+        signature_valid,
+        fingerprint,
+        pinned,
+        revoked,
+        local_self,
+        trust_source,
+    )
+
+    if text:
+        body = _build_text_summary(
+            epi_path,
+            manifest,
+            integrity_ok,
+            signature_valid,
+            signer_name,
+            steps,
+            context,
+        )
+        if banner:
+            body = "\n".join(banner + ["", body])
+        console.print(body)
         return
 
     default_output = epi_path.parent / f"{epi_path.stem}_summary.html"
@@ -1252,6 +1382,7 @@ def _export_decision_record(
         signer_name,
         steps,
         context,
+        banner=banner,
     )
     out.write_text(html_content, encoding="utf-8")
     console.print(f"[green][OK][/green] Decision Record written: {out}")
@@ -1278,6 +1409,15 @@ def export_summary_command(
         help="Directory to write <name>_summary.html into. If you pass an .html path, it will be used as-is.",
     ),
     text: bool = typer.Option(False, "--text", help="Print plain text to stdout instead of writing HTML."),
+    allow_invalid: bool = typer.Option(
+        False,
+        "--allow-invalid",
+        help=(
+            "Produce a summary even when the file was changed after sealing or "
+            "its signature is invalid. The output is marked INVALID on its first "
+            "lines and is not authoritative."
+        ),
+    ),
 ):
     """Export a Decision Record for a .epi artifact.
 
@@ -1295,6 +1435,7 @@ def export_summary_command(
     out = _resolve_option_value(out, None)
     output_dir = _resolve_option_value(output_dir, None)
     text = bool(_resolve_option_value(text, False))
+    allow_invalid = bool(_resolve_option_value(allow_invalid, False))
 
     if target == "summary":
         if not maybe_file:
@@ -1312,7 +1453,13 @@ def export_summary_command(
             raise typer.Exit(2)
         epi_file = target
 
-    _export_decision_record(epi_file, out=out, output_dir=output_dir, text=text)
+    _export_decision_record(
+        epi_file,
+        out=out,
+        output_dir=output_dir,
+        text=text,
+        allow_invalid=allow_invalid,
+    )
 
 
 # Back-compat name used by a few tests/imports.

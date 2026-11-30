@@ -19,7 +19,7 @@ pip install epi-recorder
 epi demo --no-browser    # record → seal → verify, no API key
 ```
 
-Release **v4.12.0** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
+Release **v4.12.1** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
 **[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
 **[Interactive demo: Forge a log in 3s vs `.epi`](https://epilabs.org/forge-a-log/)** ·
@@ -145,11 +145,9 @@ pip install epi-recorder
 epi verify claim-4471.epi --policy strict
 ```
 
-- `--policy strict` is what you rely on for a pass/fail exit code; a plain WARN exits 0.
-- Add `--witness-log received.jsonl` to prove this is the version that was reported to you, not one
-  re-signed later with a valid key.
-- No Python on the reviewer's machine? They can use the
-  [browser verifier](https://epilabs.org/verify/) or the
+- `--policy strict` exits **0** on PASS, **1** on FAIL, **2** on WARN; standard WARN exits 0 unless `--fail-on-warn`.
+- Add `--witness-log received.jsonl` to prove this is the version reported to you, not a later re-sign.
+- No Python? Use the [browser verifier](https://epilabs.org/verify/) or the
   [standalone verifier](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/STANDALONE-VERIFIER.md).
 
 Three separate questions, three separate answers — do not conflate them:
@@ -159,6 +157,10 @@ Three separate questions, three separate answers — do not conflate them:
 | Is the file intact and signed? | `epi verify FILE` |
 | Do I know who signed it? | pin the key with `epi keys trust`, then verify |
 | Did the run follow our rules? | `epi analyze FILE` / `epi_policy.json` |
+
+- Strict also checks a declaration: `record(..., capture_scope=["openai.chat.completions"])`.
+  Valid names include `anthropic.messages`, `gemini.generate_content`, `integration.langchain`,
+  `agent framework` and gateway routes; unknown names are rejected, an unobserved one is WARN.
 
 ## Install what you need
 
@@ -253,7 +255,6 @@ epi demo            # record, seal, upload for that customer
 Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly.
 On paid plans every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals and shares but does not witness.
 Recording and verification never depend on Cloud.
-
 
 ## Security defaults
 

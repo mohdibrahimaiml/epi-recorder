@@ -60,10 +60,85 @@ def is_scope_enforced(spec_version: Any) -> bool:
     return current >= gate
 
 
+#: Surfaces a declaration may name. Kept explicit so a typo ("banana") fails
+#: at record() time instead of silently producing an unmet declaration that a
+#: reviewer cannot explain. Provider-specific custom surfaces are allowed with
+#: the ``provider.`` prefix (the same shape manifest derivation emits).
+KNOWN_SURFACES: tuple[str, ...] = (
+    "openai.chat.completions",
+    "anthropic.messages",
+    "gemini.generate_content",
+    "integration.langchain",
+    "integration.langgraph",
+    "integration.openai_agents",
+    "integration.litellm",
+    "integration.opentelemetry",
+    "integration.guardrails",
+    "integration.validators",
+    "agent framework",
+    "gateway./v1/chat/completions",
+    "gateway./v1/messages",
+    "gateway./capture/llm",
+)
+
+
+def valid_surface_names() -> list[str]:
+    """The names a capture_scope declaration may use, stable order."""
+    names = set(KNOWN_SURFACES)
+    try:
+        from epi_core.manifest import get_instrumented_surfaces
+
+        for name in get_instrumented_surfaces():
+            # The manifest aggregates integration class names; declarations use
+            # the activation names (integration.langchain). Keep only names the
+            # assessment can actually observe.
+            if name.startswith("integration."):
+                continue
+            names.add(str(name))
+    except Exception:
+        pass
+    return sorted(names)
+
+
+#: Dotted families a declaration may use. Keeps typo rejection ("banana")
+#: without forbidding legitimate sub-surfaces a framework reports.
+_ALLOWED_PREFIXES: tuple[str, ...] = (
+    "openai.",
+    "anthropic.",
+    "gemini.",
+    "integration.",
+    "gateway.",
+    "provider.",
+    "langchain.",
+    "langgraph.",
+    "litellm.",
+    "guardrails.",
+    "opentelemetry.",
+    "agent.",
+)
+
+
+def _unknown_surfaces(surfaces: list[str]) -> list[str]:
+    unknown: list[str] = []
+    for surface in surfaces:
+        if surface in KNOWN_SURFACES or surface.startswith(_ALLOWED_PREFIXES):
+            continue
+        # Already-canonical evidence shapes (capture_path:surface) are accepted
+        # so a declaration can copy a value seen in `epi verify -v`.
+        canonical = _canonical_surface(surface)
+        if canonical in KNOWN_SURFACES or canonical.startswith(_ALLOWED_PREFIXES):
+            continue
+        unknown.append(surface)
+    return unknown
+
+
 def normalize_declaration(value: Any) -> dict[str, Any] | None:
     """Accept a list of surfaces or a declaration dict; return a sealed form.
 
     Returns ``None`` for malformed input rather than inventing a boundary.
+    Raises ``ValueError`` for a surface name that cannot be observed, listing
+    the valid names: an unknown name can never be satisfied, so accepting it
+    would seal a declaration that is guaranteed to be misleading.
     """
     if value is None:
         return None
@@ -92,6 +167,15 @@ def normalize_declaration(value: Any) -> dict[str, Any] | None:
     clean_exclusions = sorted({str(item) for item in exclusions if str(item).strip()})
     if not clean_surfaces:
         return None
+
+    unknown = _unknown_surfaces(clean_surfaces)
+    if unknown:
+        valid = ", ".join(valid_surface_names())
+        raise ValueError(
+            f"Unknown capture surface(s): {', '.join(unknown)}. "
+            f"Valid surfaces are: {valid}. "
+            "Custom provider surfaces use the 'provider.<name>' form."
+        )
 
     return {
         "scheme": SCOPE_SCHEME,
@@ -218,11 +302,16 @@ def assess_capture_scope(
     ]
     # Provenance only exists for artifacts whose recorder reported activations.
     # Without it, abstain rather than accuse the declaration of not being wired.
+    # Observed evidence proves the surface ran, even when the activation
+    # registry (process-global, and blind to manual/agent steps) does not list
+    # it. Only a surface that is neither activated nor observed is "not
+    # instrumented".
     declared_not_activated = (
         [
             item
             for item in declared
             if _canonical_surface(item) not in activated_canonical
+            and _canonical_surface(item) not in observed_canonical
         ]
         if provenance_available
         else []

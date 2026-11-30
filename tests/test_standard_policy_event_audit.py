@@ -85,8 +85,9 @@ def test_legacy_artifact_strict_ceiling_is_warn(tmp_path, monkeypatch):
 
     exit_code, report = _verify(monkeypatch, artifact, trusted, "--policy", "strict")
     assert report["decision"]["status"] == "WARN", report["decision"]
-    assert "operation identity" in report["decision"]["reason"]
-    assert exit_code == 0  # WARN never fails a script
+    assert "epi-operation/v1 identity" in report["decision"]["reason"]
+    # 4.12.1: strict is the pass/fail gate, so WARN exits 2 (distinct from 1).
+    assert exit_code == 2
 
 
 # ---------------------------------------------------------------- no lifecycle events

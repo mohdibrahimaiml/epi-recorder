@@ -1,6 +1,6 @@
 # How to use EPI (normal path)
 
-**Version:** 4.11.0  
+**Version:** 4.12.1  
 You do not need an account, a dashboard, or EPI Cloud to record or verify.
 
 This is the everyday guide. Bank / auditor briefing: [EPI_MASTER_DOCUMENTATION.md](./EPI_MASTER_DOCUMENTATION.md). Command list: [CLI.md](./CLI.md).

@@ -74,6 +74,45 @@ def _allow_unsigned_artifacts() -> bool:
 # Thread-local storage for active recording sessions
 _thread_local = threading.local()
 
+# Process-wide registry of sessions currently inside record().
+#
+# contextvars and thread-locals are not inherited by threads that the agent
+# starts itself (ThreadPoolExecutor, threading.Thread). Without a fallback a
+# wrapped client used from such a worker silently captured nothing while the
+# sealed file still verified PASS. When exactly one recording is active in
+# the process we can safely attribute a call from an unpropagated thread to
+# it; when more than one is active we refuse to guess (the caller must use
+# contextvars.copy_context().run or the documented executor helper).
+_active_sessions: list[Any] = []
+_active_sessions_lock = threading.Lock()
+
+
+def _register_active_session(session: Any) -> None:
+    with _active_sessions_lock:
+        if session not in _active_sessions:
+            _active_sessions.append(session)
+
+
+def _unregister_active_session(session: Any) -> None:
+    with _active_sessions_lock:
+        try:
+            _active_sessions.remove(session)
+        except ValueError:
+            pass
+
+
+def _sole_active_session() -> Optional[Any]:
+    with _active_sessions_lock:
+        if len(_active_sessions) == 1:
+            return _active_sessions[0]
+    return None
+
+
+def has_active_recordings() -> bool:
+    """True when at least one record() session is open in this process."""
+    with _active_sessions_lock:
+        return bool(_active_sessions)
+
 _RESERVED_ARCHIVE_ROOT_NAMES = {
     "mimetype",
     "manifest.json",
@@ -553,13 +592,17 @@ class AgentRun:
         if call_id is not None:
             content["call_id"] = call_id
         key = operation_id or call_id
-        if key:
-            content["correlation"] = self._begin_operation(
-                key,
-                external_id=call_id,
-                group_id=group_id,
-                operation_id=operation_id,
-            )
+        if key is None:
+            # Documented manual path: a matching tool_result() must pair by
+            # identity without the caller having to invent an id. Namespace
+            # the synthetic key so it cannot collide with caller values.
+            key = f"__epi_auto_tool__:{tool}"
+        content["correlation"] = self._begin_operation(
+            key,
+            external_id=call_id,
+            group_id=group_id,
+            operation_id=operation_id,
+        )
         self._log("tool.call", content)
         return content.get("correlation")
 
@@ -607,13 +650,14 @@ class AgentRun:
         if call_id is not None:
             content["call_id"] = call_id
         key = operation_id or call_id
-        if key:
-            content["correlation"] = self._end_operation(
-                key,
-                external_id=call_id,
-                group_id=group_id,
-                operation_id=operation_id,
-            )
+        if key is None:
+            key = f"__epi_auto_tool__:{tool}"
+        content["correlation"] = self._end_operation(
+            key,
+            external_id=call_id,
+            group_id=group_id,
+            operation_id=operation_id,
+        )
         self._log("tool.response", content)
 
     async def atool_result(
@@ -713,10 +757,10 @@ class AgentRun:
             "approval_id": approval_id,
             **metadata,
         }
-        if operation_id:
-            content["correlation"] = self._begin_operation(
-                operation_id, group_id=group_id, operation_id=operation_id
-            )
+        key = operation_id or f"__epi_auto_approval__:{approval_id or action}"
+        content["correlation"] = self._begin_operation(
+            key, group_id=group_id, operation_id=operation_id
+        )
         self._log("agent.approval.request", content)
 
     async def aapproval_request(
@@ -739,10 +783,10 @@ class AgentRun:
             "approval_id": approval_id,
             **metadata,
         }
-        if operation_id:
-            content["correlation"] = self._begin_operation(
-                operation_id, group_id=group_id, operation_id=operation_id
-            )
+        key = operation_id or f"__epi_auto_approval__:{approval_id or action}"
+        content["correlation"] = self._begin_operation(
+            key, group_id=group_id, operation_id=operation_id
+        )
         await self._alog("agent.approval.request", content)
 
     def approval_response(
@@ -768,10 +812,10 @@ class AgentRun:
         }
         if approval_id is not None:
             content["approval_id"] = approval_id
-        if operation_id:
-            content["correlation"] = self._end_operation(
-                operation_id, group_id=group_id, operation_id=operation_id
-            )
+        key = operation_id or f"__epi_auto_approval__:{approval_id or action}"
+        content["correlation"] = self._end_operation(
+            key, group_id=group_id, operation_id=operation_id
+        )
         self._log("agent.approval.response", content)
 
     async def aapproval_response(
@@ -797,10 +841,10 @@ class AgentRun:
         }
         if approval_id is not None:
             content["approval_id"] = approval_id
-        if operation_id:
-            content["correlation"] = self._end_operation(
-                operation_id, group_id=group_id, operation_id=operation_id
-            )
+        key = operation_id or f"__epi_auto_approval__:{approval_id or action}"
+        content["correlation"] = self._end_operation(
+            key, group_id=group_id, operation_id=operation_id
+        )
         await self._alog("agent.approval.response", content)
 
     def handoff(self, to_agent: str, *, reason: Optional[str] = None, **metadata: Any) -> None:
@@ -1335,7 +1379,11 @@ class EpiRecorderSession:
 
         if self.capture_prints:
             self._install_stdio_capture()
-        
+
+        # Last: a failure earlier in __enter__ must not leave a half-open
+        # session in the process registry that worker threads would inherit.
+        _register_active_session(self)
+
         return self
     
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -1482,6 +1530,7 @@ class EpiRecorderSession:
             set_recording_context(None)
             if hasattr(_thread_local, 'active_session'):
                 delattr(_thread_local, 'active_session')
+            _unregister_active_session(self)
 
     # ==================== ASYNC CONTEXT MANAGER SUPPORT ====================
     
@@ -1598,6 +1647,7 @@ class EpiRecorderSession:
             set_recording_context(None)
             if hasattr(_thread_local, 'active_session'):
                 delattr(_thread_local, 'active_session')
+            _unregister_active_session(self)
     
     def _install_stdio_capture(self) -> None:
         self._original_stdout = sys.stdout
@@ -1708,9 +1758,11 @@ class EpiRecorderSession:
         Pass the same ``approval_id`` here and there to bind the two, then check
         the claim with ``epi verify <file.epi> --require-human-approval``.
 
-        Pass ``operation_id`` only when an in-run terminal will also be recorded
-        with the same value; otherwise the request stays name-based rather than
-        claiming an identity the run cannot complete.
+        The request always carries an ``epi-operation/v1`` identity, so a
+        matching ``approval_response()`` (or a signed review added later with
+        ``epi review --approval-id``) can be tied to it by identity rather than
+        by action name. A human decision recorded after sealing satisfies the
+        request; it does not need an in-run terminal.
 
         Example::
 
@@ -1721,12 +1773,12 @@ class EpiRecorderSession:
                     reason="over the auto-approve limit",
                 )
         """
-        if operation_id:
-            correlation = make_correlation(
-                group_id or new_group_id(), operation_id
-            )
-            self._operation_store()[operation_id] = correlation
-            metadata["correlation"] = correlation
+        key = operation_id or f"__epi_auto_approval__:{approval_id or action}"
+        correlation = make_correlation(
+            group_id or new_group_id(), operation_id or new_operation_id()
+        )
+        self._operation_store()[key] = correlation
+        metadata["correlation"] = correlation
         self.log(
             "agent.approval.request",
             action=action,
@@ -1734,6 +1786,95 @@ class EpiRecorderSession:
             risk_level=risk_level,
             requested_by=requested_by,
             approval_id=approval_id,
+            **metadata,
+        )
+
+    def approval_response(
+        self,
+        action: str,
+        *,
+        approved: bool,
+        reviewer: str | None = None,
+        notes: str | None = None,
+        approval_source: str = "raw_api_unverified",
+        approval_id: str | None = None,
+        operation_id: str | None = None,
+        group_id: str | None = None,
+        **metadata: Any,
+    ) -> None:
+        """Record the answer to a matching :meth:`approval_request`.
+
+        Pairs by identity automatically; pass ``operation_id`` only to override
+        the synthetic key (for example when several requests share an action).
+        """
+        key = operation_id or f"__epi_auto_approval__:{approval_id or action}"
+        correlation = self._operation_store().pop(key, None) or make_correlation(
+            group_id or new_group_id(), operation_id or new_operation_id()
+        )
+        metadata["correlation"] = correlation
+        self.log(
+            "agent.approval.response",
+            action=action,
+            approved=approved,
+            reviewer=reviewer,
+            notes=notes,
+            approval_source=approval_source,
+            approval_id=approval_id,
+            **metadata,
+        )
+
+    def tool_call(
+        self,
+        tool: str,
+        tool_input: Any | None = None,
+        *,
+        operation_id: str | None = None,
+        call_id: str | None = None,
+        group_id: str | None = None,
+        **metadata: Any,
+    ) -> None:
+        """Record a tool invocation with operation identity (pairs with :meth:`tool_result`)."""
+        key = operation_id or call_id or f"__epi_auto_tool__:{tool}"
+        correlation = make_correlation(
+            group_id or new_group_id(),
+            operation_id or new_operation_id(),
+            external_id=call_id,
+        )
+        self._operation_store()[key] = correlation
+        self.log(
+            "tool.call",
+            tool=tool,
+            input=tool_input,
+            correlation=correlation,
+            **({"call_id": call_id} if call_id is not None else {}),
+            **metadata,
+        )
+
+    def tool_result(
+        self,
+        tool: str,
+        output: Any | None = None,
+        *,
+        status: str = "success",
+        operation_id: str | None = None,
+        call_id: str | None = None,
+        group_id: str | None = None,
+        **metadata: Any,
+    ) -> None:
+        """Record a tool result, paired to :meth:`tool_call` by identity."""
+        key = operation_id or call_id or f"__epi_auto_tool__:{tool}"
+        correlation = self._operation_store().pop(key, None) or make_correlation(
+            group_id or new_group_id(),
+            operation_id or new_operation_id(),
+            external_id=call_id,
+        )
+        self.log(
+            "tool.response",
+            tool=tool,
+            output=output,
+            status=status,
+            correlation=correlation,
+            **({"call_id": call_id} if call_id is not None else {}),
             **metadata,
         )
 
@@ -1850,15 +1991,14 @@ class EpiRecorderSession:
         }
         if call_id is not None:
             content["call_id"] = call_id
-        key = operation_id or call_id
-        if key:
-            corr = make_correlation(
-                group_id or new_group_id(),
-                operation_id or new_operation_id(),
-                external_id=call_id,
-            )
-            self._operation_store()[key] = corr
-            content["correlation"] = corr
+        key = operation_id or call_id or "__epi_auto_llm__"
+        corr = make_correlation(
+            group_id or new_group_id(),
+            operation_id or new_operation_id(),
+            external_id=call_id,
+        )
+        self._operation_store()[key] = corr
+        content["correlation"] = corr
         self.log_step("llm.request", content)
     
     def log_llm_response(
@@ -1885,14 +2025,13 @@ class EpiRecorderSession:
             "timestamp": utc_now_iso(),
             **response_payload,
         }
-        key = operation_id or call_id
-        if key:
-            corr = self._operation_store().pop(key, None)
-            content["correlation"] = corr or make_correlation(
-                group_id or new_group_id(),
-                operation_id or new_operation_id(),
-                external_id=call_id,
-            )
+        key = operation_id or call_id or "__epi_auto_llm__"
+        corr = self._operation_store().pop(key, None)
+        content["correlation"] = corr or make_correlation(
+            group_id or new_group_id(),
+            operation_id or new_operation_id(),
+            external_id=call_id,
+        )
         self.log_step("llm.response", content)
 
     def log_validation(
@@ -3277,9 +3416,15 @@ def get_current_session() -> Optional[Any]:
 
     # epi run/bootstrap mode: expose a minimal manual logging surface.
     context = get_recording_context()
-    if context is None:
-        return None
-    return _BootstrapSessionProxy(context)
+    if context is not None:
+        return _BootstrapSessionProxy(context)
+
+    # Threads started by the application do not inherit thread-locals or
+    # contextvars. If exactly one recording is active in this process, a
+    # wrapped call on such a thread belongs to it; attribute it rather than
+    # silently dropping the evidence. With several recordings active we
+    # cannot know which one, so keep returning None (the wrapper warns).
+    return _sole_active_session()
 
 
 

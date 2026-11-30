@@ -173,8 +173,17 @@ printing a clean PASS. Legacy pre-chain artifacts (spec < 4.4.x) are affected;
 every current release seals a chained timeline.
 
 Sprint rule: external/claim use requires `--policy strict` (unknown sealer FAILs).
-`epi verify` exits `1` on FAIL and `0` on PASS **or WARN**, so scripts that
-gate on the exit code must use `--policy strict`. The recommended
+`epi verify` exit codes are:
+
+| Result | Standard | `--policy strict` / `--strict` |
+|---|---|---|
+| `PASS` | 0 | 0 |
+| `WARN` | 0 (1 with `--fail-on-warn`) | **2** |
+| `FAIL` | 1 | 1 |
+
+Strict is the pass/fail gate: a WARN exits non-zero so a CI script cannot pass a
+run that captured nothing. Code 2 distinguishes "not proven" from "failed".
+The recommended
 customer/bank/auditor command is:
 
 ```bash

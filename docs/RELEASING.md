@@ -1,5 +1,14 @@
 # Releasing epi-recorder
 
+**4.12.1 status (30 Nov 2026): release prep, publish pending.** Bug-fix patch for the
+real-user findings (checkpoint import race, forged summary, strict WARN exit code,
+worker-thread capture, identity defaults, capture-scope wording, stream finalization).
+
+- Tag `v4.12.1` on the release commit; publishing the GitHub Release starts Trusted Publishing.
+- Prepared wheel: `epi_recorder-4.12.1-py3-none-any.whl`, 979,895 bytes,
+  SHA-256 `CB2CDD6B947BC7A69A44D8A03EF41BDE1B7D9FE5EC4ABA224CD12707D75A6F57`.
+- J1–J4 acceptance journeys pass on that wheel (see `tests/acceptance/`).
+
 **4.12.0 status (30 Nov 2026): published.** Identity-based completeness audit, declared capture scope with the strict-policy gate active for new artifacts, instrumentation provenance and stable failure codes.
 
 - Tag `v4.12.0` on `e258c287`; GitHub Release published, which started Trusted Publishing.

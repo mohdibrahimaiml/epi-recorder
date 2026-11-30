@@ -102,6 +102,32 @@ def checkpoint_drain_seconds() -> float:
     return _env_float("EPI_CHECKPOINT_DRAIN_SECONDS", 10.0)
 
 
+def _preload_notarize_dependencies() -> None:
+    """Import the TSA client (and therefore httpx) on the caller's thread.
+
+    The worker thread below submits RFC 3161 timestamps through
+    ``epi_core.notarize``, which imports httpx at module import time. If that
+    first import happens on the worker thread while the application is also
+    using an HTTP SDK on the main thread, Python can expose a partially
+    initialised ``httpx`` module to the other thread. openai 3.x checks
+    ``sys.modules["httpx"].Timeout`` on every request, so it then fails with
+    ``AttributeError: partially initialized module 'httpx'`` (observed on the
+    17th wrapped call, when the first checkpoint fires).
+
+    Importing here - before ``Thread.start()`` - makes the import complete
+    before any background thread can observe or start it. Never raises: a TSA
+    dependency problem must not stop a recording.
+    """
+    try:
+        import httpx  # noqa: F401  (the module openai inspects)
+    except Exception:
+        pass
+    try:
+        import epi_core.notarize  # noqa: F401  (imports httpx eagerly)
+    except Exception:
+        pass
+
+
 class CheckpointSubmitter:
     """Background TSA submitter: one daemon thread, one queue.
 
@@ -113,6 +139,8 @@ class CheckpointSubmitter:
     """
 
     def __init__(self, output_dir, *, tsa_submit=None) -> None:
+        # Must run BEFORE the worker starts: see _preload_notarize_dependencies.
+        _preload_notarize_dependencies()
         self._output_dir = Path(output_dir)
         self._tsa_submit = tsa_submit
         self._queue: queue.Queue = queue.Queue()
@@ -221,6 +249,7 @@ def create_checkpoint(
     manifest's known_gaps via artifacts/capture_gaps.json) and retried at
     the next heartbeat. Returns the checkpoint dict (with tsa_available flag).
     """
+    _preload_notarize_dependencies()
     output_dir = Path(output_dir)
     cp_dir = output_dir / "artifacts" / "checkpoints"
     cp_dir.mkdir(parents=True, exist_ok=True)
