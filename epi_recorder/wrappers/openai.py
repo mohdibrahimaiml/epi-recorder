@@ -26,6 +26,48 @@ from epi_recorder.wrappers._extract import (
 )
 
 
+class _ManagedStream:
+    """Iterator that finalizes the recording when closed, broken out of or GC'd.
+
+    A bare generator only runs its ``finally`` when it is closed or collected.
+    ``for chunk in stream: break`` leaves the generator alive, so the cancelled
+    terminal was delayed until garbage collection. This wrapper closes
+    deterministically and supports ``with client...create(stream=True) as s``.
+    """
+
+    def __init__(self, generator: Any) -> None:
+        self._generator = generator
+        self._closed = False
+
+    def __iter__(self) -> "_ManagedStream":
+        return self
+
+    def __next__(self) -> Any:
+        return next(self._generator)
+
+    def __enter__(self) -> "_ManagedStream":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        self.close()
+        return False
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        close = getattr(self._generator, "close", None)
+        if close is not None:
+            close()
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:
+            # Finalization must never raise during interpreter shutdown.
+            pass
+
+
 def _openai_usage(usage_obj: Any) -> dict | None:
     """Token counts, or ``None`` when the provider did not report any."""
     if usage_obj is None:
@@ -62,19 +104,35 @@ class TracedCompletions:
         # Warn on every call path (non-streaming and streaming) so the
         # developer sees the message regardless of how they use the client.
         if session is None:
+            from epi_recorder.api import has_active_recordings
+
+            # If recordings are open but this call cannot be attributed to one
+            # (several are active and this thread did not inherit a context),
+            # the call WILL be lost. That must never be silenced by EPI_QUIET.
+            ambiguous = has_active_recordings()
             if os.getenv("EPI_ENFORCE") == "1":
                 raise RuntimeError("EPI_ENFORCE=1: wrap_openai() call rejected - no record() context")
-            elif os.getenv("EPI_QUIET", "0") != "1":
-                warnings.warn(
-                "wrap_openai() call detected outside a record() context — no evidence will be captured. "
-                "Did you forget `with record('my_agent.epi'):`? "
-                "Set EPI_QUIET=1 to suppress this warning.",
-                stacklevel=2,
-            )
+            elif ambiguous or os.getenv("EPI_QUIET", "0") != "1":
+                if ambiguous:
+                    warnings.warn(
+                        "wrap_openai() call could not be attributed to a recording: "
+                        "several record() sessions are active and this thread has no "
+                        "propagated context. This call is NOT captured. Use "
+                        "contextvars.copy_context().run(...) in worker threads.",
+                        stacklevel=2,
+                    )
+                else:
+                    warnings.warn(
+                    "wrap_openai() call detected outside a record() context — no evidence will be captured. "
+                    "Did you forget `with record('my_agent.epi'):`? "
+                    "Set EPI_QUIET=1 to suppress this warning.",
+                    stacklevel=2,
+                )
 
-        # Route streaming calls to dedicated handler
+        # Route streaming calls to dedicated handler. The wrapper is both an
+        # iterator and a context manager, and closes deterministically.
         if kwargs.get("stream", False):
-            return self._create_streaming(*args, **kwargs)
+            return _ManagedStream(self._create_streaming(*args, **kwargs))
 
         # Extract request info
         model = kwargs.get("model", "unknown")

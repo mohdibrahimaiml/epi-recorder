@@ -380,6 +380,11 @@ def _derive_active_surfaces(steps: list[dict[str, Any]]) -> list[str]:
         "claude": "anthropic.messages",
         "gemini": "gemini.generate_content",
         "google": "gemini.generate_content",
+        # LangChain's callback handler activates integration.langchain but
+        # tags its LLM steps with provider="langchain". Without this the
+        # observed surface is provider.langchain while the activated surface is
+        # integration.langchain, so no declared scope can ever be satisfied.
+        "langchain": "integration.langchain",
     }
     active: list[str] = []
     seen: set[str] = set()

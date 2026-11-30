@@ -335,7 +335,9 @@ def test_registered_is_not_pinned_until_fingerprint_confirmed(monkeypatch, tmp_p
     from epi_recorder import record
 
     out = tmp_path / "run.epi"
-    with record(str(out)) as epi:
+    # 4.12.1: strict also checks the declared capture scope. Declare the surface
+    # this run actually uses so the test stays about fingerprint pinning.
+    with record(str(out), capture_scope=["agent framework"]) as epi:
         epi.log_step("agent.decision", {"content": "hello", "decision": "approve"})
     key = _sealing_key(out)
     from epi_core.keys import key_fingerprint

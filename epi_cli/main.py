@@ -597,7 +597,7 @@ def verify(
     strict: bool = typer.Option(
         False,
         "--strict",
-        help="Enforce STRICT policy (fails on any warning, unsigned, or forensic gaps).",
+        help="Enforce STRICT policy: exit 2 on any warning (unsigned, unknown signer, forensic gap), 1 on fail.",
     ),
     policy: Annotated[VerificationPolicy, typer.Option(
         "--policy",

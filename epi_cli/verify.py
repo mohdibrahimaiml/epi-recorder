@@ -2084,6 +2084,35 @@ def verify_command(
                     seq_comp_ok = compatibility_completeness_ok(event_audit)
                     seq_comp_gaps = list(event_audit.get("gaps") or [])
                     completeness_ok = completeness_ok and seq_comp_ok
+                    # An approval request has no in-run answer by design. Say
+                    # what is actually happening instead of "missing a
+                    # response", which reads like lost evidence.
+                    try:
+                        from epi_core.trust import _pending_approval_only
+
+                        if _pending_approval_only({"event_audit": event_audit}):
+                            actions = []
+                            for item in event_audit.get("missing_terminals") or []:
+                                idx = item.get("index") if isinstance(item, dict) else None
+                                content = (
+                                    steps[idx].get("content")
+                                    if isinstance(idx, int) and 0 <= idx < len(steps)
+                                    else None
+                                )
+                                action = (
+                                    content.get("action")
+                                    if isinstance(content, dict)
+                                    else None
+                                )
+                                if action:
+                                    actions.append(f"for '{action}'")
+                            detail = (" " + ", ".join(actions)) if actions else ""
+                            seq_comp_gaps = [
+                                f"awaiting human approval{detail} (the agent does "
+                                "not answer its own approval request)"
+                            ]
+                    except Exception:
+                        pass
 
                     # 4. Steps Hash Verification
                     execution_data = {}
@@ -2424,11 +2453,30 @@ def verify_command(
         if verbose:
             _sc = report["facts"]["capture_scope"]
             if _sc.get("status") == "declared":
-                console.print(
-                    f"  [green][OK][/green] Capture scope declared "
-                    f"({len(_sc.get('declared') or [])} surface(s), "
-                    f"{len(_sc.get('declared_not_observed') or [])} not observed)"
-                )
+                _verdict = _sc.get("verdict")
+                _declared = _sc.get("declared") or []
+                if _verdict == "consistent_with_declaration":
+                    console.print(
+                        f"  [green][OK][/green] Capture scope satisfied "
+                        f"({len(_declared)} declared surface(s) all observed)"
+                    )
+                elif _verdict == "declaration_unmet":
+                    _missing = ", ".join(_sc.get("declared_not_observed") or [])
+                    console.print(
+                        "  [yellow][WARN][/yellow] Capture scope declared but not "
+                        f"observed: {_missing}"
+                    )
+                elif _verdict == "declaration_not_instrumented":
+                    _missing = ", ".join(_sc.get("declared_not_activated") or [])
+                    console.print(
+                        "  [yellow][WARN][/yellow] Capture scope declared but not "
+                        f"instrumented in this run: {_missing}"
+                    )
+                else:
+                    console.print(
+                        "  [yellow][WARN][/yellow] Capture scope declared; "
+                        f"assessment: {_verdict}"
+                    )
             else:
                 console.print(
                     "  [yellow]![/yellow] Capture scope not declared "
@@ -3032,12 +3080,26 @@ def verify_command(
         except Exception:
             pass
 
-        # Exit code based on policy decision
-        if report["decision"]["status"] == "FAIL" or (
+        # Exit code based on policy decision.
+        #
+        # Strict (and --strict) is the pass/fail gate the README/doc contract
+        # points scripts at, so a WARN must not exit 0 there: a CI check could
+        # otherwise pass a run that captured nothing. WARN under strict uses a
+        # distinct code (2) so callers can tell "not proven" from "failed" (1).
+        status = report["decision"]["status"]
+        if status == "FAIL" or (
             review_report is not None and review_report.get("status") == "failed"
         ):
             raise typer.Exit(1)
-        if report["decision"]["status"] == "WARN":
+        if status == "WARN":
+            if active_policy == VerificationPolicy.STRICT:
+                if not json_output:
+                    typer.echo(
+                        f"Note: strict policy treats WARN as a failure (exit 2): "
+                        f"{report['decision'].get('reason', '')}",
+                        err=True,
+                    )
+                raise typer.Exit(2)
             if fail_on_warn:
                 raise typer.Exit(1)
             # Human runs only. --json is one document on stdout; a stderr note

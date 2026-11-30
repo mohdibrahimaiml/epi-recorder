@@ -396,8 +396,13 @@ def _report(status: str, *, completeness_ok: bool = True, chain_present: bool = 
 def test_strict_legacy_unknown_is_warn_not_pass():
     decision = apply_policy(_report(STATUS_UNKNOWN), VerificationPolicy.STRICT)["decision"]
     assert decision["status"] == "WARN"
-    assert "operation identity" in decision["reason"]
-    assert "scope was not checked" in decision["reason"]
+    # A current-spec file must not be told it is "legacy" or to re-seal the
+    # same recorder; the reason names the missing identity and the APIs that
+    # add it. The old wording claimed scope "was not checked" even though it
+    # was assessed, which contradicted `epi verify -v`.
+    assert "epi-operation/v1 identity" in decision["reason"]
+    assert "legacy" not in decision["reason"]
+    assert "Capture scope was not declared" in decision["reason"]
 
 
 def test_strict_incomplete_fails():
@@ -416,7 +421,7 @@ def test_strict_no_events_passes_without_coverage_claim():
 def test_strict_complete_passes_with_honest_wording():
     decision = apply_policy(_report(STATUS_COMPLETE), VerificationPolicy.STRICT)["decision"]
     assert decision["status"] == "PASS"
-    assert "capture scope not declared" in decision["reason"]
+    assert "Capture scope was not declared" in decision["reason"]
 
 
 def test_strict_chain_absence_outranks_correlation_warning():

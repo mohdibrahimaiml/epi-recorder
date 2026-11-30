@@ -1,7 +1,9 @@
-"""Manual recording API emits ``epi-operation/v1`` identity when linked.
+"""Manual recording API emits ``epi-operation/v1`` identity by default.
 
-Unlinked legacy calls stay name-based: the recorder must not pretend it can pair
-two calls the caller never associated.
+Before 4.12.1 only calls that passed ``operation_id``/``call_id`` carried
+identity, so the documented README path produced a name-based file that
+strict verification warned about. The pair methods now mint an identity for
+the pair themselves; an explicit id still wins.
 """
 
 from __future__ import annotations
@@ -86,7 +88,7 @@ def test_tool_call_and_result_link_by_operation_id(tmp_path):
     assert audit_event_sequence(steps)["status"] == "complete"
 
 
-def test_unlinked_manual_calls_stay_name_based(tmp_path):
+def test_unlinked_manual_calls_get_identity_by_default(tmp_path):
     epi_file = tmp_path / "run.epi"
     with record(str(epi_file)) as epi:
         agent = epi.agent_run("a")
@@ -94,10 +96,11 @@ def test_unlinked_manual_calls_stay_name_based(tmp_path):
         agent.tool_result("lookup", {"found": True})
 
     steps = _steps(epi_file)
-    assert all(_op_id(s) is None for s in steps)
+    assert all(_op_id(s) for s in steps)
+    assert len({_op_id(s) for s in steps}) == 1
     audit = audit_event_sequence(steps)
-    assert audit["status"] == "consistent_scope_unknown"
-    assert audit["basis"] == "name_based"
+    assert audit["status"] == "complete"
+    assert audit["basis"] == "operation_identity"
 
 
 def test_approval_terminal_links_by_operation_id(tmp_path):
@@ -136,14 +139,15 @@ def test_split_llm_logging_links_by_operation_id(tmp_path):
     assert audit_event_sequence(steps)["status"] == "complete"
 
 
-def test_split_llm_logging_without_id_stays_legacy(tmp_path):
+def test_split_llm_logging_without_id_pairs_by_default(tmp_path):
     epi_file = tmp_path / "run.epi"
     with record(str(epi_file)) as epi:
         epi.log_llm_request("gpt-4", {"messages": []})
         epi.log_llm_response({"choices": []})
     steps = _steps(epi_file)
-    assert all(_op_id(s) is None for s in steps)
-    assert audit_event_sequence(steps)["status"] == "consistent_scope_unknown"
+    assert all(_op_id(s) for s in steps)
+    assert len({_op_id(s) for s in steps}) == 1
+    assert audit_event_sequence(steps)["status"] == "complete"
 
 
 def test_two_operations_get_distinct_ids(tmp_path):

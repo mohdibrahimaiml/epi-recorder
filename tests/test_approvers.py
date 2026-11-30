@@ -1102,14 +1102,24 @@ def _pin_sealer(tmp_path: Path, monkeypatch, sealing_key) -> None:
     (trusted / "vendor.pub").write_text(_pub_hex(sealing_key), encoding="utf-8")
 
 
-def _verify_strict(epi_path: Path) -> None:
-    """`epi verify --policy strict --require-human-approval` (raises on FAIL)."""
-    verify_command(
-        ctx=MagicMock(),
-        epi_file=epi_path,
-        strict=True,
-        require_human_approval=True,
-    )
+def _verify_strict(epi_path: Path, *, allow_warn: bool = False) -> None:
+    """`epi verify --policy strict --require-human-approval` (raises on FAIL).
+
+    Strict now exits 2 on WARN (4.12.1). Tests that examine a legitimately
+    name-based/undeclared artifact pass allow_warn=True; a FAIL (1) always
+    propagates.
+    """
+    try:
+        verify_command(
+            ctx=MagicMock(),
+            epi_file=epi_path,
+            strict=True,
+            require_human_approval=True,
+        )
+    except typer.Exit as exc:
+        if allow_warn and exc.exit_code == 2:
+            return
+        raise
 
 
 def _approve(epi_path: Path, *, approval_id, action, case_level=False):
@@ -1143,24 +1153,36 @@ def test_bound_human_approval_answers_the_request_in_strict_completeness(
     _pin_sealer(tmp_path, monkeypatch, sealing)
     _approve(epi_path, approval_id="claim-4417-pay", action="pay claim 4417")
 
-    _verify_strict(epi_path)
+    # The hand-built artifact is name-based and declares no capture scope, so
+    # strict exits 2 (WARN). This test is about the approval being answered,
+    # not about the honest WARN that replaces the old false PASS.
+    _verify_strict(epi_path, allow_warn=True)
 
     text = _flat(capsys.readouterr().out)
     assert "missing a response" not in text
     assert "VERIFIED" in text
 
 
-def test_unanswered_request_still_fails_strict_completeness(tmp_path, capsys, monkeypatch):
-    """No signed approval at all: the gap stays — no blanket suppression."""
+def test_unanswered_request_is_awaiting_not_lost(tmp_path, capsys, monkeypatch):
+    """No signed approval yet: strict reports "awaiting human approval" (WARN).
+
+    It must not say the evidence is lost ("missing a response"): the agent is
+    documented never to answer its own request, and the person signs after
+    sealing.
+    """
     epi_path, sealing = _sealed_epi(
         tmp_path, requests=[("claim-4417-pay", "pay claim 4417")], chained=True
     )
     _pin_sealer(tmp_path, monkeypatch, sealing)
 
-    with pytest.raises(typer.Exit):
+    with pytest.raises(typer.Exit) as exc:
         _verify_strict(epi_path)
-
-    assert "missing a response" in _flat(capsys.readouterr().out)
+    # --require-human-approval is still a hard FAIL (no signed approval yet);
+    # the forensic wording is what must change from "lost" to "awaiting".
+    assert exc.value.exit_code == 1
+    text = _flat(capsys.readouterr().out)
+    assert "awaiting human approval" in text
+    assert "missing a response" not in text
 
 
 def test_approval_for_one_request_does_not_answer_another(tmp_path, capsys, monkeypatch):
@@ -1227,6 +1249,7 @@ def test_case_level_approval_answers_every_request(tmp_path, capsys, monkeypatch
     _pin_sealer(tmp_path, monkeypatch, sealing)
     _approve(epi_path, approval_id=None, action="pay claim 4417", case_level=True)
 
-    _verify_strict(epi_path)
+    # Name-based/undeclared under strict is an honest WARN (exit 2), not PASS.
+    _verify_strict(epi_path, allow_warn=True)
 
     assert "missing a response" not in _flat(capsys.readouterr().out)
