@@ -122,8 +122,16 @@ fails for a tag whose recorder is already on PyPI. That is the bootstrapping
 case, so the workflow can also be dispatched on its own:
 
 ```bash
-gh workflow run publish-mcp-pypi.yml --field tag=v4.12.1
+gh workflow run publish-mcp-pypi.yml --field ref=main
 ```
+
+A manual run builds the ref you name, not a release tag. The first release of
+this package predates any tag that contains it, so a tag checkout would fail
+with "Source `mcp_package` is not a directory" (run 46752906525 did). What
+protects a manual run is the version gate: `mcp_package/pyproject.toml`,
+`pyproject.toml` and `server.json` must all agree, and PyPI refuses a duplicate
+upload. A `release: published` event still builds the tag and additionally
+requires the tag to equal the built version.
 
 Every release after the first publishes both projects automatically, because
 both workflows trigger on `release: published`.
