@@ -95,6 +95,26 @@ undo it.
 4. Go to **Account settings → API tokens** and **delete every token**
    for this project (Trusted Publishing replaces them).
 
+### One-time setup for the MCP package (founder, ~2 minutes)
+
+`server.json` publishes `io.github.mohdibrahimaiml/epi-recorder-mcp`, and its
+`packages[].identifier` is the PyPI project `epi-recorder-mcp`. That project is
+a thin distribution in `mcp_package/` with no code of its own: it depends on
+`epi-recorder[mcp]` and exposes one executable, `epi-recorder-mcp`. It exists
+because the registry starts a PyPI server by running an executable named after
+the package, and `epi-recorder` ships `epi`, `epi-register`, `epi-mcp` and
+`epi-mcp-http` — so `uvx epi-recorder` fails with "An executable named
+`epi-recorder` is not provided by package `epi-recorder`".
+
+1. Log in to pypi.org → **Publishing** → **Add a pending publisher (GitHub)**,
+   project name `epi-recorder-mcp` (the project does not exist yet; the first
+   successful run creates it).
+2. Enter exactly: Owner `mohdibrahimaiml`, Repository `epi-recorder`,
+   Workflow name `publish-pypi.yml`, Environment name `pypi-mcp`.
+3. Nothing else. No token: the `publish-mcp` job in `publish-pypi.yml` uses
+   Trusted Publishing like the main job, and refuses to run when
+   `mcp_package/pyproject.toml`, `pyproject.toml` and the release tag disagree.
+
 The 20 Oct 2026 GitHub Release `v4.6.2` built the wheel and passed
 `twine check`, then failed upload with `invalid-publisher` (OIDC token valid,
 no matching publisher on PyPI). Those four fields now exist — 4.7.0 published
@@ -167,6 +187,28 @@ This proves the bytes came from this repo's CI (transparency log), not from
 an impostor site. It is not Windows SmartScreen reputation — first-time
 downloads may still show a SmartScreen prompt until reputation builds. Say
 that honestly if a customer asks.
+
+### Publish the MCP registry entry (after the PyPI upload)
+
+`server.json` is checked on every release by
+`tests/test_mcp_registry_manifest.py`, but it is published by hand: the
+registry verifies package ownership by reading the PyPI README, so the entry
+can only go up after that version exists on PyPI.
+
+```bash
+mcp-publisher validate          # schema, field limits, against the live registry
+mcp-publisher login github      # device flow, as the account that owns io.github.mohdibrahimaiml
+mcp-publisher publish           # reads ./server.json
+```
+
+If `validate` passes and `publish` fails on ownership, the `mcp-name:` marker in
+`mcp_package/README.md` did not reach PyPI — the README is the PyPI long
+description. Re-publish the package; do not edit the registry entry. Confirm
+the listing afterwards:
+
+```bash
+curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=epi-recorder-mcp"
+```
 
 ### Without the GitHub Release page
 

@@ -1,23 +1,77 @@
 name: 'EPI Evidence'
 description: 'Generate signed, tamper-evident .epi evidence artifacts from pytest AI agent tests'
+author: 'EPI Labs'
 branding:
   icon: 'shield'
   color: 'blue'
-  
-inputs:  
-  epi-dir:  
-    description: 'Directory for .epi evidence files'  
-    default: './evidence'  
-    required: false  
-  epi-on-pass:  
-    description: 'Keep evidence for passing tests too'  
-    default: 'false'  
-    required: false  
-  
-runs:  
-  using: 'composite'  
-  steps:  
-    - name: Install EPI Recorder from repository source  
-      run: pip install .  
-      shell: bash  
-    - name: Generate evidence  
+
+inputs:
+  epi-version:
+    description: 'epi-recorder version to install from PyPI'
+    required: false
+    default: '4.12.1'
+  epi-dir:
+    description: 'Directory for .epi evidence files'
+    required: false
+    default: './evidence'
+  epi-on-pass:
+    description: 'Keep evidence for passing tests too'
+    required: false
+    default: 'false'
+  pytest-args:
+    description: 'Extra arguments passed to pytest, e.g. "-k test_agent -x"'
+    required: false
+    default: ''
+
+outputs:
+  evidence-dir:
+    description: 'Directory that holds the sealed .epi files'
+    value: ${{ inputs.epi-dir }}
+  evidence-count:
+    description: 'Number of .epi files produced in this run'
+    value: ${{ steps.pytest.outputs.evidence-count }}
+
+runs:
+  using: 'composite'
+  steps:
+    # Installed from PyPI, not from this checkout: a composite action never has
+    # its own repository in the caller's workspace, so `pip install .` here
+    # would install the caller's project instead of epi-recorder.
+    - name: Install epi-recorder from PyPI
+      shell: bash
+      env:
+        EPI_VERSION: ${{ inputs.epi-version }}
+      run: |
+        python -m pip install --disable-pip-version-check "epi-recorder==${EPI_VERSION}"
+
+    - name: Record evidence with pytest
+      id: pytest
+      shell: bash
+      env:
+        EPI_DIR: ${{ inputs.epi-dir }}
+        EPI_ON_PASS: ${{ inputs.epi-on-pass }}
+        EPI_PYTEST_ARGS: ${{ inputs.pytest-args }}
+      run: |
+        set -o pipefail
+        args=(--epi --epi-dir "$EPI_DIR")
+        if [ "$EPI_ON_PASS" = "true" ]; then
+          args+=(--epi-on-pass)
+        fi
+        # Intentional word splitting: pytest-args is a shell-style argument list.
+        read -r -a extra <<< "$EPI_PYTEST_ARGS"
+
+        # The evidence for a failing test is written in that test's teardown, so
+        # the exit code is captured and re-raised after counting the files. A
+        # failed step would otherwise hide how much evidence was recorded.
+        set +e
+        python -m pytest "${args[@]}" "${extra[@]}"
+        status=$?
+        set -e
+
+        count=$(find "$EPI_DIR" -type f -name '*.epi' 2>/dev/null | wc -l | tr -d ' ')
+        echo "evidence-count=${count:-0}" >> "$GITHUB_OUTPUT"
+        echo "EPI: ${count:-0} sealed record(s) in $EPI_DIR"
+        if [ "$count" -eq 0 ] && [ "$status" -ne 0 ]; then
+          echo "::warning::EPI recorded no .epi files; check that pytest collected tests"
+        fi
+        exit "$status"

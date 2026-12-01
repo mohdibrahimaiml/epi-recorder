@@ -1,0 +1,105 @@
+"""The MCP registry entry must point at a package that can actually start.
+
+Publishing to the Official MCP Registry works only if, at the moment of
+``mcp-publisher publish``:
+
+  - the server name is reverse-DNS under the GitHub account, and the same
+    string appears as an ``mcp-name:`` marker in the README of the PyPI
+    package named in ``packages[].identifier`` (that marker is how the
+    registry proves the publisher owns the package),
+  - every registry field obeys the official schema (100-character description,
+    a concrete version, no ranges),
+  - ``uvx <identifier>`` starts the server. The registry installs the package
+    and runs an executable named after it, so the identifier must be a console
+    script. ``epi-recorder`` ships ``epi``, ``epi-register``, ``epi-mcp`` and
+    ``epi-mcp-http`` and no ``epi-recorder`` executable, which is exactly why
+    the thin ``epi-recorder-mcp`` distribution exists,
+  - the three version numbers (root project, sibling distribution, registry
+    manifest) agree, or the registry advertises a release nobody can install.
+
+Deliberately stdlib-only (tomllib + json), like tests/test_publish_workflow.py,
+so it also runs in the Windows-installer release gate.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import tomllib
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+MANIFEST = REPO / "server.json"
+SIBLING = REPO / "mcp_package"
+SIBLING_PYPROJECT = SIBLING / "pyproject.toml"
+SIBLING_README = SIBLING / "README.md"
+
+NAME = "io.github.mohdibrahimaiml/epi-recorder-mcp"
+IDENTIFIER = "epi-recorder-mcp"
+
+
+def _root_version() -> str:
+    data = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
+    return data["project"]["version"]
+
+
+def _sibling() -> dict:
+    assert SIBLING_PYPROJECT.is_file(), "mcp_package/pyproject.toml missing"
+    return tomllib.loads(SIBLING_PYPROJECT.read_text(encoding="utf-8"))
+
+
+def _manifest() -> dict:
+    assert MANIFEST.is_file(), "server.json missing: the registry entry cannot be published"
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+
+def test_manifest_name_is_reverse_dns_and_owned():
+    name = _manifest()["name"]
+    assert re.fullmatch(r"io\.github\.[a-z0-9-]+/[a-z0-9._-]+", name), name
+    assert name == NAME
+
+
+def test_readme_carries_the_ownership_marker():
+    """mcp-publisher refuses to publish without this exact marker on PyPI."""
+    marker = re.search(r"mcp-name:\s*(\S+)\s*-->", SIBLING_README.read_text(encoding="utf-8"))
+    assert marker, "mcp_package/README.md has no <!-- mcp-name: ... --> marker"
+    assert marker.group(1) == _manifest()["name"], (
+        "the mcp-name marker must equal server.json name, or the registry "
+        "cannot prove ownership of the package"
+    )
+
+
+def test_manifest_description_fits_the_schema():
+    description = _manifest()["description"]
+    assert isinstance(description, str) and 1 <= len(description) <= 100, len(description)
+
+
+def test_package_identifier_is_a_console_script():
+    """`uvx <identifier>` only works if the package provides that executable."""
+    scripts = set(_sibling().get("project", {}).get("scripts", {}))
+    package = _manifest()["packages"][0]
+    assert package["registryType"] == "pypi"
+    assert package["runtimeHint"] == "uvx"
+    assert package["transport"]["type"] == "stdio"
+    assert package["identifier"] == IDENTIFIER
+    assert package["identifier"] in scripts, (
+        f"{package['identifier']!r} is not a console script of "
+        f"{SIBLING.name}: uvx would fail with "
+        f"'An executable named ... is not provided by package'"
+    )
+
+
+def test_versions_agree_everywhere():
+    root = _root_version()
+    sibling = _sibling()["project"]["version"]
+    manifest = _manifest()
+    assert sibling == root, f"mcp_package is {sibling}, epi-recorder is {root}"
+    assert manifest["version"] == root, f"server.json is {manifest['version']}, epi-recorder is {root}"
+    assert manifest["packages"][0]["version"] == root
+
+
+def test_sibling_depends_on_the_matching_recorder_with_the_mcp_extra():
+    deps = _sibling()["project"]["dependencies"]
+    dep = next(d for d in deps if d.startswith("epi-recorder"))
+    assert "[mcp]" in dep, "without the extra the server exits: 'needs the mcp package'"
+    assert f">={_root_version()}" in dep, "the floor must match the released recorder"
