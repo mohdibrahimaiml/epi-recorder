@@ -5,7 +5,7 @@
 
 # Decision records for AI agents
 
-### Tamper-evident AI auditability, explainability, and verifiable observability — in one file your customer can check offline.
+### One sealed record per AI decision: what the model saw, what it decided and why, which model answered, and who approved it. Your customer can check it offline, without trusting you or us.
 
 Record what an AI agent saw, decided, and why — inputs, tool calls, model version (OpenAI, Anthropic, LangChain, MCP), and human approvals. Go beyond internal AI observability logs: seal each decision into a signed `.epi` artifact (SHA-256, Ed25519, optional RFC 3161 timestamp) for independent [AI auditability](https://epilabs.org/ai-auditability/) and [explainability](https://epilabs.org/ai-explainability/) with no account or server.
 
