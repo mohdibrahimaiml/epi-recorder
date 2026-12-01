@@ -30,6 +30,10 @@ function reportDOM(report){
   // Identity first — claim trust requires known sealer
   var idDisplay=idStatus==='UNKNOWN'?'NOT_PINNED':idStatus;
   chks.push('<strong>Identity: '+idDisplay+'</strong>'+(pinned?'':' <span style="color:var(--warn)">(not claim-ready)</span>'));
+  if(i&&i.fingerprint){
+    chks.push('<strong>Signer key fingerprint: '+esc(i.fingerprint)+'</strong>');
+    chks.push('Compare this with the fingerprint your sender reads to you. A different fingerprint means a different signer.');
+  }
   if(f.structure_ok)chks.push('Structure valid');
   if(f.integrity_ok)chks.push('Hashes match (seal)');
   else chks.push('<span style="color:var(--tamper)">Hashes mismatch ('+Object.keys(f.mismatches||{}).length+')</span>');
@@ -696,7 +700,7 @@ async function processFile(f){
     var zip;
     try{zip=await JSZip.loadAsync(zipBuf)}catch(e){showResult('fail',damagedHtml(e));return}
 
-    var report={facts:{structure_ok:false,integrity_ok:false,signature_valid:null,has_signature:false,mismatches:{},chain_ok:true,sequence_ok:true,completeness_ok:true,transparency_ok:null},identity:{status:'UNKNOWN',name:null,detail:null,registry_verified:false,public_key_id:null},metadata:{spec_version:'?',workflow_id:'?',created_at:'?',files_checked:0,verifier_version:'browser',steps_count:null},trust_level:'NONE',trust_message:''};
+    var report={facts:{structure_ok:false,integrity_ok:false,signature_valid:null,has_signature:false,mismatches:{},chain_ok:true,sequence_ok:true,completeness_ok:true,transparency_ok:null},identity:{status:'UNKNOWN',name:null,detail:null,registry_verified:false,public_key_id:null,fingerprint:null},metadata:{spec_version:'?',workflow_id:'?',created_at:'?',files_checked:0,verifier_version:'browser',steps_count:null},trust_level:'NONE',trust_message:''};
 
     // Check 1: mimetype
     if(!zip.file('mimetype')){report.facts.structure_ok=false;showReport(report,'<strong>This isn\'t an EPI evidence file</strong><br><span style="font-size:0.68rem;opacity:.85">This archive has no mimetype file.</span>');return}
@@ -789,6 +793,7 @@ async function processFile(f){
         var sigResult=await verifyEd25519(manifest.signature,manifest.public_key,manifestHash);
         report.facts.signature_valid=sigResult.valid;
         report.identity.public_key_id=manifest.public_key.substring(0,16);
+        report.identity.fingerprint=await keyFingerprintHex(manifest.public_key);
         var nameParts=manifest.signature.split(':',2);
         if(nameParts.length>=2)report.identity.name=esc(nameParts[1]);
         if(sigResult.valid===true){
