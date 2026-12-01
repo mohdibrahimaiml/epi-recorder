@@ -6,6 +6,14 @@ All notable changes to EPI Recorder are documented here.
 
 ### Added
 
+- **`epi-recorder-mcp` 4.12.1 is on PyPI and in the Official MCP Registry.**
+  `io.github.mohdibrahimaiml/epi-recorder-mcp` is `status: active`,
+  `isLatest: true`. The README and the site FAQ now show the one-line install,
+  `uvx epi-recorder-mcp`, which starts the server with nothing else to name.
+  The FAQ's "ships three executables" is corrected to four.
+
+### Added
+
 - **The MCP server as its own package, so the registry can install it.**
   `mcp_package/` builds `epi-recorder-mcp`, which depends on
   `epi-recorder[mcp]` and exposes one executable, `epi-recorder-mcp`. The
