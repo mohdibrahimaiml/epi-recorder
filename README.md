@@ -214,12 +214,13 @@ Cedar bundle. Details: [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](https://github.com/
 
 ## Use it from an MCP client
 
-Three tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`. `epi-recorder-mcp`
-(in `mcp_package/`) starts them and depends on `epi-recorder[mcp]`; `epi-mcp-http`
-serves remote hosts. Contract: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).
+Three tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`. The SDK is an
+extra, so name both: `uvx --from "epi-recorder[mcp]" epi-mcp`. `epi-recorder-mcp`
+(in `mcp_package/`) is the same server packaged so the registry can start it.
+`epi-mcp-http` serves remote hosts: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).
 
 ```json
-{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}
+{"mcpServers":{"epi":{"command":"uvx","args":["--from","epi-recorder[mcp]","epi-mcp"]}}}
 ```
 ## Open core: what is free, what is paid
 
