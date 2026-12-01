@@ -110,10 +110,23 @@ the package, and `epi-recorder` ships `epi`, `epi-register`, `epi-mcp` and
    project name `epi-recorder-mcp` (the project does not exist yet; the first
    successful run creates it).
 2. Enter exactly: Owner `mohdibrahimaiml`, Repository `epi-recorder`,
-   Workflow name `publish-pypi.yml`, Environment name `pypi-mcp`.
-3. Nothing else. No token: the `publish-mcp` job in `publish-pypi.yml` uses
-   Trusted Publishing like the main job, and refuses to run when
+   Workflow name `publish-mcp-pypi.yml`, Environment name `pypi-mcp`.
+3. Nothing else. No token: `.github/workflows/publish-mcp-pypi.yml` uses
+   Trusted Publishing like the main workflow, and refuses to run when
    `mcp_package/pyproject.toml`, `pyproject.toml` and the release tag disagree.
+
+It is a separate workflow, not a job in `publish-pypi.yml`, for one specific
+reason: PyPI refuses a filename it already has, so a job gated with
+`needs: publish` is skipped whenever the recorder upload fails — and it always
+fails for a tag whose recorder is already on PyPI. That is the bootstrapping
+case, so the workflow can also be dispatched on its own:
+
+```bash
+gh workflow run publish-mcp-pypi.yml --field tag=v4.12.1
+```
+
+Every release after the first publishes both projects automatically, because
+both workflows trigger on `release: published`.
 
 The 20 Oct 2026 GitHub Release `v4.6.2` built the wheel and passed
 `twine check`, then failed upload with `invalid-publisher` (OIDC token valid,

@@ -20,8 +20,10 @@ All notable changes to EPI Recorder are documented here.
   above, and passes `mcp-publisher validate` against the live registry.
   `tests/test_mcp_registry_manifest.py` keeps the manifest, the package and
   every version number in agreement, and guards the `mcp-name:` marker the
-  registry reads to prove ownership. `publish-pypi.yml` gained a `publish-mcp`
-  job that refuses a tag/version mismatch.
+  registry reads to prove ownership. A separate
+  `.github/workflows/publish-mcp-pypi.yml` uploads the package, so it can ship
+  for a tag whose recorder is already on PyPI; it refuses a tag/version
+  mismatch, and `publish-pypi.yml` no longer builds `mcp_package/` at all.
 
 ### Fixed
 

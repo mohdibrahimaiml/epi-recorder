@@ -1,0 +1,81 @@
+# Publish epi-recorder-mcp to PyPI via Trusted Publishing (no tokens).
+#
+# Why this is its own workflow rather than a job in publish-pypi.yml: PyPI
+# refuses to accept a file it already has, so a job that `needs` the main
+# upload can never run for an already-released tag. That is exactly the case
+# when bootstrapping this package for a version of epi-recorder that shipped
+# first. Separate workflows also mean a break in one project cannot block the
+# other, and this one can be dispatched on its own for an existing tag.
+#
+# Why the package exists at all: the Official MCP Registry starts a PyPI
+# server by installing the package and running an executable named after it.
+# `epi-recorder` provides `epi`, `epi-register`, `epi-mcp` and `epi-mcp-http`
+# and no `epi-recorder` executable, so server.json points at this thin
+# distribution instead, which depends on `epi-recorder[mcp]`.
+#
+# One-time setup (founder, ~2 min): PyPI -> Publishing -> "Add a pending
+# publisher" -> GitHub, with project epi-recorder-mcp, owner
+# mohdibrahimaiml, repository epi-recorder, workflow publish-mcp-pypi.yml and
+# environment pypi-mcp. The workflow name must match this filename exactly.
+name: Publish epi-recorder-mcp to PyPI (Trusted Publishing)
+
+on:
+  release:
+    types: [published]
+  # Run by hand to publish for an existing tag (Actions -> Publish
+  # epi-recorder-mcp -> Run workflow), for example v4.12.1, where the recorder
+  # is already on PyPI and cannot be re-uploaded. The tag/version check below
+  # still applies.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish, e.g. v4.12.1 (must match mcp_package/pyproject.toml)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-mcp:
+    name: Build and publish epi-recorder-mcp
+    runs-on: ubuntu-latest
+    environment: pypi-mcp
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build mcp_package --sdist --wheel --outdir mcp_package/dist
+
+      - name: Check distributions
+        run: python -m twine check mcp_package/dist/*
+
+      - name: Refuse tag/version mismatch
+        env:
+          # Passed as data, never pasted into the script (no template injection).
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "refusing: '$TAG' is not a vX.Y.Z tag"; exit 1; }
+          VERSION="$(python -c 'import tomllib;print(tomllib.load(open("mcp_package/pyproject.toml","rb"))["project"]["version"])')"
+          RECORDER="$(python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          test "${TAG#v}" = "$VERSION" || { echo "refusing: tag $TAG builds version $VERSION"; exit 1; }
+          test "$RECORDER" = "$VERSION" || { echo "refusing: epi-recorder is $RECORDER, epi-recorder-mcp is $VERSION"; exit 1; }
+          ls mcp_package/dist/epi_recorder_mcp-"$VERSION".tar.gz "mcp_package/dist/epi_recorder_mcp-${VERSION}-py3-none-any.whl"
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: mcp_package/dist/
