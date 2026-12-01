@@ -76,6 +76,72 @@ def _drop(pg, mutate=None) -> str:
     return pg.evaluate(DROP_JS + (f'("{SAMPLE_URL}", "{mutate}")' if mutate else f'("{SAMPLE_URL}")'))
 
 
+def _resigned_sample(tmp_path: Path):
+    """Re-sign the shipped sample with a different key, as an attacker would."""
+    import copy
+    import shutil
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from epi_core.container import EPIContainer
+    from epi_core.keys import key_fingerprint
+    from epi_core.trust import sign_manifest
+
+    source = REPO / "website" / "assets" / "sample.epi"
+    key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    workspace = tmp_path / "ws"
+    EPIContainer.unpack(source, workspace)
+    shutil.rmtree(workspace / "artifacts" / "notarization", ignore_errors=True)
+    manifest = EPIContainer.read_manifest(source)
+    target = tmp_path / "resigned.epi"
+    EPIContainer.pack(
+        workspace,
+        copy.deepcopy(manifest),
+        target,
+        signer_function=lambda current: sign_manifest(current, key, "attacker"),
+        preserve_generated=True,
+        generate_analysis=False,
+    )
+    public_hex = key.public_key().public_bytes_raw().hex()
+    return target, key_fingerprint(public_hex)
+
+
+def test_resigned_file_shows_a_different_signer_fingerprint(
+    site, browser, tmp_path: Path
+) -> None:
+    forged, forged_fingerprint = _resigned_sample(tmp_path)
+    genuine = REPO / "website" / "assets" / "sample.epi"
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    try:
+        pg.goto(site + "/verify/", wait_until="domcontentloaded", timeout=60000)
+        pg.set_input_files("#fileInput", str(genuine))
+        pg.wait_for_function(
+            "() => document.querySelector('#dropResult').textContent"
+            ".includes('Signer key fingerprint:')",
+            timeout=30000,
+        )
+        genuine_text = pg.locator("#dropResult").inner_text()
+        assert "Signer key fingerprint:" in genuine_text, genuine_text[:800]
+        assert forged_fingerprint not in genuine_text, genuine_text[:800]
+
+        pg.set_input_files("#fileInput", str(forged))
+        pg.wait_for_function(
+            "fp => document.querySelector('#dropResult').textContent.includes(fp)",
+            arg=forged_fingerprint,
+            timeout=30000,
+        )
+        # The fingerprint must be visible without expanding Details.
+        forged_text = pg.locator("#dropResult").inner_text()
+        assert f"Signer key fingerprint: {forged_fingerprint}" in forged_text
+        assert (
+            "Compare this with the fingerprint your sender reads to you. "
+            "A different fingerprint means a different signer."
+        ) in forged_text
+    finally:
+        ctx.close()
+
+
 def test_genuine_file_dropped_on_verify_page(site, browser) -> None:
     ctx = browser.new_context()
     pg = ctx.new_page()

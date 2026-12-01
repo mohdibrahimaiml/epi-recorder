@@ -57,3 +57,32 @@ def test_sample_files_exist():
     assert (SITE / "assets" / "sample.epi").is_file()
     assert (SITE / "assets" / "demo" / "decision-example.epi").is_file()
 
+
+def test_no_tamper_evident_phrase():
+    """The approved wording is "signed and independently verifiable"."""
+    offenders = [
+        str(p.relative_to(REPO_ROOT))
+        for p in SITE.rglob("*.html")
+        if "tamper-evident" in p.read_text(encoding="utf-8").lower()
+    ]
+    assert not offenders, offenders
+
+
+def test_how_it_works_version_comes_from_one_source():
+    """One version constant, checked against the package version on every run."""
+    import re
+    import tomllib
+
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    package_version = pyproject["project"]["version"]
+    js = _read("js/site-version.js")
+    match = re.search(r'var VERSION = "v([0-9][^"]*)"', js)
+    assert match, js
+    assert match.group(1) == package_version
+
+    page = _read("how-it-works.html")
+    assert "data-epi-version" in page
+    assert "v4.11.2" not in page
+    assert "/js/site-version.js" in page
+
+

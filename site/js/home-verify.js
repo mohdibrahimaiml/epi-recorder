@@ -58,6 +58,15 @@ function reportDOM(report){
     +(f.viewer_note?'<div style="margin-top:0.3rem;font-size:0.68rem;color:var(--ink-dim)">'+esc(f.viewer_note)+'</div>':'');
 }
 
+function fingerprintHTML(report){
+  var i=report&&report.identity;
+  if(!i||!i.fingerprint)return '';
+  return '<div style="margin:0.15rem 0 0.6rem;font-size:0.84rem">'
+    +'<strong>Signer key fingerprint: '+esc(i.fingerprint)+'</strong><br>'
+    +'<span style="opacity:.8">Compare this with the fingerprint your sender reads to you. '
+    +'A different fingerprint means a different signer.</span></div>';
+}
+
 function updateChecks(report){
   function set(id,pass,text){var el=document.getElementById(id);if(!el)return;if(pass)el.classList.add('pass');el.innerHTML='<span class="check-dot"></span> '+text} // static-html: callers pass static markup + internal enum/count only (audited); file text never reaches set()
   var f=report.facts;
@@ -696,7 +705,7 @@ async function processFile(f){
     var zip;
     try{zip=await JSZip.loadAsync(zipBuf)}catch(e){showResult('fail',damagedHtml(e));return}
 
-    var report={facts:{structure_ok:false,integrity_ok:false,signature_valid:null,has_signature:false,mismatches:{},chain_ok:true,sequence_ok:true,completeness_ok:true,transparency_ok:null},identity:{status:'UNKNOWN',name:null,detail:null,registry_verified:false,public_key_id:null},metadata:{spec_version:'?',workflow_id:'?',created_at:'?',files_checked:0,verifier_version:'browser',steps_count:null},trust_level:'NONE',trust_message:''};
+    var report={facts:{structure_ok:false,integrity_ok:false,signature_valid:null,has_signature:false,mismatches:{},chain_ok:true,sequence_ok:true,completeness_ok:true,transparency_ok:null},identity:{status:'UNKNOWN',name:null,detail:null,registry_verified:false,public_key_id:null,fingerprint:null},metadata:{spec_version:'?',workflow_id:'?',created_at:'?',files_checked:0,verifier_version:'browser',steps_count:null},trust_level:'NONE',trust_message:''};
 
     // Check 1: mimetype
     if(!zip.file('mimetype')){report.facts.structure_ok=false;showReport(report,'<strong>This isn\'t an EPI evidence file</strong><br><span style="font-size:0.68rem;opacity:.85">This archive has no mimetype file.</span>');return}
@@ -789,6 +798,7 @@ async function processFile(f){
         var sigResult=await verifyEd25519(manifest.signature,manifest.public_key,manifestHash);
         report.facts.signature_valid=sigResult.valid;
         report.identity.public_key_id=manifest.public_key.substring(0,16);
+        report.identity.fingerprint=await keyFingerprintHex(manifest.public_key);
         var nameParts=manifest.signature.split(':',2);
         if(nameParts.length>=2)report.identity.name=esc(nameParts[1]);
         if(sigResult.valid===true){
@@ -1162,7 +1172,7 @@ function showReport(report,errMsg){
     var idOk=report.identity&&report.identity.status==='KNOWN';
     type=idOk?'pass':'warn';
   }
-  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Details</summary>'+reportDOM(report)+'</details>');
+  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+fingerprintHTML(report)+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Details</summary>'+reportDOM(report)+'</details>');
   updateChecks(report);
 }
 
