@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/mohdibrahimaiml/epi-recorder/main/docs/assets/logo.png" alt="EPI Labs" width="180"/>
 
-<!-- mcp-name: io.github.mohdibrahimaiml/epi-recorder -->
+<!-- mcp-name: io.github.mohdibrahimaiml/epi-recorder-mcp -->
 
 # Decision records for AI agents
 
@@ -214,14 +214,13 @@ Cedar bundle. Details: [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](https://github.com/
 
 ## Use it from an MCP client
 
-Three tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`. The SDK is an
-extra and the package ships three executables, so name both:
+Three tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`. `epi-recorder-mcp`
+(in `mcp_package/`) starts them and depends on `epi-recorder[mcp]`; `epi-mcp-http`
+serves remote hosts. Contract: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).
 
 ```json
-{"mcpServers":{"epi":{"command":"uvx","args":["--from","epi-recorder[mcp]","epi-mcp"]}}}
+{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}
 ```
-
-Remote hosts: `epi-mcp-http --port 8000`. Contract: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).
 ## Open core: what is free, what is paid
 
 **Free and open source (Apache-2.0 from 4.10.0; MIT up to 4.9.0), in this repository:** the `.epi`

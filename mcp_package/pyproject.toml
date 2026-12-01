@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epi-recorder-mcp"
+version = "4.12.1"
+description = "EPI decision-record MCP server, packaged so an MCP client can start it with one command."
+readme = {file = "README.md", content-type = "text/markdown"}
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [
+    {name = "Mohd Ibrahim Afridi", email = "mohdibrahim@epilabs.org"}
+]
+maintainers = [
+    {name = "Mohd Ibrahim Afridi", email = "mohdibrahim@epilabs.org"}
+]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "decision-records",
+    "audit-trail",
+    "evidence",
+    "ai-agents",
+    "tamper-evident",
+]
+
+# The server code lives in epi-recorder. This distribution exists only because
+# the Official MCP Registry resolves a PyPI package by running an executable
+# named after the package, and `epi-recorder` provides `epi`, `epi-register`,
+# `epi-mcp` and `epi-mcp-http` but no `epi-recorder` executable.
+dependencies = [
+    "epi-recorder[mcp]>=4.12.1,<5",
+]
+
+[project.scripts]
+epi-recorder-mcp = "epi_mcp.server:main"
+
+[project.urls]
+Homepage = "https://epilabs.org"
+Documentation = "https://epilabs.org/docs/"
+Repository = "https://github.com/mohdibrahimaiml/epi-recorder"
+Issues = "https://github.com/mohdibrahimaiml/epi-recorder/issues"
+
+# No modules of its own: the console script points at epi_mcp.server, which
+# ships in epi-recorder and is pulled in by the dependency above.
+[tool.setuptools]
+packages = []

@@ -4,6 +4,25 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The MCP server as its own package, so the registry can install it.**
+  `mcp_package/` builds `epi-recorder-mcp`, which depends on
+  `epi-recorder[mcp]` and exposes one executable, `epi-recorder-mcp`. The
+  Official MCP Registry starts a PyPI server by running an executable named
+  after the package; `epi-recorder` provides `epi`, `epi-register`, `epi-mcp`
+  and `epi-mcp-http`, so `uvx epi-recorder` failed with "An executable named
+  `epi-recorder` is not provided by package `epi-recorder`". MCP clients can
+  now use `{"command":"uvx","args":["epi-recorder-mcp"]}`, and the documented
+  `--from epi-recorder[mcp] epi-mcp` form keeps working.
+- **`server.json` is publishable.** It names
+  `io.github.mohdibrahimaiml/epi-recorder-mcp`, points at the PyPI project
+  above, and passes `mcp-publisher validate` against the live registry.
+  `tests/test_mcp_registry_manifest.py` keeps the manifest, the package and
+  every version number in agreement, and guards the `mcp-name:` marker the
+  registry reads to prove ownership. `publish-pypi.yml` gained a `publish-mcp`
+  job that refuses a tag/version mismatch.
+
 ### Changed (first-time UX; no verdict changes)
 
 - `epi --help` now lists 12 essential commands in labelled groups and points to
