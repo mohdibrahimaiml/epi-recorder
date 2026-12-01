@@ -30,10 +30,6 @@ function reportDOM(report){
   // Identity first — claim trust requires known sealer
   var idDisplay=idStatus==='UNKNOWN'?'NOT_PINNED':idStatus;
   chks.push('<strong>Identity: '+idDisplay+'</strong>'+(pinned?'':' <span style="color:var(--warn)">(not claim-ready)</span>'));
-  if(i&&i.fingerprint){
-    chks.push('<strong>Signer key fingerprint: '+esc(i.fingerprint)+'</strong>');
-    chks.push('Compare this with the fingerprint your sender reads to you. A different fingerprint means a different signer.');
-  }
   if(f.structure_ok)chks.push('Structure valid');
   if(f.integrity_ok)chks.push('Hashes match (seal)');
   else chks.push('<span style="color:var(--tamper)">Hashes mismatch ('+Object.keys(f.mismatches||{}).length+')</span>');
@@ -60,6 +56,15 @@ function reportDOM(report){
     +'<div style="margin-top:0.5rem;font-size:0.68rem;color:var(--ink-dim);border-top:1px solid var(--border);padding-top:0.5rem">'+esc(report.trust_message)+'</div>'
     +(i.detail?'<div style="margin-top:0.3rem;font-size:0.68rem;color:var(--ink-dim)">'+esc(i.detail)+'</div>':'')
     +(f.viewer_note?'<div style="margin-top:0.3rem;font-size:0.68rem;color:var(--ink-dim)">'+esc(f.viewer_note)+'</div>':'');
+}
+
+function fingerprintHTML(report){
+  var i=report&&report.identity;
+  if(!i||!i.fingerprint)return '';
+  return '<div style="margin:0.15rem 0 0.6rem;font-size:0.84rem">'
+    +'<strong>Signer key fingerprint: '+esc(i.fingerprint)+'</strong><br>'
+    +'<span style="opacity:.8">Compare this with the fingerprint your sender reads to you. '
+    +'A different fingerprint means a different signer.</span></div>';
 }
 
 function updateChecks(report){
@@ -1167,7 +1172,7 @@ function showReport(report,errMsg){
     var idOk=report.identity&&report.identity.status==='KNOWN';
     type=idOk?'pass':'warn';
   }
-  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Details</summary>'+reportDOM(report)+'</details>');
+  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+fingerprintHTML(report)+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Details</summary>'+reportDOM(report)+'</details>');
   updateChecks(report);
 }
 
