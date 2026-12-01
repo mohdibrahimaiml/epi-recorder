@@ -23,6 +23,18 @@ All notable changes to EPI Recorder are documented here.
   registry reads to prove ownership. `publish-pypi.yml` gained a `publish-mcp`
   job that refuses a tag/version mismatch.
 
+### Fixed
+
+- **The `EPI Evidence` GitHub Action installed the wrong project.** `action.yml`
+  ran `pip install .`, which installs the *caller's* repository (a root action
+  never has its own checkout in the workspace), and the file ended after a step
+  with no `run:` and no `shell:`, so GitHub could not load it at all. It now
+  installs `epi-recorder==<version>` from PyPI through an `epi-version` input,
+  records with `pytest --epi`, keeps pytest's exit code so a failing test still
+  fails the job, and reports `evidence-count`. `tests/test_action_manifest.py`
+  blocks the source install, version drift and any `inputs.*` interpolation
+  inside a `run:` script.
+
 ### Changed (first-time UX; no verdict changes)
 
 - `epi --help` now lists 12 essential commands in labelled groups and points to

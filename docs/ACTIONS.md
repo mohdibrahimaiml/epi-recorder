@@ -2,9 +2,44 @@
 
 **Product version:** 4.11.0.
 
-These are the composite actions under `.github/actions/`. They check or pack **files**. They do not certify EU AI Act conformity, SOC 2, or any other regime.
+Two kinds live here: composite actions under `.github/actions/`, used by path
+(`owner/repo/.github/actions/<name>@ref`), and the repository-root `action.yml`,
+which is the Marketplace action (`owner/repo@ref`). They check or pack **files**.
+They do not certify EU AI Act conformity, SOC 2, or any other regime.
 
-There is **no** `epi-evidence` composite action in this repository. To record tests in CI, install `epi-recorder` and run `pytest --epi` ([PYTEST-AGENT-REGRESSIONS.md](./PYTEST-AGENT-REGRESSIONS.md)).
+## `epi-evidence` (repository root, `action.yml`)
+
+Records one signed `.epi` file per test through the `pytest --epi` plugin. It
+installs `epi-recorder` from PyPI, not from the checkout: a root action never has
+its own repository in the caller's workspace, so `pip install .` would install
+the caller's project.
+
+```yaml
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt   # pytest must already be installed
+      - uses: mohdibrahimaiml/epi-recorder@v4.12.1
+        with:
+          epi-dir: './evidence'
+          epi-on-pass: 'false'
+          epi-version: '4.12.1'   # default; keep it equal to the tag you pin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: epi-evidence
+          path: './evidence'
+```
+
+Inputs: `epi-version`, `epi-dir`, `epi-on-pass`, `pytest-args`. Outputs:
+`evidence-dir`, `evidence-count`.
+
+The step keeps pytest's own exit code, so a failing test still fails the job
+after the evidence is written. The action uploads nothing itself — add the
+`actions/upload-artifact` step above, with `if: always()`, if you want the files
+kept after a failure. In the log the plugin lists each file it sealed, and
+`epi verify` re-checks them offline afterwards.
 
 ## `verify-epi`
 
