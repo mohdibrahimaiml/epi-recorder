@@ -121,7 +121,6 @@ def test_resigned_file_shows_a_different_signer_fingerprint(
             ".includes('Signer key fingerprint:')",
             timeout=30000,
         )
-        pg.locator("#dropResult summary", has_text="Details").click()
         genuine_text = pg.locator("#dropResult").inner_text()
         assert "Signer key fingerprint:" in genuine_text, genuine_text[:800]
         assert forged_fingerprint not in genuine_text, genuine_text[:800]
@@ -132,7 +131,7 @@ def test_resigned_file_shows_a_different_signer_fingerprint(
             arg=forged_fingerprint,
             timeout=30000,
         )
-        pg.locator("#dropResult summary", has_text="Details").click()
+        # The fingerprint must be visible without expanding Details.
         forged_text = pg.locator("#dropResult").inner_text()
         assert f"Signer key fingerprint: {forged_fingerprint}" in forged_text
         assert (
