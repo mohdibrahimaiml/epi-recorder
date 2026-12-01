@@ -20,6 +20,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO / ".github" / "workflows" / "publish-pypi.yml"
+MCP_WORKFLOW = REPO / ".github" / "workflows" / "publish-mcp-pypi.yml"
 
 
 def _text() -> str:
@@ -77,3 +78,44 @@ def test_releasing_doc_exists():
     example_tag = f"v{_package_version()}"
     for token in ["publish-pypi", "Trusted Publishing", example_tag, "Manual Deploy"]:
         assert token in text, f"RELEASING.md missing {token!r}"
+
+
+def _mcp_text() -> str:
+    assert MCP_WORKFLOW.is_file(), (
+        "publish-mcp-pypi.yml missing: epi-recorder-mcp would never reach PyPI, "
+        "so the registry entry would point at a package nobody can install"
+    )
+    return MCP_WORKFLOW.read_text(encoding="utf-8", errors="ignore")
+
+
+def test_mcp_workflow_is_standalone_and_dispatchable():
+    """It must not wait on the recorder upload, which cannot run twice.
+
+    PyPI refuses a filename it already has, so `needs: publish` made this
+    package unpublishable for any tag whose recorder was already released —
+    the exact case when bootstrapping it for 4.12.1.
+    """
+    text = _mcp_text()
+    on = _section(text, "on:")
+    assert "release:" in on and "published" in on
+    assert "workflow_dispatch" in on, "must be runnable for an existing tag"
+    assert "needs:" not in text, "a job with needs: is skipped when the upload fails"
+
+
+def test_mcp_workflow_uses_trusted_publishing():
+    text = _mcp_text()
+    assert "environment: pypi-mcp" in text, "must match the PyPI pending publisher"
+    assert "id-token: write" in text
+    assert "pypa/gh-action-pypi-publish" in text
+    assert "packages-dir: mcp_package/dist/" in text
+    assert "twine check mcp_package/dist/*" in text
+    for token in ["tag_name", "mcp_package/pyproject.toml", "exit 1"]:
+        assert token in text, f"tag/version gate looks broken (missing {token!r})"
+
+
+def test_recorder_workflow_does_not_also_publish_the_mcp_package():
+    """Two workflows uploading the same project on one release fail."""
+    assert "mcp_package" not in _text(), (
+        "publish-pypi.yml must not build epi-recorder-mcp: publish-mcp-pypi.yml "
+        "owns it, and both running on a release upload the same files twice"
+    )
