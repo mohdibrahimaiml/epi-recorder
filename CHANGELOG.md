@@ -27,6 +27,12 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`publish-mcp-pypi.yml` could not bootstrap the package.** A manual run
+  checked out the release tag, and `v4.12.1` predates `mcp_package/`, so the
+  build failed with "Source mcp_package is not a directory" (run 46752906525).
+  Manual runs now build the ref they are dispatched on and rely on the version
+  gate; release builds still check out the tag and require it to match.
+
 - **The README advertised an MCP install that PyPI does not have yet.** The
   unreleased text showed `uvx epi-recorder-mcp` before that package was
   published, which is the failure mode this repo refuses to ship: a command

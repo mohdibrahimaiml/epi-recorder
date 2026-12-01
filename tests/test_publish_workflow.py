@@ -113,6 +113,22 @@ def test_mcp_workflow_uses_trusted_publishing():
         assert token in text, f"tag/version gate looks broken (missing {token!r})"
 
 
+def test_mcp_workflow_manual_run_builds_the_dispatched_ref():
+    """A manual run must not check out a release tag.
+
+    The first release of this package predates any tag containing it, so a tag
+    checkout fails with "Source mcp_package is not a directory" — which is what
+    run 46752906525 did. The version gate, not the tag, is what protects a
+    manual run.
+    """
+    text = _mcp_text()
+    assert "inputs.ref" in text, "the dispatch input that names the ref is missing"
+    assert "github.event.release.tag_name || inputs.ref" in text, (
+        "checkout must fall back to the dispatched ref"
+    )
+    assert "server.json" in text, "the gate must compare the version server.json advertises"
+
+
 def test_recorder_workflow_does_not_also_publish_the_mcp_package():
     """Two workflows uploading the same project on one release fail."""
     assert "mcp_package" not in _text(), (
