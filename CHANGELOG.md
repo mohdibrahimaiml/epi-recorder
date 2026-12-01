@@ -27,6 +27,12 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The README advertised an MCP install that PyPI does not have yet.** The
+  unreleased text showed `uvx epi-recorder-mcp` before that package was
+  published, which is the failure mode this repo refuses to ship: a command
+  nobody can run. It shows the working `--from "epi-recorder[mcp]" epi-mcp`
+  form again; the short form returns with the release that publishes it.
+
 - **The `EPI Evidence` GitHub Action installed the wrong project.** `action.yml`
   ran `pip install .`, which installs the *caller's* repository (a root action
   never has its own checkout in the workspace), and the file ended after a step
