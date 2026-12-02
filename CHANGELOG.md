@@ -4,7 +4,20 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.2] - 2026-12-02
+
+Patch release for the six recorder and MCP defects found by independent review,
+plus the wrapper fixes. No format change: artifacts sealed by 4.12.1 keep their
+bytes and verdicts.
+
 ### Fixed
+
+- **Wrapper call shapes.** `client.chat.completions.parse()` (structured
+  outputs) and `.stream()` raised `AttributeError`, and the Responses API
+  (`client.responses.create()`) was forwarded to the raw SDK with no evidence
+  recorded at all. `client.messages.stream()` from the Anthropic SDK raised
+  `TypeError` because the wrapper returned a bare generator instead of the
+  documented context manager.
 
 - **A value JCS cannot encode no longer aborts the program being recorded.**
   `rfc8785` raises `IntegerDomainError` above ±(2^53−1), and that raise happened

@@ -1,5 +1,10 @@
 # Releasing epi-recorder
 
+**4.12.2 status (2 Dec 2026): prepared.** Patch release for the six recorder and
+MCP defects found by independent review, plus the wrapper fixes. Tag `v4.12.2`
+on the release commit; the GitHub Release publishes `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.1 status (1 Dec 2026): published.** Bug-fix patch for the real-user findings
 (checkpoint import race, forged summary, strict WARN exit code, worker-thread
 capture, identity defaults, capture-scope wording, stream finalization).
