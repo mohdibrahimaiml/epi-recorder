@@ -99,6 +99,26 @@ class TracedCompletions:
         All arguments are passed through to the underlying client.
         Automatically routes to streaming handler when stream=True.
         """
+        return self._invoke(self._completions.create, *args, **kwargs)
+
+    def parse(self, *args, **kwargs) -> Any:
+        """Structured outputs (``client.chat.completions.parse``).
+
+        Same recording as ``create`` — the difference is only which SDK method
+        fires — so the parsed object comes back untouched.
+        """
+        return self._invoke(self._completions.parse, *args, **kwargs)
+
+    def stream(self, *args, **kwargs) -> Any:
+        """``with client.chat.completions.stream(...)``.
+
+        The SDK's helper returns a manager that is also an iterator; the
+        streaming handler below already returns exactly that, so there is one
+        code path for both spellings.
+        """
+        return self.create(*args, **kwargs, stream=True)
+
+    def _invoke(self, call, *args, **kwargs) -> Any:
         session = self._get_session()
 
         # Warn on every call path (non-streaming and streaming) so the
@@ -184,7 +204,7 @@ class TracedCompletions:
         # Call original method
         start_time = time.time()
         try:
-            response = self._completions.create(*args, **kwargs)
+            response = call(*args, **kwargs)
             latency = time.time() - start_time
             
             # Log response if session is active
@@ -451,6 +471,53 @@ class TracedChat:
         self.completions = TracedCompletions(chat.completions, provider)
 
 
+class TracedResponses:
+    """Proxy wrapper for the OpenAI Responses API (``client.responses``).
+
+    Forwarded calls were silently unrecorded before: ``TracedOpenAI``
+    delegates unknown attributes to the raw SDK, so ``responses.create`` looked
+    like it worked while producing no evidence at all.
+    """
+
+    def __init__(self, responses: Any, provider: str = "openai"):
+        self._responses = responses
+        self._provider = provider
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._responses, name)
+
+    def create(self, *args, **kwargs) -> Any:
+        from epi_recorder.api import get_current_session
+
+        session = get_current_session()
+        model = kwargs.get("model", "unknown")
+        request_payload = kwargs.get("input", kwargs.get("instructions"))
+
+        if session:
+            session.log_step("llm.request", {
+                "provider": self._provider,
+                "api": "responses",
+                "model": model,
+                "input": request_payload,
+                "timestamp": utc_now_iso(),
+            })
+
+        start_time = time.time()
+        response = self._responses.create(*args, **kwargs)
+        latency = time.time() - start_time
+
+        if session:
+            session.log_step("llm.response", {
+                "provider": self._provider,
+                "api": "responses",
+                "model": getattr(response, "model", model),
+                "output_text": getattr(response, "output_text", None),
+                "latency_seconds": round(latency, 4),
+                "timestamp": utc_now_iso(),
+            })
+        return response
+
+
 class TracedOpenAI(TracedClientBase):
     """
     Traced OpenAI client wrapper.
@@ -482,6 +549,9 @@ class TracedOpenAI(TracedClientBase):
         super().__init__(client)
         self._provider = provider
         self.chat = TracedChat(client.chat, provider)
+        responses = getattr(client, "responses", None)
+        if responses is not None:
+            self.responses = TracedResponses(responses, provider)
     
     def __getattr__(self, name: str) -> Any:
         """
