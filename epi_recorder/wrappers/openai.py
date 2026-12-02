@@ -153,6 +153,10 @@ class TracedCompletions:
         # Route streaming calls to dedicated handler. The wrapper is both an
         # iterator and a context manager, and closes deterministically.
         if kwargs.get("stream", False):
+            if inspect.iscoroutinefunction(self._completions.create):
+                # AsyncOpenAI: the same awaitable contract. Returning
+                # _ManagedStream here raised "can't be used in 'await'".
+                return self._completions.create(*args, **kwargs)
             return _ManagedStream(self._create_streaming(*args, **kwargs))
 
         # Extract request info
