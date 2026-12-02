@@ -4,6 +4,25 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A value JCS cannot encode no longer aborts the program being recorded.**
+  `rfc8785` raises `IntegerDomainError` above ±(2^53−1), and that raise happened
+  inside the caller's `session.log(...)`: nanosecond timestamps, database ids and
+  social-media-style ids broke the agent. The value is now kept as
+  `{"$number": "<digits>"}` (and `{"$bytes": ...}` for bytes) before the step is
+  hashed, so the exact value survives, the file stays plain JSON, and any
+  verifier hashes it correctly.
+- **`record("x.epi", customer="acme")` dropped `customer`.** One construction
+  path forwarded the argument, the common path did not. Without it the witness
+  chain is keyed by the witness URL, so a run sent to a second URL started a new
+  chain and a hidden run left no gap in the customer's log.
+- **SIGTERM lost the run.** `docker stop` and Kubernetes send SIGTERM, which runs
+  no `finally`, so `with record(...)` never reached the seal: 50 steps, no file.
+  A guard now turns SIGTERM into `SystemExit` (the unwind Ctrl-C already causes),
+  installed only on the main thread and only when the application has no handler
+  of its own, and removed again on exit.
+
 ### Added
 
 - **`epi-recorder-mcp` 4.12.1 is on PyPI and in the Official MCP Registry.**

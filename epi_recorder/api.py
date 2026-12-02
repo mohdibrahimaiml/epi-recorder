@@ -1384,6 +1384,14 @@ class EpiRecorderSession:
         # session in the process registry that worker threads would inherit.
         _register_active_session(self)
 
+        # docker stop / Kubernetes send SIGTERM, which would kill the process
+        # before __exit__ could seal. Turn it into an exception so the seal
+        # below still runs; restored on exit, and skipped when the application
+        # already handles the signal.
+        from epi_recorder.signals import install_termination_guard
+
+        self._restore_sigterm = install_termination_guard()
+
         return self
     
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -1393,6 +1401,13 @@ class EpiRecorderSession:
         Finalizes recording, captures environment, packs .epi file,
         and signs it if auto_sign is enabled.
         """
+        # Put the application's SIGTERM behaviour back first, so a second
+        # signal during sealing cannot re-enter this method.
+        restore_sigterm = getattr(self, "_restore_sigterm", None)
+        if restore_sigterm is not None:
+            self._restore_sigterm = None
+            restore_sigterm()
+
         try:
             from epi_recorder.trust.context import reset_step_sink
 
@@ -3309,6 +3324,7 @@ def record(
             witness_url=witness_url,
             witness_secret=witness_secret,
             witness_include_goal=witness_include_goal,
+            customer=customer,
             case_id=case_id,
             storage_url=storage_url,
             with_viewer=with_viewer,
