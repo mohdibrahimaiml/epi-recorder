@@ -88,6 +88,11 @@ class TracedMessages:
             # create(stream=True) returns a stream, not a message: logging it
             # here recorded content: [] because there was no message to read.
             # The streaming path accumulates the events and logs the answer.
+            if inspect.iscoroutinefunction(self._messages.create):
+                # AsyncAnthropic: hand back the coroutine, which resolves to the
+                # SDK's async stream. Returning the sync handle here raised
+                # "_StreamHandle can't be used in 'await' expression".
+                return self._messages.create(*args, **kwargs)
             return self.stream(*args, **kwargs)
 
         session = self._get_session()
