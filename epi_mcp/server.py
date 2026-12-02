@@ -111,7 +111,7 @@ def _one_ref(epi_path: str | None, artifact_id: str | None) -> str:
 
 @server.tool(
     description=(
-        "Create a signed, tamper-evident audit record (.epi file) of a "
+        "Create a signed audit record (.epi file) of a "
         "conversation or workflow so it can be kept and verified later. Use it "
         "when the user asks to seal, save, export or certify a chat. A Markdown "
         "or text file is not a signed record; this tool produces one. events is a list of "
