@@ -26,6 +26,45 @@ from epi_recorder.wrappers._extract import (
 )
 
 
+class _StreamHandle:
+    """Iterator *and* context manager, wrapping the tracing generator.
+
+    Anthropic documents ``with client.messages.stream(...) as stream:``. The
+    wrapper returned the bare generator, so the documented form raised
+    ``TypeError: 'generator' object does not support the context manager
+    protocol``. Iteration is unchanged; ``__enter__`` exists so the block can
+    be used, and ``__exit__`` closes the generator so its response logging
+    runs when the caller stops early.
+    """
+
+    def __init__(self, factory):
+        self._factory = factory
+        self._generator = None
+
+    def _ensure(self):
+        if self._generator is None:
+            self._generator = self._factory()
+        return self._generator
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        return next(self._ensure())
+
+    def __enter__(self):
+        return self
+
+    def close(self) -> None:
+        """Generator-style close, so an abandoned stream is logged as cancelled."""
+        if self._generator is not None:
+            self._generator.close()
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+        return False
+
+
 class TracedMessages:
     """Proxy wrapper for anthropic.messages."""
     
@@ -178,9 +217,15 @@ class TracedMessages:
     def stream(self, *args, **kwargs):
         """
         Stream messages with automatic EPI tracing.
-        
-        Note: Streaming responses are logged after completion.
+
+        Returns a handle that is both an iterator and a context manager, so
+        both ``for chunk in client.messages.stream(...)`` and
+        ``with client.messages.stream(...) as stream:`` work.
         """
+        return _StreamHandle(lambda: self._stream_events(*args, **kwargs))
+
+    def _stream_events(self, *args, **kwargs):
+        """The tracing generator behind :meth:`stream`."""
         session = self._get_session()
         
         # Extract request info
