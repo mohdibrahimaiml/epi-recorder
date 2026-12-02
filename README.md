@@ -19,7 +19,7 @@ pip install epi-recorder
 epi demo --no-browser    # record → seal → verify, no API key
 ```
 
-Release **v4.12.1** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
+Release **v4.12.2** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
 **[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
 **[Interactive demo: Forge a log in 3s vs `.epi`](https://epilabs.org/forge-a-log/)** ·
