@@ -188,6 +188,14 @@ class RecordingContext:
 
                 content = redacted_content
 
+            # JCS cannot represent integers outside the IEEE-754 double range
+            # (and it rejects NaN/Infinity and bytes). Do this before the step
+            # is hashed, so a caller's unusual value can never raise out of
+            # session.log() and abort the program being recorded.
+            from epi_core.json_safety import make_json_safe
+
+            content = make_json_safe(content)
+
             # Create step
             step = StepModel(
                 index=self.step_index,
