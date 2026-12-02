@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -190,6 +191,77 @@ def _normalize_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+_REDACTED_PLACEHOLDER = "[REDACTED]"
+
+
+def _unique_epi_path(path: Path) -> Path:
+    """Never replace existing evidence, and never write a non-.epi target.
+
+    Same rule as the CLI: a taken name becomes ``name-2.epi`` (``-3`` ...).
+    An MCP caller names the path, so this is also what stops a prompt-injected
+    client from overwriting an arbitrary existing file the tool can reach.
+    """
+    if path.suffix.lower() != ".epi":
+        path = path.with_suffix(".epi")
+    if os.getenv("EPI_OVERWRITE", "").strip().lower() in ("1", "true", "yes"):
+        return path
+    try:
+        if not path.exists() or path.stat().st_size == 0:
+            return path
+    except OSError:
+        return path
+    n = 2
+    while True:
+        candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+        n += 1
+
+
+def _redact_steps(steps: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Strip secrets from caller-provided text, as the Python recorder does.
+
+    MCP callers are told to redact before sealing, but a chat message can carry
+    a card number or an API key that the caller never meant to hand over. The
+    recorder redacts by pattern by default; this tool did not, so the signed
+    file kept the secret forever (a sealed file cannot be edited afterwards).
+    """
+    from epi_core.redactor import Redactor
+
+    redactor = Redactor()
+    total = 0
+    redacted: list[dict[str, Any]] = []
+    for step in steps:
+        content, count = redactor.redact(step.get("content"))
+        if count:
+            total += count
+            step = {**step, "content": content}
+        redacted.append(step)
+    return redacted, total
+
+
+def _redaction_step(index: int) -> dict[str, Any]:
+    received = _utc_now_iso()
+    return {
+        "index": index,
+        "kind": "security.redaction",
+        "timestamp": received,
+        "content": {
+            "target": "caller-provided events",
+            "_epi_capture": {
+                "capture_path": "caller_provided",
+                "gateway_enforcement": "not_applicable",
+                "streaming": False,
+            },
+            "_epi_provenance": {
+                "timestamp_source": "server_received",
+                "received_at": received,
+                "fidelity": "unspecified",
+            },
+        },
+    }
+
+
 def _chain_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Link steps with prev_hash exactly as the recorder does, so
     ``epi verify`` performs a real chain check instead of passing vacuously.
@@ -274,7 +346,7 @@ def describe_fidelity(steps: list[dict[str, Any]]) -> dict[str, Any]:
         "caller_timestamps": caller_ts,
         "server_assigned_timestamps": total - caller_ts,
         "distinct_timestamps": distinct_ts,
-        "chain": "prev_hash linked (tamper-evident ordering)",
+        "chain": "prev_hash linked (hash-chained ordering)",
         "warnings": warnings,
     }
 
@@ -294,7 +366,11 @@ def seal_record(
     """
     if not events:
         raise ValueError("events must be a non-empty list")
-    steps = _chain_steps(_normalize_events(events))
+    steps = _normalize_events(events)
+    steps, redactions = _redact_steps(steps)
+    if redactions:
+        steps = steps + [_redaction_step(len(steps))]
+    steps = _chain_steps(steps)
     fidelity = describe_fidelity(steps)
 
     workdir = Path(tempfile.mkdtemp(prefix="epi_mcp_seal_"))
@@ -338,6 +414,7 @@ def seal_record(
         private_key = km.load_private_key(key_name)
 
     out = Path(output_path) if output_path else workdir / "record.epi"
+    out = _unique_epi_path(out)
 
     EPIContainer.pack(
         workdir,
@@ -352,6 +429,7 @@ def seal_record(
         "epi_path": str(out),
         "sha256": digest,
         "steps_sealed": len(steps),
+        "redactions": redactions,
         "scope": "caller-provided",
         "scope_note": SCOPE_NOTE,
         "fidelity": fidelity,
