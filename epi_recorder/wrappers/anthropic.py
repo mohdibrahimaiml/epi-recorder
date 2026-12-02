@@ -17,7 +17,7 @@ from epi_core.operation_identity import (
     new_operation_id,
 )
 from epi_core.time_utils import utc_now_iso
-from epi_recorder.wrappers.base import TracedClientBase
+from epi_recorder.wrappers.base import TracedClientBase, is_async_resource
 from epi_recorder.wrappers._extract import (
     anthropic_blocks,
     anthropic_request_fields,
@@ -88,10 +88,10 @@ class TracedMessages:
             # create(stream=True) returns a stream, not a message: logging it
             # here recorded content: [] because there was no message to read.
             # The streaming path accumulates the events and logs the answer.
-            if inspect.iscoroutinefunction(self._messages.create):
-                # AsyncAnthropic: hand back the coroutine, which resolves to the
-                # SDK's async stream. Returning the sync handle here raised
-                # "_StreamHandle can't be used in 'await' expression".
+            if is_async_resource(self._messages):
+                # AsyncAnthropic: the coroutine resolves to the SDK's async
+                # stream. A sync _StreamHandle is not awaitable, and both SDKs
+                # decorate create() so iscoroutinefunction() cannot tell us.
                 return self._messages.create(*args, **kwargs)
             return self.stream(*args, **kwargs)
 
@@ -276,8 +276,12 @@ class TracedMessages:
         """
         return _StreamHandle(lambda: self._stream_events(*args, **kwargs))
 
-    def _stream_events(self, *args, **kwargs):
-        """The tracing generator behind :meth:`stream`."""
+    def _stream_events(self, *args, _stream=None, **kwargs):
+        """The tracing generator behind :meth:`stream`.
+
+        ``_stream`` lets a caller pass a stream it already created, so
+        ``create(stream=True)`` does not issue the request twice.
+        """
         session = self._get_session()
         
         # Extract request info
