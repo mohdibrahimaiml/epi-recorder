@@ -5,6 +5,7 @@ Provides a proxy wrapper that automatically logs all LLM calls
 without monkey patching.
 """
 
+import inspect
 import os
 import time
 import warnings
@@ -205,44 +206,23 @@ class TracedCompletions:
         start_time = time.time()
         try:
             response = call(*args, **kwargs)
+            if inspect.isawaitable(response):
+                # AsyncOpenAI returns a coroutine: the answer does not exist
+                # until the caller awaits, so log it there. Logging here wrote
+                # the coroutine into the record and the file showed no answer.
+                return self._await_and_log(
+                    response,
+                    session=session,
+                    model=model,
+                    start_time=start_time,
+                    correlation=correlation,
+                )
             latency = time.time() - start_time
-            
-            # Log response if session is active
-            if session:
-                # Extract response content, including tool calls: for most
-                # agents the tool call *is* the decision.
-                raw_choices = getattr(response, "choices", None)
-                if not isinstance(raw_choices, (list, tuple)):
-                    raw_choices = []
-                choices = [openai_choice(choice) for choice in raw_choices]
-
-                decisions = [
-                    call
-                    for choice in choices
-                    for call in choice["message"].get("tool_calls", [])
-                ]
-
-                # Extract usage
-                usage = _openai_usage(getattr(response, "usage", None))
-
-                response_data = {
-                    "provider": self._provider,
-                    "model": model,
-                    "choices": choices,
-                    "usage": usage,
-                    "latency_seconds": round(latency, 3),
-                    "timestamp": utc_now_iso(),
-                }
-                # Which provider request answered, and which model version.
-                response_data.update(openai_response_meta(response))
-                if decisions:
-                    response_data["tool_calls"] = tool_call_summary(decisions)
-                response_data["correlation"] = correlation
-
-                session.log_step("llm.response", response_data)
-            
+            self._log_response(
+                session, response, model=model, latency=latency, correlation=correlation
+            )
             return response
-            
+
         except Exception as e:
             latency = time.time() - start_time
             
@@ -259,6 +239,68 @@ class TracedCompletions:
                 })
             
             raise
+
+    def _log_response(self, session, response, *, model, latency, correlation) -> None:
+        """Record the answer the caller received (sync or already awaited)."""
+        if not session:
+            return
+        # Extract response content, including tool calls: for most
+        # agents the tool call *is* the decision.
+        raw_choices = getattr(response, "choices", None)
+        if not isinstance(raw_choices, (list, tuple)):
+            raw_choices = []
+        choices = [openai_choice(choice) for choice in raw_choices]
+
+        decisions = [
+            call
+            for choice in choices
+            for call in choice["message"].get("tool_calls", [])
+        ]
+
+        usage = _openai_usage(getattr(response, "usage", None))
+
+        response_data = {
+            "provider": self._provider,
+            "model": model,
+            "choices": choices,
+            "usage": usage,
+            "latency_seconds": round(latency, 3),
+            "timestamp": utc_now_iso(),
+        }
+        # Which provider request answered, and which model version.
+        response_data.update(openai_response_meta(response))
+        if decisions:
+            response_data["tool_calls"] = tool_call_summary(decisions)
+        response_data["correlation"] = correlation
+
+        session.log_step("llm.response", response_data)
+
+    async def _await_and_log(
+        self, awaitable, *, session, model, start_time, correlation
+    ):
+        """Await an AsyncOpenAI call, then record the answer it returned."""
+        try:
+            response = await awaitable
+        except Exception as e:
+            if session:
+                session.log_step("llm.error", {
+                    "provider": self._provider,
+                    "model": model,
+                    "error": str(e),
+                    "error_type": type(e).__name__,
+                    "latency_seconds": round(time.time() - start_time, 3),
+                    "timestamp": utc_now_iso(),
+                    "correlation": correlation,
+                })
+            raise
+        self._log_response(
+            session,
+            response,
+            model=model,
+            latency=time.time() - start_time,
+            correlation=correlation,
+        )
+        return response
 
     def _create_streaming(self, *args, **kwargs) -> Any:
         """

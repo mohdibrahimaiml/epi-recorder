@@ -5,6 +5,7 @@ Provides a proxy wrapper that automatically logs all Claude API calls
 without monkey patching.
 """
 
+import inspect
 import os
 import time
 import warnings
@@ -80,9 +81,15 @@ class TracedMessages:
     def create(self, *args, **kwargs) -> Any:
         """
         Create a message with automatic EPI tracing.
-        
+
         All arguments are passed through to the underlying client.
         """
+        if kwargs.get("stream", False):
+            # create(stream=True) returns a stream, not a message: logging it
+            # here recorded content: [] because there was no message to read.
+            # The streaming path accumulates the events and logs the answer.
+            return self.stream(*args, **kwargs)
+
         session = self._get_session()
         
         # Extract request info
@@ -156,47 +163,22 @@ class TracedMessages:
         start_time = time.time()
         try:
             response = self._messages.create(*args, **kwargs)
+            if inspect.isawaitable(response):
+                # AsyncAnthropic returns a coroutine; log after the caller
+                # awaits, or the record holds the coroutine and no answer.
+                return self._await_and_log(
+                    response,
+                    session=session,
+                    model=model,
+                    start_time=start_time,
+                    correlation=correlation,
+                )
             latency = time.time() - start_time
-            
-            # Log response if session is active
-            if session:
-                # Every block, not just text: a tool_use block is the decision.
-                content = anthropic_blocks(response)
-
-                # Extract usage
-                usage = None
-                usage_obj = getattr(response, "usage", None)
-                if usage_obj is not None:
-                    usage = {
-                        "input_tokens": scalar(getattr(usage_obj, "input_tokens", None)),
-                        "output_tokens": scalar(getattr(usage_obj, "output_tokens", None)),
-                    }
-                    if all(v is None for v in usage.values()):
-                        usage = None
-
-                response_data = {
-                    "provider": self._provider,
-                    "model": model,
-                    "role": scalar(getattr(response, "role", None)) or "assistant",
-                    "content": content,
-                    "usage": usage,
-                    "latency_seconds": round(latency, 3),
-                    "timestamp": utc_now_iso(),
-                }
-                # Which provider request answered, and which model version.
-                response_data.update(anthropic_response_meta(response))
-                tool_uses = [b for b in content if b.get("type") == "tool_use"]
-                if tool_uses:
-                    response_data["tool_uses"] = [
-                        {"id": b.get("id", ""), "name": b.get("name", ""), "input": b.get("input")}
-                        for b in tool_uses
-                    ]
-                response_data["correlation"] = correlation
-
-                session.log_step("llm.response", response_data)
-            
+            self._log_response(
+                session, response, model=model, latency=latency, correlation=correlation
+            )
             return response
-            
+
         except Exception as e:
             latency = time.time() - start_time
             
@@ -214,6 +196,71 @@ class TracedMessages:
             
             raise
     
+    def _log_response(self, session, response, *, model, latency, correlation) -> None:
+        """Record the message the caller received (sync or already awaited)."""
+        if not session:
+            return
+        # Every block, not just text: a tool_use block is the decision.
+        content = anthropic_blocks(response)
+
+        usage = None
+        usage_obj = getattr(response, "usage", None)
+        if usage_obj is not None:
+            usage = {
+                "input_tokens": scalar(getattr(usage_obj, "input_tokens", None)),
+                "output_tokens": scalar(getattr(usage_obj, "output_tokens", None)),
+            }
+            if all(v is None for v in usage.values()):
+                usage = None
+
+        response_data = {
+            "provider": self._provider,
+            "model": model,
+            "role": scalar(getattr(response, "role", None)) or "assistant",
+            "content": content,
+            "usage": usage,
+            "latency_seconds": round(latency, 3),
+            "timestamp": utc_now_iso(),
+        }
+        # Which provider request answered, and which model version.
+        response_data.update(anthropic_response_meta(response))
+        tool_uses = [b for b in content if b.get("type") == "tool_use"]
+        if tool_uses:
+            response_data["tool_uses"] = [
+                {"id": b.get("id", ""), "name": b.get("name", ""), "input": b.get("input")}
+                for b in tool_uses
+            ]
+        response_data["correlation"] = correlation
+
+        session.log_step("llm.response", response_data)
+
+    async def _await_and_log(
+        self, awaitable, *, session, model, start_time, correlation
+    ):
+        """Await an AsyncAnthropic call, then record the message it returned."""
+        try:
+            response = await awaitable
+        except Exception as e:
+            if session:
+                session.log_step("llm.error", {
+                    "provider": self._provider,
+                    "model": model,
+                    "error": str(e),
+                    "error_type": type(e).__name__,
+                    "latency_seconds": round(time.time() - start_time, 3),
+                    "timestamp": utc_now_iso(),
+                    "correlation": correlation,
+                })
+            raise
+        self._log_response(
+            session,
+            response,
+            model=model,
+            latency=time.time() - start_time,
+            correlation=correlation,
+        )
+        return response
+
     def stream(self, *args, **kwargs):
         """
         Stream messages with automatic EPI tracing.
@@ -277,7 +324,9 @@ class TracedMessages:
         
         try:
             # Stream the response
-            stream = self._messages.create(*args, **kwargs, stream=True)
+            call_kwargs = dict(kwargs)
+            call_kwargs["stream"] = True
+            stream = self._messages.create(*args, **call_kwargs)
             
             for chunk in stream:
                 # Accumulate text for logging
