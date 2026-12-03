@@ -1535,6 +1535,11 @@ class EpiRecorderSession:
 
             self._print_session_summary(signed)
 
+            # EPI Cloud auto-push (`epi cloud login --auto-push`). After the
+            # witness report on purpose, so the server can match this file
+            # against the customer's witness. Never fails the seal.
+            self._auto_push_cloud()
+
         finally:
             self._restore_stdio_capture()
             # Clean up temporary directory
@@ -1646,6 +1651,8 @@ class EpiRecorderSession:
                     )
 
             self._print_session_summary(signed)
+
+            await loop.run_in_executor(None, self._auto_push_cloud)
 
         finally:
             self._restore_stdio_capture()
@@ -2716,6 +2723,15 @@ class EpiRecorderSession:
                 audience_entries=self.seal_entries,
             )
             _print_witness_outcome(entry)
+        except Exception:
+            pass
+
+    def _auto_push_cloud(self) -> None:
+        """Push the sealed file to EPI Cloud when auto-push is on. Never raises."""
+        try:
+            from epi_cli.cloud import auto_push_sealed
+
+            auto_push_sealed(self.output_path)
         except Exception:
             pass
 

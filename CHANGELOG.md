@@ -4,6 +4,18 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`epi cloud login --auto-push` now pushes.** The setting was saved and the
+  login said "every sealed run will be pushed automatically", but nothing read
+  it, so runs sealed with `record()` never reached the workspace. The recorder
+  now pushes each sealed run right after the witness report (so the server can
+  match it against the customer's witness), with the same checks as
+  `epi cloud push`. It never fails or slows the seal beyond a bounded upload
+  (`EPI_AUTO_PUSH_TIMEOUT`, default 30 s): on any error it prints one line with
+  the `epi cloud push` command that retries it. `EPI_AUTO_PUSH=0` turns it off
+  for one process; `EPI_AUTO_PUSH=1` turns it on without the saved setting.
+
 ## [4.12.2] - 2026-12-02
 
 Patch release for the six recorder and MCP defects found by independent review,
