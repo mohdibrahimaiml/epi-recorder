@@ -20,6 +20,21 @@ from epi_recorder.wrappers.anthropic import wrap_anthropic
 from epi_recorder.wrappers.openai import wrap_openai
 
 
+from types import SimpleNamespace
+
+
+def _terminal_chunk():
+    """One streamed chunk carrying the provider's end-of-answer signal."""
+    return SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                delta=SimpleNamespace(content=None, tool_calls=None),
+                finish_reason="stop",
+            )
+        ]
+    )
+
+
 class _Resp:
     model = "gpt-test"
     id = "resp_1"
@@ -41,7 +56,7 @@ class _Resp:
 
 class _StreamCtx:
     def __enter__(self):
-        return iter([])
+        return iter([_terminal_chunk()])
 
     def __exit__(self, *a):
         return False
@@ -49,7 +64,7 @@ class _StreamCtx:
 
 class _Completions:
     def create(self, **kw):
-        return iter([]) if kw.get("stream") else _Resp()
+        return iter([_terminal_chunk()]) if kw.get("stream") else _Resp()
 
     def parse(self, **kw):
         return _Resp()

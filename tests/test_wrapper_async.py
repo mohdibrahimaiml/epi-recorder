@@ -90,6 +90,9 @@ class _SyncStreamingAnthropicMessages:
             [
                 SimpleNamespace(delta=SimpleNamespace(text="APPROVE")),
                 SimpleNamespace(delta=SimpleNamespace(text=" the claim")),
+                # The SDK always ends with a stop reason / message_stop; without
+                # one the stream is a cut answer and is recorded as incomplete.
+                SimpleNamespace(delta=SimpleNamespace(stop_reason="end_turn")),
             ]
         )
 
