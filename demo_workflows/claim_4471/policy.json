@@ -1,0 +1,4 @@
+{"policy_format_version":"2.0","policy_id":"claims-payout","system_name":"claims-agent","system_version":"1.0","policy_version":"1.0",
+ "rules":[{"id":"R-PAYOUT","name":"Payout needs a signed adjuster approval","severity":"critical",
+ "description":"No claim payout runs until a pinned adjuster signs that exact payout.",
+ "type":"approval_guard","mode":"require_approval","approval_action":"payout","approval_policy_ref":"payout-approval"}]}
