@@ -434,7 +434,12 @@ class ApprovalGate:
             from epi_core.pre_action import sign_request
 
             public_hex = self.signer.public_key().public_bytes_raw().hex()
-            request["producer_public_key"] = public_hex
+            if request.get("producer_public_key") != public_hex:
+                # Defensive: keep the digest honest if a caller sets the key here.
+                from epi_core.pre_action import request_digest
+
+                request["producer_public_key"] = public_hex
+                request["request_digest"] = request_digest(request)
             request["producer_signature"] = sign_request(
                 request, self.signer, self.signer_name or "default"
             )
@@ -498,6 +503,17 @@ class ApprovalGate:
     ) -> dict[str, Any]:
         from epi_core.pre_action import build_request
 
+        # producer_public_key is one of the fields the digest covers, so it must
+        # be known BEFORE build_request computes the digest. Setting it
+        # afterwards (in _producer_signature) made every signed request fail its
+        # own validation with "request_digest does not match the request contents".
+        producer_public_key: str | None = None
+        if self.signer is not None:
+            try:
+                producer_public_key = self.signer.public_key().public_bytes_raw().hex()
+            except Exception:
+                producer_public_key = None
+
         request = build_request(
             tool=tool,
             arguments=arguments,
@@ -508,6 +524,7 @@ class ApprovalGate:
             rule=rule,
             release_ref=release_ref,
             vendor_description=vendor_description,
+            producer_public_key=producer_public_key,
         )
         self._producer_signature(request)
         _write_json(self._inbox / f"{request['request_id']}.request.json", request)

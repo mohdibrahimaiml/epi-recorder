@@ -797,3 +797,40 @@ def test_signed_witness_doc_uses_the_receipt_time_not_the_vendors(tmp_path: Path
     entries, error = _load_witness_entries(path, include_heartbeats=True)
     assert error is None
     assert entries[0]["received_at"] == "2026-12-03T10:00:00+00:00"
+
+
+def test_gate_signed_request_validates(tmp_path):
+    """A gate with a producer signer must produce a self-validating request.
+
+    producer_public_key is one of the fields request_digest covers, so it has
+    to be set before the digest is computed. It used to be added afterwards,
+    and every signed request then failed validate_request() with
+    "request_digest does not match the request contents".
+    """
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from epi_core.pre_action import request_digest, validate_request
+    from epi_recorder.trust.approval import ApprovalGate
+
+    gate = ApprovalGate(
+        signer=Ed25519PrivateKey.generate(),
+        signer_name="vendor",
+        inbox_dir=tmp_path / "inbox",
+    )
+    request = gate._prepare(
+        tool="payout",
+        arguments={"amount": 9000, "claim": "CLM-9"},
+        rule={"rule_id": "over-limit"},
+        release_ref=None,
+        timeout=60,
+        workflow_id="wf",
+        vendor_description=None,
+    )
+
+    assert request["producer_public_key"], "the signing key must be in the request"
+    ok, reason = validate_request(request)
+    assert ok, reason
+    # And the digest really covers that key: removing it changes the digest.
+    without_key = dict(request)
+    without_key["producer_public_key"] = None
+    assert request_digest(without_key) != request["request_digest"]
