@@ -4,6 +4,51 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.3] - 2026-12-04
+
+Patch release for the witness-timestamp fix and the streaming rewrite. No format
+change: files sealed by 4.12.2 keep their bytes and verdicts.
+
+### Fixed
+
+- **`epi cloud login --auto-push` now pushes.** The setting was saved and the
+  login said "every sealed run will be pushed automatically", but nothing read
+  it, so runs sealed with `record()` never reached the workspace. The recorder
+  now pushes each sealed run right after the witness report (so the server can
+  match it against the customer's witness), with the same checks as
+  `epi cloud push`. It never fails or slows the seal beyond a bounded upload
+  (`EPI_AUTO_PUSH_TIMEOUT`, default 30 s): on any error it prints one line with
+  the `epi cloud push` command that retries it. `EPI_AUTO_PUSH=0` turns it off
+  for one process; `EPI_AUTO_PUSH=1` turns it on without the saved setting.
+- **`async with record(...)` now reports to the customer's witness.** The async
+  exit signed the file and stopped: it never resolved the witness audiences
+  before signing, never sent the witness report, never copied the file to the
+  customer's own storage and never anchored to SCITT, so async runs showed as
+  "not witnessed" in EPI Cloud. Both exits now share the same steps
+  (`_resolve_audiences` before signing, `_after_seal` after it), in the same
+  order, so they cannot drift apart again.
+- **Streams are recorded through the SDK's own objects.** `wrap_openai` and
+  `wrap_anthropic` replaced the SDK's stream, so `text_stream`,
+  `get_final_message()` and `get_final_completion()` were missing, and an async
+  streamed call left no trace in the record at all — not even `llm.request`.
+  `_streams.py` now wraps the SDK stream and its `.stream()` manager, forwards
+  every attribute, writes the request before the call and exactly one end step
+  when the stream ends, closes, or its `with` block exits.
+- **A cut stream is not a completed one.** A stream that ends without `[DONE]`,
+  `message_stop` or a finish/stop reason is recorded as incomplete, and a cut
+  OpenAI stream keeps the partial text the app received. An abandoned stream is
+  recorded as cancelled with its partial text, sync and async.
+- **`get_final_text()` / `until_done()` record completion.** They were forwarded
+  straight to the SDK, so the recorder saw no end and wrote `cancelled` with
+  empty text while the app had the full answer.
+- **Async `text_stream` is a property**, as the SDK exposes it, so
+  `async for t in stream.text_stream` works.
+- **The customer's witness log now carries its own timestamps.**
+  `export.jsonl` returned the vendor's raw payloads only, so `epi verify` had no
+  independent clock for pre-action approval order. Each exported line is the
+  vendor's exact bytes plus the witness's `received_at`, and a report that sets
+  `received_at` itself is refused with 400.
+
 ## [4.12.2] - 2026-12-02
 
 Patch release for the six recorder and MCP defects found by independent review,

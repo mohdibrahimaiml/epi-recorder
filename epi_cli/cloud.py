@@ -90,13 +90,13 @@ def resolve_creds(url: str | None, org: str | None, api_key: str | None) -> dict
     return final
 
 
-def _client(creds: dict[str, str]):
+def _client(creds: dict[str, str], timeout: float = 60.0):
     import httpx
 
     return httpx.Client(
         base_url=creds["url"],
         headers={"Authorization": f"Bearer {creds['key']}"},
-        timeout=60.0,
+        timeout=timeout,
     )
 
 
@@ -743,51 +743,16 @@ def push(
     creds = resolve_creds(url, org, api_key)
     effective_agent = agent or load_config().get("customer")
     try:
-        with _client(creds) as client:
-            _check_server_version(client)
-            init = client.post(
-                f"/v1/orgs/{creds['org']}/artifacts/init",
-                json={
-                    "manifest_json": manifest_json,
-                    "claimed_sha256": digest,
-                    "claimed_crc32": crc,
-                    "size_bytes": size,
-                    "agent": effective_agent,
-                    "reason": reason,
-                },
-            )
-            if init.status_code == 400:
-                msg = _server_message(init) or init.text[:300]
-                console.print(f"[red][FAIL][/red] Rejected: {escape(msg)}")
-                raise typer.Exit(1)
-            if init.status_code >= 400:
-                console.print(f"[red][FAIL][/red] {escape(http_problem(init))}")
-                raise typer.Exit(1)
-            created = init.json()
-            if created.get("deduped"):
-                console.print(f"[green][OK][/green] Already in your EPI Cloud workspace: {created['id']}")
-                return
-            put_url = created.get("put_url")
-            if not put_url:
-                console.print("[red][FAIL][/red] Server returned no upload URL.")
-                raise typer.Exit(1)
-            with file.open("rb") as fh:
-                put = client.put(
-                    put_url,
-                    content=fh,
-                    headers={"Content-Length": str(size)},
-                )
-            if put.status_code == 409:
-                console.print(f"[green][OK][/green] Already stored: {created['id']}")
-                return
-            if put.status_code >= 400:
-                console.print(f"[red][FAIL][/red] {escape(http_problem(put))}")
-                raise typer.Exit(1)
-    except typer.Exit:
-        raise
-    except Exception as exc:
-        console.print(f"[red][FAIL][/red] Push failed: {escape(friendly_error(exc, creds['url']))}")
+        created = _upload(file, digest, crc, size, manifest_json, creds, effective_agent, reason)
+    except PushError as exc:
+        console.print(f"[red][FAIL][/red] {escape(str(exc))}")
         raise typer.Exit(1) from exc
+    if created.get("deduped"):
+        console.print(f"[green][OK][/green] Already in your EPI Cloud workspace: {created['id']}")
+        return
+    if created.get("already_stored"):
+        console.print(f"[green][OK][/green] Already stored: {created['id']}")
+        return
     console.print(f"[green][OK][/green] Pushed {file.name} as {created['id']}")
     # The server decides the customer: it falls back to the one this computer
     # was connected for when the request carries no agent, so report what it
@@ -799,6 +764,131 @@ def push(
         f"Witness: {_witness_label(created.get('witness_status'))}[/dim]",
         soft_wrap=True,
     )
+
+
+class PushError(Exception):
+    """A push that did not store the file; the message is shown to the user."""
+
+
+def _upload(
+    file: Path,
+    digest: str,
+    crc: int,
+    size: int,
+    manifest_json: str,
+    creds: dict[str, str],
+    agent: str | None,
+    reason: str,
+    timeout: float = 60.0,
+) -> dict[str, Any]:
+    """Register and upload one checked file. Returns the server's artifact
+    record, with ``deduped`` or ``already_stored`` set when nothing new was
+    stored. Raises PushError with a user-facing message on any failure."""
+    try:
+        with _client(creds, timeout=timeout) as client:
+            _check_server_version(client)
+            init = client.post(
+                f"/v1/orgs/{creds['org']}/artifacts/init",
+                json={
+                    "manifest_json": manifest_json,
+                    "claimed_sha256": digest,
+                    "claimed_crc32": crc,
+                    "size_bytes": size,
+                    "agent": agent,
+                    "reason": reason,
+                },
+            )
+            if init.status_code == 400:
+                raise PushError(f"Rejected: {_server_message(init) or init.text[:300]}")
+            if init.status_code >= 400:
+                raise PushError(http_problem(init))
+            created = init.json()
+            if created.get("deduped"):
+                return created
+            put_url = created.get("put_url")
+            if not put_url:
+                raise PushError("Server returned no upload URL.")
+            with file.open("rb") as fh:
+                put = client.put(put_url, content=fh, headers={"Content-Length": str(size)})
+            if put.status_code == 409:
+                return {**created, "already_stored": True}
+            if put.status_code >= 400:
+                raise PushError(http_problem(put))
+            return created
+    except PushError:
+        raise
+    except Exception as exc:
+        raise PushError(f"Push failed: {friendly_error(exc, creds['url'])}") from exc
+
+
+_OFF = ("0", "false", "no", "off")
+_ON = ("1", "true", "yes", "on")
+
+
+def auto_push_enabled() -> bool:
+    """EPI_AUTO_PUSH=0/1 wins; otherwise the saved `epi cloud login --auto-push`."""
+    env = (os.getenv("EPI_AUTO_PUSH") or "").strip().lower()
+    if env in _OFF:
+        return False
+    if env in _ON:
+        return True
+    return load_config().get("auto_push") is True
+
+
+def auto_push_sealed(path: str | Path) -> None:
+    """Push a just-sealed run when auto-push is on. Never raises.
+
+    Called by the recorder after the seal and the witness report, so the
+    server can match the file against the customer's witness. Prints one
+    line to stderr either way; a failure says how to retry by hand.
+    """
+    try:
+        if not auto_push_enabled():
+            return
+        file = Path(path)
+        retry = f'epi cloud push "{file}"'
+        cfg = load_config()
+        creds = {
+            "url": (os.getenv("EPI_CLOUD_URL") or cfg.get("url") or "").rstrip("/"),
+            "org": os.getenv("EPI_CLOUD_ORG") or cfg.get("org_id") or cfg.get("org") or "",
+            "key": os.getenv("EPI_CLOUD_API_KEY") or cfg.get("api_key") or cfg.get("key") or "",
+        }
+        if not all(creds.values()):
+            print("[EPI] Cloud: NOT pushed: this computer is not connected - run: epi cloud login", file=sys.stderr)
+            return
+        try:
+            digest, crc, size = file_hashes(file)
+            manifest_json = read_manifest(file)
+        except ValueError as exc:
+            print(f"[EPI] Cloud: NOT pushed: {exc}", file=sys.stderr)
+            return
+        seal_ok, seal_reason = local_seal_check(file)
+        if not seal_ok:
+            print(f"[EPI] Cloud: NOT pushed: {file.name} {seal_reason}.", file=sys.stderr)
+            return
+        try:
+            timeout = float(os.getenv("EPI_AUTO_PUSH_TIMEOUT") or 30)
+        except ValueError:
+            timeout = 30.0
+        try:
+            created = _upload(
+                file, digest, crc, size, manifest_json, creds, cfg.get("customer"), "other", timeout
+            )
+        except PushError as exc:
+            print(f"[EPI] Cloud: NOT pushed: {exc} - retry with: {retry}", file=sys.stderr)
+            return
+        if created.get("deduped") or created.get("already_stored"):
+            print(f"[EPI] Cloud: already in your workspace ({created.get('id')})", file=sys.stderr)
+            return
+        print(
+            f"[EPI] Cloud: pushed {file.name} - witness: {_witness_label(created.get('witness_status'))}",
+            file=sys.stderr,
+        )
+    except Exception as exc:  # never let a push break the seal
+        try:
+            print(f"[EPI] Cloud: NOT pushed: {exc.__class__.__name__} - retry with: epi cloud push \"{path}\"", file=sys.stderr)
+        except Exception:
+            pass
 
 
 _WITNESS_LABELS = {

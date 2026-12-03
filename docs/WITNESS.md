@@ -227,8 +227,13 @@ entry_hash = sha256(prev_hash ‖ sha256(payload_raw) ‖ received_at)
 
 starting at `GENESIS`. Three public endpoints per inbox:
 
-- `GET /w/{id}/export.jsonl` — raw payload lines in order, byte-compatible
-  with `received.jsonl` above. This is what `epi verify --witness-log` reads.
+- `GET /w/{id}/export.jsonl` — one line per report, in order, the same shape
+  as `received.jsonl` above: the vendor's exact payload bytes, then the
+  witness's own `"received_at"` as the last key. Reports may not set
+  `received_at` themselves (refused with 400). This is what
+  `epi verify --witness-log` reads; it orders pre-action approvals by that
+  stamp. A log without `received_at` (for example a raw vendor copy) is
+  reported as "not independent" and fails `--require-pre-action-approval`.
 - `GET /w/{id}/chain.jsonl` — audit envelopes
   (`seq`, `received_at`, `payload_raw`, `prev_hash`, `entry_hash`).
 - `GET /w/{id}/checkpoints` — daily signed checkpoints with Rekor and

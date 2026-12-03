@@ -278,10 +278,12 @@ def _load_witness_entries(
             if _is_heartbeat(inner) and not include_heartbeats:
                 return None
             inner = dict(inner)
-            inner.setdefault(
-                "received_at",
-                receipt.get("received_at") or item.get("received_at"),
-            )
+            # The witness's stamp, never one the vendor put in its own payload.
+            stamp = receipt.get("received_at") or item.get("received_at")
+            if stamp:
+                inner["received_at"] = stamp
+            else:
+                inner.pop("received_at", None)
             return inner
         if _is_heartbeat(item):
             return item if include_heartbeats else None

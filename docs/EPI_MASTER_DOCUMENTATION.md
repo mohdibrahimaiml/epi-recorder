@@ -1,4 +1,4 @@
-# EPI - enterprise briefing (v4.12.2)
+# EPI - enterprise briefing (v4.12.3)
 
 **Product:** `epi-recorder` (open source) + optional **EPI Cloud** (Free, Startup, Growth and Enterprise plans) + public site **epilabs.org**.  
 **Container:** EPI Evidence Format (see [spec/EPI-SPEC.md](./spec/EPI-SPEC.md)).  

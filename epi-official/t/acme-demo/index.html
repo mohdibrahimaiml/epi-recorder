@@ -1,121 +1,200 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Acme Demo Corp — Evidence (DEMO) — EPI Cloud</title>
-<meta name="description" content="DEMO trust page: witness counts, key history, and sealed sample files. Sample data for sales outreach — not a real customer.">
-<link rel="canonical" href="https://epilabs.org/t/acme-demo">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
-<meta property="og:title" content="Acme Demo Corp — Evidence (DEMO)">
-<meta property="og:description" content="DEMO trust page with sample witness counts and real sealed .epi files.">
-<meta name="theme-color" content="#F7F5F0">
-<link rel="icon" type="image/x-icon" href="/favicon.ico">
-<link rel="stylesheet" href="/css/aos.css">
-<link rel="stylesheet" href="/css/site.css?v=15">
-<script>
-(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();
-</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acme Demo Corp — Evidence (DEMO) — EPI Cloud</title>
+  <meta name="description" content="DEMO trust page: witness counts, key history, and sealed sample files. Sample data for sales outreach — not a real customer.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:title" content="Acme Demo Corp — Evidence (DEMO)">
+  <meta property="og:description" content="DEMO trust page with sample witness counts and real sealed .epi files.">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-trust.css">
 </head>
-<body class="canvas">
-<a class="skip" href="#main">Skip to content</a>
-<nav class="nav" id="nav">
-  <div class="nav-in">
-    <a href="/" class="logo"><img src="/assets/logo.png" alt="EPI Labs"></a>
-    <ul class="nlinks">
-      <li><a href="/verify/">Verify</a></li>
-      <li class="nlinks__menu"><details>
-        <summary>Architecture</summary>
-        <div class="nlinks__panel">
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/" class="z-nav__link">Platform</a>
+        <details class="z-nav__menu">
+          <summary class="z-nav__link">Architecture</summary>
+          <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
             <a href="/decision-record">Decision Record</a>
+          </div>
+        </details>
+        <a href="/verify/" class="z-nav__link">Verify</a>
+        <a href="/trust" class="z-nav__link">Trust model</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop"><a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a></span>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/">Platform</a>
+    <details class="z-mobile-menu__group">
+      <summary>Architecture</summary>
+      <a href="/how-it-works">How it works</a>
+      <a href="/decision-record">Decision Record</a>
+    </details>
+    <a href="/verify/">Verify a .epi file</a>
+    <a href="/trust">Trust model</a>
+    <a href="/plans">Pricing</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center trust-main">
+        <div class="demo-banner">
+          <strong>DEMO — sample data for sales outreach.</strong> Not a real customer. Counts on this page are illustrations.
+          Files below are real sealed <code class="k">.epi</code> samples from this repo.
         </div>
-      </details></li>
-      <li><a href="/trust">Trust model</a></li>
-      <li><a href="/plans">Pricing</a></li>
-      <li><a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener" aria-label="GitHub">GitHub</a></li>
-      <li><button type="button" class="tgl" data-theme-toggle aria-label="Toggle color theme" title="Toggle theme">&#9788;</button></li>
-    </ul>
-    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mmenu"><span></span><span></span><span></span></button>
+        <div class="z-eyebrow">
+          <span class="z-eyebrow__dot" aria-hidden="true"></span>
+          <span>EPI Cloud · Trust page · DEMO</span>
+        </div>
+        <h1 class="z-h1" style="margin-top:1rem">Acme Demo Corp — evidence (DEMO)</h1>
+        <p class="z-body" style="margin-top:1.25rem;max-width:44rem">Loan-underwriting agent · witness-first evidence. Hashes of every run are witnessed; full records stay with the vendor. Real trust links look like <code class="k">/t/{slug}#k=…</code> (token in the fragment, never in <code class="k">?k=</code>).</p>
+
+        <!-- Gate: data loads only after a human click. No tracking on page load. -->
+        <div id="gate" style="margin:2rem 0">
+          <div class="tier">
+            <h3>Acme Demo Corp (DEMO)</h3>
+            <div class="tdesc">3 sample files · DEMO witness counts · DEMO key history. Nothing loads until you click — scanners and previews create no view signal.</div>
+            <button type="button" class="btn btn-pri" id="gateBtn">Open evidence</button>
+            <span id="gateStatus" class="status-line" role="status" aria-live="polite"></span>
+            <span class="gate-small">DEMO page — no views, clicks, or verifications leave this browser.</span>
+          </div>
+        </div>
+
+        <div id="demoContent" style="display:none">
+          <h2>Witnessed runs (DEMO counts)</h2>
+          <section class="stats"><div class="stats-in" id="demoStats"></div></section>
+
+          <h2>Key history (DEMO)</h2>
+          <div id="demoKeys"></div>
+
+          <h2>Daily checkpoint (DEMO)</h2>
+          <div id="demoCheckpoint"></div>
+
+          <h2>Files — Verify in my browser (DEMO files, real seals)</h2>
+          <p style="font-size:.9rem">Each file is fetched from this site and hashed in your tab. The recomputed SHA-256 must equal <code class="k">claimed_sha256</code> or the file shows red. Amber identity (not pinned) is correct for a demo key.</p>
+          <div class="plans" id="demoFiles" style="margin:1.25rem 0 2.5rem"></div>
+
+          <h2>Verify yourself (offline, open tools)</h2>
+          <div class="term">epi verify FILE --policy strict --witness-log received.jsonl --offline</div>
+          <p style="font-size:.86rem">Sealing key fingerprint for out-of-band confirmation: <code class="k">7004 fce0 a4a9 2327</code> (DEMO key from the sample files above).</p>
+          <p style="font-size:.86rem">Public key: <code class="k">92dc7b40403f6383527773b35eb9305ddf01306889ad4e9987a098e6304bead0</code></p>
+
+          <div class="section-divider"></div>
+          <p style="font-size:.9rem">Reviewing an AI vendor? Ask them for an EPI trust link. (Free for reviewers, always.) — <a href="/plans#contact" style="color:var(--acc-envelope)">Talk to EPI Labs</a></p>
+          <p style="font-size:.8rem;color:var(--text-muted)">DEMO footer — this page is a sales sample at <code class="k">/t/acme-demo</code>. Real pages carry per-customer witness data.</p>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Solutions</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.12.3</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
   </div>
-</nav>
-<div class="mmenu" id="mmenu">
-  <a href="/verify/">Verify a file</a>
-  <details class="mmenu__group">
-    <summary>Architecture</summary>
-    <a href="/how-it-works">How it works</a>
-    <a href="/decision-record">Decision Record</a>
-  </details>
-  <a href="/trust">Trust model</a>
-  <a href="/plans">Pricing</a>
-  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener">GitHub</a>
-  <button type="button" class="tgl" data-theme-toggle style="margin-top:14px;width:100%" aria-label="Toggle theme">Toggle theme</button>
-</div>
 
-<main id="main">
-<div class="page in" data-aos="fade-up">
-
-<div style="border:2px solid var(--warn);border-radius:10px;padding:14px 18px;margin-bottom:26px;background:var(--bg-3)">
-  <strong>DEMO — sample data for sales outreach.</strong> Not a real customer. Counts on this page are illustrations.
-  Files below are real sealed <code class="k">.epi</code> samples from this repo.
-</div>
-
-<span class="tag">EPI Cloud · Trust page · DEMO</span>
-<h1 class="d2x">Acme Demo Corp — evidence (DEMO)</h1>
-<p class="lede">Loan-underwriting agent · witness-first evidence. Hashes of every run are witnessed; full records stay with the vendor. Real trust links look like <code class="k">/t/{slug}#k=…</code> (token in the fragment, never in <code class="k">?k=</code>).</p>
-
-<!-- Gate: data loads only after a human click. No tracking on page load. -->
-<div id="gate" style="margin:32px 0">
-  <div class="tier">
-    <h3>Acme Demo Corp (DEMO)</h3>
-    <div class="tdesc">3 sample files · DEMO witness counts · DEMO key history. Nothing loads until you click — scanners and previews create no view signal.</div>
-    <button type="button" class="btn btn-pri" id="gateBtn">Open evidence</button>
-    <span id="gateStatus" role="status" aria-live="polite" style="display:block;margin-top:8px;font-size:.8rem;color:var(--dim)"></span>
-    <span style="display:block;margin-top:8px;font-size:.74rem;color:var(--dim)">DEMO page — no views, clicks, or verifications leave this browser.</span>
-  </div>
-</div>
-
-<div id="demoContent" style="display:none">
-  <h2>Witnessed runs (DEMO counts)</h2>
-  <section class="stats"><div class="stats-in stagger" id="demoStats"></div></section>
-
-  <h2 style="margin-top:36px">Key history (DEMO)</h2>
-  <div id="demoKeys"></div>
-
-  <h2 style="margin-top:36px">Daily checkpoint (DEMO)</h2>
-  <div id="demoCheckpoint"></div>
-
-  <h2 style="margin-top:36px">Files — Verify in my browser (DEMO files, real seals)</h2>
-  <p style="font-size:.9rem;color:var(--mut)">Each file is fetched from this site and hashed in your tab. The recomputed SHA-256 must equal <code class="k">claimed_sha256</code> or the file shows red. Amber identity (not pinned) is correct for a demo key.</p>
-  <div class="plans stagger" id="demoFiles" style="margin:18px 0 40px"></div>
-
-  <h2>Verify yourself (offline, open tools)</h2>
-  <div class="term">epi verify FILE --policy strict --witness-log received.jsonl --offline</div>
-  <p style="font-size:.86rem;color:var(--mut)">Sealing key fingerprint for out-of-band confirmation: <code class="k">7004 fce0 a4a9 2327</code> (DEMO key from the sample files above).</p>
-  <p style="font-size:.86rem;color:var(--mut)">Public key: <code class="k">92dc7b40403f6383527773b35eb9305ddf01306889ad4e9987a098e6304bead0</code></p>
-
-  <div class="section-divider"></div>
-  <p style="font-size:.9rem">Reviewing an AI vendor? Ask them for an EPI trust link. (Free for reviewers, always.) — <a href="/plans#contact" style="color:var(--acc)">Talk to EPI Labs</a></p>
-  <p style="font-size:.8rem;color:var(--dim)">DEMO footer — this page is a sales sample at <code class="k">/t/acme-demo</code>. Real pages carry per-customer witness data.</p>
-</div>
-
-</div>
-</main>
-
-<footer style="border-top:1px solid var(--line);padding:44px 0;background:var(--bg)">
-  <div class="wrap fbot" style="border:0;padding-top:0">
-    <span>&copy; 2026 EPI LABS · Apache-2.0 · DEMO page</span>
-    <span><a href="/" style="color:var(--acc)">epilabs.org</a> · <a href="/plans" style="color:var(--acc)">Pricing</a> · <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener" style="color:var(--mut)">GitHub</a></span>
-  </div>
-</footer>
-
-<script src="/js/jszip.min.js"></script>
-<script src="/js/epi-manifest-preimage.js?v=38"></script>
-<script src="/js/epi-verify-core.js?v=39"></script>
-<script src="/t/acme-demo/demo.js"></script>
-<script src="/js/theme.js"></script>
-<script src="/js/aos.js"></script>
-<script>AOS.init({duration:700,easing:"ease-out-cubic",once:true,offset:80});</script>
+  <script src="/js/jszip.min.js"></script>
+  <script src="/js/epi-manifest-preimage.js?v=38"></script>
+  <script src="/js/epi-verify-core.js?v=39"></script>
+  <script src="/t/acme-demo/demo.js?v=2"></script>
+  <script src="/js/auth-ui.js?v=2"></script>
+  <script src="/js/zenjin-epi.js"></script>
 </body>
 </html>

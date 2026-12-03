@@ -935,6 +935,7 @@ _PRE_ACTION_LABELS = {
     "unknown_approver": "APPROVER NOT PINNED",
     "auto_approved": "AUTO-APPROVED (NOT HUMAN)",
     "execution_not_witnessed": "EXECUTION NOT WITNESSED",
+    "blocked_before_action": "BLOCKED BEFORE ACTION (nothing ran)",
     "not_used": "not used",
 }
 
@@ -953,7 +954,11 @@ def _format_pre_action_lines(info: dict) -> list[str]:
             if status == "approved_before_action"
             and item.get("independent")
             and not item.get("approver_key_colocated")
-            else ("red" if status not in ("approved_before_action", "not_used") else "yellow")
+            else (
+                "red"
+                if status not in ("approved_before_action", "not_used", "blocked_before_action")
+                else "yellow"
+            )
         )
         approver = item.get("approver") or "an unknown approver"
         if status == "unknown_approver":
@@ -2736,7 +2741,7 @@ def verify_command(
         _pre_bad = [
             item
             for item in _pre_requests
-            if item.get("status") != "approved_before_action"
+            if item.get("status") not in ("approved_before_action", "blocked_before_action")
         ]
         _pre_colocated = [
             item for item in _pre_requests if item.get("approver_key_colocated")

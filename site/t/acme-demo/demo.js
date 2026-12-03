@@ -27,17 +27,6 @@
   var status = document.getElementById('gateStatus');
   var loaded = false;
 
-  var burger = document.getElementById('burger');
-  var menu = document.getElementById('mmenu');
-  if (burger && menu) {
-    burger.addEventListener('click', function () {
-      var open = menu.classList.toggle('open');
-      burger.classList.toggle('x', open);
-      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-      document.body.style.overflow = open ? 'hidden' : '';
-    });
-  }
-
   function fileRow(f) {
     var div = document.createElement('div');
     div.className = 'tier';

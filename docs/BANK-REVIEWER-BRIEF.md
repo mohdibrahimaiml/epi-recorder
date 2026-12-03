@@ -9,11 +9,17 @@ checkable by running the command next to it or by following the link.
 the file was sealed; the seal was made by the private key whose fingerprint you
 pinned; and each linked approval was signed by the approver key you pinned.
 
-**Does not prove — timing, in particular:** an approval is signed *after* the run
-has been sealed. It evidences that a person reviewed this record and signed off
-on it; it does **not** prove the person approved the action *before* it happened.
-If your control requires pre-action approval, that has to come from your workflow
-at the time, not from the file. EPI also does not prove the recorded run is the
+**Does not prove — timing, in particular:** a review approval is signed *after*
+the run has been sealed. It evidences that a person reviewed this record and
+signed off on it; it does **not** prove the person approved the action *before*
+it happened. If your control requires approval before the action, ask for a
+**pre-action approval**: the gated tool waits until a pinned approver signs that
+exact call, and `epi verify run.epi --witness-log received.jsonl
+--require-pre-action-approval` checks the order against your own witness
+receipts. It covers only actions routed through the gate; see
+[docs/HUMAN-APPROVAL.md](HUMAN-APPROVAL.md#pre-action-approvals-before-the-action-runs)
+and the pre-action limits in [docs/KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+EPI also does not prove the recorded run is the
 *only* thing that happened, that the agent was honest, or that the model's
 decision was correct. EPI proves provenance and integrity — not truth. See
 [docs/VERIFICATION_CONTRACT.md](VERIFICATION_CONTRACT.md) and
