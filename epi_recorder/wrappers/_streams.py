@@ -15,12 +15,24 @@ shows the call even when the stream errors or is abandoned immediately.
 
 from __future__ import annotations
 
+import sys
 import time
 from typing import Any, Callable
 
 from epi_core.time_utils import utc_now_iso
 
 from epi_recorder.wrappers._extract import parse_arguments, scalar, tool_call_summary
+
+
+def _confirm_terminal(final: Any) -> bool:
+    """A final object with a stop reason / choices is a completed stream."""
+    if final is None:
+        return False
+    if getattr(final, "stop_reason", None):
+        return True
+    if getattr(final, "choices", None):
+        return True
+    return False
 
 
 class StreamRecorder:
@@ -192,6 +204,7 @@ class StreamRecorder:
                     error or RuntimeError(outcome),
                     latency=latency,
                     correlation=self.correlation,
+                    partial_text="".join(self.text) or None,
                 )
         except Exception:
             # Evidence must never take the app's stream down with it.
@@ -199,6 +212,10 @@ class StreamRecorder:
 
             if _os.getenv("EPI_STREAM_DEBUG"):
                 raise
+
+
+    def _confirm_terminal(self, final: Any) -> bool:
+        return _confirm_terminal(final)
 
     def _log_assembled(self, latency: float) -> None:
         if self.shape == "anthropic":
@@ -349,9 +366,9 @@ class SyncStream:
     def text_stream(self):
         """The SDK's text stream, recording each piece as it passes.
 
-        The SDK yields plain strings here, so the provider's terminal event is
-        not visible; a normal end of this iterator is the completion signal, and
-        being closed early is an abandonment.
+        The SDK yields plain strings, so the provider's terminal event is not
+        visible here: an iterator that simply stops is NOT a completion signal.
+        Ask the SDK for its final message and require a stop reason.
         """
         completed = False
         try:
@@ -361,10 +378,43 @@ class SyncStream:
             completed = True
         finally:
             if completed:
-                self._rec.saw_terminal = True
+                self._rec.saw_terminal = _confirm_terminal(self._final_object())
                 self._rec.finish("completed")
             else:
-                self._rec.finish("cancelled")
+                # A consumer that stops early closes the generator (GeneratorExit);
+                # a provider that drops the connection raises. Only the first is
+                # a cancellation.
+                self._rec.finish("cancelled" if sys.exc_info()[0] is GeneratorExit else "incomplete")
+
+    def _final_object(self):
+        getter = getattr(self._raw, "get_final_message", None) or getattr(
+            self._raw, "get_final_completion", None
+        )
+        if getter is None:
+            return None
+        try:
+            return getter()
+        except Exception:
+            return None
+
+    def get_final_text(self):
+        text = self._raw.get_final_text()
+        if not self._rec.text and text:
+            self._rec.absorb_text(text)
+        if not self._rec.saw_terminal and self._final_object() is not None:
+            self._rec.saw_terminal = True
+        self._rec.finish("completed")
+        return text
+
+    def until_done(self, *args, **kwargs):
+        result = self._raw.until_done(*args, **kwargs)
+        final = self._final_object()
+        if final is not None:
+            self._rec.saw_terminal = True
+            self._rec.finish("completed", final=final)
+        else:
+            self._rec.finish("completed")
+        return result
 
     def get_final_message(self):
         message = self._raw.get_final_message()
@@ -430,20 +480,65 @@ class AsyncStream:
             except Exception:
                 pass
 
-    async def text_stream(self):
-        """The SDK's async text stream, recording each piece as it passes."""
-        completed = False
+    @property
+    def text_stream(self):
+        """The SDK's async text stream (a property, as the SDK exposes it)."""
+
+        async def _iterate():
+            completed = False
+            try:
+                async for text in self._raw.text_stream:
+                    self._rec.absorb_text(text)
+                    yield text
+                completed = True
+            finally:
+                if completed:
+                    final = await self._final_object()
+                    self._rec.saw_terminal = _confirm_terminal(final)
+                    self._rec.finish("completed")
+                else:
+                    self._rec.finish("cancelled" if sys.exc_info()[0] is GeneratorExit else "incomplete")
+
+        return _iterate()
+
+    async def _final_object(self):
+        getter = getattr(self._raw, "get_final_message", None) or getattr(
+            self._raw, "get_final_completion", None
+        )
+        if getter is None:
+            return None
         try:
-            async for text in self._raw.text_stream:
-                self._rec.absorb_text(text)
-                yield text
-            completed = True
-        finally:
-            if completed:
-                self._rec.saw_terminal = True
+            return await getter()
+        except Exception:
+            return None
+
+    async def get_final_text(self):
+        text = await self._raw.get_final_text()
+        if not self._rec.text and text:
+            self._rec.absorb_text(text)
+        if not self._rec.saw_terminal and await self._final_object() is not None:
+            self._rec.saw_terminal = True
+        self._rec.finish("completed")
+        return text
+
+    async def until_done(self, *args, **kwargs):
+        result = await self._raw.until_done(*args, **kwargs)
+        final = await self._final_object()
+        if final is not None:
+            self._rec.saw_terminal = True
+            self._rec.finish("completed", final=final)
+        else:
+            self._rec.finish("completed")
+        return result
+
+    async def close(self):
+        """The SDK's async close is a coroutine: record, then forward."""
+        if not self._closed:
+            if getattr(self._rec, "saw_terminal", False):
                 self._rec.finish("completed")
             else:
                 self._rec.finish("cancelled")
+        await self.aclose()
 
     async def get_final_message(self):
         message = await self._raw.get_final_message()
