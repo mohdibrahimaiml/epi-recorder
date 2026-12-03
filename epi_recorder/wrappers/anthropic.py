@@ -360,7 +360,7 @@ class TracedMessages:
             emit_response=self._emit_response,
         )
 
-    def _log_error(self, session, model, exc, *, latency, correlation):
+    def _log_error(self, session, model, exc, *, latency, correlation, partial_text=None):
         if not session:
             return
         session.log_step("llm.error", {
@@ -371,6 +371,7 @@ class TracedMessages:
             "latency_seconds": round(latency, 3),
             "timestamp": utc_now_iso(),
             "correlation": correlation,
+            **({"partial_text": partial_text} if partial_text else {}),
         })
 
 
