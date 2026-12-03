@@ -1479,13 +1479,7 @@ class EpiRecorderSession:
             # Resolve the audiences ONCE, before any pack. The sealing step and
             # the reporter must use the same object: a second derivation after
             # sealing can disagree and leave a report without its chain.
-            try:
-                from epi_core.audience import derive_audiences
-
-                _witness_urls, _ = self._witness_sources()
-                self.audiences = derive_audiences(self.customer, _witness_urls)
-            except Exception:
-                self.audiences = ["local:unwitnessed"]
+            self._resolve_audiences()
 
             # Sign if requested - fail closed so callers never mistake an
             # unsigned artifact for a signed one.
@@ -1501,37 +1495,9 @@ class EpiRecorderSession:
                         "EPI_ALLOW_UNSIGNED=1 to accept unsigned output."
                     )
 
-            # Auto-SCITT anchor if configured
-            if signed:
-                self._auto_scitt_anchor()
-
-            # Customer witness: hash-only seal report to endpoint(s) the
-            # customer controls. Never fails or slows the seal (outbox +
-            # daemon thread, bounded wait).
-            self._witness_seal(signed)
-
-            # Customer-owned storage: full `.epi` to the customer's own
-            # bucket. Outbox-first, same guarantee as the witness.
-            self._store_customer_copy()
-
-            # Privacy-first opt-in telemetry: record that an artifact was created.
-            # This is a no-op unless the user ran `epi telemetry enable`.
-            try:
-                from epi_core import telemetry as telemetry_core
-                telemetry_core.record_first_use()
-                telemetry_core.track_event(
-                    "epi.record.completed",
-                    {
-                        "command": "record",
-                        "source": "sdk",
-                        "success": exc_type is None,
-                        "artifact_count": 1,
-                        "artifact_bytes": self.output_path.stat().st_size,
-                    },
-                )
-            except Exception:
-                # Telemetry must never break recording.
-                pass
+            # Anchor, customer witness, customer storage, telemetry. Shared
+            # with __aexit__ so the two paths cannot drift apart.
+            self._after_seal(signed, exc_type is None)
 
             self._print_session_summary(signed)
 
@@ -1637,6 +1603,10 @@ class EpiRecorderSession:
                 ),
             )
 
+            # Same audiences as the sync path, resolved before signing so
+            # the seal carries the entries the witness report needs.
+            await loop.run_in_executor(None, self._resolve_audiences)
+
             # Sign if requested (run in executor) — fail closed, same as sync.
             signed = False
             if self.auto_sign:
@@ -1649,6 +1619,10 @@ class EpiRecorderSession:
                         "Fix keys (epi keys generate, or epi keys link for an HSM/KMS key) or set "
                         "EPI_ALLOW_UNSIGNED=1 to accept unsigned output."
                     )
+
+            await loop.run_in_executor(
+                None, functools.partial(self._after_seal, signed, exc_type is None)
+            )
 
             self._print_session_summary(signed)
 
@@ -2724,6 +2698,50 @@ class EpiRecorderSession:
             )
             _print_witness_outcome(entry)
         except Exception:
+            pass
+
+    def _resolve_audiences(self) -> None:
+        """Decide which witnesses this run is sealed for (before signing)."""
+        try:
+            from epi_core.audience import derive_audiences
+
+            _witness_urls, _ = self._witness_sources()
+            self.audiences = derive_audiences(self.customer, _witness_urls)
+        except Exception:
+            self.audiences = ["local:unwitnessed"]
+
+    def _after_seal(self, signed: bool, success: bool) -> None:
+        """Everything that follows a seal, in order. Never raises."""
+        # Auto-SCITT anchor if configured
+        if signed:
+            self._auto_scitt_anchor()
+
+        # Customer witness: hash-only seal report to endpoint(s) the
+        # customer controls. Never fails or slows the seal (outbox +
+        # daemon thread, bounded wait).
+        self._witness_seal(signed)
+
+        # Customer-owned storage: full `.epi` to the customer's own
+        # bucket. Outbox-first, same guarantee as the witness.
+        self._store_customer_copy()
+
+        # Privacy-first opt-in telemetry: record that an artifact was created.
+        # This is a no-op unless the user ran `epi telemetry enable`.
+        try:
+            from epi_core import telemetry as telemetry_core
+            telemetry_core.record_first_use()
+            telemetry_core.track_event(
+                "epi.record.completed",
+                {
+                    "command": "record",
+                    "source": "sdk",
+                    "success": success,
+                    "artifact_count": 1,
+                    "artifact_bytes": self.output_path.stat().st_size,
+                },
+            )
+        except Exception:
+            # Telemetry must never break recording.
             pass
 
     def _auto_push_cloud(self) -> None:

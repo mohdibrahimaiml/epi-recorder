@@ -15,6 +15,13 @@ All notable changes to EPI Recorder are documented here.
   (`EPI_AUTO_PUSH_TIMEOUT`, default 30 s): on any error it prints one line with
   the `epi cloud push` command that retries it. `EPI_AUTO_PUSH=0` turns it off
   for one process; `EPI_AUTO_PUSH=1` turns it on without the saved setting.
+- **`async with record(...)` now reports to the customer's witness.** The async
+  exit signed the file and stopped: it never resolved the witness audiences
+  before signing, never sent the witness report, never copied the file to the
+  customer's own storage and never anchored to SCITT, so async runs showed as
+  "not witnessed" in EPI Cloud. Both exits now share the same steps
+  (`_resolve_audiences` before signing, `_after_seal` after it), in the same
+  order, so they cannot drift apart again.
 
 ## [4.12.2] - 2026-12-02
 
