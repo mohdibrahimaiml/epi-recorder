@@ -701,3 +701,99 @@ def test_witness_audit_reports_approval_reuse(monkeypatch, tmp_path: Path) -> No
     result = analyze([entry, {**entry, "received_at": "2026-11-08T10:00:02+00:00"}])
     assert result["problems"]["approval_reuse"] == 1
     assert result["ok"] is False
+
+
+def test_blocked_args_change_verifies_as_blocked_not_unapproved(monkeypatch, tmp_path: Path) -> None:
+    """A payout the gate refused (changed arguments) ran nothing: not a fault."""
+    from epi_recorder import record
+    from epi_recorder.trust import ApprovalGate, PreActionApprovalBlocked
+
+    env = _env(monkeypatch, tmp_path)
+    private, public, fingerprint = _approver_key(env["approver"])
+    _pin("alice@bank.com", public)
+    stop = threading.Event()
+    thread = _signer(
+        Path(os.environ["EPI_APPROVAL_INBOX_DIR"]), private, public, fingerprint, stop=stop
+    )
+    out = tmp_path / "blocked.epi"
+    try:
+        with record(str(out)):
+            grant = ApprovalGate(default_timeout=10).request_signed(
+                tool="refund", arguments={"amount": 6200, "customer": "CUST-1"}
+            )
+            with pytest.raises(PreActionApprovalBlocked):
+                grant.release(arguments={"amount": 7200, "customer": "CUST-1"})
+    finally:
+        stop.set()
+        thread.join(timeout=2)
+    report, code = _verify(out)
+    item = report["pre_action_approval"]["requests"][0]
+    assert item["status"] == "blocked_before_action", item
+    assert any("arguments changed" in f for f in item["findings"]), item
+    assert report["pre_action_approval"]["status"] == "ok"
+    assert "pre-action" not in str(report["decision"].get("reason") or ""), report["decision"]
+    assert code == 0, report["decision"]
+
+
+def test_blocked_but_witness_saw_execution_is_flagged(monkeypatch) -> None:
+    """Chain says blocked, the customer's witness says it ran: a red finding."""
+    import epi_core.pre_action as pa
+
+    monkeypatch.setattr(pa, "verify_response", lambda *a, **k: (True, ""))
+    steps = [
+        {"kind": "approval.request", "content": {"request_id": "r1", "tool": "refund", "args_digest": "a"}},
+        {"kind": "approval.response", "content": {"request_id": "r1", "response": {"decision": "approve"}}},
+        {"kind": "approval.args_mismatch", "content": {"request_id": "r1", "expected_args_digest": "a", "actual_args_digest": "b"}},
+    ]
+    assert pa.analyze(steps)["requests"][0]["status"] == pa.BLOCKED
+    assert pa.analyze(steps, [])["requests"][0]["status"] == pa.BLOCKED
+    witnessed = [{"type": "epi.approval_executed", "request_id": "r1", "received_at": "2026-12-03T10:00:00+00:00"}]
+    result = pa.analyze(steps, witnessed)
+    assert result["requests"][0]["status"] == pa.ACTION_WITHOUT_APPROVAL
+    assert result["status"] == "problems"
+
+
+def test_witness_log_without_received_at_is_not_independent(monkeypatch, tmp_path: Path) -> None:
+    """A raw vendor export (no witness stamps) must not be called independent."""
+    from tests.test_seal_witness import SECRET, _serve  # noqa: F401
+
+    server, url = _serve()
+    try:
+        out, _calls, _inbox = _run_gate(monkeypatch, tmp_path, witness_url=url)
+        from tests.test_seal_witness import CaptureHandler
+
+        payloads = [json.loads(item["body"]) for item in CaptureHandler.received]
+        log = tmp_path / "raw-export.jsonl"
+        log.write_text("\n".join(json.dumps(p) for p in payloads) + "\n", encoding="utf-8")
+        report, code = _verify(out, log)
+        item = report["pre_action_approval"]["requests"][0]
+        assert item["independent"] is False, item
+        assert "not independent" in item["basis"], item
+        assert any("no received_at" in f for f in item["findings"]), item
+        assert code != 0, "the strict flag must not pass on vendor-only timing"
+    finally:
+        server.shutdown()
+
+
+def test_signed_witness_doc_uses_the_receipt_time_not_the_vendors(tmp_path: Path) -> None:
+    from epi_cli.witness import _load_witness_entries
+
+    payload = {
+        "schema": "epi-witness/v1",
+        "type": "epi.approval_executed",
+        "request_id": "r1",
+        "received_at": "2020-01-01T00:00:00+00:00",  # forged by the vendor
+    }
+    doc = {
+        "lines": [
+            {
+                "payload_raw": json.dumps(payload),
+                "receipt": {"received_at": "2026-12-03T10:00:00+00:00"},
+            }
+        ]
+    }
+    path = tmp_path / "witness.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    entries, error = _load_witness_entries(path, include_heartbeats=True)
+    assert error is None
+    assert entries[0]["received_at"] == "2026-12-03T10:00:00+00:00"

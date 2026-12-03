@@ -58,6 +58,7 @@ UNKNOWN_APPROVER = "unknown_approver"
 AUTO_APPROVED = "auto_approved"
 EXECUTION_NOT_WITNESSED = "execution_not_witnessed"
 CHAIN_ONLY = "approved_before_action_hash_chain_only"
+BLOCKED = "blocked_before_action"
 NOT_USED = "not_used"
 
 
@@ -441,6 +442,7 @@ def analyze(
     responses: dict[str, list[dict[str, Any]]] = {}
     executed: dict[str, list[dict[str, Any]]] = {}
     tool_calls: list[dict[str, Any]] = []
+    blocked: dict[str, list[dict[str, Any]]] = {}
 
     for index, step in indexed:
         kind = _step_kind(step)
@@ -460,6 +462,12 @@ def analyze(
             if request_id:
                 executed.setdefault(request_id, []).append(
                     {"index": index, "content": content, "step": step}
+                )
+        elif kind in (STEP_BLOCKED, STEP_ARGS_MISMATCH):
+            request_id = str(content.get("request_id") or "")
+            if request_id:
+                blocked.setdefault(request_id, []).append(
+                    {"index": index, "kind": kind, "content": content}
                 )
         elif kind == "tool.call":
             tool_calls.append({"index": index, "content": content, "step": step})
@@ -521,7 +529,18 @@ def analyze(
                         None,
                     )
                     execution_item = tool_item
-                if execution_item is None:
+                if execution_item is None and blocked.get(request_id):
+                    # The gate refused to release this approval (changed
+                    # arguments, reuse): nothing ran under it. Correct, not a fault.
+                    status = BLOCKED
+                    stop = blocked[request_id][0]
+                    reason = (
+                        "the arguments changed after approval"
+                        if stop["kind"] == STEP_ARGS_MISMATCH
+                        else str(stop["content"].get("reason") or "blocked by the gate")
+                    )
+                    findings.append(f"the gate blocked the action ({reason}); nothing ran under this approval")
+                elif execution_item is None:
                     status = ACTION_WITHOUT_APPROVAL
                     findings.append("no execution step follows the approval")
                 elif response_item["index"] > execution_item["index"]:
@@ -539,7 +558,13 @@ def analyze(
             witness_request = _find_witness(entries, WITNESS_REQUEST, request_id)
             witness_response = _find_witness(entries, WITNESS_RESPONSE, request_id)
             witness_executed = _find_witness(entries, WITNESS_EXECUTED, request_id)
-            if witness_entries is not None:
+            if witness_entries is not None and status == BLOCKED:
+                if witness_executed:
+                    status = ACTION_WITHOUT_APPROVAL
+                    findings.append(
+                        "the customer received an execution report for an approval the record shows blocked"
+                    )
+            elif witness_entries is not None:
                 if len(witness_executed) > 1:
                     status = APPROVAL_REUSED
                     findings.append("the same approval was executed more than once (witness)")
@@ -560,9 +585,17 @@ def analyze(
                     req_time = _earliest_received(witness_request)
                     resp_time = _earliest_received(witness_response)
                     exe_time = _earliest_received(witness_executed)
-                    basis = "witness received_at (independent)"
-                    independent = True
-                    if req_time and resp_time and exe_time:
+                    if not (req_time and resp_time and exe_time):
+                        # Reports are present but carry no receive time (e.g. a
+                        # raw vendor export): the order is not independently known.
+                        basis = "witness reports without received_at (not independent)"
+                        findings.append(
+                            "the witness log has no received_at for these reports; "
+                            "approval order is not independently proven"
+                        )
+                    else:
+                        basis = "witness received_at (independent)"
+                        independent = True
                         if exe_time < resp_time:
                             status = ACTION_BEFORE_APPROVAL
                             findings.append(
@@ -573,9 +606,6 @@ def analyze(
                             findings.append(
                                 "the customer received the approval before the request"
                             )
-                        else:
-                            basis = "witness received_at (independent)"
-                            independent = True
 
         if status == APPROVED and response_item is not None:
             # Independent order is required for a clean finding; without it the
@@ -613,7 +643,7 @@ def analyze(
         )
 
     problems = [
-        item for item in results if item["status"] not in (APPROVED, CHAIN_ONLY)
+        item for item in results if item["status"] not in (APPROVED, CHAIN_ONLY, BLOCKED)
     ]
     return {
         "status": "not_used" if not results else ("ok" if not problems else "problems"),
