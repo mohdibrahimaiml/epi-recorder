@@ -342,6 +342,11 @@ class TracedMessages:
             "started": time.time(),
         }
 
+    def _emit_response(self, session, content):
+        """Emit the terminal llm.response for a streamed call."""
+        if session:
+            session.log_step("llm.response", content)
+
     def _make_recorder(self, ctx):
         return StreamRecorder(
             ctx["session"],
@@ -352,6 +357,7 @@ class TracedMessages:
             shape="anthropic",
             log_response=self._log_response,
             log_error=self._log_error,
+            emit_response=self._emit_response,
         )
 
     def _log_error(self, session, model, exc, *, latency, correlation):

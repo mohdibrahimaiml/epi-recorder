@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 from epi_core.time_utils import utc_now_iso
 
-from epi_recorder.wrappers._extract import parse_arguments, scalar
+from epi_recorder.wrappers._extract import parse_arguments, scalar, tool_call_summary
 
 
 class StreamRecorder:
@@ -37,6 +37,7 @@ class StreamRecorder:
         shape: str,
         log_response: Callable[..., None],
         log_error: Callable[..., None],
+        emit_response: Callable[..., None],
     ) -> None:
         self.session = session
         self.provider = provider
@@ -46,11 +47,15 @@ class StreamRecorder:
         self.shape = shape
         self._log_response = log_response
         self._log_error = log_error
+        self._emit_response = emit_response
 
         self.text: list[str] = []
         self.tools: list[dict[str, Any]] = []
         self.usage: Any = None
         self.finish_reason: str | None = None
+        self.served_model: str | None = None
+        self.response_id: str | None = None
+        self.system_fingerprint: str | None = None
         self.saw_terminal = False
         self._current_tool: dict[str, Any] | None = None
         self._finished = False
@@ -96,6 +101,9 @@ class StreamRecorder:
             if finish_reason:
                 self.finish_reason = str(finish_reason)
                 self.saw_terminal = True
+        self.served_model = getattr(event, "model", None) or self.served_model
+        self.response_id = getattr(event, "id", None) or self.response_id
+        self.system_fingerprint = getattr(event, "system_fingerprint", None) or self.system_fingerprint
         usage = getattr(event, "usage", None)
         if usage is not None:
             self.usage = usage
@@ -129,6 +137,10 @@ class StreamRecorder:
 
         if event_type == "message_stop":
             self.saw_terminal = True
+
+        if message is not None:
+            self.served_model = getattr(message, "model", None) or self.served_model
+            self.response_id = getattr(message, "id", None) or self.response_id
 
         usage = getattr(event, "usage", None) or getattr(message, "usage", None)
         if usage is not None:
@@ -214,7 +226,17 @@ class StreamRecorder:
             }
             if self.finish_reason:
                 content["stop_reason"] = self.finish_reason
-            self.session.log_step("llm.response", content)
+            if self.served_model:
+                content["served_model"] = self.served_model
+            if self.response_id:
+                content["response_id"] = self.response_id
+            tool_uses = [b for b in blocks if b.get("type") == "tool_use"]
+            if tool_uses:
+                content["tool_uses"] = [
+                    {"id": b.get("id", ""), "name": b.get("name", ""), "input": b.get("input")}
+                    for b in tool_uses
+                ]
+            self._emit_response(self.session, content)
             return
 
         message: dict[str, Any] = {"role": "assistant", "content": "".join(self.text)}
@@ -232,7 +254,16 @@ class StreamRecorder:
         }
         if self.finish_reason:
             content["finish_reason"] = self.finish_reason
-        self.session.log_step("llm.response", content)
+        if self.served_model:
+            content["served_model"] = self.served_model
+        if self.response_id:
+            content["response_id"] = self.response_id
+        if self.system_fingerprint:
+            content["system_fingerprint"] = self.system_fingerprint
+        if self.tools:
+            message["tool_calls"] = list(self.tools)
+            content["tool_calls"] = tool_call_summary(self.tools)
+        self._emit_response(self.session, content)
 
     def _log_cancelled(self, latency: float) -> None:
         content = {
@@ -248,7 +279,7 @@ class StreamRecorder:
         }
         if self.shape == "anthropic":
             content["stop_reason"] = "cancelled"
-        self.session.log_step("llm.response", content)
+        self._emit_response(self.session, content)
 
     def _usage_dict(self) -> dict[str, Any] | None:
         usage = self.usage
