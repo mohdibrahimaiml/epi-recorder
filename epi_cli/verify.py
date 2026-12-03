@@ -929,6 +929,7 @@ _PRE_ACTION_LABELS = {
     "action_without_approval": "ACTION WITHOUT APPROVAL",
     "denied_but_executed": "DENIED BUT EXECUTED",
     "args_changed_after_approval": "ARGS CHANGED AFTER APPROVAL",
+    "blocked_args_changed": "BLOCKED: ARGS CHANGED (NOT EXECUTED)",
     "approval_expired": "APPROVAL EXPIRED",
     "approval_reused": "APPROVAL REUSED",
     "signed_by_sealing_key": "SIGNED BY SEALING KEY",
@@ -953,7 +954,12 @@ def _format_pre_action_lines(info: dict) -> list[str]:
             if status == "approved_before_action"
             and item.get("independent")
             and not item.get("approver_key_colocated")
-            else ("red" if status not in ("approved_before_action", "not_used") else "yellow")
+            else (
+                "red"
+                if status
+                not in ("approved_before_action", "blocked_args_changed", "not_used")
+                else "yellow"
+            )
         )
         approver = item.get("approver") or "an unknown approver"
         if status == "unknown_approver":
@@ -2730,13 +2736,17 @@ def verify_command(
             except Exception as exc:
                 _fail_closed(report, f"release check: {exc}")
         # Pre-action approval: only an independent, non-colocated approval that
-        # precedes the action is clean. Default WARN; FAIL with the flag.
+        # precedes the action is clean. A call the gate blocked because its
+        # arguments changed is also clean (nothing ran), but only when the
+        # witness independently holds no execution receipt for it. Default
+        # WARN; FAIL with the flag.
+        _pre_clean = ("approved_before_action", "blocked_args_changed")
         _pre = report.get("pre_action_approval") or {}
         _pre_requests = _pre.get("requests") or []
         _pre_bad = [
             item
             for item in _pre_requests
-            if item.get("status") != "approved_before_action"
+            if item.get("status") not in _pre_clean
         ]
         _pre_colocated = [
             item for item in _pre_requests if item.get("approver_key_colocated")
@@ -2744,7 +2754,7 @@ def verify_command(
         _pre_chain_only = [
             item
             for item in _pre_requests
-            if item.get("status") == "approved_before_action"
+            if item.get("status") in _pre_clean
             and not item.get("independent")
         ]
         if _pre_bad or _pre_colocated or _pre_chain_only:

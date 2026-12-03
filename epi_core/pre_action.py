@@ -51,6 +51,9 @@ ACTION_BEFORE_APPROVAL = "action_before_approval"
 ACTION_WITHOUT_APPROVAL = "action_without_approval"
 DENIED_BUT_EXECUTED = "denied_but_executed"
 ARGS_CHANGED = "args_changed_after_approval"
+#: The gate refused to release a valid approval because the arguments changed
+#: (``approval.args_mismatch``); the tool did not run. Not a violation.
+BLOCKED_ARGS_CHANGED = "blocked_args_changed"
 APPROVAL_EXPIRED = "approval_expired"
 APPROVAL_REUSED = "approval_reused"
 SIGNED_BY_SEALING_KEY = "signed_by_sealing_key"
@@ -440,6 +443,7 @@ def analyze(
     requests: dict[str, dict[str, Any]] = {}
     responses: dict[str, list[dict[str, Any]]] = {}
     executed: dict[str, list[dict[str, Any]]] = {}
+    mismatches: dict[str, list[dict[str, Any]]] = {}
     tool_calls: list[dict[str, Any]] = []
 
     for index, step in indexed:
@@ -459,6 +463,12 @@ def analyze(
             request_id = str(content.get("request_id") or "")
             if request_id:
                 executed.setdefault(request_id, []).append(
+                    {"index": index, "content": content, "step": step}
+                )
+        elif kind == STEP_ARGS_MISMATCH:
+            request_id = str(content.get("request_id") or "")
+            if request_id:
+                mismatches.setdefault(request_id, []).append(
                     {"index": index, "content": content, "step": step}
                 )
         elif kind == "tool.call":
@@ -521,7 +531,23 @@ def analyze(
                         None,
                     )
                     execution_item = tool_item
-                if execution_item is None:
+                blocked = next(
+                    (
+                        mismatch
+                        for mismatch in mismatches.get(request_id) or []
+                        if mismatch["index"] > response_item["index"]
+                    ),
+                    None,
+                )
+                if execution_item is None and blocked is not None:
+                    # The gate refused the release: nothing ran.
+                    status = BLOCKED_ARGS_CHANGED
+                    findings.append(
+                        "blocked, not executed: the arguments changed after approval "
+                        f"(approved {str(blocked['content'].get('expected_args_digest') or '')[:12]}…, "
+                        f"attempted {str(blocked['content'].get('actual_args_digest') or '')[:12]}…)"
+                    )
+                elif execution_item is None:
                     status = ACTION_WITHOUT_APPROVAL
                     findings.append("no execution step follows the approval")
                 elif response_item["index"] > execution_item["index"]:
@@ -543,6 +569,18 @@ def analyze(
                 if len(witness_executed) > 1:
                     status = APPROVAL_REUSED
                     findings.append("the same approval was executed more than once (witness)")
+                elif status == BLOCKED_ARGS_CHANGED and witness_executed:
+                    status = ARGS_CHANGED
+                    findings.append(
+                        "the chain records a block, but the witness received an "
+                        "execution report for this request"
+                    )
+                elif status == BLOCKED_ARGS_CHANGED:
+                    # The gate reports execution to the witness before the tool
+                    # runs, so no receipt here is independent evidence of the block.
+                    basis = "witness: no execution receipt (independent)"
+                    independent = True
+                    findings.append("witness has no execution receipt, consistent with the block")
                 elif not witness_executed:
                     if status == APPROVED:
                         status = EXECUTION_NOT_WITNESSED
@@ -613,7 +651,9 @@ def analyze(
         )
 
     problems = [
-        item for item in results if item["status"] not in (APPROVED, CHAIN_ONLY)
+        item
+        for item in results
+        if item["status"] not in (APPROVED, CHAIN_ONLY, BLOCKED_ARGS_CHANGED)
     ]
     return {
         "status": "not_used" if not results else ("ok" if not problems else "problems"),

@@ -248,7 +248,20 @@ epi verify run.epi --witness-log received.jsonl --require-pre-action-approval
 - Statuses: `ACTION BEFORE APPROVAL`, `ACTION WITHOUT APPROVAL`,
   `DENIED BUT EXECUTED`, `ARGS CHANGED AFTER APPROVAL`, `APPROVAL EXPIRED`,
   `APPROVAL REUSED`, `SIGNED BY SEALING KEY`, `UNKNOWN APPROVER`,
-  `AUTO-APPROVED (NOT HUMAN)`, `EXECUTION NOT WITNESSED`.
+  `AUTO-APPROVED (NOT HUMAN)`, `EXECUTION NOT WITNESSED`,
+  `BLOCKED: ARGS CHANGED (NOT EXECUTED)`.
+- `ARGS CHANGED AFTER APPROVAL` means a tool ran with arguments other than the
+  approved ones. `BLOCKED: ARGS CHANGED (NOT EXECUTED)` (`blocked_args_changed`)
+  means the approval was valid, the gate recorded `approval.args_mismatch` and
+  refused the release, and no execution step follows: the tool did not run.
+  A blocked call is not a violation. It satisfies
+  `--require-pre-action-approval` only when `--witness-log` is supplied and
+  the witness holds no `epi.approval_executed` receipt for that request (the
+  gate reports execution before the tool runs, so that absence is independent
+  evidence). Without a witness log it is vendor-chain-only and the strict flag
+  fails it, as it does a chain-only approval. If the witness does hold an
+  execution receipt for a request the chain records as blocked, the status is
+  `ARGS CHANGED AFTER APPROVAL`.
 
 ---
 

@@ -514,6 +514,167 @@ def test_args_change_blocks_and_is_recorded(monkeypatch, tmp_path: Path) -> None
     assert any(step.get("kind") == "approval.args_mismatch" for step in steps)
 
 
+def test_args_change_block_verifies_as_blocked_not_executed(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """A release the gate refused is reported as blocked, never as an action."""
+    from epi_recorder import record
+    from epi_recorder.trust import ApprovalGate, PreActionApprovalBlocked
+    from tests.test_seal_witness import CaptureHandler, _serve
+
+    env = _env(monkeypatch, tmp_path)
+    private, public, fingerprint = _approver_key(env["approver"])
+    _pin("alice@bank.com", public)
+    stop = threading.Event()
+    thread = _signer(
+        Path(os.environ["EPI_APPROVAL_INBOX_DIR"]),
+        private,
+        public,
+        fingerprint,
+        stop=stop,
+    )
+    server, url = _serve()
+    out = tmp_path / "blocked.epi"
+    approved = {"claim_id": "4471", "amount_eur": 8400, "payee": "J. Doe"}
+    try:
+        with record(
+            str(out), witness_url=url, witness_secret="preaction-secret"
+        ) as epi:
+            gate = ApprovalGate(
+                default_timeout=10,
+                witness_url=url,
+                witness_secret="preaction-secret",
+            )
+            grant = gate.request_signed(tool="payout", arguments=approved)
+            with pytest.raises(PreActionApprovalBlocked, match="arguments changed"):
+                grant.release(arguments={**approved, "amount_eur": 9400})
+        payloads = [json.loads(item["body"]) for item in CaptureHandler.received]
+    finally:
+        stop.set()
+        thread.join(timeout=2)
+        server.shutdown()
+
+    assert not any(p.get("type") == "epi.approval_executed" for p in payloads)
+    log = _log(payloads, tmp_path / "received.jsonl")
+
+    # Strict flag with the witness: the block is clean, nothing ran.
+    report, code = _verify(out, log)
+    item = report["pre_action_approval"]["requests"][0]
+    assert item["status"] == "blocked_args_changed", item
+    assert item["independent"] is True
+    assert item["execution_index"] is None
+    assert any("blocked, not executed" in f for f in item["findings"])
+    assert report["pre_action_approval"]["problems"] == 0
+    assert code == 0, report["decision"]
+
+    human = runner.invoke(
+        cli_app,
+        ["verify", str(out), "--witness-log", str(log), "--require-pre-action-approval", "-v"],
+    )
+    assert "BLOCKED: ARGS CHANGED (NOT EXECUTED)" in human.output
+    assert "ACTION WITHOUT APPROVAL" not in human.output
+
+    # Without a witness the block is vendor-chain-only: same status, strict fails.
+    report, code = _verify(out)
+    item = report["pre_action_approval"]["requests"][0]
+    assert item["status"] == "blocked_args_changed", item
+    assert item["independent"] is False
+    assert code == 1
+
+
+def _signed_steps(monkeypatch, tmp_path: Path, *tail: dict) -> tuple[list[dict], dict]:
+    from epi_core.pre_action import build_request, sign_response
+
+    env = _env(monkeypatch, tmp_path)
+    private, public, fingerprint = _approver_key(env["approver"])
+    _pin("alice@bank.com", public)
+    request = build_request(
+        tool="payout",
+        arguments={"claim_id": "4471", "amount_eur": 8400, "payee": "J. Doe"},
+        workflow_id="wf",
+        request_id="aprq_args",
+        nonce="n" * 32,
+        timeout_seconds=600,
+    )
+    response = sign_response(
+        request,
+        decision="approve",
+        approver="alice@bank.com",
+        key_fingerprint=fingerprint,
+        public_key=public,
+        private_key=private,
+    )
+    steps = [
+        {"index": 0, "kind": "approval.request", "content": request},
+        {
+            "index": 1,
+            "kind": "approval.response",
+            "content": {
+                "request_id": request["request_id"],
+                "request_digest": request["request_digest"],
+                "response": response,
+                "approver_key_colocated": False,
+            },
+        },
+    ]
+    for offset, step in enumerate(tail):
+        steps.append({"index": 2 + offset, **step})
+    return steps, request
+
+
+def test_execution_with_changed_args_is_still_args_changed(
+    monkeypatch, tmp_path: Path
+) -> None:
+    from epi_core.approvers import ApproverRegistry
+    from epi_core.pre_action import ARGS_CHANGED, analyze
+
+    steps, request = _signed_steps(
+        monkeypatch,
+        tmp_path,
+        {
+            "kind": "approval.executed",
+            "content": {"request_id": "aprq_args", "args_digest": "f" * 64},
+        },
+    )
+    result = analyze(steps, None, registry=ApproverRegistry(), sealing_key="00" * 32)
+    item = result["requests"][0]
+    assert item["status"] == ARGS_CHANGED
+    assert "arguments at execution differ from the approved arguments" in item["findings"]
+    assert result["problems"] == 1
+
+
+def test_blocked_args_change_with_witnessed_execution_is_args_changed(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """A chain that records a block while the witness saw an execution is not clean."""
+    from epi_core.approvers import ApproverRegistry
+    from epi_core.pre_action import ARGS_CHANGED, analyze
+
+    steps, request = _signed_steps(
+        monkeypatch,
+        tmp_path,
+        {
+            "kind": "approval.args_mismatch",
+            "content": {
+                "request_id": "aprq_args",
+                "expected_args_digest": "a" * 64,
+                "actual_args_digest": "b" * 64,
+                "tool": "payout",
+            },
+        },
+    )
+    witness = [
+        {"type": kind, "request_id": "aprq_args", "received_at": f"2026-11-08T10:00:0{i}+00:00"}
+        for i, kind in enumerate(
+            ["epi.approval_request", "epi.approval_response", "epi.approval_executed"]
+        )
+    ]
+    result = analyze(steps, witness, registry=ApproverRegistry(), sealing_key="00" * 32)
+    item = result["requests"][0]
+    assert item["status"] == ARGS_CHANGED
+    assert result["problems"] == 1
+
+
 def test_nonce_reuse_blocks_the_second_execution(monkeypatch, tmp_path: Path) -> None:
     from epi_recorder import record
     from epi_recorder.trust import (
