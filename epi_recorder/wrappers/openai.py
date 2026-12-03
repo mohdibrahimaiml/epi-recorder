@@ -18,6 +18,7 @@ from epi_core.operation_identity import (
 )
 from epi_core.time_utils import utc_now_iso
 from epi_recorder.wrappers.base import TracedClientBase, is_async_resource
+from epi_recorder.wrappers._streams import AsyncManager, AsyncStream, StreamRecorder, SyncManager, SyncStream
 from epi_recorder.wrappers._extract import (
     openai_choice,
     openai_request_fields,
@@ -111,13 +112,19 @@ class TracedCompletions:
         return self._invoke(self._completions.parse, *args, **kwargs)
 
     def stream(self, *args, **kwargs) -> Any:
-        """``with client.chat.completions.stream(...)``.
+        """``with client.chat.completions.stream(...)``, recorded as it goes.
 
-        The SDK's helper returns a manager that is also an iterator; the
-        streaming handler below already returns exactly that, so there is one
-        code path for both spellings.
+        Wraps the SDK's own manager so ``get_final_completion()`` and the SDK's
+        event objects behave exactly as they do unwrapped.
         """
-        return self.create(*args, **kwargs, stream=True)
+        stream_helper = getattr(self._completions, "stream", None)
+        if stream_helper is None:
+            return self._create_streaming(*args, **kwargs)
+        ctx = self._begin_stream(kwargs)
+        recorder = self._make_recorder(ctx)
+        if is_async_resource(self._completions):
+            return AsyncManager(stream_helper(*args, **kwargs), recorder)
+        return SyncManager(stream_helper(*args, **kwargs), recorder)
 
     def _invoke(self, call, *args, **kwargs) -> Any:
         session = self._get_session()
@@ -153,12 +160,7 @@ class TracedCompletions:
         # Route streaming calls to dedicated handler. The wrapper is both an
         # iterator and a context manager, and closes deterministically.
         if kwargs.get("stream", False):
-            if is_async_resource(self._completions):
-                # AsyncOpenAI: the coroutine resolves to the SDK's async
-                # stream. _ManagedStream is not awaitable, and iscoroutinefunction
-                # is False because both SDKs decorate create().
-                return self._completions.create(*args, **kwargs)
-            return _ManagedStream(self._create_streaming(*args, **kwargs))
+            return self._create_streaming(*args, **kwargs)
 
         # Extract request info
         model = kwargs.get("model", "unknown")
@@ -308,205 +310,100 @@ class TracedCompletions:
         return response
 
     def _create_streaming(self, *args, **kwargs) -> Any:
-        """
-        Create a streaming chat completion with automatic EPI tracing.
-        
-        Yields chunks while accumulating the full response for logging.
-        After streaming completes, logs the assembled response.
-        """
+        """``create(stream=True)``: record the request, then wrap the stream."""
+        ctx = self._begin_stream(kwargs)
+        recorder = self._make_recorder(ctx)
+        call_kwargs = dict(kwargs)
+        call_kwargs["stream"] = True
+        try:
+            call = self._completions.create(*args, **call_kwargs)
+        except Exception as exc:
+            recorder.finish("error", error=exc)
+            raise
+        if inspect.isawaitable(call):
+            return self._await_stream(call, recorder)
+        return SyncStream(call, recorder)
+
+    async def _await_stream(self, call, recorder):
+        try:
+            raw = await call
+        except Exception as exc:
+            recorder.finish("error", error=exc)
+            raise
+        return AsyncStream(raw, recorder)
+
+    def _begin_stream(self, kwargs):
+        """Write llm.request + llm.pre_commit before the SDK call is made."""
         session = self._get_session()
-        
-        # Extract request info
         model = kwargs.get("model", "unknown")
         messages = kwargs.get("messages", [])
-        request_fields = openai_request_fields(kwargs)
-
         correlation = make_correlation(new_group_id(), new_operation_id())
-
-        # Log request + pre_commit for streaming (was missing)
         if session:
-            import hashlib as _hashlib2
-            import json as _json2
+            import hashlib as _hashlib
+            import json as _json
+
             try:
-                _canonical_msg2 = _json2.dumps(messages, sort_keys=True, ensure_ascii=False, default=str)
+                canonical = _json.dumps(messages, sort_keys=True, ensure_ascii=False, default=str)
             except Exception:
-                _canonical_msg2 = str(messages)
-            pre_hash_hex2 = _hashlib2.sha256((_canonical_msg2 + str(model)).encode("utf-8")).hexdigest()
+                canonical = str(messages)
+            pre_hash = _hashlib.sha256((canonical + str(model)).encode("utf-8")).hexdigest()
             session.log_step("llm.request", {
                 "provider": self._provider,
                 "model": model,
                 "messages": messages,
                 "stream": True,
                 "timestamp": utc_now_iso(),
-                "pre_commit_hash": pre_hash_hex2,
+                "pre_commit_hash": pre_hash,
                 "correlation": correlation,
-                **request_fields,
+                **openai_request_fields(kwargs),
             })
             session.log_step("llm.pre_commit", {
                 "provider": self._provider,
                 "model": model,
-                "messages_hash": pre_hash_hex2,
+                "messages_hash": pre_hash,
                 "message_count": len(messages),
                 "stream": True,
                 "timestamp": utc_now_iso(),
                 "correlation": correlation,
             })
-            # NOTE: per-call TSA anchoring was attempted here and deliberately
-            # removed — see note above. Heartbeat checkpoints supersede it.
-        
-        # Force stream=True
-        kwargs["stream"] = True
-        
-        start_time = time.time()
-        accumulated_content = []
-        accumulated_tool_calls: dict[int, dict] = {}
-        accumulated_reasoning: list[str] = []
-        finish_reason = None
-        usage = None
-        served_model = None
-        response_id = None
-        system_fingerprint = None
-        created = None
-        terminal_logged = False
-        
-        try:
-            stream = self._completions.create(*args, **kwargs)
-            
-            for chunk in stream:
-                # Accumulate content + tool_calls + reasoning from delta
-                if hasattr(chunk, "choices") and chunk.choices:
-                    delta = chunk.choices[0].delta
-                    if hasattr(delta, "content") and delta.content:
-                        accumulated_content.append(delta.content)
-                    # Tool calls in streaming delta
-                    if hasattr(delta, "tool_calls") and delta.tool_calls:
-                        for tc in delta.tool_calls:
-                            idx = getattr(tc, "index", 0) or 0
-                            entry = accumulated_tool_calls.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
-                            if getattr(tc, "id", None):
-                                entry["id"] = tc.id
-                            if getattr(tc, "type", None):
-                                entry["type"] = tc.type
-                            if getattr(tc, "function", None):
-                                fn = tc.function
-                                if getattr(fn, "name", None):
-                                    entry["function"]["name"] = fn.name
-                                if getattr(fn, "arguments", None):
-                                    entry["function"]["arguments"] += fn.arguments
-                    # Legacy function_call
-                    if hasattr(delta, "function_call") and delta.function_call:
-                        fc = delta.function_call
-                        accumulated_tool_calls.setdefault(0, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
-                        if getattr(fc, "name", None):
-                            accumulated_tool_calls[0]["function"]["name"] = fc.name
-                        if getattr(fc, "arguments", None):
-                            accumulated_tool_calls[0]["function"]["arguments"] += fc.arguments
-                    # Reasoning / refusal
-                    if hasattr(delta, "reasoning") and getattr(delta, "reasoning", None):
-                        accumulated_reasoning.append(str(delta.reasoning))
-                    if hasattr(delta, "refusal") and getattr(delta, "refusal", None):
-                        accumulated_reasoning.append(str(delta.refusal))
-                    if hasattr(chunk.choices[0], "finish_reason") and chunk.choices[0].finish_reason:
-                        finish_reason = chunk.choices[0].finish_reason
-                
-                # Server-side identity arrives on every chunk; keep the first
-                # non-empty value seen.
-                served_model = served_model or scalar(getattr(chunk, "model", None))
-                response_id = response_id or scalar(getattr(chunk, "id", None))
-                system_fingerprint = system_fingerprint or scalar(
-                    getattr(chunk, "system_fingerprint", None)
-                )
-                created = created if created is not None else scalar(
-                    getattr(chunk, "created", None)
-                )
+        return {
+            "session": session,
+            "model": model,
+            "correlation": correlation,
+            "started": time.time(),
+        }
 
-                # Check for usage in final chunk (OpenAI sends it with stream_options)
-                reported_usage = _openai_usage(getattr(chunk, "usage", None))
-                if reported_usage:
-                    usage = reported_usage
-                
-                yield chunk
-            
-            latency = time.time() - start_time
-            
-            # Log assembled response after streaming completes
-            if session:
-                msg: dict = {
-                    "role": "assistant",
-                    "content": "".join(accumulated_content),
-                }
-                tool_calls = [accumulated_tool_calls[k] for k in sorted(accumulated_tool_calls)]
-                if tool_calls:
-                    msg["tool_calls"] = tool_calls
-                if accumulated_reasoning:
-                    msg["reasoning"] = "".join(accumulated_reasoning)
-                response_data = {
-                    "provider": self._provider,
-                    "model": model,
-                    "choices": [{
-                        "message": msg,
-                        "finish_reason": finish_reason,
-                    }],
-                    "stream": True,
-                    "latency_seconds": round(latency, 3),
-                    "timestamp": utc_now_iso(),
-                }
-                if served_model:
-                    response_data["served_model"] = served_model
-                if response_id:
-                    response_data["response_id"] = response_id
-                if system_fingerprint:
-                    response_data["system_fingerprint"] = system_fingerprint
-                if created is not None:
-                    response_data["created"] = created
-                if tool_calls:
-                    response_data["tool_calls"] = tool_call_summary(tool_calls)
-                if usage:
-                    response_data["usage"] = usage
-                response_data["correlation"] = correlation
-                
-                session.log_step("llm.response", response_data)
-                terminal_logged = True
-        
-        except Exception as e:
-            latency = time.time() - start_time
-            
-            if session:
-                session.log_step("llm.error", {
-                    "provider": self._provider,
-                    "model": model,
-                    "error": str(e),
-                    "error_type": type(e).__name__,
-                    "stream": True,
-                    "latency_seconds": round(latency, 3),
-                    "timestamp": utc_now_iso(),
-                    "correlation": correlation,
-                })
-                terminal_logged = True
-            
-            raise
-        finally:
-            # A consumer that stops iterating (break / close / GeneratorExit)
-            # never reaches the success block. The operation DID start, so it
-            # must end in a recorded terminal event — otherwise the verifier
-            # correctly reports a missing terminal, which is a real gap, not
-            # a cancelled stream.
-            if session and not terminal_logged:
-                try:
-                    session.log_step("llm.response", {
-                        "provider": self._provider,
-                        "model": model,
-                        "choices": [],
-                        "stream": True,
-                        "finish_reason": "cancelled",
-                        "cancelled": True,
-                        "latency_seconds": round(time.time() - start_time, 3),
-                        "timestamp": utc_now_iso(),
-                        "correlation": correlation,
-                    })
-                except Exception:
-                    # Closing a generator must never raise into the caller.
-                    pass
+    def _emit_response(self, session, content):
+        """Emit the terminal llm.response for a streamed call."""
+        if session:
+            session.log_step("llm.response", content)
+
+    def _make_recorder(self, ctx):
+        return StreamRecorder(
+            ctx["session"],
+            provider=self._provider,
+            model=ctx["model"],
+            correlation=ctx["correlation"],
+            started=ctx["started"],
+            shape="openai",
+            log_response=self._log_response,
+            log_error=self._log_error,
+            emit_response=self._emit_response,
+        )
+
+    def _log_error(self, session, model, exc, *, latency, correlation):
+        if not session:
+            return
+        session.log_step("llm.error", {
+            "provider": self._provider,
+            "model": model,
+            "error": str(exc),
+            "error_type": type(exc).__name__,
+            "latency_seconds": round(latency, 3),
+            "timestamp": utc_now_iso(),
+            "correlation": correlation,
+        })
+
 
 
 class TracedChat:
