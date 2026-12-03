@@ -17,7 +17,7 @@ from epi_core.operation_identity import (
     new_operation_id,
 )
 from epi_core.time_utils import utc_now_iso
-from epi_recorder.wrappers.base import TracedClientBase
+from epi_recorder.wrappers.base import TracedClientBase, is_async_resource
 from epi_recorder.wrappers._extract import (
     openai_choice,
     openai_request_fields,
@@ -153,9 +153,10 @@ class TracedCompletions:
         # Route streaming calls to dedicated handler. The wrapper is both an
         # iterator and a context manager, and closes deterministically.
         if kwargs.get("stream", False):
-            if inspect.iscoroutinefunction(self._completions.create):
-                # AsyncOpenAI: the same awaitable contract. Returning
-                # _ManagedStream here raised "can't be used in 'await'".
+            if is_async_resource(self._completions):
+                # AsyncOpenAI: the coroutine resolves to the SDK's async
+                # stream. _ManagedStream is not awaitable, and iscoroutinefunction
+                # is False because both SDKs decorate create().
                 return self._completions.create(*args, **kwargs)
             return _ManagedStream(self._create_streaming(*args, **kwargs))
 

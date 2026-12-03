@@ -113,3 +113,13 @@ class TracedClientBase(ABC):
             if correlation is not None:
                 content["correlation"] = correlation
             session.log_step("llm.error", content)
+
+
+def is_async_resource(resource: Any) -> bool:
+    """True when an SDK resource belongs to an async client.
+
+    Both SDKs decorate `create`, so `inspect.iscoroutinefunction()` returns
+    False for `AsyncOpenAI`/`AsyncAnthropic`. The resource class name is the
+    reliable signal (`AsyncCompletions` vs `Completions`).
+    """
+    return type(resource).__name__.startswith("Async")
