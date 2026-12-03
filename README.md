@@ -260,8 +260,7 @@ Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); reco
 
 - **Redaction on** (`redact=True`); `redact=False` warns.
 - **Verification local** — integrity and signature checks need no network.
-- **Sealing asks a public TSA only for a hash**, never the file. Switch off with `EPI_NOTARIZE=0`,
-  or point at your own with `EPI_TSA_URLS`.
+- **Sealing asks a public TSA only for a hash**, never the file. One attempt gets about 3 s (`EPI_TSA_TIMEOUT`; set `EPI_NOTARIZE=0` to skip it). A timeout seals without a token and `epi verify` reports "Timestamp: none"; the seal itself stays valid. Point at your own TSA with `EPI_TSA_URLS`.
 - **Seal ≠ identity ≠ policy.** Three checks, three answers.
 - **Windows binaries:** how the installer and Store package are signed, and by whom, is in
   [CODE_SIGNING_POLICY.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CODE_SIGNING_POLICY.md).

@@ -1537,8 +1537,9 @@ class EPIContainer:
                             ) or "none configured"
                             print(
                                 "[EPI] No trusted timestamp: time-stamp service "
-                                f"unreachable ({_hosts}); sealed without independent "
-                                "time. Set EPI_NOTARIZE=0 to skip this check.",
+                                f"unreachable ({_hosts}) within its time budget; "
+                                "sealed without independent time. Set EPI_NOTARIZE=0 "
+                                "to skip this check, or EPI_TSA_TIMEOUT to adjust it.",
                                 file=_sys.stderr,
                             )
             except Exception as _ne:

@@ -218,15 +218,19 @@ def _response_nonce(token: bytes) -> int | None:
 
 
 def _tsa_timeout() -> httpx.Timeout:
-    """How long to wait for the time-stamp service. EPI_TSA_TIMEOUT (seconds) overrides the 10 s default;
-    the hosted evidence server sets a few seconds so a slow public service can never hold a seal hostage.
-    All configured TSAs are asked in parallel, so this is also the worst-case added seal time."""
+    """How long to wait for the time-stamp service.
+
+    ``EPI_TSA_TIMEOUT`` (seconds) overrides the 3 s default: one service
+    attempt's worth of wait, so a silent TSA can never hold the seal for the
+    old 10 s. All configured TSAs are asked in parallel, so this is also the
+    worst-case added seal time.
+    """
     try:
-        total = float(os.environ.get("EPI_TSA_TIMEOUT") or 10.0)
+        total = float(os.environ.get("EPI_TSA_TIMEOUT") or 3.0)
     except ValueError:
-        total = 10.0
+        total = 3.0
     total = max(0.5, total)
-    return httpx.Timeout(total, connect=min(total, 5.0))
+    return httpx.Timeout(total, connect=min(total, 3.0))
 
 
 def _submit_rfc3161(digest_hex: str, tsa_url: str = DEFAULT_TSA_URL) -> Optional[bytes]:

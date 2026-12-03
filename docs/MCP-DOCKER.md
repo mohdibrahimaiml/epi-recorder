@@ -82,7 +82,7 @@ None are required. The ones that change behaviour for a local stdio container:
 | `EPI_MCP_KEYS_DIR` | `/home/app/.epi/keys` | Where the server's Ed25519 signing key is stored. Created on first seal; mount a volume here to keep the same signer across runs. |
 | `EPI_SIGNING_SEED` | unset | Optional 32+ character server seed. When set, per-caller signing keys are derived from it instead of being generated and stored, so signers stay stable even if the container filesystem is reset. Guard it like a root key. |
 | `EPI_NOTARIZE` | `1` (on) | On seal, a hash is sent to a public RFC 3161 time-stamp service (no content leaves the server). Set to `0` for a fully offline container; seals then carry no trusted timestamp. |
-| `EPI_TSA_TIMEOUT` | `6` | Seconds to wait for the time-stamp service before sealing without a token. |
+| `EPI_TSA_TIMEOUT` | `3` | Seconds to wait for the time-stamp service before sealing without a token (one service attempt). |
 
 `EPI_MCP_TOKEN`, `EPI_OAUTH_SECRET`, `EPI_OIDC_*` and `EPI_IDP_*` are for the
 hosted HTTP transport (`epi-mcp-http`); the stdio server ignores them apart from

@@ -5,6 +5,10 @@ This command only uploads runs the vendor *selects* (disputes, samples,
 audit requests) to their EPI Cloud workspace; every run's full `.epi` belongs in
 the customer's own bucket (M4), and every run is witness-reported regardless.
 
+Auto-push is outbox-first: a sealed run is queued in `~/.epi/cloud_outbox.jsonl`
+and delivered from a background thread, so record() exit never waits on the
+Cloud host. `epi cloud flush` retries pending entries.
+
 Credentials: flags win, then EPI_CLOUD_URL / EPI_CLOUD_ORG / EPI_CLOUD_API_KEY,
 then `epi cloud login` (saved to ~/.epi/cloud.json, mode 0600).
 """
@@ -15,7 +19,9 @@ import hashlib
 import json
 import os
 import sys
+import threading
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +57,118 @@ def load_config() -> dict[str, Any]:
         return data if isinstance(data, dict) else {}
     except Exception:
         return {}
+
+
+# ---------------------------------------------------------------------------
+# Auto-push outbox
+#
+# Record exit must not wait for the network. A sealed file is queued here
+# (path, sha256, customer, created_at) and delivered from a daemon thread;
+# the entry is removed only after the server confirms receipt. A process that
+# exits before delivery finishes leaves the entry behind, and the next
+# record() exit or `epi cloud flush` retries it.
+# ---------------------------------------------------------------------------
+
+CLOUD_OUTBOX_NAME = "cloud_outbox.jsonl"
+_APPEND_LOCK = threading.Lock()
+
+
+def cloud_outbox_path() -> Path:
+    """`~/.epi/cloud_outbox.jsonl`, honouring `EPI_HOME` as the state dir."""
+    return _state_dir() / CLOUD_OUTBOX_NAME
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def read_cloud_outbox(path: Path | None = None) -> list[dict[str, Any]]:
+    """All pending cloud-push entries (one JSON object per line). Never raises."""
+    target = Path(path) if path else cloud_outbox_path()
+    try:
+        if not target.is_file():
+            return []
+        entries: list[dict[str, Any]] = []
+        for line in target.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except Exception:
+                continue
+            if isinstance(entry, dict) and entry.get("path"):
+                entries.append(entry)
+        return entries
+    except Exception:
+        return []
+
+
+def _write_cloud_outbox_unlocked(entries: list[dict[str, Any]], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
+    tmp.write_text(
+        "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries),
+        encoding="utf-8",
+    )
+    os.replace(tmp, path)
+
+
+def _append_cloud_outbox(entry: dict[str, Any], path: Path) -> None:
+    from epi_core.filelock import FileLock
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
+    with _APPEND_LOCK, FileLock(path, timeout=10.0, raise_on_timeout=False):
+        # O_APPEND keeps separate processes from overwriting each other's
+        # entries; the lock covers Windows' emulated append.
+        fd = os.open(str(path), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
+        try:
+            view = memoryview(data)
+            while view:
+                written = os.write(fd, view)
+                view = view[written:]
+        finally:
+            os.close(fd)
+
+
+def drop_cloud_outbox_entries(
+    ids: list[str], path: Path | None = None
+) -> list[dict[str, Any]]:
+    """Remove entries by id. Returns what was removed."""
+    target = Path(path) if path else cloud_outbox_path()
+    drop = {str(i) for i in ids}
+    if not drop:
+        return []
+    from epi_core.filelock import FileLock
+
+    with _APPEND_LOCK, FileLock(target, timeout=10.0, raise_on_timeout=False):
+        entries = read_cloud_outbox(target)
+        removed = [e for e in entries if str(e.get("id")) in drop]
+        if removed:
+            _write_cloud_outbox_unlocked(
+                [e for e in entries if str(e.get("id")) not in drop], target
+            )
+    return removed
+
+
+def _mark_cloud_outbox_error(
+    entry_id: str, error: str, path: Path | None = None
+) -> None:
+    target = Path(path) if path else cloud_outbox_path()
+    from epi_core.filelock import FileLock
+
+    with _APPEND_LOCK, FileLock(target, timeout=10.0, raise_on_timeout=False):
+        entries = read_cloud_outbox(target)
+        changed = False
+        for entry in entries:
+            if str(entry.get("id")) != str(entry_id):
+                continue
+            entry["attempts"] = int(entry.get("attempts") or 0) + 1
+            entry["last_error"] = str(error)[:300]
+            changed = True
+        if changed:
+            _write_cloud_outbox_unlocked(entries, target)
 
 
 def resolve_creds(url: str | None, org: str | None, api_key: str | None) -> dict[str, str]:
@@ -835,60 +953,248 @@ def auto_push_enabled() -> bool:
     return load_config().get("auto_push") is True
 
 
-def auto_push_sealed(path: str | Path) -> None:
-    """Push a just-sealed run when auto-push is on. Never raises.
+def _auto_push_creds(cfg: dict[str, Any] | None = None) -> dict[str, str]:
+    """Explicit environment wins, then the saved `epi cloud login`."""
+    saved = cfg if cfg is not None else load_config()
+    return {
+        "url": (os.getenv("EPI_CLOUD_URL") or saved.get("url") or "").rstrip("/"),
+        "org": os.getenv("EPI_CLOUD_ORG") or saved.get("org_id") or saved.get("org") or "",
+        "key": os.getenv("EPI_CLOUD_API_KEY") or saved.get("api_key") or saved.get("key") or "",
+    }
 
-    Called by the recorder after the seal and the witness report, so the
-    server can match the file against the customer's witness. Prints one
-    line to stderr either way; a failure says how to retry by hand.
+
+def auto_push_timeout() -> float:
+    """Bound for one background upload attempt (EPI_AUTO_PUSH_TIMEOUT, default 30)."""
+    try:
+        return max(0.5, float(os.getenv("EPI_AUTO_PUSH_TIMEOUT") or 30.0))
+    except (TypeError, ValueError):
+        return 30.0
+
+
+def queue_cloud_push(
+    path: str | Path,
+    *,
+    cfg: dict[str, Any] | None = None,
+    customer: str | None = None,
+) -> dict[str, Any] | None:
+    """Stage a sealed file for upload. Local only: hash + append.
+
+    The contents are re-checked with ``local_seal_check`` immediately before
+    the upload (``_deliver_cloud_entry``), so a file whose contents no longer
+    match its signed manifest is never sent. Returns the outbox entry, or None
+    when the file cannot be queued. Never raises.
+    """
+    file = Path(path)
+    saved = cfg if cfg is not None else load_config()
+    try:
+        digest, crc, size = file_hashes(file)
+    except (ValueError, OSError) as exc:
+        print(f"[EPI] Cloud: NOT pushed: {exc}", file=sys.stderr)
+        return None
+    resolved = str(file.resolve())
+    # A CLI wrapper and an instrumented session can both queue the same seal;
+    # one pending entry per identical file is enough.
+    for existing in read_cloud_outbox():
+        if (
+            existing.get("pending")
+            and str(existing.get("path")) == resolved
+            and str(existing.get("sha256")) == digest
+        ):
+            return existing
+    entry = {
+        "id": hashlib.sha256(
+            f"{_utc_now_iso()}|{resolved}|{digest}|{os.getpid()}".encode()
+        ).hexdigest()[:16],
+        "created_at": _utc_now_iso(),
+        "path": resolved,
+        "sha256": digest,
+        "crc32": crc,
+        "size_bytes": size,
+        "customer": (str(customer).strip() if customer else None)
+        or saved.get("customer"),
+        "reason": "other",
+        "pending": True,
+        "attempts": 0,
+        "last_error": None,
+    }
+    try:
+        _append_cloud_outbox(entry, cloud_outbox_path())
+    except Exception as exc:
+        print(f"[EPI] Cloud: NOT queued: {exc.__class__.__name__}", file=sys.stderr)
+        return None
+    return entry
+
+
+def _deliver_cloud_entry(
+    entry: dict[str, Any],
+    *,
+    creds: dict[str, str],
+    cfg: dict[str, Any],
+    timeout: float,
+) -> dict[str, Any]:
+    """Upload one queued entry. Re-checks the file and its seal first."""
+    file = Path(str(entry.get("path") or ""))
+    retry = f'epi cloud push "{file}"'
+    if not file.is_file():
+        raise PushError(f"{file.name} is no longer on disk - retry with: {retry}")
+    try:
+        digest, crc, size = file_hashes(file)
+        manifest_json = read_manifest(file)
+    except (ValueError, OSError) as exc:
+        raise PushError(str(exc)) from exc
+    if str(entry.get("sha256") or "") and digest != str(entry.get("sha256")):
+        raise PushError(f"{file.name} changed after it was queued - not pushed")
+    seal_ok, seal_reason = local_seal_check(file)
+    if not seal_ok:
+        raise PushError(f"{file.name} {seal_reason} - not pushed")
+    return _upload(
+        file,
+        digest,
+        crc,
+        size,
+        manifest_json,
+        creds,
+        str(entry.get("customer") or cfg.get("customer") or "") or None,
+        str(entry.get("reason") or "other"),
+        timeout,
+    )
+
+
+def flush_cloud_outbox(
+    *,
+    timeout: float | None = None,
+    path: Path | None = None,
+    cfg: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Deliver every pending auto-push entry. Never raises.
+
+    A failure leaves its entry in the outbox with ``last_error`` so the next
+    record() exit or `epi cloud flush` retries it.
+    """
+    saved = cfg if cfg is not None else load_config()
+    target = Path(path) if path else cloud_outbox_path()
+    entries = read_cloud_outbox(target)
+    summary: dict[str, Any] = {
+        "entries": len(entries),
+        "delivered": [],
+        "failed": {},
+        "details": {},
+    }
+    if not entries:
+        return summary
+    creds = _auto_push_creds(saved)
+    if not all(creds.values()):
+        for entry in entries:
+            entry_id = str(entry.get("id"))
+            summary["failed"][entry_id] = (
+                "this computer is not connected - run: epi cloud login"
+            )
+        return summary
+    budget = auto_push_timeout() if timeout is None else max(0.5, float(timeout))
+    for entry in entries:
+        entry_id = str(entry.get("id"))
+        try:
+            created = _deliver_cloud_entry(
+                entry, creds=creds, cfg=saved, timeout=budget
+            )
+        except Exception as exc:
+            message = str(exc) or exc.__class__.__name__
+            _mark_cloud_outbox_error(entry_id, message, target)
+            summary["failed"][entry_id] = message
+            continue
+        drop_cloud_outbox_entries([entry_id], target)
+        summary["delivered"].append(entry_id)
+        summary["details"][entry_id] = created
+    return summary
+
+
+def deliver_cloud_outbox_in_background(
+    *, timeout: float | None = None
+) -> threading.Thread:
+    """Retry every pending entry from a daemon thread. Never blocks the caller."""
+
+    def _run() -> None:
+        try:
+            flush_cloud_outbox(timeout=timeout)
+        except Exception:
+            pass
+
+    thread = threading.Thread(target=_run, name="epi-cloud-deliver", daemon=True)
+    thread.start()
+    return thread
+
+
+def auto_push_sealed(
+    path: str | Path,
+    *,
+    wait: bool = True,
+    customer: str | None = None,
+) -> dict[str, Any] | None:
+    """Queue a just-sealed run. Never raises.
+
+    ``wait=False`` is the record()-exit path: it appends the outbox entry,
+    starts a daemon delivery thread and returns immediately. ``wait=True``
+    keeps the old synchronous behaviour for explicit callers, but still
+    removes the entry only after the server confirmed receipt.
     """
     try:
         if not auto_push_enabled():
-            return
+            return None
         file = Path(path)
-        retry = f'epi cloud push "{file}"'
         cfg = load_config()
-        creds = {
-            "url": (os.getenv("EPI_CLOUD_URL") or cfg.get("url") or "").rstrip("/"),
-            "org": os.getenv("EPI_CLOUD_ORG") or cfg.get("org_id") or cfg.get("org") or "",
-            "key": os.getenv("EPI_CLOUD_API_KEY") or cfg.get("api_key") or cfg.get("key") or "",
-        }
+        creds = _auto_push_creds(cfg)
         if not all(creds.values()):
-            print("[EPI] Cloud: NOT pushed: this computer is not connected - run: epi cloud login", file=sys.stderr)
-            return
+            print(
+                "[EPI] Cloud: NOT pushed: this computer is not connected - run: epi cloud login",
+                file=sys.stderr,
+            )
+            return None
+        entry = queue_cloud_push(file, cfg=cfg, customer=customer)
+        if entry is None:
+            return None
+        entry_id = str(entry.get("id"))
+        if not wait:
+            print(
+                f"[EPI] Cloud: {file.name} queued for upload "
+                "(retry: epi cloud flush)",
+                file=sys.stderr,
+            )
+            # The entry is already durable. A daemon thread attempts every
+            # pending push; if this process exits first the entry stays.
+            deliver_cloud_outbox_in_background(timeout=auto_push_timeout())
+            return entry
+        retry = f'epi cloud push "{file}"'
         try:
-            digest, crc, size = file_hashes(file)
-            manifest_json = read_manifest(file)
-        except ValueError as exc:
-            print(f"[EPI] Cloud: NOT pushed: {exc}", file=sys.stderr)
-            return
-        seal_ok, seal_reason = local_seal_check(file)
-        if not seal_ok:
-            print(f"[EPI] Cloud: NOT pushed: {file.name} {seal_reason}.", file=sys.stderr)
-            return
-        try:
-            timeout = float(os.getenv("EPI_AUTO_PUSH_TIMEOUT") or 30)
-        except ValueError:
-            timeout = 30.0
-        try:
-            created = _upload(
-                file, digest, crc, size, manifest_json, creds, cfg.get("customer"), "other", timeout
+            created = _deliver_cloud_entry(
+                entry, creds=creds, cfg=cfg, timeout=auto_push_timeout()
             )
         except PushError as exc:
+            _mark_cloud_outbox_error(entry_id, str(exc))
             print(f"[EPI] Cloud: NOT pushed: {exc} - retry with: {retry}", file=sys.stderr)
-            return
+            return entry
+        drop_cloud_outbox_entries([entry_id])
         if created.get("deduped") or created.get("already_stored"):
-            print(f"[EPI] Cloud: already in your workspace ({created.get('id')})", file=sys.stderr)
-            return
+            print(
+                f"[EPI] Cloud: already in your workspace ({created.get('id')})",
+                file=sys.stderr,
+            )
+            return entry
         print(
-            f"[EPI] Cloud: pushed {file.name} - witness: {_witness_label(created.get('witness_status'))}",
+            f"[EPI] Cloud: pushed {file.name} - "
+            f"witness: {_witness_label(created.get('witness_status'))}",
             file=sys.stderr,
         )
+        return entry
     except Exception as exc:  # never let a push break the seal
         try:
-            print(f"[EPI] Cloud: NOT pushed: {exc.__class__.__name__} - retry with: epi cloud push \"{path}\"", file=sys.stderr)
+            print(
+                f"[EPI] Cloud: NOT pushed: {exc.__class__.__name__} - "
+                f'retry with: epi cloud push "{path}"',
+                file=sys.stderr,
+            )
         except Exception:
             pass
+        return None
 
 
 _WITNESS_LABELS = {
@@ -916,6 +1222,13 @@ def _waiting_witness_reports() -> int:
         return 0
 
 
+def _waiting_cloud_pushes() -> int:
+    try:
+        return len(read_cloud_outbox())
+    except Exception:
+        return 0
+
+
 def _print_this_computer(creds: dict[str, str], who: dict | None = None) -> None:
     """What this computer is set to (works for push-only keys)."""
     cfg = load_config()
@@ -927,6 +1240,7 @@ def _print_this_computer(creds: dict[str, str], who: dict | None = None) -> None
         os.getenv("EPI_WITNESS_URL")
     )
     waiting = _waiting_witness_reports()
+    pushes = _waiting_cloud_pushes()
     try:
         from epi_core.webhook import (
             format_witness_capabilities,
@@ -941,6 +1255,10 @@ def _print_this_computer(creds: dict[str, str], who: dict | None = None) -> None
         ("Customer", customer or "none yet - run epi cloud login"),
         ("Cloud", creds.get("url") or ""),
         ("Auto-push", "on" if cfg.get("auto_push") is True else "off"),
+        (
+            "Cloud pushes waiting",
+            str(pushes) + (" (details: epi cloud outbox)" if pushes else ""),
+        ),
         ("Witness", "set up" if witness else "not set up - run epi cloud login"),
         ("Witness reports waiting", str(waiting) + (" (details: epi witness status)" if waiting else "")),
         ("Witness accepts", accepts),
@@ -948,6 +1266,66 @@ def _print_this_computer(creds: dict[str, str], who: dict | None = None) -> None
     console.print("[bold]This computer[/bold]")
     for label, value in rows:
         console.print(f"  {label + ':':<25}{escape(value)}")
+
+
+@app.command("flush")
+def flush(
+    timeout: float | None = typer.Option(
+        None,
+        "--timeout",
+        help="Per-request timeout in seconds (default: EPI_AUTO_PUSH_TIMEOUT, 30).",
+    ),
+) -> None:
+    """Retry every queued auto-push entry (mirrors `epi witness flush`)."""
+    entries = read_cloud_outbox()
+    if not entries:
+        console.print("[dim]Nothing pending - every queued push was delivered.[/dim]")
+        return
+    by_id = {str(e.get("id")): e for e in entries}
+    result = flush_cloud_outbox(timeout=timeout)
+    for entry_id in result["delivered"]:
+        entry = by_id.get(entry_id) or {}
+        name = Path(str(entry.get("path") or "")).name or entry_id
+        console.print(f"[green][OK][/green] Pushed {escape(name)}")
+    for entry_id, error in result["failed"].items():
+        entry = by_id.get(entry_id) or {}
+        name = Path(str(entry.get("path") or "")).name or entry_id
+        console.print(f"[red][FAIL][/red] Still queued: {escape(name)} ({escape(str(error))})")
+    if result["failed"]:
+        console.print(
+            "[dim]Nothing is lost: fix the reason above and run "
+            "`epi cloud flush` again.[/dim]"
+        )
+        raise typer.Exit(1)
+
+
+@app.command("outbox")
+def outbox() -> None:
+    """List sealed runs waiting to be pushed to EPI Cloud."""
+    entries = read_cloud_outbox()
+    if not entries:
+        console.print("[dim]Cloud push outbox is empty.[/dim]")
+        return
+    table = Table(title=f"Cloud push outbox ({cloud_outbox_path()})")
+    table.add_column("id", no_wrap=True, min_width=8)
+    table.add_column("created (UTC)", no_wrap=True)
+    table.add_column("file", overflow="fold")
+    table.add_column("customer", overflow="fold")
+    table.add_column("attempts", no_wrap=True)
+    table.add_column("last error", overflow="fold", ratio=1)
+    for entry in entries:
+        table.add_row(
+            str(entry.get("id", ""))[:8],
+            str(entry.get("created_at", ""))[5:19].replace("T", " "),
+            Path(str(entry.get("path") or "")).name,
+            str(entry.get("customer") or "-"),
+            str(entry.get("attempts") or 0),
+            str(entry.get("last_error") or "")[:160],
+        )
+    console.print(table)
+    console.print(
+        f"[dim]{len(entries)} pending. Retry with `epi cloud flush`.[/dim]"
+    )
 
 
 @app.command("status")

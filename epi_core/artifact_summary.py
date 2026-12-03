@@ -85,6 +85,16 @@ def build_artifact_run_summary(
         if getattr(manifest, "analysis_error", None):
             summary["analysis_error"] = str(manifest.analysis_error)[:200]
 
+    # Seal-time timestamp status lives in notarization.json (the same field
+    # `epi verify` reads). A missing service is reported, never hidden.
+    notar = _safe_read_json(path, "artifacts/notarization/notarization.json")
+    summary["timestamp_status"] = None
+    if isinstance(notar, dict):
+        if notar.get("tsa_token_available"):
+            summary["timestamp_status"] = "present"
+        elif "tsa_token_available" in notar:
+            summary["timestamp_status"] = "none"
+
     analysis = _safe_read_json(path, "analysis.json")
     policy_eval = _safe_read_json(path, "policy_evaluation.json")
     policy_doc = _safe_read_json(path, "policy.json")
@@ -174,6 +184,11 @@ def format_artifact_run_summary_lines(
 
     seal = "signed" if s.get("signed") else "unsigned"
     lines.append(f"Seal:    {seal}")
+
+    if s.get("timestamp_status") == "none":
+        lines.append(
+            "Time:    none - time-stamp service did not answer; the seal stays valid"
+        )
 
     ps = s.get("policy_status")
     if ps == "applied":

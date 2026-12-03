@@ -464,6 +464,22 @@ Remaining timestamp limitations (all still true):
 - **Legacy tokens attest nothing checkable.** Files sealed before 4.6 keep their previous verdict; the token is an unverified corroborating field.
 - **The browser viewer does not validate.** It reports presence only and names `epi verify` as the only validation place.
 
+## A seal does not wait indefinitely for a timestamp
+
+Seal-time timestamping is bounded to about **3 seconds** (one service attempt,
+`EPI_TSA_TIMEOUT`; `EPI_NOTARIZE=0` turns it off). When the TSA does not answer,
+the seal is written without a token: `epi verify` reports `Timestamp: none`, the
+artifact remains valid, and the run summary says the fallback happened. A token
+is never fabricated or attached after sealing.
+
+Low latency **and** a guaranteed token on every record cannot both hold for an
+in-seal RFC 3161 token: a token that is part of the sealed bytes must exist
+before those bytes are signed. Getting both would need a detached timestamp
+proof (a separate, later token bound to the sealed hash) — a format decision,
+not a timeout tweak, so it is not implemented here. If a witness is configured,
+its `received_at` already gives an independent "sealed no later than" time even
+when the TSA was unavailable.
+
 ## Historical step-content truncation (through 4.4.1)
 
 Through **4.4.1** (last PyPI release before 4.4.3), `RecordingContext.add_step` shortened strings in sealed `steps.jsonl` at **2000 characters** (`[...truncated: N chars total]`). **Every `.epi` sealed with that recorder may be missing the tail of long prompts and responses.** Those files are not complete transcripts.
