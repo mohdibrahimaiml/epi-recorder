@@ -1,5 +1,10 @@
 # Releasing epi-recorder
 
+**4.12.3 status (4 Dec 2026): prepared.** Witness export timestamps, the
+streaming rewrite and the async witness/cloud-push fixes. Tag `v4.12.3`
+on the release commit; the GitHub Release publishes `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.2 status (2 Dec 2026): published.** Patch release for the six recorder and
 MCP defects found by independent review, plus the wrapper fixes. Tag `v4.12.2`
 on `1c22f173`; both `epi-recorder` 4.12.2 and `epi-recorder-mcp` 4.12.2 are on

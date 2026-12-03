@@ -4,6 +4,11 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.3] - 2026-12-04
+
+Patch release for the witness-timestamp fix and the streaming rewrite. No format
+change: files sealed by 4.12.2 keep their bytes and verdicts.
+
 ### Fixed
 
 - **`epi cloud login --auto-push` now pushes.** The setting was saved and the
@@ -22,6 +27,27 @@ All notable changes to EPI Recorder are documented here.
   "not witnessed" in EPI Cloud. Both exits now share the same steps
   (`_resolve_audiences` before signing, `_after_seal` after it), in the same
   order, so they cannot drift apart again.
+- **Streams are recorded through the SDK's own objects.** `wrap_openai` and
+  `wrap_anthropic` replaced the SDK's stream, so `text_stream`,
+  `get_final_message()` and `get_final_completion()` were missing, and an async
+  streamed call left no trace in the record at all — not even `llm.request`.
+  `_streams.py` now wraps the SDK stream and its `.stream()` manager, forwards
+  every attribute, writes the request before the call and exactly one end step
+  when the stream ends, closes, or its `with` block exits.
+- **A cut stream is not a completed one.** A stream that ends without `[DONE]`,
+  `message_stop` or a finish/stop reason is recorded as incomplete, and a cut
+  OpenAI stream keeps the partial text the app received. An abandoned stream is
+  recorded as cancelled with its partial text, sync and async.
+- **`get_final_text()` / `until_done()` record completion.** They were forwarded
+  straight to the SDK, so the recorder saw no end and wrote `cancelled` with
+  empty text while the app had the full answer.
+- **Async `text_stream` is a property**, as the SDK exposes it, so
+  `async for t in stream.text_stream` works.
+- **The customer's witness log now carries its own timestamps.**
+  `export.jsonl` returned the vendor's raw payloads only, so `epi verify` had no
+  independent clock for pre-action approval order. Each exported line is the
+  vendor's exact bytes plus the witness's `received_at`, and a report that sets
+  `received_at` itself is refused with 400.
 
 ## [4.12.2] - 2026-12-02
 
