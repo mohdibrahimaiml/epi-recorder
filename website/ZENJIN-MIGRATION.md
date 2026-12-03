@@ -59,8 +59,8 @@ Legend: **REDESIGN** = replaced by zenjin page · **KEEP** = copy production fil
 | `/integrations` | integrations.html | — | | KEEP |
 | `/status` | status.html | — | | KEEP |
 | `/welcome` | welcome.html, welcome/index.html | — | | KEEP |
-| `/cases/` | cases/index.html | — | | KEEP |
-| `/t/*` | t/app/index.html, t/app.js, t/acme-demo/* | — | trust pages; rewrite rules | KEEP + REDIRECT |
+| `/cases/` | cases/index.html | — | zenjin shell + css/zenjin-trust.css | MIGRATED |
+| `/t/*` | t/app/index.html, t/app.js, t/acme-demo/* | — | trust pages on zenjin shell + css/zenjin-trust.css; rewrite rules | MIGRATED + REDIRECT |
 | `/viewer` | viewer.html, viewer/app.js | — | 301 → `/verify/` | KEEP + REDIRECT |
 | `/epi-viewer` | epi-viewer/app.js | — | API routes | KEEP |
 | `/verify` | verify.html (redirect stub) | — | `/verify` → `/verify/` 301 | KEEP + REDIRECT |
@@ -127,8 +127,9 @@ Legend: **REDESIGN** = replaced by zenjin page · **KEEP** = copy production fil
 
 ## 6. Risks
 
-- **Mixed design during transition.** Kept pages still use `site.css` and the old
-  nav. Acceptable only while the new nav does not link them.
+- **Mixed design during transition.** Resolved: `/t/app`, `/t/acme-demo/` and
+  `/cases/` moved to the zenjin shell; no served page loads `site.css` now
+  (only redirect stubs and the `.epi` viewer in `assets/` keep their own markup).
 - **CSP.** The policy enforces, so a new inline script is blocked until its hash
   is in `_headers`: re-run `scripts/build_csp_hashes.py`, or
   `tests/test_website_headers.py` fails first.
