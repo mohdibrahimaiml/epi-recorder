@@ -181,6 +181,20 @@ exact upload path was not recorded. Treat 4.6.2 and 4.6.3 as unattested.
 
 ## Every release (example: v4.7.0)
 
+**Batch, then cut once.** A release is a gate run, a tag, two PyPI uploads and
+an installer build; cutting one per fix means paying all of that repeatedly and
+publishing half-tested intermediate versions. Accumulate fixes on `main` and
+release when the batch is ready.
+
+**Tag only when the full check set is green on the release commit,** including
+`Installer environment (dev extra)`. That job exists because the release gate
+uses the `test` extra while the Windows installer builds in the `dev` extra; a
+bound present in only one of them shipped 4.12.4 to PyPI with no installer, and
+4.12.5 existed only to produce that asset. The job installs `.[dev]` and runs
+the FastAPI-facing tests, so a drift shows up on the PR, not after the tag.
+`tests/test_dependency_pins.py` keeps the two extras' OpenTelemetry bounds
+identical.
+
 1. Make sure `main` is green and `CHANGELOG.md` has the version section dated.
    If any shipped sample was rebuilt, re-seal it at the current spec, then run
    these three, in order:
