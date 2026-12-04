@@ -3,19 +3,19 @@ revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -796,10 +796,10 @@ version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
@@ -1108,7 +1108,7 @@ wheels = [
 
 [[package]]
 name = "epi-recorder"
-version = "4.11.2"
+version = "4.12.3"
 source = { editable = "." }
 dependencies = [
     { name = "asn1crypto" },
@@ -1236,8 +1236,8 @@ requires-dist = [
     { name = "mcp", marker = "extra == 'test'", specifier = ">=2.0" },
     { name = "openai", marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=1.0.0" },
-    { name = "opentelemetry-api", marker = "extra == 'test'", specifier = ">=1.25.0" },
-    { name = "opentelemetry-sdk", marker = "extra == 'test'", specifier = ">=1.25.0" },
+    { name = "opentelemetry-api", marker = "extra == 'test'", specifier = ">=1.25.0,<1.46" },
+    { name = "opentelemetry-sdk", marker = "extra == 'test'", specifier = ">=1.25.0,<1.46" },
     { name = "pandas", marker = "extra == 'all'", specifier = ">=1.5.0" },
     { name = "pandas", marker = "extra == 'analytics'", specifier = ">=1.5.0" },
     { name = "pandas", marker = "extra == 'dev'", specifier = ">=1.5.0" },
@@ -1258,7 +1258,7 @@ requires-dist = [
     { name = "rfc8785", specifier = ">=0.1.4,<1.0" },
     { name = "rich", specifier = ">=13.0.0,<16" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.3.0" },
-    { name = "typer", specifier = ">=0.16.0,<0.28.0" },
+    { name = "typer", specifier = ">=0.16.0,<0.30.0" },
     { name = "uvicorn", marker = "extra == 'dev'", specifier = ">=0.30.0,<1" },
     { name = "uvicorn", marker = "extra == 'test'", specifier = ">=0.30.0,<1" },
     { name = "wrapt", marker = "extra == 'dev'", specifier = ">=1.16.0" },
@@ -2964,10 +2964,10 @@ version = "2.5.5"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
