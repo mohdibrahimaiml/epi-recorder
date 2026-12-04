@@ -100,6 +100,34 @@ jobs:
         if: runner.os == 'Linux'
         run: bash scripts/release-gate.sh python
 
+  installer-environment:
+    # The Windows installer workflow installs `.[dev]`, not the `test` extra
+    # the release gate uses. A failure that only exists in `dev` (OpenTelemetry
+    # 1.46 broke FastAPI's telemetry there) therefore reached a tagged release:
+    # 4.12.4 shipped to PyPI with no installer. Run the installer's environment
+    # on every PR so the two can never drift apart again.
+    name: Installer environment (dev extra)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Install the same extra the installer build installs
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: FastAPI routes the dev environment can reach
+        run: |
+          python -m pytest tests/test_auth_session.py tests/test_pro_capabilities.py \
+            tests/test_legacy_billing_retired.py tests/test_share_retention.py \
+            tests/test_verify_portal.py -q --maxfail=20
+
   experimental:
     name: Experimental surfaces (non-blocking)
     runs-on: ubuntu-latest
