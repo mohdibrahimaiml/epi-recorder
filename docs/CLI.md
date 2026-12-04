@@ -66,7 +66,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | --- | --- |
 | `epi demo` | Start the sample refund workflow and open the case-first investigation flow in the browser. Recommended first run. Seals data-only by default; `--with-viewer` embeds the self-opening HTML viewer. When logged into EPI Cloud, also pushes and reports witness status honestly. |
 | `epi cloud login` | Connect this computer to EPI Cloud (device code at `/auth/device`). Alias: `epi auth login`. |
-| `epi cloud push` / `status` / `use` | Check a selected `.epi` offline, then upload it to the Evidence Room (an altered or badly signed file is refused); show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). |
+| `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to the Evidence Room (an altered or badly signed file is refused); retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). |
 | `epi cloud keys push\|list\|revoke\|unrevoke` | Register and list **public** keys only (`*.pub`). Informational registry — not a pin. Revoke/unrevoke need a workspace owner. |
 | `epi cloud storage show\|set\|test\|flush` | Customer-owned bucket metadata; credentials never leave this machine. `set` needs a workspace owner. |
 | `epi enterprise setup` / `pack` / `capabilities` | Enterprise evidence kit (org trust scaffold + auditor pack). |
@@ -124,6 +124,8 @@ epi cloud login
 epi cloud login --url https://cloud.epilabs.org --org <org_id> --api-key <key>
 epi cloud use Acme Bank
 epi cloud push path/to/run.epi
+epi cloud flush
+epi cloud outbox
 epi cloud status
 epi cloud keys push signing.pub --label prod-2026
 epi cloud keys list
@@ -138,7 +140,8 @@ epi cloud storage flush
 Behavior:
 
 - `login` with no flags is RFC 8628 device flow: a short code, typed at `/auth/device`. Saves `~/.epi/cloud.json` (0600). Flags/env (`EPI_CLOUD_URL`, `EPI_CLOUD_ORG`, `EPI_CLOUD_API_KEY`) remain for automation.
-- `push` first checks the file on this computer, the same integrity and signature check `epi verify` starts with, and refuses a file that was changed after sealing or carries a bad signature: nothing is sent. The Worker never unzips, so its `Seal` answer covers the manifest signature only; the local check is what covers the contents. Then it streams the file. Max 25 MB. Client sends `manifest.json` separately.
+- With `--auto-push`, a sealed run is first written to a durable outbox (`~/.epi/cloud_outbox.jsonl`) and uploaded from a background thread. Leaving `with record(...)` never waits for the Cloud host. An interrupted or failed upload stays in the outbox and is retried on the next `record()` exit or by `epi cloud flush`; `epi cloud outbox` lists what is waiting. `EPI_AUTO_PUSH_TIMEOUT` (default 30 s) bounds one background attempt.
+- `push` first checks the file on this computer, the same integrity and signature check `epi verify` starts with, and refuses a file that was changed after sealing or carries a bad signature: nothing is sent. The Worker never unzips, so its `Seal` answer covers the manifest signature only; the local check is what covers the contents. Then it streams the file. Max 25 MB. Client sends `manifest.json` separately. Queued auto-push entries get the same check at delivery time.
 - A key created with **Records for** a customer tags uploads with that customer automatically, including the `--api-key` login path, which has no local customer name. `push --agent` overrides it; a renamed or closed customer never blocks the upload (the run lands unassigned instead).
 - `keys push` accepts only `*.pub` files: the PEM file `epi keys generate` writes, or 64 hex chars (`epi keys export --format hex`). Ed25519 only; private keys are refused. `epi cloud login` already registers this computer's own signing key. Registration is **informational**. Pinning is still `epi keys trust` (optionally `--from-cloud <slug>` after confirming the fingerprint with the sender). Revoked cloud keys are refused as pins.
 - A computer's key (from `epi cloud login`) can push, list keys, and show/test storage. `keys revoke`/`unrevoke` and `storage set` change the workspace, so the server allows them only for a workspace owner signed in to EPI Cloud; with a computer's key they say so instead of failing with a sign-in error.

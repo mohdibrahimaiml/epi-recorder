@@ -69,7 +69,7 @@ def _count_occurrences(value: Any, marker: str) -> int:
 
 # A seal must never be held hostage by a free public time-stamp service: wait a few seconds, then
 # seal without the token and say so. (The local CLI keeps its own longer default.)
-os.environ.setdefault("EPI_TSA_TIMEOUT", "6")
+os.environ.setdefault("EPI_TSA_TIMEOUT", "3")
 
 # In-process registry of sealed artifacts, so the HTTP layer can serve
 # them back as downloads. Maps artifact_id -> absolute .epi path.

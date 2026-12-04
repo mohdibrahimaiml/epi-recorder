@@ -2745,11 +2745,19 @@ class EpiRecorderSession:
             pass
 
     def _auto_push_cloud(self) -> None:
-        """Push the sealed file to EPI Cloud when auto-push is on. Never raises."""
+        """Queue the sealed file for EPI Cloud auto-push. Never raises.
+
+        The entry is durable before this returns; a daemon thread attempts the
+        upload within ``EPI_AUTO_PUSH_TIMEOUT``. A failed/aborted attempt stays
+        in the outbox and is retried on the next record() exit or by
+        ``epi cloud flush``, so leaving the block never waits on the network.
+        """
         try:
             from epi_cli.cloud import auto_push_sealed
 
-            auto_push_sealed(self.output_path)
+            auto_push_sealed(
+                self.output_path, wait=False, customer=self.customer
+            )
         except Exception:
             pass
 

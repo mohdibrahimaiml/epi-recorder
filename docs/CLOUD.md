@@ -24,7 +24,21 @@ The Worker never unzips an upload, never hashes a whole file in memory, and neve
 3. On the Cloud dashboard, create a **share / trust link scoped to that customer** and send it.
 4. The reviewer opens the link (nothing to install) and/or downloads the evidence pack and runs `epi verify` offline.
 
-Commands: [CLI.md](./CLI.md) (`epi cloud login|use|push|status`, `epi cloud keys …`, `epi cloud storage …`). Witness semantics: [WITNESS.md](./WITNESS.md).
+Commands: [CLI.md](./CLI.md) (`epi cloud login|use|push|flush|outbox|status`, `epi cloud keys …`, `epi cloud storage …`). Witness semantics: [WITNESS.md](./WITNESS.md).
+
+## Auto-push does not block the request
+
+`epi cloud login --auto-push` no longer uploads inline after a seal. Each
+sealed run is first written to a small local outbox (`~/.epi/cloud_outbox.jsonl`:
+path, SHA-256, customer, time) and delivered from a daemon thread, so leaving
+`with record(...)` (sync or async) does not wait on the Cloud host. The entry
+is removed only after the server confirms receipt.
+
+If the process exits first, or the upload fails, the entry stays and is retried
+on the next `record()` exit or by `epi cloud flush`. `epi cloud outbox` lists
+what is waiting; `epi cloud status` shows the count. The same offline seal check
+`epi cloud push` uses still gates delivery: a file changed after sealing is
+never sent. `EPI_AUTO_PUSH_TIMEOUT` (default 30 s) bounds one background attempt.
 
 ## Plans (pricing note v3)
 

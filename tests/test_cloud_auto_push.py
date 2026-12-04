@@ -135,21 +135,27 @@ def test_changed_file_is_not_pushed(home, monkeypatch, capsys):
     assert "changed after it was sealed" in capsys.readouterr().err
 
 
-def test_record_pushes_after_sealing(home, monkeypatch):
-    calls: list[Path] = []
+def test_record_queues_after_sealing(home, monkeypatch):
     monkeypatch.setenv("EPI_ALLOW_UNSIGNED", "1")
-    monkeypatch.setattr(cloud, "auto_push_sealed", lambda p: calls.append(Path(p)))
+    monkeypatch.setenv("EPI_AUTO_PUSH", "1")
+    monkeypatch.setenv("EPI_CLOUD_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("EPI_CLOUD_ORG", "o1")
+    monkeypatch.setenv("EPI_CLOUD_API_KEY", "epik_x")
+    # Record exit must only stage the outbox entry; delivery is background.
+    monkeypatch.setattr(cloud, "deliver_cloud_outbox_in_background", lambda **kwargs: None)
     from epi_recorder import record
 
     out = home / "rec.epi"
     with record(str(out), goal="auto-push wiring", auto_sign=False):
         pass
-    assert calls == [out]
+    entries = cloud.read_cloud_outbox()
+    assert len(entries) == 1
+    assert Path(entries[0]["path"]) == out.resolve()
     assert out.is_file()
 
 
 def test_record_survives_a_push_that_raises(home, monkeypatch):
-    def explode(_path):
+    def explode(_path, **_kwargs):
         raise RuntimeError("push exploded")
 
     monkeypatch.setenv("EPI_ALLOW_UNSIGNED", "1")
