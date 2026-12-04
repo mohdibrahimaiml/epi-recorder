@@ -7,13 +7,13 @@
     "url": "https://github.com/mohdibrahimaiml/epi-recorder",
     "source": "github"
   },
-  "version": "4.12.4",
+  "version": "4.12.5",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "epi-recorder-mcp",
-      "version": "4.12.4",
+      "version": "4.12.5",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

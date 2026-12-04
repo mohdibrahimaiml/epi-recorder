@@ -1,5 +1,13 @@
 # Releasing epi-recorder
 
+**4.12.5 status (5 Dec 2026): prepared.** Build-only fix: the Windows
+installer's environment installs the `dev` extra, where `mcp` pulled
+OpenTelemetry 1.46 and FastAPI's telemetry failed every auth-route test,
+so the installer build for 4.12.4 attached no asset. `dev` now bounds it
+like `test` does. No runtime or format change. Tag `v4.12.5` on the
+release commit; the GitHub Release publishes `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.4 status (5 Dec 2026): published.** Non-blocking record() exit (durable
 cloud outbox, 3 s timestamp budget) and the approval request-digest fix.
 Tag `v4.12.4` on `b6fd923a`; both `epi-recorder` 4.12.4 and `epi-recorder-mcp`
