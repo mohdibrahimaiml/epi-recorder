@@ -12,7 +12,9 @@ release commit; the GitHub Release publishes `epi-recorder` and
 cloud outbox, 3 s timestamp budget) and the approval request-digest fix.
 Tag `v4.12.4` on `b6fd923a`; both `epi-recorder` 4.12.4 and `epi-recorder-mcp`
 4.12.4 are on PyPI through Trusted Publishing, and the registry entry is
-republished at 4.12.4.
+republished at 4.12.4. **No Windows installer asset was published for it:**
+the build failed on the OpenTelemetry drift that 4.12.5 fixes, so Windows
+users should take the 4.12.5 installer.
 
 **4.12.3 status (3 Dec 2026): published.** Witness export timestamps, the
 streaming rewrite and the async witness/cloud-push fixes. Tag `v4.12.3` on
