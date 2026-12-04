@@ -4,6 +4,24 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.5] - 2026-12-05
+
+Build-only release: no runtime, format or verifier change. The Windows
+installer for 4.12.4 was not published because its build environment
+resolved `fastapi` 0.165 with `opentelemetry-api` 1.46, whose `get_logger`
+made its arguments keyword-only; every auth-route test in that workflow's
+gate raised `TypeError`, so the job stopped before packaging.
+
+### Fixed
+
+- **The Windows installer builds again.** The `dev` extra now bounds
+  `opentelemetry-api` and `opentelemetry-sdk` below 1.46, the same bound
+  `test` already had. `mcp>=2.0` is what pulled the newer OpenTelemetry
+  into the installer build. The wheel's code is identical to 4.12.4;
+  what this release adds is the Windows installer asset and a build
+  environment that no longer goes red on dependency drift.
+
+
 ## [4.12.4] - 2026-12-05
 
 Leaving a record no longer waits on the network, and a signed approval

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "epi-recorder"
-version = "4.12.4"
+version = "4.12.5"
 description = "Decision records for AI agents: one signed .epi file per decision that your customer, auditor or regulator can check offline."
 readme = {file = "README.md", content-type = "text/markdown"}
 requires-python = ">=3.11"
@@ -138,6 +138,10 @@ dev = [
     "fastapi>=0.111.0,<1",
     "uvicorn>=0.30.0,<1",
     "python-multipart>=0.0.20",
+    # `mcp` pulls OpenTelemetry; <1.46 keeps FastAPI's telemetry working
+    # (1.46 made get_logger's arguments keyword-only). Same bound as `test`.
+    "opentelemetry-api>=1.25.0,<1.46",
+    "opentelemetry-sdk>=1.25.0,<1.46",
     "wrapt>=1.16.0",
     "mcp>=2.0",
 ]
