@@ -4,6 +4,32 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.4] - 2026-12-05
+
+Leaving a record no longer waits on the network, and a signed approval
+request now validates itself. No format change: files sealed by
+4.12.3 keep their bytes and verdicts.
+
+### Fixed
+
+- **`record()` exit no longer blocks on the cloud push or the timestamp.**
+  Auto-push ran the sealed file inline, with a 30 s bound per request, and
+  the timestamp used up to 10 s at seal time: leaving a `with record(...)`
+  block could take 61 s with a hanging Cloud host and 10.7 s with a hanging
+  timestamp service. Auto-push now writes a durable outbox entry and a
+  background thread delivers it (`epi cloud flush` retries, `epi cloud
+  outbox` lists), and the timestamp budget is 3 s (`EPI_TSA_TIMEOUT`); a
+  timeout seals without a token, which `epi verify` already reports as
+  none. Measured: cloud hang 61.1 s -> 0.7 s, timestamp hang 10.7 s ->
+  3.7 s. With a witness configured, its `received_at` still gives an
+  independent "sealed no later than" time.
+- **A signed approval request failed its own validation.** `build_request`
+  computed `request_digest` before `_producer_signature` added
+  `producer_public_key`, a digest-covered field, so `validate_request()`
+  reported "request_digest does not match the request contents" and
+  `epi approval export`/`sign` refused the request. The gate now resolves
+  the signing key before building the request.
+
 ## [4.12.3] - 2026-12-04
 
 Patch release for the witness-timestamp fix and the streaming rewrite. No format

@@ -1,5 +1,10 @@
 # Releasing epi-recorder
 
+**4.12.4 status (5 Dec 2026): prepared.** Non-blocking record() exit (durable
+cloud outbox, 3 s timestamp budget) and the approval request-digest fix.
+Tag `v4.12.4` on the release commit; the GitHub Release publishes
+`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.3 status (3 Dec 2026): published.** Witness export timestamps, the
 streaming rewrite and the async witness/cloud-push fixes. Tag `v4.12.3` on
 `b282ceef`; both `epi-recorder` 4.12.3 and `epi-recorder-mcp` 4.12.3 are on
