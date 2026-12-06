@@ -1448,8 +1448,8 @@ class EpiRecorderSession:
             # about the run, verifiable only when the artifact is signed.
             manifest = ManifestModel(
                 created_at=self.start_time,
-                goal=self.goal,
-                notes=self.notes,
+                goal=self._redact_text(self.goal),
+                notes=self._redact_text(self.notes),
                 metrics=self.metrics,
                 approved_by=self.approved_by,
                 tags=self.metadata_tags,
@@ -1579,8 +1579,8 @@ class EpiRecorderSession:
             # about the run, verifiable only when the artifact is signed.
             manifest = ManifestModel(
                 created_at=self.start_time,
-                goal=self.goal,
-                notes=self.notes,
+                goal=self._redact_text(self.goal),
+                notes=self._redact_text(self.notes),
                 metrics=self.metrics,
                 approved_by=self.approved_by,
                 tags=self.metadata_tags,
@@ -2691,7 +2691,11 @@ class EpiRecorderSession:
                 secret=secret,
                 key_name=key_name,
                 signer=signer,
-                goal=self.goal if getattr(self, "witness_include_goal", False) else None,
+                goal=(
+                    self._redact_text(self.goal, force=True)
+                    if getattr(self, "witness_include_goal", False)
+                    else None
+                ),
                 case_id=getattr(self, "case_id", None),
                 customer=self.customer,
                 audience_entries=self.seal_entries,
@@ -2699,6 +2703,31 @@ class EpiRecorderSession:
             _print_witness_outcome(entry)
         except Exception:
             pass
+
+    def _redact_text(self, text: Optional[str], *, force: bool = False) -> Optional[str]:
+        """Redact free text that goes into the manifest or leaves the machine.
+
+        ``goal`` and ``notes`` are written by the caller, so they can hold
+        names, emails or account numbers just like captured steps. They get
+        the same redaction as steps when ``redact`` is on. ``force`` applies
+        it even with ``redact=False``: used for the witness report, which
+        leaves the customer's environment and should never carry raw text.
+        """
+        if not text or not isinstance(text, str):
+            return text
+        if not (self.redact or force):
+            return text
+        try:
+            redactor = getattr(self.recording_context, "redactor", None)
+            if redactor is None or not getattr(redactor, "enabled", False):
+                from epi_core.redactor import get_default_redactor
+
+                redactor = get_default_redactor(literal_secrets=self.redact_secrets)
+            redacted, _count = redactor.redact(text)
+            return redacted
+        except Exception:
+            # Fail closed for anything leaving the machine.
+            return "[goal withheld: redaction failed]" if force else text
 
     def _resolve_audiences(self) -> None:
         """Decide which witnesses this run is sealed for (before signing)."""
