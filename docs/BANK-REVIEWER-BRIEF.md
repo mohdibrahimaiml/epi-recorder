@@ -2,6 +2,7 @@
 
 One page, for the bank's security or risk reviewer. Every claim here is
 checkable by running the command next to it or by following the link.
+Companion documents: [security trust pack](trust/README.md).
 
 ## What a verified file proves — and does not prove
 
@@ -54,8 +55,11 @@ attacker swaps the file and its key, the pinned fingerprint no longer matches an
 - **Verification is offline.** `epi verify` runs on your machine, from open
   source ([github.com/mohdibrahimaiml/epi-recorder](https://github.com/mohdibrahimaiml/epi-recorder)),
   with no network call required.
-- **No client data goes to EPI.** The `.epi` file never leaves the vendor or the
-  bank; there is no telemetry unless you opt in.
+- **Your file stays yours unless you send it.** In witness-only and self-hosted
+  modes the `.epi` file never leaves your environment, and EPI Cloud receives a
+  hash-only receipt. Pushing or sharing the file uploads it. The
+  [zero-data page](trust/ZERO-DATA-DEPLOYMENT.md) lists the exact fields that
+  leave. Telemetry is opt-in ([TELEMETRY-PRIVACY](TELEMETRY-PRIVACY.md)).
 - **You can check a file in a browser** without installing anything:
   [epilabs.org/verify](https://epilabs.org/verify). The browser reports what it
   can check offline and never claims a human approval it cannot verify.
