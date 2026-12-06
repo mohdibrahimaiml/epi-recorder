@@ -63,9 +63,14 @@ depend on one person: `[FILL: backup contact name and reachable channel]`.
 
 - **All affected customers: within 24 hours** of confirming an incident that
   affects their data or records.
-- **Customers in India: without delay, and in time to support their 6-hour
-  CERT-In report.** This is a commitment to move fast and to tell them early,
-  not a promise of a fixed six-hour deadline from a one-person team.
+- **Customers subject to CERT-In (India): without undue delay, with a target
+  of 6 hours from confirmation**, so they can make their own CERT-In report.
+  We send what we know at that point and follow up as we learn more.
+- **First notice content.** What happened, when, which records or keys are
+  affected, what we have done, and what the customer should do now. Updates
+  follow at least every 24 hours until the incident is resolved.
+- **"Confirming"** means we have evidence the incident is real, not only an
+  alert.
 
 ## Evidence preservation
 

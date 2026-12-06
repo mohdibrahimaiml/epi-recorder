@@ -65,7 +65,7 @@ LOG-06,Logging and monitoring,Is trusted time available for records?,Yes,An opti
 INC-01,Incident response,Is there a written incident response policy?,Yes,"Scope, severity, roles, steps and review are documented.",docs/trust/INCIDENT-RESPONSE.md,
 INC-02,Incident response,Are severity levels defined with examples?,Yes,"Critical, high, medium and low, each with EPI-specific examples.",docs/trust/INCIDENT-RESPONSE.md,
 INC-03,Incident response,Is there 24/7 on-call cover?,No,EPI Labs is founder-run. There is no rota.,docs/trust/INCIDENT-RESPONSE.md,Name a backup contact.
-INC-04,Incident response,Is there a customer notification commitment?,Yes,"Affected customers within 24 hours; India customers without delay, in time to support their 6-hour report.",docs/trust/INCIDENT-RESPONSE.md,
+INC-04,Incident response,Is there a customer notification commitment?,Yes,"Affected customers within 24 hours of confirming an incident. India (CERT-In) customers without undue delay, with a target of 6 hours, so they can make their own report.",docs/trust/INCIDENT-RESPONSE.md,
 INC-05,Incident response,Are post-incident reviews performed?,Yes,A review is required within 5 business days.,docs/trust/INCIDENT-RESPONSE.md,
 INC-06,Incident response,Is there a tabletop exercise?,Partial,A yearly tabletop is required by policy. No exercise has been recorded yet.,docs/trust/INCIDENT-RESPONSE.md,Run and record the first one.
 INC-07,Incident response,Is evidence preserved during an incident?,Yes,"The policy requires preserving files, witness logs, audit logs and the action timeline.",docs/trust/INCIDENT-RESPONSE.md,
@@ -103,7 +103,7 @@ BANK-12,Banks and healthcare: DORA,Is there a register-of-information pack?,Part
 BANK-13,Banks and healthcare: DORA,Is there a documented exit plan?,FILL,No formal exit plan exists.,docs/STANDALONE-VERIFIER.md,Write one; the open-source verifier is the basis.
 BANK-14,Banks and healthcare: India DPDP,Is personal data processed on a lawful basis?,FILL,Depends on the customer's use and contract. Not documented as a DPDP mapping.,docs/DPA.md,Confirm with counsel.
 BANK-15,Banks and healthcare: India DPDP,Are data-principal rights supported?,Partial,Deletion and export exist in part. There is no rights-request workflow.,docs/DATA-RETENTION.md,Add a rights-request route.
-BANK-16,Banks and healthcare: CERT-In,Can you support a customer's 6-hour CERT-In report?,Partial,"India customers are notified without delay, in time to support the 6-hour report. There is no separate 6-hour promise.",docs/trust/INCIDENT-RESPONSE.md,
+BANK-16,Banks and healthcare: CERT-In,Can you support a customer's 6-hour CERT-In report?,Partial,"India customers are notified without undue delay, with a target of 6 hours from confirmation. The first notice carries what we know; updates follow.",docs/trust/INCIDENT-RESPONSE.md,
 BANK-17,Banks and healthcare: CERT-In,Are logs retained for 180 days as CERT-In expects?,FILL,Operational log retention is not defined.,docs/DATA-RETENTION.md,Set retention to at least 180 days.
 BANK-18,Banks and healthcare: NYDFS,Is there a named CISO or equivalent?,Partial,The founder holds the role. It is not stated as a NYDFS control.,docs/trust/INCIDENT-RESPONSE.md,State the designation.
 BANK-19,Banks and healthcare: NYDFS,Can a 72-hour breach notice be supported?,Yes,"EPI notifies affected customers within 24 hours, which is inside the 72-hour window.",docs/trust/INCIDENT-RESPONSE.md,
