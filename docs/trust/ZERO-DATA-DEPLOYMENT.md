@@ -210,12 +210,20 @@ flowchart LR
 - **In the witness report:** no, by design. The report has no field for an
   approver name, a tool name or a decision label. It carries a UUID, hashes and
   counts.
-- **In the `.epi` record itself:** yes. The run name falls back to the goal text
-  when you do not pass one (`epi_recorder/api.py:1086-1089`), and that name is
-  written into the `session.start` step, not redacted
-  (`epi_recorder/api.py:1373-1377`). Every step you log can contain names, ids
-  and free text. That is fine while the file stays local; it matters the moment
-  the file is pushed or shared.
+- **In the `.epi` record itself:** yes. Every step you log can contain names,
+  ids and free text, and steps are redacted only for the patterns listed
+  below. Two fields need special care in 4.12.5:
+  - The manifest's `goal` and `notes` are written **as you pass them, without
+    redaction** (`epi_recorder/api.py:1449-1452`). The same text inside steps
+    is redacted. Keep personal data out of `goal` and `notes`.
+  - The run name falls back to the goal text when you do not pass one
+    (`epi_recorder/api.py:1086-1089`) and is written into the `session.start`
+    step (`:1373-1377`), where normal step redaction applies.
+
+  That is fine while the file stays local; it matters the moment the file is
+  pushed or shared. *A fix that redacts `goal` and `notes` is written and
+  waiting for the next release.*
+
 - **The one field that leaks raw text to the witness** is the opt-in `goal`
   described above. Leave it off.
 
@@ -226,7 +234,7 @@ The default patterns are in `epi_core/redactor.py:18-104`.
 | Catches by default | Does **not** catch by default |
 |---|---|
 | Email addresses (`:86`) | Person names |
-| Phone numbers with separators or a leading `+` (`:88-91`) | Postal addresses |
+| Phone numbers with separators or a leading `+`, in 3-4 digit groups (`:88-91`). Not caught: `+91 98765 43210` (5-5 groups) | Postal addresses |
 | US Social Security numbers (`:93-94`) | IBAN / account numbers |
 | Credit card numbers, Amex, card last-4 (`:95-97`) | Aadhaar, PAN, national ids |
 | API keys for common providers | Medical record numbers, patient ids |

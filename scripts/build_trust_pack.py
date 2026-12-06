@@ -168,7 +168,7 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
      "Storage-layer encryption is a Cloudflare setting and is not verifiable here.",
      "-", "Confirm R2/D1 encryption and key ownership."),
     ("DAT-03", "Data security and privacy", "Is personal data redacted by default?", "Partial",
-     "Email, phone, US SSN and card numbers are caught. Names, addresses, IBAN, Aadhaar, PAN, patient ids and dates of birth are not.",
+     "Email, phone (3-4 digit groups), US SSN and card numbers are caught in steps. Names, addresses, IBAN, Aadhaar, PAN, patient ids and dates of birth are not. In 4.12.5 the manifest goal and notes are not redacted.",
      "epi_core/redactor.py:18-104", "Add identifier classes for the target market."),
     ("DAT-04", "Data security and privacy", "Can redaction be turned off?", "Yes",
      "redact=False disables it and emits a warning that secrets may be written.",

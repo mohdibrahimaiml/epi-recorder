@@ -39,8 +39,9 @@ strings, email addresses, phone numbers, US SSNs and card numbers
 
 It does **not** catch person names, postal addresses, IBAN, Aadhaar, PAN,
 medical record numbers or dates of birth. It is a credential safety net, not a
-de-identification tool. Fields that must never leave should be kept out of the
-record, not entrusted to the redactor. See
+de-identification tool. In 4.12.5 the run's `goal` and `notes` are stored in
+the manifest without redaction, so keep personal data out of them. Fields that
+must never leave should be kept out of the record, not entrusted to the redactor. See
 [ZERO-DATA-DEPLOYMENT](./ZERO-DATA-DEPLOYMENT.md) for the full table.
 
 ## 4. Cryptography and key management
