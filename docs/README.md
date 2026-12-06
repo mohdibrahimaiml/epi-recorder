@@ -179,7 +179,7 @@ Still running for ChatGPT / Claude connectors. Optional. Not required to record 
 
 1. Edit the **canonical** file for that topic (linked from this index).
 2. Do not invent paid features or claim certification. Check [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) and [website/plans.html](../website/plans.html).
-3. Keep product-doc version numbers at **4.11.0**, matching `pyproject.toml`. Frozen RFCs may keep their original version; label them frozen.
+3. Keep product-doc version numbers at **4.12.5**, matching `pyproject.toml`. Frozen RFCs may keep their original version; label them frozen.
 4. Customer docs must not contain admin keys or Cloudflare wrangler secrets, and
    must never link into the internal tree.
 5. After structural changes, update this index.
