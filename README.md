@@ -126,9 +126,9 @@ extracts as a ZIP. The HTML shell is the only difference; both forms verify iden
 | **Authenticity** | Ed25519 signature on the manifest |
 | **Chain** | Each step's `prev_hash` links the timeline |
 | **Time** | Optional RFC 3161 timestamp from a public TSA — only a hash is sent |
-| **Privacy** | Redaction on by default: API keys, tokens, email, phone, card and US SSN patterns |
+| **Privacy** | Redaction on by default: API keys, tokens, email, phone, card, US SSN, IBAN, Aadhaar and PAN patterns, plus health-ID fields |
 
-Redaction is pattern-based. It does **not** catch names, IBANs or domain-specific identifiers —
+Redaction is pattern-based. It does **not** catch names, postal addresses or domain-specific identifiers —
 allowlist the fields you must preserve, and read
 [FILE-SAFETY.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/FILE-SAFETY.md)
 before sending a file outside your organisation.

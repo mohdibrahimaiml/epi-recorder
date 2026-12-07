@@ -113,8 +113,11 @@ The guarantee that holds for both paths: **no private key material is serialized
 - Email addresses
 - Phone numbers
 - SSNs and credit card numbers
+- IBANs and Aadhaar numbers (checksum-validated), India PAN
+- Values of fields named like `mrn`, `patient_id`, `dob`
+- The same patterns in the run's `goal` and `notes`, and in a goal sent to the witness
 
-**Limitation:** The redactor is regex-based. Novel secret formats may slip through.
+**Limitation:** The redactor is regex-based. Novel secret formats may slip through, and names and postal addresses are not caught. Redaction is not de-identification.
 
 ---
 
