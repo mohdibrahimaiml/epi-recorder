@@ -201,7 +201,7 @@ November follow-up email depends on this.
   city, or write "Dallas–Fort Worth".
 - "12 states piloted it in exams" understates scope. The pilot covered market
   conduct exams, financial exams, financial analyses and general inquiries.
-- The page is aimed at US carriers; the price on `/plans` is €4,500. Fine, but
-  consider quoting USD on the insurance page.
+- The page is aimed at US carriers. Resolved: `/plans` and the insurance pages
+  now quote USD only ($5,000 assessment).
 - Keep the vendor names (Sixfold, Pibit.AI, Qumis, Avallon, CLARA, FurtherAI) out
   of the published pages. They belong in the outreach emails only.

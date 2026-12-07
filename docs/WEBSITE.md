@@ -16,7 +16,7 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 | `/how-it-works`, `/trust`, `/use-cases`, `/enterprise` | Explanatory pages |
 | `/decision-record` | The category page: what a Decision Record is, why not a log, ten-question checklist, real CLI output |
 | `/blog/` | Articles generated from `blog/posts/*.md` into `website/blog/`; rebuilt by `scripts/build_blog.py` on every Cloudflare build |
-| `/plans` | Pricing: open source free under Apache-2.0 from 4.10.0; AI vendor review engagement (EUR 4,500 readiness assessment, EUR 9,500 founding / EUR 15,000 full engagement); EPI Cloud (USD): free workspace (1 customer relationship, 10 files/year, 30 days, 7-day share links), Startup $500/month or $5,000/year, Growth $2,000/month or $20,000/year (upgraded in the dashboard), Enterprise from $40,000/year. Team gateway, framework adapters and guardrails are paid |
+| `/plans` | Pricing: open source free under Apache-2.0 from 4.10.0; AI vendor review engagement ($5,000 readiness assessment, $10,000 founding / $16,000 full engagement); EPI Cloud (USD): free workspace (1 customer relationship, 10 files/year, 30 days, 7-day share links), Startup $500/month or $5,000/year, Growth $2,000/month or $20,000/year (upgraded in the dashboard), Enterprise from $40,000/year. Team gateway, framework adapters and guardrails are paid |
 | `/login`, `/account` | Redirect / front door into EPI Cloud |
 | `/status` | Health of EPI Cloud (not Render login) |
 | `/standards` | EU AI Act Annex IV, AIUC-1, SCITT: evidence input, not a certificate |
