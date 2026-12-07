@@ -13,7 +13,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 WEBSITE = REPO / "website"
 
-PRICE = "\u20ac4,500"
+PRICE = "$5,000"
 
 
 def test_plans_does_not_sell_hosted_199_799():
@@ -24,7 +24,7 @@ def test_plans_does_not_sell_hosted_199_799():
     assert "Team Plan" not in text
     assert "AI vendor review" in text
     assert PRICE in text
-    assert "9,500" in text and "15,000" in text
+    assert "$10,000" in text and "$16,000" in text
     assert "one workflow" in text.lower()
     assert "create a free workspace" in text.lower()
     assert "request beta access" not in text.lower()

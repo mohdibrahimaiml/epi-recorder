@@ -18,7 +18,7 @@ We produce the record, and leave your customer a copy they can check themselves.
 
 ## Two ways to start
 
-### 1. Readiness assessment — €4,500
+### 1. Readiness assessment — $5,000
 
 **Five working days.** For a team that needs to know whether this is solvable before committing to an integration.
 
@@ -34,9 +34,9 @@ The fee is **credited in full** against the full engagement if you start it with
 
 For an EU bank customer, the DORA Art. 28/30 evidence mapping and a draft contract schedule are in [DORA-VENDOR-EVIDENCE.md](./DORA-VENDOR-EVIDENCE.md).
 
-### 2. Full engagement — €9,500 founding price (first three customers)
+### 2. Full engagement — $10,000 founding price (first three customers)
 
-**Thirty days, one workflow.** The **€9,500 founding price is for the first three customers only**, in exchange for a named reference and a verification session with the relying party. Standard price after those three: **€15,000**. Each additional workflow: **+€6,000**.
+**Thirty days, one workflow.** The **$10,000 founding price is for the first three customers only**, in exchange for a named reference and a verification session with the relying party. Standard price after those three: **$16,000**. Each additional workflow: **+$6,500**.
 
 | Deliverable | What it is |
 |---|---|

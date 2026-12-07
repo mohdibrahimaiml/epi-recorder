@@ -9,9 +9,9 @@ import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 SITE = REPO / "website"
-PRICE = "\u20ac4,500"
-FULL = "\u20ac9,500"
-STANDARD = "\u20ac15,000"
+PRICE = "$5,000"
+FULL = "$10,000"
+STANDARD = "$16,000"
 
 
 def _pyproject_version() -> str:
@@ -67,8 +67,8 @@ def test_the_three_offers_are_distinct():
     assert "A service, not software access" in plans
     assert "Verification" in plans
     # The at-a-glance table must state the price of each layer.
-    assert "€0 forever" in plans
-    assert "€4,500 assessment" in plans
+    assert "$0 forever" in plans
+    assert "$5,000 assessment" in plans
 
 
 def test_the_footer_shows_the_version_once():
