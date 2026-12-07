@@ -4,6 +4,25 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **`goal` and `notes` are now redacted in the manifest.** They were written
+  raw even with `redact=True`, while the same text inside steps was
+  redacted. A goal such as "Refund for priya@example.com" now shows the
+  email as a redaction placeholder in `manifest.json`, the viewer and any
+  pushed copy. `redact=False` keeps them as written.
+- **A goal sent to the witness is always redacted.** With
+  `witness_include_goal=True` the raw goal used to reach the witness
+  endpoint. It now goes through the redactor first, even with
+  `redact=False`, because that report leaves your environment. The default
+  (no goal in the report) is unchanged.
+- **The redactor catches more identifiers.** Phone numbers written 5-5 after a
+  country code (`+91 98765 43210`), IBANs and Aadhaar numbers (only when the
+  mod-97 / Verhoeff checksum is valid, so hashes and order numbers are left
+  alone) and India PAN. Fields named like `mrn`, `medical_record_number`,
+  `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number` and `iban` are
+  redacted by name. Names and postal addresses are still not caught.
+
 ## [4.12.5] - 2026-12-05
 
 Build-only release: no runtime, format or verifier change. The Windows

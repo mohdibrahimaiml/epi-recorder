@@ -95,6 +95,14 @@ DEFAULT_REDACTION_PATTERNS = [
     (r'\b(?:\d{4}[- ]?){3}\d{4}\b', 'Credit card number'),
     (r'\b\d{4}[- ]?\d{6}[- ]?\d{5}\b', 'American Express'),
     (r'(?:\.\.\.|\*\*\*\*|ending in)\s*\d{4}', 'Credit card last 4'),
+    # Market-specific identifiers. Each needs separators or a fixed shape so
+    # plain IDs survive, and IBAN / Aadhaar matches are only redacted when
+    # their checksum is valid (see _PATTERN_VALIDATORS), which keeps hashes
+    # and order numbers intact.
+    (r'(?<![\w])\+\d{1,3}[\s.\-]?\d{5}[\s.\-]?\d{5}\b', 'Phone number'),
+    (r'(?-i:\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b)', 'IBAN'),
+    (r'(?<!\d)(?<!\d[ -])[2-9]\d{3}[ -]\d{4}[ -]\d{4}(?![ -]?\d)', 'Aadhaar number'),
+    (r'(?-i:\b[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]\b)', 'India PAN'),
     # Connection strings
     (r'postgres(?:ql)?://[^:\s]+:[^@\s]+@[^\s/]+', 'PostgreSQL connection string'),
     (r'mysql://[^:\s]+:[^@\s]+@[^\s/]+', 'MySQL connection string'),
@@ -301,6 +309,9 @@ SENSITIVE_KEY_TOKENS = (
 
 # Field names whose values are PII even without separators (a bare
 # `123456789` under `ssn` or `phone` is PII; under `order_id` it is not).
+# Covers identity numbers (SSN, Aadhaar, PAN), bank accounts (IBAN) and
+# health identifiers (MRN, patient id, date of birth), which have no shape a
+# text pattern could catch safely.
 # Matched on word boundaries so e.g. "CLASSNAME" does not match "SSN".
 _PII_KEY_RE = re.compile(
     r"(?:^|[^a-z0-9])("
@@ -310,9 +321,64 @@ _PII_KEY_RE = re.compile(
     r"|mobile(?:[ _-]?number)?"
     r"|telephone(?:[ _-]?number)?"
     r"|fax(?:[ _-]?number)?"
+    r"|aadhaa?r(?:[ _-]?(?:number|no))?"
+    r"|pan[ _-]?(?:number|no|card)"
+    r"|iban"
+    r"|mrn"
+    r"|medical[ _-]?record(?:[ _-]?(?:number|no))?"
+    r"|patient[ _-]?id"
+    r"|dob"
+    r"|date[ _-]?of[ _-]?birth"
+    r"|birth[ _-]?date"
     r")(?:[^a-z0-9]|$)",
     re.IGNORECASE,
 )
+
+def _iban_ok(value: str) -> bool:
+    """ISO 13616 mod-97 check, so random upper-case tokens are left alone."""
+    compact = value.replace(" ", "").upper()
+    if not 15 <= len(compact) <= 34:
+        return False
+    rearranged = compact[4:] + compact[:4]
+    try:
+        digits = "".join(str(int(ch, 36)) for ch in rearranged)
+    except ValueError:
+        return False
+    return int(digits) % 97 == 1
+
+
+_VERHOEFF_D = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9), (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6), (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8), (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2), (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4), (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+_VERHOEFF_P = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9), (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2), (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0), (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5), (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+
+def _aadhaar_ok(value: str) -> bool:
+    """Verhoeff check digit used by Aadhaar numbers."""
+    digits = [int(ch) for ch in value if ch.isdigit()]
+    if len(digits) != 12:
+        return False
+    check = 0
+    for i, digit in enumerate(reversed(digits)):
+        check = _VERHOEFF_D[check][_VERHOEFF_P[i % 8][digit]]
+    return check == 0
+
+
+# Patterns whose matches are redacted only when this check passes.
+_PATTERN_VALIDATORS = {
+    "IBAN": _iban_ok,
+    "Aadhaar number": _aadhaar_ok,
+}
+
 
 class RedactionPlaceholderStr(str):
     def __eq__(self, other):
@@ -699,9 +765,12 @@ class Redactor:
             redacted_str = data
             for pattern, description in self.patterns:
                 matches_count = 0
-                
+                validator = _PATTERN_VALIDATORS.get(description)
+
                 def repl(match_obj):
                     nonlocal matches_count
+                    if validator is not None and not validator(match_obj.group(0)):
+                        return match_obj.group(0)
                     matches_count += 1
                     named = match_obj.groupdict()
                     if named.get("val") is not None:
