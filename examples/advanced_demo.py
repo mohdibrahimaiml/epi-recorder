@@ -5,8 +5,8 @@ from pathlib import Path
 from epi_recorder import record
 
 # Simulate a typical AI workflow
-def run_investor_demo():
-    print("Starting EPI Investor Demo...")
+def run_demo():
+    print("Starting the EPI demo...")
     
     # 1. Setup Context
     print("Loading model weights (simulated)...")
@@ -14,10 +14,10 @@ def run_investor_demo():
     
     # 2. Record the 'critical' workflow
     # This context manager captures everything: inputs, outputs, code, and environment
-    with record("investor_pitch.epi", 
-                workflow_name="EPI-001: Investor Validation", 
+    with record("advanced_demo.epi", 
+                workflow_name="EPI-001: Agent workflow demo", 
                 goal="Prove EPI works for any AI workflow",
-                tags=["investor-demo", "mvp", "v2.0"]) as session:
+                tags=["demo"]) as session:
         
         print("Initializing AI Agent...")
         # Simulate AI processing
@@ -61,7 +61,7 @@ def run_investor_demo():
         print("Workflow Complete!")
 
 if __name__ == "__main__":
-    run_investor_demo()
+    run_demo()
 
 
 

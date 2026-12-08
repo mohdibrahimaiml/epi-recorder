@@ -4,7 +4,7 @@ This directory contains standalone `.epi` evidence containers demonstrating real
 
 > [!IMPORTANT]
 > **Illustrative Demonstration Notice**  
-> These artifacts demonstrate the structural, cryptographic, and governance capabilities of the **EPI Evidence Container Format (v1.1)** using synthetic operational workflows. Like demonstration packages from OPAQUE Systems or AGICOMPLY, these examples illustrate format specifications, audit trails, and policy evaluation mechanics for sales, investor, and pilot evaluation purposes.
+> These artifacts demonstrate the structural, cryptographic, and governance capabilities of the **EPI Evidence Container Format (v1.1)** using synthetic operational workflows. No real person, customer or decision is in them. Use them to see the file format, the audit trail and policy evaluation before you record your own.
 
 ---
 

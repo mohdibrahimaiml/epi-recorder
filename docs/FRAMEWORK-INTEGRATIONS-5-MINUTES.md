@@ -107,9 +107,9 @@ with record("run.epi", goal="Capture one LangChain call") as session:
 The handler must be given the active `session` and used inside `with record(...)`.
 That is what writes the file. Here `record("run.epi")` writes `epi-recordings/run.epi`.
 
-The old `from epi_recorder.integrations import EPICallbackHandler` with
-`callbacks=[EPICallbackHandler()]` is deprecated. Used outside `record()`, it
-writes no `.epi` file at all.
+The old `from epi_recorder.integrations import EPICallbackHandler` no longer
+works in the free package: it raises an `ImportError` that points here. Use
+`epi_recorder.adapters.langchain.EpiCallbackHandler` as above.
 
 Checked without an API key by swapping `ChatOpenAI` for LangChain's
 `FakeListChatModel` (`pip install langchain-core`):

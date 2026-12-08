@@ -24,7 +24,7 @@ def main():
         "demo_comprehensive.epi",
         workflow_name="Customer Sentiment Analysis",
         goal="Analyze customer reviews and generate insights",
-        notes="Demonstrating EPI Recorder capabilities for investors",
+        notes="Demonstrating what EPI Recorder captures",
         metadata_tags=["demo", "v2.0", "live"]
     ) as session:
         

@@ -1,14 +1,16 @@
-"""Moved to the paid package.
+"""Moved.
 
-``epi_recorder.integrations.langchain`` is in the licensed epi-enterprise package (Growth, Enterprise and the full engagement). The
-free package records, seals and verifies; the framework adapters are how a
-team wires that into production.
+The free LangChain callback is ``epi_recorder.adapters.langchain.EpiCallbackHandler``
+(``pip install "epi-recorder[langchain]"``), used inside ``with record(...) as session``.
+The older handler that lived here is in the licensed epi-enterprise package.
 """
 
 from __future__ import annotations
 
 raise ImportError(
-    "epi_recorder.integrations.langchain is in the licensed epi-enterprise package (Growth, Enterprise and the full engagement). "
-    "Install the licensed package and import epi_enterprise.integrations.langchain. "
-    "See https://epilabs.org/plans"
+    "epi_recorder.integrations.langchain has moved. For the free LangChain callback use "
+    "`from epi_recorder.adapters.langchain import EpiCallbackHandler` "
+    "(pip install \"epi-recorder[langchain]\") inside `with record(...) as session`. "
+    "The older EPICallbackHandler is in the licensed epi-enterprise package "
+    "(epi_enterprise.integrations.langchain); see https://epilabs.org/plans"
 )
