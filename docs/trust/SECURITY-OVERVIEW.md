@@ -150,5 +150,4 @@ not evidence of approval before it; use pre-action approvals for that. See
 
 ## 12. Security contact
 
-`security@epilabs.org` — `[FILL: confirm this mailbox is live]`. Until it is,
-use the address published in [SECURITY.md](../../SECURITY.md).
+`security@epilabs.org`. The reporting process is in [SECURITY.md](../../SECURITY.md).
