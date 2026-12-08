@@ -31,7 +31,7 @@ depend on one person: `[FILL: backup contact name and reachable channel]`.
 ## Detection sources
 
 - GitHub security advisories, private vulnerability reports and
-  `security@epilabs.org` `[FILL: confirm live]`
+  `security@epilabs.org`
 - CI: gitleaks, CodeQL, Scorecard, `pip-audit`, bandit
   (`.github/workflows/`)
 - The public challenge, [CHALLENGE.md](../../CHALLENGE.md)

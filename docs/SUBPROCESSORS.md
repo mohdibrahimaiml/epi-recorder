@@ -40,6 +40,4 @@ credentials and objects stay recorder-side and EPI Labs never receives them
 A new sub-processor is added to this page before it receives customer data.
 Customers are notified `[FILL: notice period and channel]`.
 
-Questions or objections: `security@epilabs.org`
-`[FILL: confirm this mailbox is live]`; until then use the address in
-[SECURITY.md](../SECURITY.md).
+Questions or objections: `security@epilabs.org`.
