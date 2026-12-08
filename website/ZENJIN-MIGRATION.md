@@ -64,7 +64,7 @@ Legend: **REDESIGN** = replaced by zenjin page · **KEEP** = copy production fil
 | `/viewer` | viewer.html, viewer/app.js | — | 301 → `/verify/` | KEEP + REDIRECT |
 | `/epi-viewer` | epi-viewer/app.js | — | API routes | KEEP |
 | `/verify` | verify.html (redirect stub) | — | `/verify` → `/verify/` 301 | KEEP + REDIRECT |
-| `/assets/viewer.html` | assets/viewer.html | — | | KEEP |
+| `/assets/viewer.html` | (removed: old viewer copy) | — | 301 → `/verify/` | REDIRECT |
 | `/agt`, `/aiuc1` | (fallback index) | — | API `_static_page(..., fallback_index=True)` | no file needed |
 | `/auth/success` | — | — | API falls back to `/account` | no file needed |
 
