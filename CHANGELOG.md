@@ -4,6 +4,14 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+**Before you upgrade:** if your code or dashboards read `goal` or `notes`
+from `manifest.json`, text that matches a redaction pattern (an email, phone
+number, IBAN, card number and so on) now appears as a redaction placeholder
+instead of the raw value. Plain goals are unchanged. To keep the old
+behaviour, record with `redact=False` (not recommended). Files sealed by
+4.12.5 still verify with this release, and files sealed by this release
+verify with 4.12.5.
+
 ### Security
 
 - **`goal` and `notes` are now redacted in the manifest.** They were written
@@ -22,6 +30,15 @@ All notable changes to EPI Recorder are documented here.
   alone) and India PAN. Fields named like `mrn`, `medical_record_number`,
   `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number` and `iban` are
   redacted by name. Names and postal addresses are still not caught.
+
+### Fixed
+
+- **The viewer shows redaction placeholders in a short form.** A goal with a
+  redacted email used to fill the page title with the full
+  `***REDACTED***:Email address:HMAC-SHA256:<64 hex>***` string and push the
+  page wider than the screen. The title, Goal and Notes now show
+  `[REDACTED: Email address]`, with the full sealed value on hover, and long
+  Goal and Notes values wrap. Display only: the sealed record is unchanged.
 
 ## [4.12.5] - 2026-12-05
 

@@ -17,6 +17,18 @@ function esc(v) {
   return d.innerHTML;
 }
 
+/**
+ * Shorten redaction placeholders for display only.
+ * `***REDACTED***:Email address:HMAC-SHA256:<64 hex>***` becomes
+ * `[REDACTED: Email address]`. The sealed record is unchanged; callers keep
+ * the full text available (for example as a tooltip).
+ */
+const REDACTION_PLACEHOLDER_RE = /\*{3}REDACTED\*{0,3}:([^:*\n]{1,60}):HMAC-SHA256:[0-9a-fA-F]*(?:\*{3}|\.{3})?/g;
+function shortRedactions(v) {
+  if (v == null) return '';
+  return String(v).replace(REDACTION_PLACEHOLDER_RE, (_, label) => `[REDACTED: ${label.trim()}]`);
+}
+
 /** Truncate a string to maxLen, appending ellipsis if truncated. Display only — not the sealed record. */
 function trunc(s, maxLen) {
   if (!s) return '';
@@ -413,7 +425,9 @@ function renderHeader(caseData, context) {
   // sealed before producer_version existed.
   const producer = m.producer_version || m.spec_version || '—';
 
-  document.getElementById('header-title').textContent = workflowName.replace(/_/g, ' ');
+  const headerTitle = document.getElementById('header-title');
+  headerTitle.textContent = shortRedactions(workflowName).replace(/_/g, ' ');
+  if (shortRedactions(workflowName) !== String(workflowName)) headerTitle.title = String(workflowName);
   document.getElementById('header-uuid').textContent = 'UUID: ' + uuid;
   document.getElementById('meta-created').textContent = createdAt;
   document.getElementById('meta-container').textContent = container;
@@ -421,7 +435,7 @@ function renderHeader(caseData, context) {
   const producerEl = document.getElementById('meta-producer');
   if (producerEl) producerEl.textContent = producer;
   document.getElementById('meta-steps').textContent = steps.length + ' step' + (steps.length !== 1 ? 's' : '');
-  document.title = workflowName + ' — EPI Forensic Viewer';
+  document.title = shortRedactions(workflowName) + ' — EPI Forensic Viewer';
 
   // Status pills
   const pillsEl = document.getElementById('header-pills');
@@ -1519,7 +1533,7 @@ function renderCaseContext(caseData) {
     html += `
       <div class="context-field">
         <div class="context-key">Goal</div>
-        <div class="context-val">${esc(goal)}</div>
+        <div class="context-val" title="${esc(goal)}">${esc(shortRedactions(goal))}</div>
       </div>`;
   }
 
@@ -1527,7 +1541,7 @@ function renderCaseContext(caseData) {
     html += `
       <div class="context-field">
         <div class="context-key">Notes</div>
-        <div class="context-val">${esc(notes)}</div>
+        <div class="context-val" title="${esc(notes)}">${esc(shortRedactions(notes))}</div>
       </div>`;
   }
 
