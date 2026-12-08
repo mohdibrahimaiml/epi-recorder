@@ -51,7 +51,7 @@ Secrets and common identifiers (API keys, tokens, emails, phone numbers, card nu
 
 ## Examples
 
-- [Sample decision record](https://epilabs.org/insurance/sample-claim-record): a real insurance claim record
+- [Sample decision record](https://epilabs.org/insurance/sample-claim-record): a worked insurance claim example
 - [Forge a log vs .epi](https://epilabs.org/forge-a-log/): why a plain log is not evidence
 - [Runnable examples](https://github.com/mohdibrahimaiml/epi-recorder/tree/main/examples)
 

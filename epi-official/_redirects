@@ -17,6 +17,7 @@
 /viewer /verify/ 301
 /viewer/ /verify/ 301
 /viewer/* /verify/ 301
+/assets/viewer /verify/ 301
 /assets/viewer.html /verify/ 301
 #
 # Canonical verify tool lives at /verify/ (verify/index.html). The bare
