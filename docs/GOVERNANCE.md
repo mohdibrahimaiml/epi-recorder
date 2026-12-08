@@ -34,7 +34,7 @@ than none.
 
 ## Security
 
-Reports to `mohdibrahim@epilabs.org` per [../SECURITY.md](../SECURITY.md)
+Reports to `security@epilabs.org` per [../SECURITY.md](../SECURITY.md)
 (5-day ack, safe harbour, supported-versions table). No bug bounty.
 
 ## Commercial

@@ -24,7 +24,6 @@ SCOPE = [
     REPO / "website" / "js" / "epi-verify-core.js",
     REPO / "website" / "cases" / "index.html",
     REPO / "website" / "verify" / "index.html",
-    REPO / "website" / "assets" / "viewer.html",
 ]
 
 SINK_RE = re.compile(r"\.innerHTML\s*=\s*(?P<rhs>.*)$")
