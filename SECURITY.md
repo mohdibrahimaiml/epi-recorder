@@ -6,10 +6,9 @@
 
 Instead, please report them via email to:
 
-**mohdibrahim@epilabs.org**
+**security@epilabs.org**
 
-(This matches `website/.well-known/security.txt`. A dedicated `security@`
-address will replace it once mail forwarding is confirmed.)
+(This matches `website/.well-known/security.txt`.)
 
 We take security seriously and will acknowledge your report within 5 business days.
 

@@ -53,5 +53,4 @@ the vendor, or EPI, compliant with any framework.
 
 ## Contact
 
-`security@epilabs.org` — `[FILL: confirm this mailbox is live]`. Until it is,
-use the address in [SECURITY.md](../../SECURITY.md).
+`security@epilabs.org`. The reporting process is in [SECURITY.md](../../SECURITY.md).
