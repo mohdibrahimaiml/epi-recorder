@@ -9,12 +9,16 @@ with one command and no extras syntax.
 {"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}
 ```
 
-Three tools:
+Five tools:
 
 - `epi_seal_record` — seal caller-provided observable events into a signed
   `.epi` file and return the bytes with their verdicts.
 - `epi_verify` — verify a `.epi` file: integrity, signature, identity, trust.
 - `epi_export_summary` — read back a sealed timeline.
+- `epi_compare_runs` — compare two sealed timelines: step deltas, decisions
+  and the first point where they diverge.
+- `epi_delete_artifact` — delete the server's copy of a file you sealed before
+  its retention window ends.
 
 Every check is offline. No account, no licence, no server, no network.
 

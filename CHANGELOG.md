@@ -1122,7 +1122,7 @@ section records what changed. **42 findings fixed, 0 open, 0 High.**
   are held offline, `challenge/check_submission.py` prints BREAK / NO BREAK for
   criteria a–d locally, and `scripts/make_challenge_artifacts.py` regenerates
   everything (writing private keys only to a temp dir outside the repo).
-  [GOVERNANCE.md](GOVERNANCE.md) still says no bug bounty: this is credit only.
+  [GOVERNANCE.md](docs/GOVERNANCE.md) still says no bug bounty: this is credit only.
 
 - **Cross-check the public witness mirror (`epi witness check --mirror`).**
   Compare the live witness against the public `epi-witness-checkpoints` mirror

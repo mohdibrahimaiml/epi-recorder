@@ -1,6 +1,6 @@
 # EPI Evidence Sealer: MCP contract
 
-**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.11.0.
+**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.12.5.
 
 For anyone building a plugin, app or skill on top of `https://epi-mcp.onrender.com/mcp`. Every statement here is taken from the server code (`epi_mcp/`, `epi_core/`). Where something is not built, it says so. This is **not** the EPI Cloud Worker at `cloud.epilabs.org`.
 
@@ -50,6 +50,11 @@ Parameters: `artifact_id` or `epi_path`, `max_steps` (default 50). Result: `step
 ### `epi_compare_runs` (read-only)
 
 Parameters: `artifact_id_a`, `artifact_id_b` (or `epi_path_a`, `epi_path_b`). Result: `run_a`, `run_b` (`steps`, `kinds`, `decisions`), `delta_steps`, `kinds_only_in_a`, `kinds_only_in_b`, `decisions_match`, `first_divergence_index`, `scope_note`.
+
+### `epi_delete_artifact` (destructive)
+
+Parameters: `artifact_id`. Deletes the server's copy of a sealed file before its retention window ends. Only the caller who sealed it can delete it; a copy already downloaded is unaffected. Result: `deleted`, `artifact_id`, `note`.
+Errors: `Pass the artifact_id returned by epi_seal_record`; `Deleting requires an authenticated caller`; `That sealed file is no longer on the server` (also returned for someone else's id, so it cannot be used to discover that an id exists).
 
 ### What does not exist
 
@@ -125,6 +130,7 @@ An *agent run* uses the same events (`tool.call`, `tool.response`, `agent.decisi
 | "Verify this" | `epi_verify` |
 | "What happened in this run?" / "Show failed tool calls" / "Give me the manifest" | `epi_export_summary`, then summarise from the returned timeline |
 | "Compare these two" | `epi_compare_runs` |
+| "Delete that record from your server" | `epi_delete_artifact` with the `artifact_id` |
 | "I have a chat export" | Point to `https://epi-mcp.onrender.com/seal` |
 
 ## 9. Testing status

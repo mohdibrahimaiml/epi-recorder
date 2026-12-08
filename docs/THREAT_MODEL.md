@@ -280,7 +280,7 @@ DID at all (strict is local-only). Two further notes:
 ### 4. Algorithm Degradation
 **Attack:** In 20 years, quantum computers break Ed25519. Old artifacts can no longer be trusted.
 
-**Why EPI cannot prevent this:** All cryptographic systems have a shelf life. EPI 4.11.0 uses Ed25519 and SHA-256, which are industry-standard algorithms that are secure today.
+**Why EPI cannot prevent this:** All cryptographic systems have a shelf life. EPI uses Ed25519 and SHA-256, which are industry-standard algorithms that are secure today.
 
 **Mitigation:** Re-sign important artifacts with newer algorithms as standards evolve.
 
@@ -332,9 +332,9 @@ seal a plausible file and sign it with their own key.
   header copy. The signed display binding shipped in 4.6.3; 4.6.2's #141/#143
   fixed only envelope tamper and still trusted the unsigned header copy for the
   viewer. The viewer itself refuses to paint a verdict it cannot support.
-- **The shipped viewer makes no network calls.** Scanned the current 4.11.0
-  artifact (`docs/assets/demo-banking-aml.epi`): zero external scripts, fetches,
-  or sockets in the outer or inner viewer; every library is inlined. Reproduce it
+- **The shipped viewer makes no network calls.** Rechecked on 4.12.5: the
+  viewer that `epi view` builds has zero external scripts, fetches or sockets;
+  every library is inlined. Reproduce it
   with the script in [FILE-SAFETY.md](./FILE-SAFETY.md) §2. Honest boundary:
   there is no Content-Security-Policy enforcing that, and no independent
   penetration test yet ([issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153)) —

@@ -1,6 +1,6 @@
 # EPI documentation
 
-**Product version in this repo: 4.11.0** (see `pyproject.toml`).  
+**Product version in this repo: 4.12.5** (see `pyproject.toml`).  
 PyPI can lag the git tag — confirm with `pip index versions epi-recorder` or `epi --version`.
 
 **License:** Apache-2.0 from 4.10.0; versions up to 4.9.0 are MIT (root `LICENSE`, `NOTICE`).  
@@ -19,7 +19,7 @@ This folder has four kinds of files. Only the first kind is current product docu
 
 | Kind | What it is | How to treat it |
 |------------------|-----------------|-----------------|
-| **Product docs** | Recorder, Cloud, website — kept at 4.11.0 | Canonical |
+| **Product docs** | Recorder, Cloud, website — kept at 4.12.5 | Canonical |
 | **How-to** | pytest, local review, AGT, identity | Canonical if linked below |
 | **Legacy hosted** | ChatGPT / Claude / MCP on Render | Real leftover services, **not** EPI Cloud |
 | **Spec / RFC / design** | Wire format, frozen RFCs, design notes | Not a user guide; version in the file may be historical |
@@ -91,6 +91,10 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [SELF-HOSTED-RUNBOOK.md](./SELF-HOSTED-RUNBOOK.md) | Self-host gateway / connect |
 | [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](./FRAMEWORK-INTEGRATIONS-5-MINUTES.md) | SDK wrappers |
 | [ACTIONS.md](./ACTIONS.md) | Composite GitHub Actions that actually exist in this repo |
+| [STANDALONE-VERIFIER.md](./STANDALONE-VERIFIER.md) | Verify a `.epi` with no Python installed (`epi-verify` binary) |
+| [OVERSIGHT.md](./OVERSIGHT.md) | `epi oversight report`: decisions by outcome, model and approval over a period |
+| [BANK-REVIEWER-BRIEF.md](./BANK-REVIEWER-BRIEF.md) | One page for a bank's security or risk reviewer |
+| [BYTE-SWEEP-APPENDIX.md](./BYTE-SWEEP-APPENDIX.md) | Full byte-flip sweep behind the seal-scope summary in KNOWN_LIMITATIONS |
 
 ### EPI Cloud
 
@@ -102,6 +106,12 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [DPA.md](./DPA.md) | Data processing addendum, starting point (counsel review) |
 | [SUBPROCESSORS.md](./SUBPROCESSORS.md) | Who touches customer data and what they see |
 | [DATA-RETENTION.md](./DATA-RETENTION.md) | What is kept, for how long, how to delete |
+
+### Security trust pack
+
+| Doc | Purpose |
+|-----|---------|
+| [trust/README.md](./trust/README.md) | Security overview, zero-data deployment, incident response, vulnerability management, questionnaire and PDFs for vendor-risk reviewers |
 
 ### Website
 
@@ -125,9 +135,13 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [AGT-IMPORT-QUICKSTART.md](./AGT-IMPORT-QUICKSTART.md) | Import a Microsoft AGT export into `.epi` |
 | [AGT-EXPORT.md](./AGT-EXPORT.md) | Export `.epi` to AGT-shaped JSON (read-only; does not change the seal) |
 | [TELEMETRY-PRIVACY.md](./TELEMETRY-PRIVACY.md) | Opt-in telemetry (off by default) |
+| [PILOT-GUIDE.md](./PILOT-GUIDE.md) | Run a bank pilot in a day (for the AI vendor) |
+| [PILOT-OFFER.md](./PILOT-OFFER.md) | What the paid assessment and engagement include |
+| [MCP-DOCKER.md](./MCP-DOCKER.md) | Run the stdio MCP server in Docker |
+| [WINDOWS-DISTRIBUTION.md](./WINDOWS-DISTRIBUTION.md) | Windows installers: who gets which build and who signs it |
 | [RELEASING.md](./RELEASING.md) | How a PyPI release is published (signed tags required) |
 | [ROADMAP.md](./ROADMAP.md) | Committed vs considering vs out of scope (no dates) |
-| [MIGRATION.md](./MIGRATION.md) | What old `.epi` files and old recorders do under 4.11.0 |
+| [MIGRATION.md](./MIGRATION.md) | What old `.epi` files and old recorders do under 4.12.5 |
 | [GOVERNANCE.md](./GOVERNANCE.md) | Who decides, how releases work, commercial terms map |
 | [EPI_MASTER_DOCUMENTATION.md](./EPI_MASTER_DOCUMENTATION.md) | Bank / procurement briefing |
 | [EPI-CODEBASE-WALKTHROUGH.md](./EPI-CODEBASE-WALKTHROUGH.md) | Engineers mapping the repo |
@@ -148,9 +162,9 @@ There is **no** 113-article “compliance matrix” and **no** CEN-CENELEC imple
 
 ---
 
-## 4. Legacy hosted MCP (Render — not EPI Cloud)
+## 4. MCP server
 
-Still running for ChatGPT / Claude connectors. Optional. Not required to record or verify. Not the Cloud account.
+The MCP server runs locally from PyPI (`uvx epi-recorder-mcp`, listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`) or in Docker ([MCP-DOCKER.md](./MCP-DOCKER.md)). A legacy hosted copy on Render still serves the ChatGPT / Claude connectors. Optional. Not required to record or verify. Not the Cloud account.
 
 | Doc | Purpose |
 |-----|---------|
@@ -171,6 +185,7 @@ Still running for ChatGPT / Claude connectors. Optional. Not required to record 
 | [rfcs/agt-portable-evidence-mapping.md](./rfcs/agt-portable-evidence-mapping.md) | Frozen community RFC (May 2026; names v4.1.0) |
 | [epi-verifier/](./epi-verifier/) | Independent JS helper; file-integrity needs JSZip; step-chain check is not done |
 | [assets/SAMPLES.md](./assets/SAMPLES.md) | Sample `.epi` files for `epi verify` |
+| [NAIC-VENDOR-AI-SOURCE-CHECK.md](./NAIC-VENDOR-AI-SOURCE-CHECK.md) | Source check of NAIC documents behind the vendor-AI pages |
 | `dashboard-v2/` | Browser-test screenshots, not a user guide |
 
 ---
