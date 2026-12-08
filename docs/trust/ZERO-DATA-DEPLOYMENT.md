@@ -1,6 +1,6 @@
 # Zero-data deployment: what leaves your environment
 
-**Product version:** 4.12.5. Code references are to that tag, so a reviewer can
+**Product version:** 4.12.6. Code references are to that tag, so a reviewer can
 check them against the public repository.
 
 Related: [WITNESS.md](../WITNESS.md), [CLOUD.md](../CLOUD.md),
@@ -98,10 +98,13 @@ are retried (`docs/CLOUD.md`, "Auto-push does not block the request").
 ### One opt-in that changes the answer
 
 `witness_include_goal` defaults to `False`
-(`epi_recorder/api.py:1135`, `:1242`, `:2694`). If you set it to `True`, the
-**raw goal string** is added to the witness report - unredacted. A goal such as
-*"Approve refund for Priya Sharma, IBAN GB33BUKB20201555555555"* reaches EPI
-Cloud verbatim. This was confirmed by recording a file with the flag on.
+(`epi_recorder/api.py:1135`, `:1242`, `:2694-2698`). If you set it to `True`,
+the **goal string** is added to the witness report. It goes through the
+redactor first, even with `redact=False` (`epi_recorder/api.py:2707-2719`), but
+the redactor does not catch names. A goal such as *"Approve refund for Priya
+Sharma, IBAN GB33BUKB20201555555555"* reaches EPI Cloud as *"Approve refund for
+Priya Sharma, IBAN \*\*\*REDACTED\*\*\*:IBAN:..."*: the IBAN is removed, the
+name is not. This was confirmed by recording a file with the flag on.
 
 Do not enable it for bank customer data or patient data. If you need a
 human-readable label on the Cloud side, use `customer=` with a code, not a
@@ -177,7 +180,7 @@ samples, disputes and demos where the content is already safe to hand over.
 
 Watch out for `epi cloud login --auto-push`: it turns every seal into a full
 upload, which silently moves you from Mode A to Mode C. Auto-push is opt-in
-(`epi_recorder/api.py:2747-2760`, gated by `auto_push_enabled` in
+(`epi_recorder/api.py:2776-2789`, gated by `auto_push_enabled` in
 `epi_cli/cloud.py:946`), but once enabled it is easy to forget.
 
 ---
@@ -212,38 +215,41 @@ flowchart LR
   counts.
 - **In the `.epi` record itself:** yes. Every step you log can contain names,
   ids and free text, and steps are redacted only for the patterns listed
-  below. Two fields need special care in 4.12.5:
-  - The manifest's `goal` and `notes` are written **as you pass them, without
-    redaction** (`epi_recorder/api.py:1449-1452`). The same text inside steps
-    is redacted. Keep personal data out of `goal` and `notes`.
+  below. Two fields need special care:
+  - The manifest's `goal` and `notes` get the same redaction as steps
+    (`epi_recorder/api.py:1451-1452`). Names and addresses still pass through,
+    so keep them out of `goal` and `notes`. Files made with 4.12.5 or earlier
+    hold `goal` and `notes` exactly as they were passed.
   - The run name falls back to the goal text when you do not pass one
     (`epi_recorder/api.py:1086-1089`) and is written into the `session.start`
     step (`:1373-1377`), where normal step redaction applies.
 
   That is fine while the file stays local; it matters the moment the file is
-  pushed or shared. *A fix that redacts `goal` and `notes` is written and
-  waiting for the next release.*
+  pushed or shared.
 
-- **The one field that leaks raw text to the witness** is the opt-in `goal`
-  described above. Leave it off.
+- **The one witness field that carries free text** is the opt-in `goal`
+  described above. It is redacted, but names pass through. Leave it off.
 
 ### 2. What the redactor catches and misses
 
-The default patterns are in `epi_core/redactor.py:18-104`.
+The default patterns are in `epi_core/redactor.py:18-116`.
 
 | Catches by default | Does **not** catch by default |
 |---|---|
 | Email addresses (`:86`) | Person names |
-| Phone numbers with separators or a leading `+`, in 3-4 digit groups (`:88-91`). Not caught: `+91 98765 43210` (5-5 groups) | Postal addresses |
-| US Social Security numbers (`:93-94`) | IBAN / account numbers |
-| Credit card numbers, Amex, card last-4 (`:95-97`) | Aadhaar, PAN, national ids |
-| API keys for common providers | Medical record numbers, patient ids |
-| Bearer/Basic tokens, JWTs | Dates of birth |
-| PEM private keys, connection strings | Free-text identifiers of any other kind |
+| Phone numbers with separators or a leading `+`, in 3-4 digit groups (`:87-92`) and Indian 5-5 groups such as `+91 98765 43210` (`:102`) | Postal addresses |
+| US Social Security numbers (`:93-94`) | Bank account numbers other than IBAN |
+| Credit card numbers, Amex, card last-4 (`:95-97`) | Medical record numbers, patient ids and dates of birth in free text (caught only under a field name, see below) |
+| IBAN, only when the mod-97 checksum is valid (`:103`, `:337-346`) | Aadhaar without spaces or dashes, other national ids |
+| Aadhaar in 4-4-4 groups, only when the Verhoeff check digit is valid (`:104`, `:365-374`) | Free-text identifiers of any other kind |
+| India PAN, upper case (`:105`) | |
+| API keys for common providers, Bearer/Basic tokens, JWTs | |
+| PEM private keys, connection strings | |
 
 A bare number is only treated as PII when the **field name** says so - `ssn`,
-`phone`, `mobile`, `telephone`, `fax` (`epi_core/redactor.py:302-315`,
-`_is_pii_key` at `:744`). A bare `123456789` under `order_id` is left alone;
+`phone`, `mobile`, `telephone`, `fax`, `aadhaar`, `pan_number`, `iban`, `mrn`,
+`medical_record_number`, `patient_id`, `dob`, `date_of_birth`
+(`epi_core/redactor.py:310-335`, `_is_pii_key` at `:813`). A bare `123456789` under `order_id` is left alone;
 under `ssn` it is redacted. You can add patterns with `EPI_REDACT_PATTERNS`,
 add exact secrets with `EPI_REDACT_SECRETS`, and exempt a field with
 `redaction.allowlist_fields`.
@@ -251,9 +257,8 @@ add exact secrets with `EPI_REDACT_SECRETS`, and exempt a field with
 Two things follow. First, redaction is a safety net for credentials and common
 identifiers, not a de-identification tool for patient or customer data. If a
 field must never leave, keep it out of the record rather than relying on
-redaction. Second, the redactor runs on the record, not on the witness
-payload; the one witness field that carries free text (`goal`) bypasses it
-entirely.
+redaction. Second, the one witness field that carries free text (`goal`) is
+redacted before it is sent, but names in it still reach the witness.
 
 ### 3. What the RFC 3161 timestamp request sends
 

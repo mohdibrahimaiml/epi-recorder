@@ -1,6 +1,6 @@
 # Security trust pack
 
-**Product version:** 4.12.5. Last reviewed: 2026-12-06.
+**Product version:** 4.12.6. Last reviewed: 2026-12-08.
 
 Documents for a vendor-risk reviewer, a bank CISO or a healthcare security
 team who is assessing EPI on behalf of an AI vendor's customer. They are
@@ -36,13 +36,13 @@ answer is "not yet", and the reviewer should plan accordingly.
 
 ## How to check a claim
 
-Claims cite a file and line at tag `v4.12.5`, or a command you can run. For
+Claims cite a file and line at tag `v4.12.6`, or a command you can run. For
 example, the redaction table can be checked against `epi_core/redactor.py`, and
 the witness fields against `epi_core/webhook.py`. Download the source and look:
 
 ```bash
 git clone https://github.com/mohdibrahimaiml/epi-recorder
-cd epi-recorder && git checkout v4.12.5
+cd epi-recorder && git checkout v4.12.6
 ```
 
 ## What this pack is not

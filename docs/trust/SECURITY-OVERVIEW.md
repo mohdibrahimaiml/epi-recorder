@@ -1,6 +1,6 @@
 # Security overview
 
-**Product version:** 4.12.5. For a bank CISO or a vendor-risk reviewer. Every
+**Product version:** 4.12.6. For a bank CISO or a vendor-risk reviewer. Every
 statement here is checkable in the public repository (`mohdibrahimaiml/epi-recorder`)
 or by running a command. Where something is not in place, it says so.
 
@@ -34,13 +34,14 @@ no network calls to verify a local file (`docs/THREAT_MODEL.md`, viewer note).
 Recording captures tool calls, model requests and responses, and the run's
 steps. A redactor is on by default and removes common credentials and
 identifiers: API keys, bearer tokens, JWTs, PEM private keys, connection
-strings, email addresses, phone numbers, US SSNs and card numbers
-(`epi_core/redactor.py:18-104`).
+strings, email addresses, phone numbers, US SSNs, card numbers, IBAN, Aadhaar
+and India PAN (`epi_core/redactor.py:18-116`).
 
-It does **not** catch person names, postal addresses, IBAN, Aadhaar, PAN,
-medical record numbers or dates of birth. It is a credential safety net, not a
-de-identification tool. In 4.12.5 the run's `goal` and `notes` are stored in
-the manifest without redaction, so keep personal data out of them. Fields that
+It does **not** catch person names or postal addresses, and it catches medical
+record numbers and dates of birth only under a field name such as `mrn` or
+`dob`. It is a credential safety net, not a de-identification tool. The run's
+`goal` and `notes` get the same redaction as steps; files made with 4.12.5 or
+earlier hold them as written. Fields that
 must never leave should be kept out of the record, not entrusted to the redactor. See
 [ZERO-DATA-DEPLOYMENT](./ZERO-DATA-DEPLOYMENT.md) for the full table.
 
@@ -111,7 +112,7 @@ no bug bounty.
 
 Recording does not depend on EPI Cloud. Witness reports go through a local
 outbox and are retried; a failed upload never fails the seal
-(`epi_recorder/api.py:2747-2760`). In Mode B the witness is yours to run and
+(`epi_recorder/api.py:2748-2751`). In Mode B the witness is yours to run and
 back up. Verification works fully offline.
 
 ## 9. Retention and deletion
