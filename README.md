@@ -214,7 +214,8 @@ Cedar bundle. Details: [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](https://github.com/
 
 ## Use it from an MCP client
 
-Three tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`, listed in the
+Five tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`
+and `epi_delete_artifact`, listed in the
 Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`. Already
 have the recorder? `uvx --from "epi-recorder[mcp]" epi-mcp` is the same server.
 `epi-mcp-http` serves remote hosts: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).

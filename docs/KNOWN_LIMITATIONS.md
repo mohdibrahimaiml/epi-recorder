@@ -238,7 +238,7 @@ regardless of any hosted service.
 ## Plans and billing
 
 Cloud has a **free self-serve workspace**. Entitlements, in customer
-relationships: Free 1; Startup 3 / 1,000 files a year (1-year retention);
+relationships: Free 1; Startup 3 / 1,000 files a year (kept while subscribed);
 Growth 15 / 10,000 (kept while subscribed); Enterprise as agreed. Startup is
 $500/month or $5,000/year and Growth $2,000/month or $20,000/year; both are
 bought by card in the dashboard, or by invoice on request. Verification is

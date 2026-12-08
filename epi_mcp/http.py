@@ -1,6 +1,6 @@
 """EPI evidence MCP server (Streamable HTTP).
 
-Same three tools as stdio (see ``tools.py``), served at ``/mcp`` for
+Same tools as stdio (see ``server.py``), served at ``/mcp`` for
 remote hosts such as ChatGPT Developer Mode.
 
 Run: ``epi-mcp-http [--host 127.0.0.1] [--port 8000]``

@@ -1,11 +1,13 @@
 """EPI evidence MCP server (stdio).
 
-Exposes three tools:
+Exposes five tools:
 
 - ``epi_seal_record`` — seal caller-provided observable events into a
   signed .epi file (returns file bytes + verdicts).
 - ``epi_verify`` — verify a .epi file (integrity, signature, identity, trust).
 - ``epi_export_summary`` — read back a sealed timeline.
+- ``epi_compare_runs`` — compare two sealed timelines.
+- ``epi_delete_artifact`` — delete the server's copy of a sealed file early.
 
 Run: ``epi-mcp`` (stdio) or ``python -m epi_mcp.server``.
 Remote hosts (ChatGPT): ``epi-mcp-http`` (Streamable HTTP at /mcp).

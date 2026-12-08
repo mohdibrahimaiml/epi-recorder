@@ -423,7 +423,7 @@ flowchart TD
 
 ### Core gateway pieces
 
-#### `GatewayRuntimeSettings` in [main.py](../epi_gateway/main.py)
+#### `GatewayRuntimeSettings` in `main.py` (now in EPI Enterprise)
 
 This is the runtime configuration model.
 
@@ -440,7 +440,7 @@ It contains settings for:
 
 This file is the best single place to learn what the gateway is capable of.
 
-#### `EvidenceWorker` in [worker.py](../epi_gateway/worker.py)
+#### `EvidenceWorker` in `worker.py` (now in EPI Enterprise)
 
 This is the background persistence and projection engine.
 
@@ -962,7 +962,7 @@ The pattern is consistent:
 Hosted share support lives in:
 
 - [epi_cli/share.py](../epi_cli/share.py)
-- [epi_gateway/share.py](../epi_gateway/share.py)
+- `epi_gateway/share.py` (now in EPI Enterprise)
 - [website/cases/index.html](../website/cases/index.html) (legacy Render share). New customer reviews use EPI Cloud trust links.
 
 ## 11.1 Why sharing is a separate subsystem
@@ -1094,8 +1094,8 @@ If you want to learn the repo quickly, read in this order:
 11. [../epi_cli/view.py](../epi_cli/view.py)
 12. [../web_viewer/README.md](../web_viewer/README.md)
 13. [../web_viewer/app.js](../web_viewer/app.js)
-14. [../epi_gateway/main.py](../epi_gateway/main.py)
-15. [../epi_gateway/worker.py](../epi_gateway/worker.py)
+14. `epi_gateway/main.py` (now in EPI Enterprise)
+15. `epi_gateway/worker.py` (now in EPI Enterprise)
 16. [../epi_core/case_store.py](../epi_core/case_store.py)
 
 That reading path goes from the outside in:
