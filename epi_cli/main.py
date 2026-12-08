@@ -327,12 +327,12 @@ def show_help():
   [cyan]import[/cyan]     agt ...       Convert AGT evidence into a portable .epi case file.
   [cyan]analyze[/cyan]    <file.epi>    Show fault analysis summary.
   [cyan]policy[/cyan]     init          Create epi_policy.json.
-  [cyan]chat[/cyan]       <file.epi>    Chat with evidence using AI.
   [cyan]debug[/cyan]      <file.epi>    Debug agent recordings.
-  [cyan]connect[/cyan]    open          Review cases with your team in the local browser workspace.
-  [cyan]gateway[/cyan]    serve         Advanced capture service.
   [cyan]ls[/cyan]                       List local recordings.
   [cyan]doctor[/cyan]                   Self-healing health check.
+
+[bold]EPI Enterprise only[/bold] [dim](paid epi-enterprise package):[/dim]
+  [cyan]chat[/cyan], [cyan]connect[/cyan], [cyan]gateway[/cyan], [cyan]audit[/cyan], [cyan]annex[/cyan], [cyan]notify[/cyan], [cyan]integrate[/cyan], [cyan]enterprise[/cyan]
 
 [bold]Tips:[/bold]
   - [cyan]epi demo[/cyan] = [cyan]epi dev[/cyan] (same thing, friendlier name).

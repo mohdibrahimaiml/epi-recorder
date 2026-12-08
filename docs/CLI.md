@@ -4,8 +4,8 @@
 **Primary entrypoint:** `epi`  
 **Docs map:** [README.md](./README.md)
 
-> **Paid commands.** `epi audit`, `epi annex`, `epi notify`, `epi enterprise`
-> and `epi chat` ship in the private `epi-enterprise` package and require a
+> **Paid commands.** `epi audit`, `epi annex`, `epi notify`, `epi enterprise`,
+> `epi chat`, `epi connect`, `epi gateway` and `epi integrate` ship in the private `epi-enterprise` package and require a
 > signed offline licence. The free CLI records, seals, verifies, views, shares,
 > pins approver keys (`epi approvers`), signs approvals (`epi review`), runs the
 > single-user oversight report and checks the customer's own org bundle.
@@ -69,7 +69,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to the Evidence Room (an altered or badly signed file is refused); retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). |
 | `epi cloud keys push\|list\|revoke\|unrevoke` | Register and list **public** keys only (`*.pub`). Informational registry — not a pin. Revoke/unrevoke need a workspace owner. |
 | `epi cloud storage show\|set\|test\|flush` | Customer-owned bucket metadata; credentials never leave this machine. `set` needs a workspace owner. |
-| `epi enterprise setup` / `pack` / `capabilities` | Enterprise evidence kit (org trust scaffold + auditor pack). |
+| `epi enterprise setup` / `pack` / `capabilities` | EPI Enterprise: evidence kit (org trust scaffold + auditor pack). |
 | `epi import steps <input> --out <file.epi>` | Seal a step log you already have — `.jsonl`/`.ndjson`, a JSON array, or `.csv`/`.tsv`. Each record needs `kind`; `timestamp` is optional (import time is used and declared if missing). Rebuilds the hash chain at import. |
 | `epi import agt <input> --out <file.epi>` | Convert exported AGT evidence into a portable `.epi` Decision Record from a bundle JSON, evidence directory, or AGT import manifest. |
 | `epi run [script.py]` | Record a Python workflow that already emits EPI steps (prompts for a script if omitted). Data-only by default; `--with-viewer` embeds the HTML viewer. |
@@ -83,6 +83,8 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi telemetry status|enable|disable|test` | Manage privacy-first opt-in telemetry and pilot signup. |
 | `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. |
 | `epi ls` | List local recordings. |
+| `epi status` | Project health from the project root: policy, recordings, signing key and the last fault verdict. |
+| `epi export-html <file.epi> [-o out.html]` | Write a standalone HTML copy of a `.epi` that opens in any browser with nothing installed. |
 | `epi associate` | Register file association support. Best used as a repair or developer path on Windows. |
 | `epi unassociate` | Remove file association support. |
 | `epi doctor` | Run self-healing diagnostics. |
@@ -108,10 +110,10 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | Command | Purpose |
 | --- | --- |
 | `epi gateway serve` | Start the EPI Enterprise capture gateway. Shipped in `epi-enterprise`, not in the free package. |
-| `epi gateway export` | Export one shared gateway-backed case to a portable `.epi` Decision Record. |
+| `epi gateway export` | EPI Enterprise: export one shared gateway-backed case to a portable `.epi` Decision Record. |
 | `epi export trace <file.epi>` | Emit a TRACE v0.2 log-import Trust Record bound to the `.epi` hash. Signing: `--key` → sealing key → `TRACE_PRIVATE_KEY_PEM` → ephemeral. A **signed** export also requires `--transcript-uri <durable URL>`; add `--no-sign` for a local unsigned record. Embedded `cnf.jwk` proves internal consistency, not a trusted issuer. `policy.bundle_hash` hashes `policy.json`, not Cedar (`enforcement_mode: declared`). `appraisal.status` is `none`. |
-| `epi connect open` | Start the local browser review workspace and connector bridge together. |
-| `epi connect serve` | Run only the local connector bridge for the browser Setup Wizard. |
+| `epi connect open` | EPI Enterprise: start the local browser review workspace and connector bridge together. |
+| `epi connect serve` | EPI Enterprise: run only the local connector bridge for the browser Setup Wizard. |
 
 ---
 
@@ -567,7 +569,7 @@ For the full workflow, see [`POLICY.md`](POLICY.md).
 
 ---
 
-## `epi connect open`
+## `epi connect open` (EPI Enterprise)
 
 Starts the local browser review workspace and the local connector bridge together, then opens the browser for you.
 
@@ -582,7 +584,7 @@ When `--users-file` is set, the browser app shows a small local sign-in form and
 
 ---
 
-## `epi gateway serve`
+## `epi gateway serve` (EPI Enterprise)
 
 Starts the EPI AI capture gateway (part of EPI Enterprise; requires a licence).
 
@@ -627,7 +629,7 @@ Operator notes:
 
 ---
 
-## `epi connect serve`
+## `epi connect serve` (EPI Enterprise)
 
 Runs a localhost bridge that the browser Setup Wizard can use to check connector access and fetch one live source record into the starter-pack flow.
 
