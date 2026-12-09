@@ -1,11 +1,21 @@
 # Releasing epi-recorder
 
-**4.12.6 status (9 Dec 2026): prepared.** Pre-release QA fixes: PAN
+**4.12.6 status (9 Dec 2026): published.** Pre-release QA fixes: PAN
 redaction, parallel runs that overwrote each other's files, stream records
-left open on abandon, CLI rough edges, and the trust docs. MCP setup moved to
-the top of the README, and the MCP Registry entry is now published by the
-workflow. Tag `v4.12.6` on the release commit; the GitHub Release publishes
-`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+left open on abandon, CLI rough edges, and the trust docs; MCP setup at the
+top of the README. Tag `v4.12.6` on `f5186e13`, created by **Cut release**;
+`epi-recorder` 4.12.6 and `epi-recorder-mcp` 4.12.6 are on PyPI through
+Trusted Publishing (both recorder files return provenance 200). The Windows
+installer, `SHA256SUMS.txt`, their Sigstore bundles and the SBOM are attached.
+The website samples were re-sealed by **Re-seal website samples** and carry
+RFC 3161 time stamps.
+
+This is the first release whose **MCP Registry entry was published by the
+workflow** (the `registry` job of `publish-mcp-pypi.yml`). Its first run
+failed: the registry accepts only the OIDC audience
+`https://registry.modelcontextprotocol.io`, not `mcp-registry`. With that
+fixed, a manual run for `v4.12.6` published the entry (the PyPI step of that
+run failed as a duplicate, as designed); the registry lists 4.12.6 as latest.
 
 **4.12.5 status (5 Dec 2026): published.** Build-only fix: the Windows
 installer's environment installs the `dev` extra, where `mcp` pulled
