@@ -88,6 +88,16 @@ verify with 4.12.5.
   the exact commands and output. Run it from Actions → User journey on Linux,
   Windows and macOS.
 
+### Documentation
+
+- **MCP setup is now at the top of the README.** People sent to GitHub from
+  a download site looking for the MCP server found no file to download and no
+  setup near the top. The README and `mcp_package/README.md` now say there is
+  nothing to download, show the one-line client config, say it needs `uv`,
+  and say the `epi-setup-*.exe` installs the `epi` CLI, not the MCP server.
+  `server.json` now has `websiteUrl` and `repository.subfolder` pointing at
+  `mcp_package/`; the MCP Registry picks this up on the next release.
+
 ## [4.12.5] - 2026-12-05
 
 Build-only release: no runtime, format or verifier change. The Windows

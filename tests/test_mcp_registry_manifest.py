@@ -103,3 +103,23 @@ def test_sibling_depends_on_the_matching_recorder_with_the_mcp_extra():
     dep = next(d for d in deps if d.startswith("epi-recorder"))
     assert "[mcp]" in dep, "without the extra the server exits: 'needs the mcp package'"
     assert f">={_root_version()}" in dep, "the floor must match the released recorder"
+
+
+def test_registry_links_land_on_the_mcp_setup_page():
+    """Download sites copy the registry entry and send "Download" clicks to it.
+
+    There is nothing to download for an MCP server, so the links must land on
+    a page whose first lines are the one-line client config.
+    """
+    manifest = _manifest()
+    subfolder = manifest["repository"].get("subfolder")
+    assert subfolder == "mcp_package" and (REPO / subfolder / "README.md").is_file()
+    assert manifest.get("websiteUrl", "").endswith("/tree/main/mcp_package")
+    head = "\n".join(SIBLING_README.read_text(encoding="utf-8").splitlines()[:30])
+    assert '"args":["epi-recorder-mcp"]' in head and "nothing to download" in head.lower()
+
+
+def test_main_readme_shows_mcp_setup_near_the_top():
+    """A visitor sent to the repository from a download page must not scroll for it."""
+    head = "\n".join((REPO / "README.md").read_text(encoding="utf-8").splitlines()[:40])
+    assert '"args":["epi-recorder-mcp"]' in head

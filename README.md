@@ -19,6 +19,8 @@ pip install epi-recorder
 epi demo --no-browser    # record → seal → verify, no API key
 ```
 
+**Here for the MCP server?** Nothing to download: paste `{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}` into your MCP client's settings (Claude Desktop, Cursor, VS Code) and it fetches EPI from PyPI itself ([details](#use-it-from-an-mcp-client)).
+
 Release **v4.12.5** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
 **[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
@@ -214,10 +216,8 @@ Cedar bundle. Details: [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](https://github.com/
 
 ## Use it from an MCP client
 
-Five tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`
-and `epi_delete_artifact`, listed in the
-Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`. Already
-have the recorder? `uvx --from "epi-recorder[mcp]" epi-mcp` is the same server.
+Five tools (`epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`, `epi_delete_artifact`), listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`.
+Nothing to download: your client starts it with [`uv`](https://docs.astral.sh/uv/getting-started/installation/). The `epi-setup-*.exe` on Releases installs the `epi` CLI, not this server. Already have the recorder? `uvx --from "epi-recorder[mcp]" epi-mcp` is the same server.
 `epi-mcp-http` serves remote hosts: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).
 
 ```json
