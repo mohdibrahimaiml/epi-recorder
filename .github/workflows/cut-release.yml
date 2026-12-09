@@ -49,8 +49,11 @@ jobs:
             $0 ~ "^## \\[" v "\\]" {f=1; next}
             f && /^## \[/ {exit}
             f {print}
-          ' CHANGELOG.md > release-notes.md
-          test -s release-notes.md || { echo "refusing: CHANGELOG.md has no section for $VERSION"; exit 1; }
+          ' CHANGELOG.md > changelog-section.md
+          test -s changelog-section.md || { echo "refusing: CHANGELOG.md has no section for $VERSION"; exit 1; }
+          # People reach the Release page looking for "the download"; say which
+          # file is which (the .exe is the CLI; the MCP server is not a download).
+          cat .github/release-notes-header.md changelog-section.md > release-notes.md
           printf '\nFull changelog: https://github.com/%s/blob/v%s/CHANGELOG.md\n' "$GITHUB_REPOSITORY" "$VERSION" >> release-notes.md
 
       - name: Create the tag and the release
