@@ -156,6 +156,9 @@ def test_mcp_registry_entry_is_published_by_the_workflow():
         "must publish to the Official MCP Registry"
     )
     assert "/auth/github-oidc" in job and "/publish" in job
+    assert "&audience=https://registry.modelcontextprotocol.io\"" in job, (
+        "the registry rejects any other OIDC audience with 401"
+    )
     assert "pypi.org/pypi/epi-recorder-mcp/" in job, "must wait until PyPI serves the version"
     assert "secrets." not in job, "OIDC only: no stored registry token"
     assert '--data-binary @server.json' in job
