@@ -350,6 +350,17 @@ export_app = typer.Typer(help="Export helpers")
 app.add_typer(export_app, name="export", rich_help_panel="Advanced")
 
 
+def _export_input_or_exit(epi_file: Path) -> None:
+    """One plain line, not a traceback, when the file to export is missing."""
+    if not epi_file.exists():
+        console.print(f"[red][X] No .epi file at {epi_file}[/red]")
+        console.print("[dim]Check the path, or run `epi ls` to list your recordings.[/dim]")
+        raise typer.Exit(1)
+    if not epi_file.is_file():
+        console.print(f"[red][X] {epi_file} is a folder, not an .epi file[/red]")
+        raise typer.Exit(1)
+
+
 @export_app.command(name="agt")
 def export_agt(
     epi_file: Path = typer.Argument(..., help="Path to .epi file to export"),
@@ -362,8 +373,15 @@ def export_agt(
     """
     from epi_recorder.integrations.agt.exporter import export_epi_to_agt
 
+    import zipfile
+
+    _export_input_or_exit(epi_file)
     out_path = Path(out) if out is not None else epi_file.with_suffix(".agt.json")
-    export_epi_to_agt(epi_file, out_path, include_raw=include_raw)
+    try:
+        export_epi_to_agt(epi_file, out_path, include_raw=include_raw)
+    except (ValueError, OSError, zipfile.BadZipFile) as exc:
+        console.print(f"[red][X] Could not export {epi_file}: {exc}[/red]")
+        raise typer.Exit(1)
     console.print(f"Wrote AGT-style export to [cyan]{out_path}[/cyan]")
 
 
@@ -399,6 +417,9 @@ def export_trace(
     if references not in ("auto", "on", "off"):
         console.print("[red][X] --references must be auto|on|off[/red]")
         raise typer.Exit(1)
+    import zipfile
+
+    _export_input_or_exit(epi_file)
     out_path = Path(out) if out is not None else epi_file.with_suffix(".trace.json")
     try:
         # Fail-closed when signing: placeholder URLs raise ValueError.
@@ -406,7 +427,7 @@ def export_trace(
         rec = epi_to_trace_record(
             epi_file, transcript_uri=transcript_uri, references=references, strict=sign
         )
-    except ValueError as exc:
+    except (ValueError, OSError, zipfile.BadZipFile) as exc:
         console.print(f"[red][X] {exc}[/red]")
         raise typer.Exit(1)
 
@@ -1728,11 +1749,13 @@ def keys(
             "NEVER deleted.[/dim]"
         )
         if not yes:
+            # A preview is a success: exit 0 whether or not there is anything
+            # to list, so scripts can run it safely.
             console.print(
-                "[yellow]Refusing to delete without --yes.[/yellow] "
+                "[yellow]Nothing was deleted: this was a preview, run without --yes.[/yellow] "
                 "Re-run the same command with --yes to delete the files listed."
             )
-            raise typer.Exit(1)
+            return
         for path in cache_targets + recording_targets:
             if path.is_dir():
                 _shutil.rmtree(path)
@@ -2325,6 +2348,15 @@ def init(
     if not isinstance(force, bool):
         force = False
 
+    _known_frameworks = ("openai", "anthropic", "litellm", "langchain", "langgraph", "generic", "plain", "other")
+    _fw_flag = framework.strip().lower() if isinstance(framework, str) else ""
+    if _fw_flag and _fw_flag not in _known_frameworks and _fw_flag not in {"1", "2", "3", "4", "5"}:
+        console.print(
+            f"[red][X] Unknown --framework {framework!r}.[/red] "
+            "Use one of: openai, anthropic, litellm, langchain, langgraph, generic."
+        )
+        raise typer.Exit(2)
+
     console.print("\n[bold magenta]EPI Setup Wizard[/bold magenta]\n")
 
     # 1. Keys
@@ -2366,7 +2398,8 @@ def init(
         # Non-interactive (CI, tests, piped input) — default to generic demo
         framework_choice = "5"
 
-    if not github_action and _interactive:
+    # --framework means "no questions": only the full wizard asks this.
+    if not github_action and _interactive and not _fw:
         from rich.prompt import Confirm
 
         github_action = Confirm.ask("   Add a GitHub Actions EPI evidence workflow", default=False)
@@ -2821,11 +2854,14 @@ def doctor(
         "typer": "CLI",
         "rich": "terminal output",
     }
+    # (module to import, what it enables, how to install it). LangChain is
+    # checked through langchain_core: that is what the [langchain] extra
+    # installs and all the EPI callback needs.
     optional = {
-        "openai": "OpenAI SDK wrapper",
-        "anthropic": "Anthropic SDK wrapper",
-        "litellm": "LiteLLM integration",
-        "langchain": "LangChain integration",
+        "openai": ("openai", "OpenAI SDK wrapper", "pip install epi-recorder[openai]"),
+        "anthropic": ("anthropic", "Anthropic SDK wrapper", "pip install epi-recorder[anthropic]"),
+        "litellm": ("litellm", "LiteLLM integration", "pip install litellm"),
+        "langchain": ("langchain_core", "LangChain integration", "pip install epi-recorder[langchain]"),
     }
     import importlib
     for pkg, desc in required.items():
@@ -2837,12 +2873,14 @@ def doctor(
 
     console.print()
     console.print("[bold]Optional packages[/bold]")
-    for pkg, desc in optional.items():
+    for pkg, (module, desc, hint) in optional.items():
         try:
-            importlib.import_module(pkg)
+            importlib.import_module(module)
             _ok(pkg, desc)
         except Exception:
-            console.print(f"  [dim][-]  {pkg} not installed ({desc})[/dim]")
+            from rich.markup import escape as _esc
+
+            console.print(f"  [dim][-]  {pkg} not installed ({desc}): {_esc(hint)}[/dim]")
 
     # ── 7. epi command on PATH ────────────────────────────────────────────
     console.print()

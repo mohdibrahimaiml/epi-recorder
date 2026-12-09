@@ -364,6 +364,34 @@ def developer(j: Journey) -> Path | None:
             "exit 0, says Intact; WARN only because the key is not pinned yet",
             r.code == 0 and "intact" in r.out.lower(), f"{_exit(r)}: {r.tail(4)}")
 
+    # Two people (or two workers) start the same script at the same moment.
+    par = j.work / "parallel"
+    par.mkdir(exist_ok=True)
+    r = j.python('''
+        import subprocess, sys, textwrap
+        child = textwrap.dedent("""
+            import time
+            from epi_recorder import record, get_current_session
+            with record("same.epi", goal="parallel run"):
+                get_current_session().log("decision", action="approve")
+                time.sleep(1)
+        """)
+        procs = [subprocess.Popen([sys.executable, "-c", child]) for _ in range(3)]
+        sys.exit(max(p.wait() for p in procs))
+    ''', cwd=par, home=home, name="parallel_app.py", timeout=240)
+    files = sorted(par.rglob("same*.epi"))
+    intact = []
+    for f in files:
+        v = j.epi("verify", str(f), "--json", cwd=par, home=home)
+        try:
+            intact.append(bool(json.loads(v.out).get("integrity_ok")))
+        except ValueError:
+            intact.append(False)
+    j.check(who, "Three runs with the same name at once keep three files",
+            "all 3 exit 0; same.epi, same-2.epi, same-3.epi; each verifies intact",
+            r.code == 0 and len(files) == 3 and all(intact),
+            f"{_exit(r)}; files: {[p.name for p in files]}; intact: {intact}")
+
     r = j.epi("ls", cwd=cwd, home=home)
     j.check(who, "`epi ls` lists the recording", "exit 0 and shows demo.epi",
             r.code == 0 and "demo" in r.out, f"{_exit(r)}: {r.tail(4)}")
@@ -550,19 +578,26 @@ def privacy(j: Journey) -> None:
             r.code == 0 and f is not None and not leaked,
             f"{_exit(r)}; sealed={f is not None}; leaked: {leaked or 'none'}")
 
-    # README: "API keys, tokens, email, phone, card, US SSN, IBAN ..." are redacted by default.
-    personal = {"email": "jane.doe.uj@example.com", "card": "4111 1111 1111 1111",
-                "iban": "GB82WEST12345698765432", "us_ssn": "123-45-6789", "phone": "+1 415 555 0142"}
+    # README: "API keys, tokens, email, phone, card, US SSN, IBAN, Aadhaar and PAN" are
+    # redacted by default. Each entry: (text as a person writes it, value that must vanish).
+    personal = {"email": ("jane.doe.uj@example.com",) * 2,
+                "card": ("4111 1111 1111 1111",) * 2,
+                "iban": ("GB82WEST12345698765432",) * 2,
+                "us_ssn": ("123-45-6789",) * 2,
+                "phone": ("+1 415 555 0142",) * 2,
+                "pan": ("PAN: ABCDE1234F", "ABCDE1234F")}
+    note = " / ".join(text for text, _ in personal.values())
     r = j.python(f'''
         from epi_recorder import record, get_current_session
         with record("personal.epi", goal="personal data"):
-            get_current_session().log("tool.call", tool="crm", note={" / ".join(personal.values())!r})
+            get_current_session().log("tool.call", tool="crm", note={note!r},
+                                      customer_pan="ABCDE1234F")
     ''', cwd=cwd, home=home, name="personal_app.py")
     f = next(iter(cwd.rglob("personal.epi")), None)
     blob = _epi_bytes(f) if f else b""
-    leaked = [k for k, v in personal.items() if v.encode() in blob]
-    j.check(who, "Personal data the README says is redacted (email, card, IBAN, SSN, phone)",
-            "none of the 5 values appear in the .epi",
+    leaked = [k for k, (_, value) in personal.items() if value.encode() in blob]
+    j.check(who, "Personal data the README says is redacted (email, card, IBAN, SSN, phone, PAN)",
+            "none of the 6 values appear in the .epi",
             r.code == 0 and f is not None and not leaked,
             f"{_exit(r)}; sealed={f is not None}; still in file: {leaked or 'none'}")
 
@@ -769,6 +804,18 @@ def make_venv(work: Path) -> tuple[Path, Path]:
     return bindir / ("python.exe" if IS_WINDOWS else "python"), bindir
 
 
+def with_extras(spec: str, extras: str) -> str:
+    """Add extras to a pip requirement: name[extras] then any version or URL part.
+
+    ``epi-recorder==4.12.5`` -> ``epi-recorder[x]==4.12.5``; a local path
+    becomes ``path[x]``.
+    """
+    m = re.match(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?(.*)$", spec)
+    if m and not Path(spec).exists():
+        return f"{m.group(1)}[{extras}]{m.group(3)}"
+    return f"{spec.split('[')[0]}[{extras}]"
+
+
 def install(j: Journey, spec: str) -> tuple[bool, bool]:
     who = "New user"
     home = j.home("alice")
@@ -778,8 +825,8 @@ def install(j: Journey, spec: str) -> tuple[bool, bool]:
     r = j.run([*pip, spec], cwd=j.work, home=home, timeout=900)
     ok = j.check(who, f"`pip install {spec if 'epi-recorder' in spec else 'epi-recorder'}` in a clean environment",
                  "exit 0", r.code == 0, f"{_exit(r)} in {r.secs}s: {r.tail(3) if r.code else 'installed'}")
-    base = spec.split("[")[0] if "epi-recorder" in spec else spec
-    r = j.run([*pip, f"{base}[openai,anthropic,langchain,mcp]", "pytest"], cwd=j.work, home=home, timeout=900)
+    r = j.run([*pip, with_extras(spec, "openai,anthropic,langchain,mcp"), "pytest"],
+              cwd=j.work, home=home, timeout=900)
     extras = r.code == 0
     if not extras:
         print("    (extras failed to install)\n" + r.tail(5))

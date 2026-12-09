@@ -6,6 +6,7 @@ with minimal code changes.
 """
 
 import asyncio
+import atexit
 import functools
 import hashlib
 import json
@@ -1286,6 +1287,8 @@ class EpiRecorderSession:
         
         # Runtime state
         self.temp_dir: Optional[Path] = None
+        # Streams from wrapped clients that have not written their end step.
+        self._open_streams: set = set()
         self.recording_context: Optional[RecordingContext] = None
         self.start_time: Optional[datetime] = None
         self._entered = False
@@ -1394,6 +1397,13 @@ class EpiRecorderSession:
 
         return self
     
+    def _finish_abandoned_streams(self) -> None:
+        for stream in list(getattr(self, "_open_streams", ()) or ()):
+            try:
+                stream.abandon()
+            except Exception:
+                pass
+
     def __exit__(self, exc_type, exc_val, exc_tb):
         """
         Exit the recording context (sync version).
@@ -1415,6 +1425,11 @@ class EpiRecorderSession:
         except Exception:
             pass
         try:
+            # A stream the app stopped reading without closing gets its end
+            # step now, before session.end, so the record never shows a call
+            # that simply stops.
+            self._finish_abandoned_streams()
+
             # Capture environment snapshot BEFORE session.end
             self._capture_environment()
             
@@ -1512,6 +1527,9 @@ class EpiRecorderSession:
             if self.temp_dir and self.temp_dir.exists():
                 shutil.rmtree(self.temp_dir, ignore_errors=True)
 
+            # Free the output name for later runs (sealed or failed).
+            _release_unused_claim(getattr(self, "output_path", None))
+
             # Clear recording context
             set_recording_context(None)
             if hasattr(_thread_local, 'active_session'):
@@ -1545,6 +1563,11 @@ class EpiRecorderSession:
             pass
         try:
             loop = asyncio.get_running_loop()
+
+            # A stream the app stopped reading without closing gets its end
+            # step now, before session.end, so the record never shows a call
+            # that simply stops.
+            self._finish_abandoned_streams()
 
             # Capture environment snapshot BEFORE session.end
             await loop.run_in_executor(None, self._capture_environment)
@@ -1639,6 +1662,9 @@ class EpiRecorderSession:
                     True  # ignore_errors
                 )
             
+            # Free the output name for later runs (sealed or failed).
+            _release_unused_claim(getattr(self, "output_path", None))
+
             # Clear recording context
             set_recording_context(None)
             if hasattr(_thread_local, 'active_session'):
@@ -2960,9 +2986,9 @@ class EpiRecorderSession:
                     else:
                         os.environ["EPI_CHECKPOINTS_ENABLED"] = old_checkpoints
                 
-                # Successfully created signed file, now safely replace original
-                self.output_path.unlink()
-                temp_output.rename(self.output_path)
+                # Successfully created signed file, now replace the original
+                # in one step (no window where the evidence is missing).
+                os.replace(temp_output, self.output_path)
             finally:
                 shutil.rmtree(tmp_path, ignore_errors=True)
 
@@ -3085,8 +3111,9 @@ def _auto_generate_output_path(name_hint: Optional[str] = None) -> Path:
     
     # Ensure .epi extension
     filename = f"{base}_{timestamp}.epi"
-    
-    return recordings_dir / filename
+
+    # Two runs in the same second get -2, -3 ... instead of one file.
+    return _avoid_overwrite(recordings_dir / filename, announce=False)
 
 
 def _resolve_output_path(output_path: Optional[Path | str]) -> Path:
@@ -3138,31 +3165,110 @@ def _place_output_path(output_path: Path | str) -> Path:
     return recordings_dir / path
 
 
-def _avoid_overwrite(path: Path) -> Path:
+# While a run is going, its output name is held by ``<name>.epi.lock`` in the
+# same folder, created atomically. A second run started at the same moment
+# sees the lock and moves on to ``-2``. The output file itself is not touched
+# until the seal, so a crashed run never leaves a fake .epi behind.
+_claimed_locks: "set[str]" = set()
+_claim_lock = threading.Lock()
+
+
+def _lock_path(path: Path) -> Path:
+    return path.with_name(path.name + ".lock")
+
+
+def _is_evidence(path: Path) -> bool:
+    try:
+        # An empty placeholder (e.g. a pre-created temp file) is not evidence.
+        return path.exists() and path.stat().st_size > 0
+    except OSError:
+        return False
+
+
+def _claim(path: Path) -> bool:
+    """Atomically reserve ``path`` for this run. False if it is taken."""
+    if _is_evidence(path):
+        return False
+    lock = _lock_path(path)
+    try:
+        fd = os.open(str(lock), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        return False
+    except OSError:
+        # Cannot create here (read-only folder, missing drive...). Let the
+        # seal report that with its own clear error.
+        return True
+    try:
+        os.write(fd, f"EPI run in progress (pid {os.getpid()})\n".encode())
+    finally:
+        os.close(fd)
+    if _is_evidence(path):  # sealed by another run between our two checks
+        _remove_quietly(lock)
+        return False
+    with _claim_lock:
+        _claimed_locks.add(str(lock))
+    return True
+
+
+def _remove_quietly(path: Path) -> None:
+    try:
+        path.unlink()
+    except OSError:
+        pass
+
+
+def _release_unused_claim(path: Optional[Path]) -> None:
+    """Drop this run's hold on its output name (after sealing, or on failure)."""
+    if path is None:
+        return
+    lock = _lock_path(Path(path))
+    with _claim_lock:
+        if str(lock) not in _claimed_locks:
+            return
+        _claimed_locks.discard(str(lock))
+    _remove_quietly(lock)
+
+
+def _release_all_unused_claims() -> None:
+    with _claim_lock:
+        pending = list(_claimed_locks)
+        _claimed_locks.clear()
+    for key in pending:
+        _remove_quietly(Path(key))
+
+
+atexit.register(_release_all_unused_claims)
+
+
+def _avoid_overwrite(path: Path, announce: bool = True) -> Path:
     """Never silently replace earlier evidence.
 
+    The name is reserved atomically, so two runs started at the same moment
+    with the same name get ``name.epi`` and ``name-2.epi``, never one file.
     If the file exists, seal to ``name-2.epi`` (``-3`` …) and say so.
     ``EPI_OVERWRITE=1`` restores replace-in-place.
     """
     if os.getenv("EPI_OVERWRITE", "").strip().lower() in ("1", "true", "yes"):
         return path
-    try:
-        # An empty placeholder (e.g. a pre-created temp file) is not evidence.
-        if not path.exists() or path.stat().st_size == 0:
-            return path
-    except OSError:
-        return path
-    n = 2
-    while True:
-        candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
-        if not candidate.exists():
-            break
+    candidate = path
+    n = 1
+    while not _claim(candidate):
         n += 1
-    print(
-        f"[EPI] kept the existing {path}; this run sealed to {candidate} instead "
-        "(nothing overwritten; set EPI_OVERWRITE=1 to replace).",
-        file=sys.stderr,
-    )
+        candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
+    if candidate != path and announce:
+        if _is_evidence(path):
+            print(
+                f"[EPI] kept the existing {path}; this run sealed to {candidate} instead "
+                "(nothing overwritten; set EPI_OVERWRITE=1 to replace).",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"[EPI] {path} is being written by another run, so this run seals to "
+                f"{candidate}. If no other run is going, a stopped run left "
+                f"{_lock_path(path)} behind; delete it.",
+                file=sys.stderr,
+            )
     return candidate
 
 

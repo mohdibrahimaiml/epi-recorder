@@ -71,6 +71,12 @@ class StreamRecorder:
         self.saw_terminal = False
         self._current_tool: dict[str, Any] | None = None
         self._finished = False
+        self._abandoned = False
+        # The session closes any stream still open when it seals, so a stream
+        # the app stopped reading without closing still gets its end step.
+        open_streams = getattr(session, "_open_streams", None)
+        if open_streams is not None:
+            open_streams.add(self)
 
     # ---------------------------------------------------------------- absorb
     def absorb(self, event: Any) -> None:
@@ -178,6 +184,9 @@ class StreamRecorder:
             self._finished = True
             return
         self._finished = True
+        open_streams = getattr(self.session, "_open_streams", None)
+        if open_streams is not None:
+            open_streams.discard(self)
         latency = time.time() - self.started
         try:
             if final is not None:
@@ -213,6 +222,16 @@ class StreamRecorder:
             if _os.getenv("EPI_STREAM_DEBUG"):
                 raise
 
+
+    def abandon(self) -> None:
+        """The app stopped reading and never closed the stream."""
+        if self._finished:
+            return
+        if self.saw_terminal:
+            self.finish("completed")
+            return
+        self._abandoned = True
+        self.finish("cancelled")
 
     def _confirm_terminal(self, final: Any) -> bool:
         return _confirm_terminal(final)
@@ -294,6 +313,12 @@ class StreamRecorder:
             "stream": True,
             "correlation": self.correlation,
         }
+        if self._abandoned:
+            content["abandoned"] = True
+            content["note"] = (
+                "The app stopped reading this stream and never closed it; "
+                "recorded when it was released or when the run sealed."
+            )
         if self.shape == "anthropic":
             content["stop_reason"] = "cancelled"
         self._emit_response(self.session, content)
@@ -426,6 +451,16 @@ class SyncStream:
         self._rec.finish("completed", final=completion)
         return completion
 
+    def __del__(self) -> None:
+        # Dropped without being closed: record it as abandoned. Never raise
+        # here, and never touch the SDK stream (it may already be gone).
+        try:
+            rec = self.__dict__.get("_rec")
+            if rec is not None and not self.__dict__.get("_closed", True):
+                rec.abandon()
+        except Exception:
+            pass
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self._raw, name)
 
@@ -549,6 +584,16 @@ class AsyncStream:
         completion = await self._raw.get_final_completion()
         self._rec.finish("completed", final=completion)
         return completion
+
+    def __del__(self) -> None:
+        # Dropped without being closed: record it as abandoned. Never raise
+        # here, and never touch the SDK stream (it may already be gone).
+        try:
+            rec = self.__dict__.get("_rec")
+            if rec is not None and not self.__dict__.get("_closed", True):
+                rec.abandon()
+        except Exception:
+            pass
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._raw, name)

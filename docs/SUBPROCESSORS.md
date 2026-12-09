@@ -15,21 +15,24 @@ timestamp, the recorder sends a hash to a public timestamp authority (below).
 
 | Sub-processor | Purpose | What it can receive | Region | Security / DPA |
 |---|---|---|---|---|
-| Cloudflare (Workers, D1, R2, Durable Objects, Pages) | Runs EPI Cloud: witness log, trust pages, Evidence Room, `epi share` uploads, login sessions | Witness receipts (hash-only), trust-link metadata, files you upload to the Evidence Room, `.epi` bytes you push or share (that is what an upload is), OAuth account identifiers. The Worker never unzips an upload, never hashes a whole file in memory, and never sees customer bucket keys | `[FILL: hosting region / data location]` | `[FILL: link to Cloudflare DPA and trust page]` |
-| GitHub (repos, Actions, OAuth) | Source hosting, CI, release builds; one login option | OAuth profile identifiers at login; nothing from evidence files. CI builds release artifacts from public source | `[FILL: region]` | `[FILL: link to GitHub DPA / security page]` |
-| Google (OAuth) | Alternative login option | OAuth profile identifiers at login only | `[FILL: region]` | `[FILL: link]` |
-| Paddle | Payment processing and Merchant of Record, if you purchase | Purchase contact and billing data. Paddle never receives evidence files. Paid Cloud tiers are not sold through a public checkout yet | `[FILL: region]` | `[FILL: link to Paddle DPA]` |
-| Render (legacy) | Hosts legacy paths only: the old verify portal, MCP HTTP hosting, opt-in telemetry/pilot signup endpoints. Sunset 2027-02-01 (`render.yaml`) | Full `.epi` bytes only if an **old client** uploads to the legacy path. Current `epi share` goes to EPI Cloud with no fallback (`epi_cli/share.py:34-37`) and offline verify never touches Render | `[FILL: region]` | `[FILL: link]` |
-| PyPI | Distributes the `epi-recorder` package | Nothing customer-specific. Downloads are public and anonymous | n/a | `[FILL: link]` |
-| freetsa.org | Public RFC 3161 timestamp authority (the recorder's default) | A 32-byte SHA-256 digest and a nonce. No file, no name, no key, no customer identity (`epi_core/notarize.py:30-31`, `:154-172`) | `[FILL: operator jurisdiction]` | `[FILL: link]` |
-| DigiCert | Backup RFC 3161 timestamp authority | The same digest and nonce only (`epi_core/notarize.py:36`) | `[FILL: region]` | `[FILL: link to DigiCert timestamp policy]` |
+| Cloudflare (Workers, D1, R2, Durable Objects, Pages) | Runs EPI Cloud: witness log, trust pages, Evidence Room, `epi share` uploads, login sessions | Witness receipts (hash-only), trust-link metadata, files you upload to the Evidence Room, `.epi` bytes you push or share (that is what an upload is), OAuth account identifiers. The Worker never unzips an upload, never hashes a whole file in memory, and never sees customer bucket keys | US (DPA §6) | Provider's public DPA / policy; copy on request |
+| GitHub (repos, Actions, OAuth) | Source hosting, CI, release builds; one login option | OAuth profile identifiers at login; nothing from evidence files. CI builds release artifacts from public source | Provider's own | Provider's public DPA / policy; copy on request |
+| Google (OAuth) | Alternative login option | OAuth profile identifiers at login only | Provider's own | Provider's public DPA / policy; copy on request |
+| Paddle | Payment processing and Merchant of Record, if you purchase | Purchase contact and billing data. Paddle never receives evidence files. Paid Cloud tiers are not sold through a public checkout yet | Provider's own | Provider's public DPA / policy; copy on request |
+| Render (legacy) | Hosts legacy paths only: the old verify portal, MCP HTTP hosting, opt-in telemetry/pilot signup endpoints. Sunset 2027-02-01 (`render.yaml`) | Full `.epi` bytes only if an **old client** uploads to the legacy path. Current `epi share` goes to EPI Cloud with no fallback (`epi_cli/share.py:34-37`) and offline verify never touches Render | Provider's own | Provider's public DPA / policy; copy on request |
+| PyPI | Distributes the `epi-recorder` package | Nothing customer-specific. Downloads are public and anonymous | n/a | Provider's public DPA / policy; copy on request |
+| freetsa.org | Public RFC 3161 timestamp authority (the recorder's default) | A 32-byte SHA-256 digest and a nonce. No file, no name, no key, no customer identity (`epi_core/notarize.py:30-31`, `:154-172`) | Provider's own | Provider's public DPA / policy; copy on request |
+| DigiCert | Backup RFC 3161 timestamp authority | The same digest and nonce only (`epi_core/notarize.py:36`) | Provider's own | Provider's public DPA / policy; copy on request |
 
 The two timestamp authorities receive no personal data by design. They are
 listed because a reviewer will ask who the recorder talks to, and because the
 request still reveals that a client asked for a timestamp at a time.
 
-**Resend:** not used by anything in this repository. `[FILL: confirm whether
-EPI Cloud uses Resend, or any other provider, for transactional email.]`
+**Resend** (email): EPI Cloud uses it to email the founder a copy of a
+contact-form or `epi join-pilot` message, as the [privacy page](https://epilabs.org/privacy)
+says. It receives only what that form contains (name, work email, company,
+message), never evidence files or witness data. Nothing in the recorder
+contacts it.
 
 Customer-owned buckets (bring-your-own storage) are **not** sub-processors:
 credentials and objects stay recorder-side and EPI Labs never receives them
@@ -38,6 +41,6 @@ credentials and objects stay recorder-side and EPI Labs never receives them
 ## Changes
 
 A new sub-processor is added to this page before it receives customer data.
-Customers are notified `[FILL: notice period and channel]`.
+Customers can object in writing within 14 days of the change ([DPA §5](./DPA.md)).
 
 Questions or objections: `security@epilabs.org`.

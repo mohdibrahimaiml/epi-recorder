@@ -18,6 +18,11 @@ import pytest
 anthropic = pytest.importorskip("anthropic")
 openai = pytest.importorskip("openai")
 
+from tests._sdk_http import http_for  # noqa: E402
+
+AHTTP = http_for(anthropic)
+OHTTP = http_for(openai)
+
 from epi_recorder.api import record  # noqa: E402
 from epi_recorder.wrappers.anthropic import wrap_anthropic  # noqa: E402
 from epi_recorder.wrappers.openai import wrap_openai  # noqa: E402
@@ -62,34 +67,34 @@ ANTHROPIC_SSE = (
 )
 
 
-def _transport(body: str):
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, text=body, headers={"content-type": "text/event-stream"})
+def _transport(body: str, lib=httpx):
+    def handler(request):
+        return lib.Response(200, text=body, headers={"content-type": "text/event-stream"})
 
-    return httpx.MockTransport(handler)
+    return lib.MockTransport(handler)
 
 
 def _openai_sync(body: str):
     return openai.OpenAI(
-        api_key="sk-test", http_client=httpx.Client(transport=_transport(body))
+        api_key="sk-test", http_client=OHTTP.Client(transport=_transport(body, OHTTP))
     )
 
 
 def _openai_async(body: str):
     return openai.AsyncOpenAI(
-        api_key="sk-test", http_client=httpx.AsyncClient(transport=_transport(body))
+        api_key="sk-test", http_client=OHTTP.AsyncClient(transport=_transport(body, OHTTP))
     )
 
 
 def _anthropic_sync(body: str = ANTHROPIC_SSE):
     return anthropic.Anthropic(
-        api_key="sk-test", http_client=httpx.Client(transport=_transport(body))
+        api_key="sk-test", http_client=AHTTP.Client(transport=_transport(body, AHTTP))
     )
 
 
 def _anthropic_async(body: str = ANTHROPIC_SSE):
     return anthropic.AsyncAnthropic(
-        api_key="sk-test", http_client=httpx.AsyncClient(transport=_transport(body))
+        api_key="sk-test", http_client=AHTTP.AsyncClient(transport=_transport(body, AHTTP))
     )
 
 
@@ -290,3 +295,49 @@ def test_recorder_failure_does_not_stop_the_stream(tmp_path: Path, monkeypatch):
         ))
 
     assert chunks, "the app must still receive every chunk"
+
+
+# --------------------------------------------------------------------------
+# QA pass: a stream the app stops reading and never closes still gets an end
+# step, marked abandoned, instead of a request with no answer.
+# --------------------------------------------------------------------------
+
+LONG_BODY = _sse_openai(
+    [_openai_chunk("one "), _openai_chunk("two "), _openai_chunk("three"), _openai_chunk(finish="stop")]
+)
+
+
+def test_abandoned_stream_is_recorded_at_seal(tmp_path: Path):
+    out = tmp_path / "abandoned.epi"
+    client = wrap_openai(_openai_sync(LONG_BODY))
+    keep = []
+    with record(str(out), goal="abandoned stream"):
+        stream = client.chat.completions.create(
+            model="gpt-test", messages=[{"role": "user", "content": "hi"}], stream=True
+        )
+        next(iter(stream))  # read one chunk, never close
+        keep.append(stream)  # still referenced at seal: no garbage collection
+    steps = _steps(out)
+    _assert_single_terminal(steps)
+    end = _responses(steps)[0]["content"]
+    assert end.get("cancelled") is True and end.get("abandoned") is True, end
+    assert "one" in end.get("partial_text", "")
+    kinds = [s["kind"] for s in steps]
+    assert kinds.index("llm.response") < kinds.index("session.end")
+
+
+def test_dropped_stream_is_recorded_when_released(tmp_path: Path):
+    import gc
+
+    out = tmp_path / "dropped.epi"
+    client = wrap_openai(_openai_sync(LONG_BODY))
+    with record(str(out), goal="dropped stream"):
+        stream = client.chat.completions.create(
+            model="gpt-test", messages=[{"role": "user", "content": "hi"}], stream=True
+        )
+        next(iter(stream))
+        del stream
+        gc.collect()
+    steps = _steps(out)
+    _assert_single_terminal(steps)
+    assert _responses(steps)[0]["content"].get("cancelled") is True

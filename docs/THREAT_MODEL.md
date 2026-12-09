@@ -113,7 +113,8 @@ The guarantee that holds for both paths: **no private key material is serialized
 - Email addresses
 - Phone numbers
 - SSNs and credit card numbers
-- IBANs and Aadhaar numbers (checksum-validated), India PAN
+- IBANs and Aadhaar numbers (checksum-validated), India PAN (labelled, or with a
+  valid holder-type letter)
 - Values of fields named like `mrn`, `patient_id`, `dob`
 - The same patterns in the run's `goal` and `notes`, and in a goal sent to the witness
 

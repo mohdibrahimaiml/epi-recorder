@@ -255,7 +255,7 @@ Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year 
 On paid plans every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals and shares but does not witness.
 Recording and verification never depend on Cloud.
 Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
-`epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. It lists every file first, requires `--yes`, and never deletes keys, trust pins, the seal ledger, witness state or configuration.
+`epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. Without `--yes` it only lists the files and exits 0; with `--yes` it deletes them. It never deletes keys, trust pins, the seal ledger, witness state or configuration.
 
 ## Security defaults
 
