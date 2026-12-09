@@ -51,11 +51,11 @@ IS_WINDOWS = os.name == "nt"
 DEAD_PROXY = "http://127.0.0.1:9"  # nothing listens here: any network call fails fast
 
 # Secrets a careless developer might pass into a run. None may reach the file.
-SECRETS = {
-    "openai_key": "sk-proj-UJsecretDoNotStore0123456789abcdefABCDEF",
-    "anthropic_key": "sk-ant-api03-UJsecretDoNotStore0123456789abcdef",
-    "bearer": "Bearer UJsecretBearerToken0123456789abcdefXYZ",
-    "password": "UJ-hunter2-password-value",
+PLANTED = {
+    "openai": "sk-proj-UJsecretDoNotStore0123456789abcdefABCDEF",
+    "anthropic": "sk-ant-api03-UJsecretDoNotStore0123456789abcdef",
+    "header": "Bearer UJsecretBearerToken0123456789abcdefXYZ",
+    "db": "UJ-hunter2-password-value",
 }
 
 
@@ -535,15 +535,15 @@ def privacy(j: Journey) -> None:
         from epi_recorder import record, get_current_session
         with record("secrets.epi", goal="secrets must not be stored"):
             s = get_current_session()
-            s.log("tool.call", tool="crm", api_key={SECRETS["openai_key"]!r},
-                  headers={{"Authorization": {SECRETS["bearer"]!r}}})
-            s.log("llm.request", prompt="use key {SECRETS["anthropic_key"]} please")
-            s.log("tool.call", tool="db", password={SECRETS["password"]!r})
+            s.log("tool.call", tool="crm", api_key={PLANTED["openai"]!r},
+                  headers={{"Authorization": {PLANTED["header"]!r}}})
+            s.log("llm.request", prompt="use key {PLANTED["anthropic"]} please")
+            s.log("tool.call", tool="db", password={PLANTED["db"]!r})
             s.log("decision", action="approve")
     ''', cwd=cwd, home=home, name="privacy_app.py")
     f = next(iter(cwd.rglob("secrets.epi")), None)
     blob = _epi_bytes(f) if f else b""
-    leaked = [k for k, v in SECRETS.items() if v.split()[-1].encode() in blob]
+    leaked = [k for k, v in PLANTED.items() if v.split()[-1].encode() in blob]
     j.check(who, "API keys, bearer tokens and passwords are kept out of the file",
             "none of the 4 planted secrets appear anywhere in the .epi",
             r.code == 0 and f is not None and not leaked,
@@ -628,7 +628,7 @@ def integrations(j: Journey, extras_ok: bool) -> None:
         r = j.python(f'''
             from openai import OpenAI
             from epi_recorder import record, wrap_openai
-            client = wrap_openai(OpenAI(base_url="{fake.url}/v1", api_key={SECRETS["openai_key"]!r}))
+            client = wrap_openai(OpenAI(base_url="{fake.url}/v1", api_key={PLANTED["openai"]!r}))
             with record("openai.epi", goal="Answer a user question",
                         capture_scope=["openai.chat.completions"]):
                 out = client.chat.completions.create(model="gpt-4o-mini",
@@ -642,7 +642,7 @@ def integrations(j: Journey, extras_ok: bool) -> None:
                 r.code == 0 and "Approve" in r.out and b"Claim 4471" in blob and b"within limit" in blob,
                 f"{_exit(r)}; prompt in file={b'Claim 4471' in blob}; reply in file={b'within limit' in blob}")
         j.check(who, "OpenAI: the API key never lands in the file", "key absent",
-                f is not None and SECRETS["openai_key"].encode() not in blob, f"sealed={f is not None}")
+                f is not None and PLANTED["openai"].encode() not in blob, f"sealed={f is not None}")
         if f is not None:
             r = j.epi("verify", str(f), "--policy", "strict", cwd=cwd, home=j.home("reviewer"))
             j.check(who, "OpenAI + `capture_scope` (README strict recipe) passes strict for a reviewer who pinned the key",
@@ -651,7 +651,7 @@ def integrations(j: Journey, extras_ok: bool) -> None:
         r = j.python(f'''
             import anthropic
             from epi_recorder import record, wrap_anthropic
-            client = wrap_anthropic(anthropic.Anthropic(base_url="{fake.url}", api_key={SECRETS["anthropic_key"]!r}))
+            client = wrap_anthropic(anthropic.Anthropic(base_url="{fake.url}", api_key={PLANTED["anthropic"]!r}))
             with record("anthropic.epi", goal="Answer a user question"):
                 out = client.messages.create(model="claude-test", max_tokens=50,
                       messages=[{{"role": "user", "content": "Claim 4472: approve?"}}])
@@ -662,8 +662,8 @@ def integrations(j: Journey, extras_ok: bool) -> None:
         j.check(who, "Anthropic: `wrap_anthropic` records the call",
                 "your code gets the answer; the file holds the prompt and the reply; key absent",
                 r.code == 0 and "Approve" in r.out and b"Claim 4472" in blob
-                and SECRETS["anthropic_key"].encode() not in blob,
-                f"{_exit(r)}; prompt in file={b'Claim 4472' in blob}; key absent={SECRETS['anthropic_key'].encode() not in blob}")
+                and PLANTED["anthropic"].encode() not in blob,
+                f"{_exit(r)}; prompt in file={b'Claim 4472' in blob}")
     finally:
         fake.stop()
 
@@ -701,18 +701,59 @@ def integrations(j: Journey, extras_ok: bool) -> None:
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
     ]
-    r = j.run([j.exe("epi-mcp")], cwd=cwd, home=home, timeout=60,
-              input="\n".join(json.dumps(m) for m in msgs) + "\n")
-    tools: list[str] = []
-    for line in r.out.splitlines():
-        try:
-            msg = json.loads(line)
-        except ValueError:
-            continue
-        if msg.get("id") == 2:
-            tools = [t["name"] for t in msg.get("result", {}).get("tools", [])]
+    tools, transcript, secs = _mcp_list_tools(j.exe("epi-mcp"), cwd, j.env(home), msgs)
+    j._pending.append(Run("epi-mcp  (initialize, then tools/list over stdio)", 0, transcript, secs))
     j.check(who, "MCP: `epi-mcp` starts and lists its tools", "5 tools including epi_seal_record and epi_verify",
             len(tools) == 5 and "epi_seal_record" in tools and "epi_verify" in tools, f"tools: {tools}")
+
+
+def _mcp_list_tools(exe: str, cwd: Path, env: dict, msgs: list[dict]) -> tuple[list[str], str, float]:
+    """Talk to an MCP stdio server the way a client does: keep stdin open until it answers."""
+    import queue
+
+    start = time.monotonic()
+    proc = subprocess.Popen([exe], cwd=str(cwd), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    lines: queue.Queue[str] = queue.Queue()
+    threading.Thread(target=lambda: [lines.put(ln) for ln in proc.stdout], daemon=True).start()
+    seen: list[str] = []
+    tools: list[str] = []
+
+    def wait_for(msg_id: int, timeout: float = 60) -> dict | None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                line = lines.get(timeout=0.5)
+            except queue.Empty:
+                if proc.poll() is not None:
+                    return None
+                continue
+            seen.append(line.rstrip())
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            if msg.get("id") == msg_id:
+                return msg
+        return None
+
+    try:
+        proc.stdin.write(json.dumps(msgs[0]) + "\n")
+        proc.stdin.flush()
+        if wait_for(1):
+            for m in msgs[1:]:
+                proc.stdin.write(json.dumps(m) + "\n")
+            proc.stdin.flush()
+            reply = wait_for(2) or {}
+            tools = [t["name"] for t in reply.get("result", {}).get("tools", [])]
+    finally:
+        try:
+            proc.stdin.close()
+            proc.wait(timeout=15)
+        except Exception:
+            proc.kill()
+    transcript = "\n".join(ln[:300] for ln in seen[-10:])
+    return tools, transcript, round(time.monotonic() - start, 2)
 
 
 # --------------------------------------------------------------------------
