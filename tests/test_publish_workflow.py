@@ -151,7 +151,10 @@ def test_mcp_registry_entry_is_published_by_the_workflow():
     job = _section(text, "registry:")
     assert "needs: publish-mcp" in job, "the registry checks the PyPI README, so it must run after the upload"
     assert "id-token: write" in job
-    assert "registry.modelcontextprotocol.io" in job
+    lines = [line.strip() for line in job.splitlines()]
+    assert "REGISTRY: https://registry.modelcontextprotocol.io/v0.1" in lines, (
+        "must publish to the Official MCP Registry"
+    )
     assert "/auth/github-oidc" in job and "/publish" in job
     assert "pypi.org/pypi/epi-recorder-mcp/" in job, "must wait until PyPI serves the version"
     assert "secrets." not in job, "OIDC only: no stored registry token"
