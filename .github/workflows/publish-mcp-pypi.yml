@@ -142,10 +142,16 @@ jobs:
           OIDC="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=mcp-registry" | jq -r .value)"
           echo "::add-mask::${OIDC}"
-          TOKEN="$(jq -n --arg t "$OIDC" '{oidc_token: $t}' \
-            | curl -sS -X POST "${REGISTRY}/auth/github-oidc" -H 'Content-Type: application/json' --data-binary @- \
-            | jq -r '.registry_token // empty')"
-          test -n "$TOKEN" || { echo "refusing: the registry did not accept this repository's OIDC token"; exit 1; }
+          jq -n --arg t "$OIDC" '{oidc_token: $t}' \
+            | curl -sS -o login.json -w '%{http_code}' -X POST "${REGISTRY}/auth/github-oidc" \
+              -H 'Content-Type: application/json' --data-binary @- > login.code
+          TOKEN="$(jq -r '.registry_token // empty' login.json 2>/dev/null || true)"
+          if [ -z "$TOKEN" ]; then
+            # An error body carries no token; print it so the reason is in the log.
+            echo "refusing: the registry did not accept this repository's OIDC token (HTTP $(cat login.code))"
+            jq '{title, status, detail, errors}' login.json 2>/dev/null || cat login.json
+            exit 1
+          fi
           echo "::add-mask::${TOKEN}"
           CODE="$(curl -sS -o response.json -w '%{http_code}' -X POST "${REGISTRY}/publish" \
             -H "Authorization: Bearer ${TOKEN}" -H 'Content-Type: application/json' --data-binary @server.json)"
