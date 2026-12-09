@@ -9,6 +9,14 @@ with one command and no extras syntax.
 {"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}
 ```
 
+**There is nothing to download.** Paste that line into your MCP client's settings
+(Claude Desktop: `claude_desktop_config.json`; Cursor: `.cursor/mcp.json`) and restart the
+client. It fetches `epi-recorder-mcp` from PyPI and starts it. The only thing the machine needs
+is [`uv`](https://docs.astral.sh/uv/getting-started/installation/), which provides `uvx`.
+Without `uv`: `pip install epi-recorder-mcp`, then use `"command": "epi-recorder-mcp"` with no
+`args`. The `epi-setup-*.exe` on the GitHub Releases page installs the `epi` command-line tool,
+not this server.
+
 Five tools:
 
 - `epi_seal_record` — seal caller-provided observable events into a signed

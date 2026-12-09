@@ -3,9 +3,11 @@
   "name": "io.github.mohdibrahimaiml/epi-recorder-mcp",
   "title": "EPI",
   "description": "Seal an AI decision into a signed .epi file; verify it offline. No account, no server.",
+  "websiteUrl": "https://github.com/mohdibrahimaiml/epi-recorder/tree/main/mcp_package",
   "repository": {
     "url": "https://github.com/mohdibrahimaiml/epi-recorder",
-    "source": "github"
+    "source": "github",
+    "subfolder": "mcp_package"
   },
   "version": "4.12.5",
   "packages": [
