@@ -1,0 +1,68 @@
+# EPI Labs: decision records for AI agents
+
+> EPI (epi-recorder) records what an AI agent saw, decided and why, and seals each decision into one signed `.epi` file. Anyone can verify the file offline, with no account or server. Open source (Apache-2.0), Python 3.11+.
+
+A `.epi` file holds the inputs, tool calls, model requests and responses, the model version, and any human approvals for one run. It is sealed with SHA-256 hashes, an Ed25519 signature and an optional RFC 3161 timestamp. `epi verify` checks it offline and will never need an account, licence, server or network connection.
+
+Who it is for: teams selling AI agents into insurance, lending and banking, and the customers, auditors and regulators who review those agents. The question it answers: "For this case, what did the model see, what did it decide, why, which model answered, and who approved it?"
+
+What a sealed file proves: the record has not changed since it was sealed, and it was signed by the key the reviewer pinned. What it does not prove: that the agent captured everything it did, that the decision was correct, or that anyone is compliant. It is evidence, not a certificate.
+
+Quick start (no API key needed):
+
+```bash
+pip install epi-recorder
+epi demo --no-browser
+```
+
+```python
+from epi_recorder import record, get_current_session
+
+with record("demo.epi", goal="show the golden path"):
+    s = get_current_session()
+    s.log("tool.call", tool="lookup", id="A-1")
+    s.log("tool.response", tool="lookup", ok=True, balance=250)
+    s.log("decision", action="approve", reason="within limit")
+```
+
+Then `epi verify epi-recordings/demo.epi` and `epi view epi-recordings/demo.epi`.
+
+Free integrations: `wrap_openai(OpenAI())`, `wrap_anthropic(Anthropic())`, the LangChain callback `EpiCallbackHandler(session)` (`pip install "epi-recorder[langchain]"`), and the pytest plugin (`pytest --epi`). Adapters for LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry and Guardrails are in the paid EPI Enterprise package.
+
+MCP server: `uvx epi-recorder-mcp`, listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`. Tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`, `epi_delete_artifact`.
+
+Secrets and common identifiers (API keys, tokens, emails, phone numbers, card numbers) are redacted by default. Names and postal addresses are not.
+
+## Docs
+
+- [README](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/README.md): what it is, the 60-second path, CLI, what is free and what is paid
+- [User guide](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/USER-GUIDE.md): how to record, seal, share and verify
+- [Framework integrations](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/FRAMEWORK-INTEGRATIONS-5-MINUTES.md): OpenAI, Anthropic, LangChain, pytest and the paid adapters
+- [CLI reference](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/CLI.md): every `epi` command
+- [MCP contract](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md): the MCP server's tools and limits
+- [Verification contract](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/VERIFICATION_CONTRACT.md): exactly what `epi verify` checks
+- [Known limitations](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md): read before a security review
+
+## Verify a file
+
+- [Verify in the browser](https://epilabs.org/verify/): drop a `.epi` file, checked in the page
+- [You received a .epi](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/RECIPIENT-CARD.md): one page for the person receiving a record
+- [Verify without Python](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/STANDALONE-VERIFIER.md)
+
+## Examples
+
+- [Sample decision record](https://epilabs.org/insurance/sample-claim-record): a worked insurance claim example
+- [Forge a log vs .epi](https://epilabs.org/forge-a-log/): why a plain log is not evidence
+- [Runnable examples](https://github.com/mohdibrahimaiml/epi-recorder/tree/main/examples)
+
+## Security and trust
+
+- [Trust pack](https://github.com/mohdibrahimaiml/epi-recorder/tree/main/docs/trust): security overview, zero-data deployment, incident response, questionnaire
+- [Security policy](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/SECURITY.md)
+
+## Optional
+
+- [Plans](https://epilabs.org/plans): paid assessment and engagement
+- [Licensing](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/LICENSING.md): the exact open-core boundary
+- [PyPI](https://pypi.org/project/epi-recorder/)
+- [GitHub](https://github.com/mohdibrahimaiml/epi-recorder)

@@ -99,7 +99,13 @@ def test_mcp_workflow_is_standalone_and_dispatchable():
     on = _section(text, "on:")
     assert "release:" in on and "published" in on
     assert "workflow_dispatch" in on, "must be runnable for an existing tag"
-    assert "needs:" not in text, "a job with needs: is skipped when the upload fails"
+    needs = [l.strip() for l in text.splitlines() if l.strip().startswith("needs:")]
+    assert needs in ([], ["needs: publish-mcp"]), "must not wait on the recorder upload"
+    if needs:
+        assert "if: ${{ !cancelled() }}" in _section(text, "registry:"), (
+            "a job with needs: is skipped when the upload fails (e.g. a re-run for a "
+            "version already on PyPI)"
+        )
 
 
 def test_mcp_workflow_uses_trusted_publishing():
@@ -135,3 +141,28 @@ def test_recorder_workflow_does_not_also_publish_the_mcp_package():
         "publish-pypi.yml must not build epi-recorder-mcp: publish-mcp-pypi.yml "
         "owns it, and both running on a release upload the same files twice"
     )
+
+
+def test_mcp_registry_entry_is_published_by_the_workflow():
+    """The registry entry used to be published by hand and lagged releases, so
+    download sites mirroring it showed old versions. The workflow publishes it
+    after the PyPI upload, with GitHub OIDC (no stored secret)."""
+    text = MCP_WORKFLOW.read_text(encoding="utf-8", errors="ignore")
+    job = _section(text, "registry:")
+    assert "needs: publish-mcp" in job, "the registry checks the PyPI README, so it must run after the upload"
+    assert "id-token: write" in job
+    assert "registry.modelcontextprotocol.io" in job
+    assert "/auth/github-oidc" in job and "/publish" in job
+    assert "pypi.org/pypi/epi-recorder-mcp/" in job, "must wait until PyPI serves the version"
+    assert "secrets." not in job, "OIDC only: no stored registry token"
+    assert '--data-binary @server.json' in job
+
+
+def test_reseal_workflow_needs_a_time_stamp_and_never_pushes():
+    path = REPO / ".github" / "workflows" / "reseal-samples.yml"
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    assert "contents: read" in text and "contents: write" not in text
+    assert "persist-credentials: false" in text
+    assert "git push" not in text
+    assert '.endswith(".tsr")' in text, "a sample sealed without a time stamp must fail the job"
+    assert "reseal_demo_epis.py --check" in text

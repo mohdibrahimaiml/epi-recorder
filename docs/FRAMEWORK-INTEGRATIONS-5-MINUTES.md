@@ -1,6 +1,6 @@
 # Framework Integrations in 5 Minutes
 
-**Product version:** 4.12.5. Most framework adapters are part of EPI Enterprise; the LangChain callback is in the free package. Wrappers capture **calls they wrap**. They do not prove every model call in the process was captured.
+**Product version:** 4.12.6. Most framework adapters are part of EPI Enterprise; the LangChain callback is in the free package. Wrappers capture **calls they wrap**. They do not prove every model call in the process was captured.
 
 Pick the integration that already matches your stack. The goal is to get one good `.epi` artifact quickly, not redesign your whole system.
 

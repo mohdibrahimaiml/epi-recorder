@@ -1,6 +1,6 @@
 # Customer witness
 
-**Product version:** 4.12.5. Cloud product claims: [CLOUD.md](./CLOUD.md).
+**Product version:** 4.12.6. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
 How a vendor reports every seal to its customer, and how the customer keeps
 and checks those reports. A witness receipt is **hash-only**. It is not a

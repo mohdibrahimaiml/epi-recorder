@@ -1,5 +1,12 @@
 # Releasing epi-recorder
 
+**4.12.6 status (9 Dec 2026): prepared.** Pre-release QA fixes: PAN
+redaction, parallel runs that overwrote each other's files, stream records
+left open on abandon, CLI rough edges, and the trust docs. MCP setup moved to
+the top of the README, and the MCP Registry entry is now published by the
+workflow. Tag `v4.12.6` on the release commit; the GitHub Release publishes
+`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.5 status (5 Dec 2026): published.** Build-only fix: the Windows
 installer's environment installs the `dev` extra, where `mcp` pulled
 OpenTelemetry 1.46 and FastAPI's telemetry failed every auth-route test,
@@ -205,6 +212,15 @@ identical.
    python scripts/sync_website.py                 # copy website/ to site/, epi-official/, verify_portal/
    ```
 
+   **The release PR re-seals the samples in CI.** Bumping `pyproject.toml`
+   starts **Re-seal website samples**, which re-seals every stale sample with
+   a real RFC 3161 time stamp, refreshes the pins and mirrors, fails if any
+   re-sealed sample has no time stamp, and uploads a patch. Apply it to the
+   release branch (`gh run download <run-id> -n resealed-samples && git apply
+   --binary resealed-samples.patch`). Re-sealing on a machine that cannot
+   reach freetsa.org and timestamp.digicert.com ships samples that show
+   "Timestamp: none".
+
    The demo generator mints fresh keys on every run — it needs the private
    halves to sign — so `/verify` shows stale fingerprints unless the pins are
    refreshed from the shipped `.pub` files. Never hand-edit those numbers.
@@ -264,9 +280,14 @@ that honestly if a customer asks.
 ### Publish the MCP registry entry (after the PyPI upload)
 
 `server.json` is checked on every release by
-`tests/test_mcp_registry_manifest.py`, but it is published by hand: the
-registry verifies package ownership by reading the PyPI README, so the entry
-can only go up after that version exists on PyPI.
+`tests/test_mcp_registry_manifest.py` and **published by the `registry` job of
+`publish-mcp-pypi.yml`**: it waits until PyPI serves the version (the registry
+verifies ownership by reading that version's PyPI README), signs in with the
+workflow's GitHub OIDC token (no stored secret), posts `server.json`, and fails
+unless the registry then lists that version as latest. Re-running the workflow
+for a version already on PyPI republishes only the entry.
+
+If that job fails, publish by hand:
 
 ```bash
 mcp-publisher validate          # schema, field limits, against the live registry
