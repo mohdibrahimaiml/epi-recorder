@@ -368,7 +368,10 @@ def test_remove_data_recordings_need_the_explicit_flag(tmp_path, monkeypatch):
     _set_local_home(monkeypatch, tmp_path, home, state)
 
     refused = runner.invoke(app, ["keys", "remove-data", "--include-recordings"])
-    assert refused.exit_code == 1
+    # A preview exits 0, the same as "Nothing to remove" (it used to flip to 1
+    # as soon as there was something to list).
+    assert refused.exit_code == 0, refused.output
+    assert "Nothing was deleted" in refused.output
     assert "one.epi" in refused.output
     assert "two.epi" in refused.output
     assert "without --yes" in refused.output
