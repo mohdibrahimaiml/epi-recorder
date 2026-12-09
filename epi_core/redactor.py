@@ -102,6 +102,13 @@ DEFAULT_REDACTION_PATTERNS = [
     (r'(?<![\w])\+\d{1,3}[\s.\-]?\d{5}[\s.\-]?\d{5}\b', 'Phone number'),
     (r'(?-i:\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b)', 'IBAN'),
     (r'(?<!\d)(?<!\d[ -])[2-9]\d{3}[ -]\d{4}[ -]\d{4}(?![ -]?\d)', 'Aadhaar number'),
+    # India PAN. Written next to the word "PAN" any 5-letter/4-digit/letter
+    # value is redacted (so sample numbers such as ABCDE1234F are caught too);
+    # on its own only a valid holder-type letter in 4th place counts, so
+    # product codes of the same shape survive.
+    (r'(?P<pre>\bPAN(?:[ _-]?(?:no\.?|number|card|#))?\s*(?:is\b|:|=|#|-)?\s*["\']?)'
+     r'(?P<val>[A-Za-z]{5}\d{4}[A-Za-z])\b',
+     'India PAN'),
     (r'(?-i:\b[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z]\b)', 'India PAN'),
     # Connection strings
     (r'postgres(?:ql)?://[^:\s]+:[^@\s]+@[^\s/]+', 'PostgreSQL connection string'),
@@ -333,6 +340,24 @@ _PII_KEY_RE = re.compile(
     r")(?:[^a-z0-9]|$)",
     re.IGNORECASE,
 )
+
+# A field named just ``pan`` (or ending in ``_pan``) can be an India PAN, a
+# card's primary account number, or a camera pan. Its value is redacted only
+# when it has the shape of one of the first two.
+_PAN_KEY_RE = re.compile(r"(?:^|[^a-z0-9])pan$", re.IGNORECASE)
+_PAN_VALUE_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:[A-Za-z]{5}\d{4}[A-Za-z]|\d(?:[ -]?\d){11,18})(?![A-Za-z0-9])"
+)
+
+
+def _is_pan_value(key: str, value: Any) -> bool:
+    if not isinstance(value, (str, int)) or isinstance(value, bool):
+        return False
+    camel_split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)
+    if not _PAN_KEY_RE.search(camel_split):
+        return False
+    return bool(_PAN_VALUE_RE.search(str(value)))
+
 
 def _iban_ok(value: str) -> bool:
     """ISO 13616 mod-97 check, so random upper-case tokens are left alone."""
@@ -740,7 +765,7 @@ class Redactor:
                 # its field name says it is PII.
                 if self._is_sensitive_key(key_name) or (
                     self._is_pii_key(key_name) and _contains_digit(value)
-                ):
+                ) or _is_pan_value(key_name, value):
                     redacted_dict[key] = self._get_placeholder(key_name, value)
                     redaction_count += 1
                 else:

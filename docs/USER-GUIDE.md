@@ -122,7 +122,7 @@ epi record --out refund.epi -- python process_refund.py
 
 Secrets in prompts and headers are **redacted by default**. Do not turn redaction off in production.
 
-Redaction is **best-effort and pattern-based**. It covers common secret and PII patterns: API keys/tokens, email addresses, phone numbers written with separators (including `+91 98765 43210`), card numbers, US SSNs, IBANs and Aadhaar numbers (only when their checksum is valid) and India PAN. Fields named like `mrn`, `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number` or `iban` are redacted by name. It does **not** catch names or postal addresses, and it cannot know your domain's IDs or a secret format nobody has described to it. The run's `goal` and `notes` get the same redaction as steps.
+Redaction is **best-effort and pattern-based**. It covers common secret and PII patterns: API keys/tokens, email addresses, phone numbers written with separators (including `+91 98765 43210`), card numbers, US SSNs, IBANs and Aadhaar numbers (only when their checksum is valid) and India PAN (any PAN-shaped value written after the word "PAN", such as `PAN: ABCDE1234F`, and on its own any PAN with a valid holder-type letter, such as `ABCPE1234F`). Fields named like `mrn`, `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number` or `iban` are redacted by name, and a field named `pan` or ending in `_pan` is redacted when its value looks like a PAN or a card number. It does **not** catch names or postal addresses, and it cannot know your domain's IDs or a secret format nobody has described to it. The run's `goal` and `notes` get the same redaction as steps.
 
 **Add your own patterns.** Built-in patterns always stay on; custom patterns are added to them. Use the config file:
 

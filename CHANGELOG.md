@@ -30,6 +30,13 @@ verify with 4.12.5.
   alone) and India PAN. Fields named like `mrn`, `medical_record_number`,
   `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number` and `iban` are
   redacted by name. Names and postal addresses are still not caught.
+- **India PAN is caught the way people write it.** A PAN-shaped value after
+  the word "PAN" (`PAN: ABCDE1234F`, `pan no. abcde1234f`) is redacted even
+  when it is a sample number, and a field named `pan` or ending in `_pan`
+  (`customer_pan`, `card_pan`) is redacted when its value looks like a PAN or
+  a card number. A bare value is still only redacted when its 4th letter is a
+  real PAN holder type, so product codes of the same shape survive, and a
+  `pan` field holding `0.5` (a camera pan) is left alone.
 
 ### Fixed
 
