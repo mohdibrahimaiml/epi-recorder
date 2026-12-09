@@ -33,12 +33,26 @@ verify with 4.12.5.
 
 ### Fixed
 
+- **A paid command refused for licence reasons says why.** With epi-enterprise
+  installed and an expired, edited or missing licence, `epi gateway serve`
+  said only "installed but not active". It now adds the licence's own reason,
+  such as `Licence: licence expired on 2026-11-09`.
+
 - **The viewer shows redaction placeholders in a short form.** A goal with a
   redacted email used to fill the page title with the full
   `***REDACTED***:Email address:HMAC-SHA256:<64 hex>***` string and push the
   page wider than the screen. The title, Goal and Notes now show
   `[REDACTED: Email address]`, with the full sealed value on hover, and long
   Goal and Notes values wrap. Display only: the sealed record is unchanged.
+
+### Added
+
+- **`scripts/user_journey/run.py`: use EPI like a real person, in one
+  command.** It installs epi-recorder into a fresh virtual environment and
+  checks 44 behaviours from seven perspectives (new user, developer,
+  reviewer, attacker, privacy, CI, integrations), then writes a report with
+  the exact commands and output. Run it from Actions → User journey on Linux,
+  Windows and macOS.
 
 ## [4.12.5] - 2026-12-05
 

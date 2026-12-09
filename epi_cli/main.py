@@ -2994,9 +2994,16 @@ def _paid_command_reason(plan: str) -> str:
             "EPI_PLUGIN_DEBUG=1 for details. Write to mohdibrahim@epilabs.org if it persists."
         )
     if "enterprise" in loaded:
+        try:
+            from epi_cli.dev import _enterprise_licence_problem
+
+            problem = _enterprise_licence_problem()
+        except Exception:
+            problem = None
+        why = f" Licence: {problem.rstrip('.')}." if problem else ""
         return (
             "is part of epi-enterprise, which is installed but not active on this "
-            "computer. Run `epi enterprise` to see the licence status."
+            f"computer.{why} Run `epi enterprise` to see the licence status."
         )
     return PAID_COMMAND_HINT.format(plan=plan)
 
