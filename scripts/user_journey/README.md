@@ -8,7 +8,7 @@ itself; it only runs the `epi` command and short Python files, like a user would
 ```bash
 python scripts/user_journey/run.py                 # the release on PyPI
 python scripts/user_journey/run.py --source .      # this checkout
-python scripts/user_journey/run.py --spec "epi-recorder==4.12.5" --expect-version 4.12.5
+python scripts/user_journey/run.py --spec "epi-recorder==X.Y.Z" --expect-version X.Y.Z  # after a release
 ```
 
 Works on Linux, macOS and Windows with Python 3.11+. No API key and no account: the model
@@ -18,7 +18,8 @@ It writes `user-journey-report/REPORT.md` (a table of every check, then the exac
 output) and `results.json`. The exit code is 0 only when every check passes.
 
 On GitHub: **Actions → User journey → Run workflow** runs it on Linux, Windows and macOS and
-attaches the reports.
+attaches the reports. When to run it in a release is in
+[docs/RELEASING.md](../../docs/RELEASING.md).
 
 ## What it checks
 

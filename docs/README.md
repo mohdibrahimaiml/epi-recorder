@@ -140,6 +140,7 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [MCP-DOCKER.md](./MCP-DOCKER.md) | Run the stdio MCP server in Docker |
 | [WINDOWS-DISTRIBUTION.md](./WINDOWS-DISTRIBUTION.md) | Windows installers: who gets which build and who signs it |
 | [RELEASING.md](./RELEASING.md) | How a PyPI release is published (signed tags required) |
+| [User journey](../scripts/user_journey/README.md) | Install EPI fresh and use it like a real person, in one command, with a report |
 | [ROADMAP.md](./ROADMAP.md) | Committed vs considering vs out of scope (no dates) |
 | [MIGRATION.md](./MIGRATION.md) | What old `.epi` files and old recorders do under 4.12.5 |
 | [GOVERNANCE.md](./GOVERNANCE.md) | Who decides, how releases work, commercial terms map |
@@ -193,7 +194,7 @@ The MCP server runs locally from PyPI (`uvx epi-recorder-mcp`, listed in the Off
 
 1. Edit the **canonical** file for that topic (linked from this index).
 2. Do not invent paid features or claim certification. Check [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) and [website/plans.html](../website/plans.html).
-3. Keep product-doc version numbers at **4.12.5**, matching `pyproject.toml`. Frozen RFCs may keep their original version; label them frozen.
+3. Keep product-doc version headers equal to `pyproject.toml`. At a release, run `python scripts/bump_doc_versions.py`; `tests/test_doc_versions.py` fails if a header is left behind. Frozen RFCs may keep their original version; label them frozen.
 4. Customer docs must not contain admin keys or Cloudflare wrangler secrets, and
    must never link into the internal tree.
 5. After structural changes, update this index.
