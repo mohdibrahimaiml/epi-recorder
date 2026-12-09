@@ -168,4 +168,5 @@ def test_reseal_workflow_needs_a_time_stamp_and_never_pushes():
     assert "persist-credentials: false" in text
     assert "git push" not in text
     assert '.endswith(".tsr")' in text, "a sample sealed without a time stamp must fail the job"
-    assert "reseal_demo_epis.py --check" in text
+    assert "python scripts/reseal_demo_epis.py" in text
+    assert "changed=" in text, "a run with nothing to re-seal must pass, not fail"

@@ -41,20 +41,12 @@ jobs:
       - name: Install
         run: python -m pip install -e .
 
-      - name: Are any samples stale?
-        id: stale
-        run: |
-          if python scripts/reseal_demo_epis.py --check; then
-            echo "stale=false" >> "$GITHUB_OUTPUT"
-            echo "Every sample already carries this version; nothing to re-seal."
-          else
-            echo "stale=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Re-seal, refresh pins, sync mirrors
-        if: steps.stale.outputs.stale == 'true'
         env:
           EPI_TSA_TIMEOUT: "30"
+        # Samples that carry a signed approval are never re-sealed here (their
+        # generators rebuild them), so "stale" alone cannot decide whether this
+        # run has work: the next step looks at what actually changed.
         run: |
           python scripts/reseal_demo_epis.py
           python scripts/refresh_demo_pinned_hashes.py
@@ -63,10 +55,10 @@ jobs:
           python scripts/sync_website.py
 
       - name: Every re-sealed sample carries a time stamp
-        if: steps.stale.outputs.stale == 'true'
+        id: changed
         run: |
           python - <<'EOF'
-          import subprocess, sys, zipfile
+          import os, subprocess, sys, zipfile
           changed = subprocess.run(
               ["git", "diff", "--name-only", "--", "website/"],
               capture_output=True, text=True, check=True,
@@ -76,18 +68,23 @@ jobs:
               p for p in samples
               if not any(n.endswith(".tsr") for n in zipfile.ZipFile(p).namelist())
           ]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"changed={'true' if samples else 'false'}\n")
+          if not samples:
+              print("No sample needed re-sealing; nothing to apply.")
+              sys.exit(0)
           print(f"{len(samples)} re-sealed sample(s); {len(missing)} without a time stamp")
-          if not samples or missing:
+          if missing:
               print("\n".join(missing))
               sys.exit(1)
           EOF
 
       - name: Write the patch
-        if: steps.stale.outputs.stale == 'true'
+        if: steps.changed.outputs.changed == 'true'
         run: git diff --binary > resealed-samples.patch && git diff --stat | tail -3
 
       - name: Upload the patch
-        if: steps.stale.outputs.stale == 'true'
+        if: steps.changed.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: resealed-samples
