@@ -769,6 +769,18 @@ def make_venv(work: Path) -> tuple[Path, Path]:
     return bindir / ("python.exe" if IS_WINDOWS else "python"), bindir
 
 
+def with_extras(spec: str, extras: str) -> str:
+    """Add extras to a pip requirement: name[extras] then any version or URL part.
+
+    ``epi-recorder==4.12.5`` -> ``epi-recorder[x]==4.12.5``; a local path
+    becomes ``path[x]``.
+    """
+    m = re.match(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?(.*)$", spec)
+    if m and not Path(spec).exists():
+        return f"{m.group(1)}[{extras}]{m.group(3)}"
+    return f"{spec.split('[')[0]}[{extras}]"
+
+
 def install(j: Journey, spec: str) -> tuple[bool, bool]:
     who = "New user"
     home = j.home("alice")
@@ -778,8 +790,8 @@ def install(j: Journey, spec: str) -> tuple[bool, bool]:
     r = j.run([*pip, spec], cwd=j.work, home=home, timeout=900)
     ok = j.check(who, f"`pip install {spec if 'epi-recorder' in spec else 'epi-recorder'}` in a clean environment",
                  "exit 0", r.code == 0, f"{_exit(r)} in {r.secs}s: {r.tail(3) if r.code else 'installed'}")
-    base = spec.split("[")[0] if "epi-recorder" in spec else spec
-    r = j.run([*pip, f"{base}[openai,anthropic,langchain,mcp]", "pytest"], cwd=j.work, home=home, timeout=900)
+    r = j.run([*pip, with_extras(spec, "openai,anthropic,langchain,mcp"), "pytest"],
+              cwd=j.work, home=home, timeout=900)
     extras = r.code == 0
     if not extras:
         print("    (extras failed to install)\n" + r.tail(5))
