@@ -2,7 +2,7 @@
 
 All notable changes to EPI Recorder are documented here.
 
-## [Unreleased]
+## [4.12.6] - 2026-12-09
 
 **Before you upgrade:** if your code or dashboards read `goal` or `notes`
 from `manifest.json`, text that matches a redaction pattern (an email, phone
@@ -100,6 +100,12 @@ verify with 4.12.5.
 - **Release notes now start with "Which file do I need?"** `cut-release.yml`
   prepends `.github/release-notes-header.md`: the `.exe` is the CLI, and the
   MCP server is a one-line client config, not a download.
+- **The MCP Registry entry is published by the release workflow.** It was
+  published by hand after each upload and lagged releases, so sites that
+  mirror the registry kept showing old versions. `publish-mcp-pypi.yml` now
+  waits for PyPI, signs in with GitHub OIDC and posts `server.json`.
+- **Release samples are re-sealed in CI with a real time stamp**
+  (`reseal-samples.yml`), so the public demos never show "Timestamp: none".
 
 ## [4.12.5] - 2026-12-05
 

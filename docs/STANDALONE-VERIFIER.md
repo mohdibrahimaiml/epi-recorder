@@ -1,6 +1,6 @@
 # Standalone verifier (no Python, no pip)
 
-**Product version:** 4.12.5. Related: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md),
+**Product version:** 4.12.6. Related: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md),
 [RECIPIENT-CARD.md](./RECIPIENT-CARD.md), [KEY-CUSTODY.md](./KEY-CUSTODY.md).
 
 `epi verify` is the authoritative check, but it normally needs Python 3.11+ and

@@ -1,0 +1,92 @@
+name: Re-seal website samples
+
+# A release PR bumps pyproject.toml, and tests/test_demo_assets.py then requires
+# every sample .epi under website/ to carry the new spec version. Re-sealing
+# needs a real RFC 3161 time stamp (freetsa.org over HTTPS, DigiCert over plain
+# HTTP); a sandbox or a locked-down laptop often cannot reach either and seals
+# with "Timestamp: none", which the public demo would then show.
+#
+# This job re-seals on a runner that can reach both, refreshes the pins and
+# mirrors that depend on the samples, refuses to finish if any re-sealed sample
+# lacks a time-stamp token, and uploads the result as a patch. It never pushes:
+# the release PR applies the patch, so a person reviews every byte.
+#
+#   gh run download <run-id> -n resealed-samples && git apply --binary resealed-samples.patch
+
+on:
+  pull_request:
+    paths:
+      - pyproject.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reseal:
+    name: Re-seal samples with a time stamp
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: python -m pip install -e .
+
+      - name: Re-seal, refresh pins, sync mirrors
+        env:
+          EPI_TSA_TIMEOUT: "30"
+        # Samples that carry a signed approval are never re-sealed here (their
+        # generators rebuild them), so "stale" alone cannot decide whether this
+        # run has work: the next step looks at what actually changed.
+        run: |
+          python scripts/reseal_demo_epis.py
+          python scripts/refresh_demo_pinned_hashes.py
+          python scripts/refresh_verify_pins.py
+          python scripts/build_csp_hashes.py
+          python scripts/sync_website.py
+
+      - name: Every re-sealed sample carries a time stamp
+        id: changed
+        run: |
+          python - <<'EOF'
+          import os, subprocess, sys, zipfile
+          changed = subprocess.run(
+              ["git", "diff", "--name-only", "--", "website/"],
+              capture_output=True, text=True, check=True,
+          ).stdout.split()
+          samples = [p for p in changed if p.endswith(".epi")]
+          missing = [
+              p for p in samples
+              if not any(n.endswith(".tsr") for n in zipfile.ZipFile(p).namelist())
+          ]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"changed={'true' if samples else 'false'}\n")
+          if not samples:
+              print("No sample needed re-sealing; nothing to apply.")
+              sys.exit(0)
+          print(f"{len(samples)} re-sealed sample(s); {len(missing)} without a time stamp")
+          if missing:
+              print("\n".join(missing))
+              sys.exit(1)
+          EOF
+
+      - name: Write the patch
+        if: steps.changed.outputs.changed == 'true'
+        run: git diff --binary > resealed-samples.patch && git diff --stat | tail -3
+
+      - name: Upload the patch
+        if: steps.changed.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: resealed-samples
+          path: resealed-samples.patch
+          retention-days: 7

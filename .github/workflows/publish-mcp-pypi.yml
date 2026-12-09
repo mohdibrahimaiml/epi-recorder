@@ -97,3 +97,66 @@ jobs:
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: mcp_package/dist/
+
+  registry:
+    # The Official MCP Registry entry used to be published by hand with
+    # mcp-publisher after each upload, so it lagged releases (download sites
+    # that mirror it kept showing old versions). This publishes server.json
+    # with the same GitHub OIDC exchange mcp-publisher uses, once PyPI serves
+    # the version: the registry proves ownership by reading the mcp-name marker
+    # from that version's PyPI README. No secret is stored anywhere.
+    name: Publish server.json to the MCP Registry
+    needs: publish-mcp
+    # Run even when the upload failed: re-running for a version already on
+    # PyPI fails the upload (duplicate filename) but must still publish the
+    # entry. The first step refuses unless PyPI serves this version.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      REGISTRY: https://registry.modelcontextprotocol.io/v0.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+          persist-credentials: false
+
+      - name: Wait until PyPI serves this version
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r .version server.json)"
+          for _ in $(seq 1 30); do
+            if curl -fsS -o /dev/null "https://pypi.org/pypi/epi-recorder-mcp/${VERSION}/json"; then
+              echo "PyPI serves epi-recorder-mcp ${VERSION}"; exit 0
+            fi
+            sleep 10
+          done
+          echo "refusing: PyPI does not serve epi-recorder-mcp ${VERSION} after 5 minutes"; exit 1
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          OIDC="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=mcp-registry" | jq -r .value)"
+          echo "::add-mask::${OIDC}"
+          TOKEN="$(jq -n --arg t "$OIDC" '{oidc_token: $t}' \
+            | curl -sS -X POST "${REGISTRY}/auth/github-oidc" -H 'Content-Type: application/json' --data-binary @- \
+            | jq -r '.registry_token // empty')"
+          test -n "$TOKEN" || { echo "refusing: the registry did not accept this repository's OIDC token"; exit 1; }
+          echo "::add-mask::${TOKEN}"
+          CODE="$(curl -sS -o response.json -w '%{http_code}' -X POST "${REGISTRY}/publish" \
+            -H "Authorization: Bearer ${TOKEN}" -H 'Content-Type: application/json' --data-binary @server.json)"
+          jq . response.json || cat response.json
+          test "$CODE" = "200" || { echo "refusing: the registry answered HTTP ${CODE}"; exit 1; }
+
+      - name: Confirm the listing
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r .version server.json)"
+          NAME="$(jq -r .name server.json)"
+          curl -fsS "${REGISTRY}/servers?search=epi-recorder-mcp&version=latest" \
+            | jq -e --arg n "$NAME" --arg v "$VERSION" '[.servers[] | select(.server.name == $n and .server.version == $v)] | length > 0' \
+            || { echo "refusing: the registry does not list ${NAME} ${VERSION} as latest"; exit 1; }

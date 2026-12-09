@@ -1,6 +1,6 @@
 # Security trust pack
 
-**Product version:** 4.12.5. Last reviewed: 2026-12-06.
+**Product version:** 4.12.6. Last reviewed: 2026-12-06.
 
 Documents for a vendor-risk reviewer, a bank CISO or a healthcare security
 team who is assessing EPI on behalf of an AI vendor's customer. They are
