@@ -184,7 +184,8 @@ class Journey:
         self._pending = []
         self.checks.append(c)
         mark = "PASS" if c.passed else "FAIL"
-        print(f"[{mark}] {perspective}: {name}" + ("" if c.passed else f"\n       expected: {expected}\n       actual:   {actual}"))
+        # What actually happened is in REPORT.md; the console only names the check.
+        print(f"[{mark}] {perspective}: {name}" + ("" if c.passed else f"\n       expected: {expected}"))
         return c.passed
 
 
