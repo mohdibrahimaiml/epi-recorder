@@ -35,12 +35,18 @@ Recording captures tool calls, model requests and responses, and the run's
 steps. A redactor is on by default and removes common credentials and
 identifiers: API keys, bearer tokens, JWTs, PEM private keys, connection
 strings, email addresses, phone numbers, US SSNs and card numbers
-(`epi_core/redactor.py:18-104`).
+(`epi_core/redactor.py`).
 
-It does **not** catch person names, postal addresses, IBAN, Aadhaar, PAN,
-medical record numbers or dates of birth. It is a credential safety net, not a
-de-identification tool. In 4.12.5 the run's `goal` and `notes` are stored in
-the manifest without redaction, so keep personal data out of them. Fields that
+From 4.12.6 it also catches IBANs and Aadhaar numbers (only with a valid
+checksum), India PAN, and fields named like `mrn`, `patient_id`, `dob`,
+`aadhaar`, `pan_number` or `iban`; the run's `goal` and `notes` get the same
+redaction as the steps. In 4.12.5 and earlier none of those are caught and
+`goal` and `notes` are stored as written, so keep personal data out of them
+on those versions.
+
+It does **not** catch person names, postal addresses or free-text identifiers
+it has no pattern for. It is a credential safety net, not a de-identification
+tool. Fields that
 must never leave should be kept out of the record, not entrusted to the redactor. See
 [ZERO-DATA-DEPLOYMENT](./ZERO-DATA-DEPLOYMENT.md) for the full table.
 
@@ -78,8 +84,8 @@ Sign-in uses a device-code flow; the CLI stores a per-workspace API key at
 
 **Not verified here, and not claimed:** SSO/SAML, MFA enforcement, and
 role-based access inside the Cloud workspace. The Cloud Worker source is not in
-the public repository, so this review could not inspect it.
-`[FILL: SSO provider, MFA enforcement, roles, and where the Cloud Worker source lives]`
+the public repository, so this review could not inspect it. If you need answers
+on these for a security review, ask `security@epilabs.org`.
 
 ## 6. Secure development
 
@@ -135,7 +141,7 @@ Honest status, not aspirational:
 | Independent penetration test | **No** - none completed; `docs/THREAT_MODEL.md` says so |
 | HIPAA business associate agreement | **No** - no BAA in place yet |
 
-`[FILL: target dates, if any]`. EPI is designed to help a buyer produce evidence
+No target dates are published for any of these. EPI is designed to help a buyer produce evidence
 for their own review. It does not make anyone compliant with any framework.
 
 ## 11. What EPI does not prove

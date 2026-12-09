@@ -97,11 +97,14 @@ are retried (`docs/CLOUD.md`, "Auto-push does not block the request").
 
 ### One opt-in that changes the answer
 
-`witness_include_goal` defaults to `False`
-(`epi_recorder/api.py:1135`, `:1242`, `:2694`). If you set it to `True`, the
-**raw goal string** is added to the witness report - unredacted. A goal such as
-*"Approve refund for Priya Sharma, IBAN GB33BUKB20201555555555"* reaches EPI
-Cloud verbatim. This was confirmed by recording a file with the flag on.
+`witness_include_goal` defaults to `False`. If you set it to `True`, the goal
+string is added to the witness report.
+
+- **4.12.6 and later:** the goal goes through the redactor first, even with
+  `redact=False`. In *"Approve refund for Priya Sharma, IBAN
+  GB33BUKB20201555555555"* the IBAN is replaced, but the name **Priya Sharma
+  still reaches EPI Cloud**: names are not caught.
+- **4.12.5 and earlier:** the raw goal reaches EPI Cloud verbatim.
 
 Do not enable it for bank customer data or patient data. If you need a
 human-readable label on the Cloud side, use `customer=` with a code, not a
@@ -212,38 +215,34 @@ flowchart LR
   counts.
 - **In the `.epi` record itself:** yes. Every step you log can contain names,
   ids and free text, and steps are redacted only for the patterns listed
-  below. Two fields need special care in 4.12.5:
-  - The manifest's `goal` and `notes` are written **as you pass them, without
-    redaction** (`epi_recorder/api.py:1449-1452`). The same text inside steps
-    is redacted. Keep personal data out of `goal` and `notes`.
-  - The run name falls back to the goal text when you do not pass one
-    (`epi_recorder/api.py:1086-1089`) and is written into the `session.start`
-    step (`:1373-1377`), where normal step redaction applies.
-
-  That is fine while the file stays local; it matters the moment the file is
-  pushed or shared. *A fix that redacts `goal` and `notes` is written and
-  waiting for the next release.*
+  below. The manifest's `goal` and `notes` get the same redaction as steps
+  from 4.12.6. In 4.12.5 and earlier they are written **as you pass them**, so
+  on those versions keep personal data out of `goal` and `notes`. The run name
+  falls back to the goal text when you do not pass one and is written into the
+  `session.start` step, where normal step redaction applies.
 
 - **The one field that leaks raw text to the witness** is the opt-in `goal`
   described above. Leave it off.
 
 ### 2. What the redactor catches and misses
 
-The default patterns are in `epi_core/redactor.py:18-104`.
+The default patterns are in `epi_core/redactor.py`. Rows marked *4.12.6* are
+not caught by 4.12.5 and earlier.
 
 | Catches by default | Does **not** catch by default |
 |---|---|
-| Email addresses (`:86`) | Person names |
-| Phone numbers with separators or a leading `+`, in 3-4 digit groups (`:88-91`). Not caught: `+91 98765 43210` (5-5 groups) | Postal addresses |
-| US Social Security numbers (`:93-94`) | IBAN / account numbers |
-| Credit card numbers, Amex, card last-4 (`:95-97`) | Aadhaar, PAN, national ids |
-| API keys for common providers | Medical record numbers, patient ids |
-| Bearer/Basic tokens, JWTs | Dates of birth |
-| PEM private keys, connection strings | Free-text identifiers of any other kind |
+| Email addresses | Person names |
+| Phone numbers with separators or a leading `+`, including `+91 98765 43210` (5-5 groups: *4.12.6*) | Postal addresses |
+| US Social Security numbers | Account numbers other than IBAN |
+| Credit card numbers, Amex, card last-4 | National ids other than SSN, Aadhaar and PAN |
+| IBAN and Aadhaar with a valid checksum, India PAN (*4.12.6*) | Medical record numbers or patient ids written in free text |
+| Fields named `mrn`, `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number`, `iban` (*4.12.6*) | Dates of birth in free text |
+| API keys for common providers, Bearer/Basic tokens, JWTs | Free-text identifiers of any other kind |
+| PEM private keys, connection strings | |
 
 A bare number is only treated as PII when the **field name** says so - `ssn`,
-`phone`, `mobile`, `telephone`, `fax` (`epi_core/redactor.py:302-315`,
-`_is_pii_key` at `:744`). A bare `123456789` under `order_id` is left alone;
+`phone`, `mobile`, `telephone`, `fax` and, from 4.12.6, the health and
+identity names above (`_is_pii_key` in `epi_core/redactor.py`). A bare `123456789` under `order_id` is left alone;
 under `ssn` it is redacted. You can add patterns with `EPI_REDACT_PATTERNS`,
 add exact secrets with `EPI_REDACT_SECRETS`, and exempt a field with
 `redaction.allowlist_fields`.

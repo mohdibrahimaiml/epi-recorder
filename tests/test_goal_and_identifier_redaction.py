@@ -54,6 +54,12 @@ def _manifest(path: Path) -> dict:
         ("pay GB82 WEST 1234 5698 7654 32 now", "IBAN"),
         ("aadhaar 2345 6789 0124", "Aadhaar number"),
         ("pan ABCPE1234F on file", "India PAN"),
+        # Next to the word PAN, any PAN-shaped value counts, including the
+        # sample number everyone tests with and lower case.
+        ("PAN ABCDE1234F", "India PAN"),
+        ("Verify PAN: abcde1234f today", "India PAN"),
+        ("pan no. ABCDE1234F", "India PAN"),
+        ("my PAN is ABCDE1234F", "India PAN"),
     ],
 )
 def test_new_identifiers_are_redacted(text, label):
@@ -69,7 +75,9 @@ def test_new_identifiers_are_redacted(text, label):
         "GB00WEST12345698765432",  # IBAN shape, bad checksum
         "2345 6789 0123",  # Aadhaar shape, bad check digit
         "order 1234-5678-9012",  # 12-digit order id starting with 1
-        "ABCDE1234F",  # 4th letter is not a PAN holder type
+        "ABCDE1234F",  # 4th letter is not a PAN holder type, and no PAN label
+        "ORDER1234X",  # product code of the same shape
+        "span ABCDE1234F",  # "pan" inside another word is not a label
         "ref ABCD12EFGHIJKLMNOP",
     ],
 )
@@ -108,6 +116,29 @@ def test_health_and_identity_fields_are_pii_by_name():
         assert out[key].startswith("***REDACTED***"), key
     assert out["order_id"] == "1234 5678 9012"
     assert out["pan"] == "0.5"
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("pan", "ABCDE1234F"),
+        ("customer_pan", "ABCDE1234F"),
+        ("customerPan", "abcde1234f"),
+        ("card_pan", "4111 1111 1111 1111"),  # primary account number
+        ("pan", 4111111111111111),
+    ],
+)
+def test_pan_named_fields_with_a_pan_value_are_redacted(key, value):
+    out, count = Redactor().redact({key: value})
+    assert count == 1
+    assert str(out[key]).startswith("***REDACTED***"), out
+
+
+@pytest.mark.parametrize("key,value", [("pan", "0.5"), ("camera_pan", -30), ("pan", "left")])
+def test_pan_named_fields_without_a_pan_value_are_kept(key, value):
+    out, count = Redactor().redact({key: value})
+    assert count == 0
+    assert out[key] == value
 
 
 # --------------------------------------------------------------------------

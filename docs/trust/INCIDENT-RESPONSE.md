@@ -25,8 +25,8 @@ customer runs.
 ## Roles
 
 Today EPI Labs is a solo founder, so the founder is incident lead, comms lead
-and engineer. A named backup contact is required so a 3 a.m. page does not
-depend on one person: `[FILL: backup contact name and reachable channel]`.
+and engineer. No backup contact is named yet, so response today depends on
+that one person. Reports to `security@epilabs.org` are the fastest way in.
 
 ## Detection sources
 
