@@ -123,3 +123,13 @@ def test_main_readme_shows_mcp_setup_near_the_top():
     """A visitor sent to the repository from a download page must not scroll for it."""
     head = "\n".join((REPO / "README.md").read_text(encoding="utf-8").splitlines()[:40])
     assert '"args":["epi-recorder-mcp"]' in head
+
+
+def test_release_notes_say_which_file_is_the_mcp_server():
+    """The Release page is where people look for "the download"; the .exe there
+    is the CLI. Every release cut by the workflow must say so up front."""
+    header = (REPO / ".github" / "release-notes-header.md").read_text(encoding="utf-8")
+    assert '"args":["epi-recorder-mcp"]' in header
+    assert "epi-setup-*.exe" in header and "nothing to download" in header
+    workflow = (REPO / ".github" / "workflows" / "cut-release.yml").read_text(encoding="utf-8")
+    assert "cat .github/release-notes-header.md changelog-section.md > release-notes.md" in workflow

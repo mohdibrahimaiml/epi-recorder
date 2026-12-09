@@ -97,6 +97,9 @@ verify with 4.12.5.
   and say the `epi-setup-*.exe` installs the `epi` CLI, not the MCP server.
   `server.json` now has `websiteUrl` and `repository.subfolder` pointing at
   `mcp_package/`; the MCP Registry picks this up on the next release.
+- **Release notes now start with "Which file do I need?"** `cut-release.yml`
+  prepends `.github/release-notes-header.md`: the `.exe` is the CLI, and the
+  MCP server is a one-line client config, not a download.
 
 ## [4.12.5] - 2026-12-05
 
