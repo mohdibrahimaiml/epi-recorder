@@ -40,6 +40,14 @@ verify with 4.12.5.
 
 ### Fixed
 
+- **Two runs with the same name at the same time each keep their own file.**
+  Both could pick the same `name-2.epi`, so one run's evidence was silently
+  lost, or one crashed with `WinError 2` while the other replaced the shared
+  temporary file. A run now reserves its name with `<name>.epi.lock` the
+  moment it starts, so a second run seals to `-2`, a third to `-3`, and so
+  on. The same holds for automatic names made in the same second. Signing
+  replaces the unsigned file in one step instead of delete-then-rename. If a
+  run is killed hard its lock is left behind and later runs say so.
 - **A paid command refused for licence reasons says why.** With epi-enterprise
   installed and an expired, edited or missing licence, `epi gateway serve`
   said only "installed but not active". It now adds the licence's own reason,
