@@ -20,6 +20,11 @@ import pytest
 anthropic = pytest.importorskip("anthropic")
 openai = pytest.importorskip("openai")
 
+from tests._sdk_http import http_for  # noqa: E402
+
+AHTTP = http_for(anthropic)
+OHTTP = http_for(openai)
+
 from epi_recorder.api import record  # noqa: E402
 from epi_recorder.wrappers.anthropic import wrap_anthropic  # noqa: E402
 from epi_recorder.wrappers.openai import wrap_openai  # noqa: E402
@@ -76,11 +81,11 @@ def _openai_body(text: str, *, finish: bool = True, done: bool = True) -> str:
     return body
 
 
-def _transport(body: str):
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, text=body, headers={"content-type": "text/event-stream"})
+def _transport(body: str, lib=httpx):
+    def handler(request):
+        return lib.Response(200, text=body, headers={"content-type": "text/event-stream"})
 
-    return httpx.MockTransport(handler)
+    return lib.MockTransport(handler)
 
 
 def _steps(path: Path) -> list[dict]:
@@ -96,7 +101,7 @@ def test_async_anthropic_stream_text_stream_is_a_property(tmp_path: Path):
     out = tmp_path / "m8.epi"
     client = wrap_anthropic(
         anthropic.AsyncAnthropic(
-            api_key="x", http_client=httpx.AsyncClient(transport=_transport(ANTHROPIC_FULL))
+            api_key="x", http_client=AHTTP.AsyncClient(transport=_transport(ANTHROPIC_FULL, AHTTP))
         )
     )
 
@@ -118,7 +123,7 @@ def test_get_final_text_records_completed(tmp_path: Path):
     out = tmp_path / "final-text.epi"
     client = wrap_anthropic(
         anthropic.Anthropic(
-            api_key="x", http_client=httpx.Client(transport=_transport(ANTHROPIC_FULL))
+            api_key="x", http_client=AHTTP.Client(transport=_transport(ANTHROPIC_FULL, AHTTP))
         )
     )
 
@@ -139,7 +144,7 @@ def test_anthropic_text_stream_cut_is_incomplete(tmp_path: Path):
     out = tmp_path / "cut-an.epi"
     client = wrap_anthropic(
         anthropic.Anthropic(
-            api_key="x", http_client=httpx.Client(transport=_transport(ANTHROPIC_CUT))
+            api_key="x", http_client=AHTTP.Client(transport=_transport(ANTHROPIC_CUT, AHTTP))
         )
     )
 
@@ -161,7 +166,7 @@ def test_openai_cut_keeps_partial_text(tmp_path: Path):
     out = tmp_path / "cut-oa.epi"
     body = _openai_body("APPROVE", finish=False, done=False)
     client = wrap_openai(
-        openai.OpenAI(api_key="x", http_client=httpx.Client(transport=_transport(body)))
+        openai.OpenAI(api_key="x", http_client=OHTTP.Client(transport=_transport(body, OHTTP)))
     )
 
     with record(str(out), goal="openai cut"):
@@ -181,7 +186,7 @@ def test_async_abandon_records_cancelled(tmp_path: Path):
     body = _openai_body("partial", finish=False, done=False)
     client = wrap_openai(
         openai.AsyncOpenAI(
-            api_key="x", http_client=httpx.AsyncClient(transport=_transport(body))
+            api_key="x", http_client=OHTTP.AsyncClient(transport=_transport(body, OHTTP))
         )
     )
 

@@ -23,6 +23,11 @@ import pytest
 anthropic = pytest.importorskip("anthropic")
 openai = pytest.importorskip("openai")
 
+from tests._sdk_http import http_for  # noqa: E402
+
+AHTTP = http_for(anthropic)
+OHTTP = http_for(openai)
+
 pytestmark = pytest.mark.unit
 
 ANTHROPIC_SSE = (
@@ -47,32 +52,32 @@ OPENAI_SSE = (
 )
 
 
-def _anthropic_handler(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(200, text=ANTHROPIC_SSE, headers={"content-type": "text/event-stream"})
+def _anthropic_handler(request):
+    return AHTTP.Response(200, text=ANTHROPIC_SSE, headers={"content-type": "text/event-stream"})
 
 
-def _openai_handler(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(200, text=OPENAI_SSE, headers={"content-type": "text/event-stream"})
+def _openai_handler(request):
+    return OHTTP.Response(200, text=OPENAI_SSE, headers={"content-type": "text/event-stream"})
 
 
 def _async_anthropic():
     return anthropic.AsyncAnthropic(
         api_key="test-key",
-        http_client=httpx.AsyncClient(transport=httpx.MockTransport(_anthropic_handler)),
+        http_client=AHTTP.AsyncClient(transport=AHTTP.MockTransport(_anthropic_handler)),
     )
 
 
 def _sync_anthropic():
     return anthropic.Anthropic(
         api_key="test-key",
-        http_client=httpx.Client(transport=httpx.MockTransport(_anthropic_handler)),
+        http_client=AHTTP.Client(transport=AHTTP.MockTransport(_anthropic_handler)),
     )
 
 
 def _async_openai():
     return openai.AsyncOpenAI(
         api_key="test-key",
-        http_client=httpx.AsyncClient(transport=httpx.MockTransport(_openai_handler)),
+        http_client=OHTTP.AsyncClient(transport=OHTTP.MockTransport(_openai_handler)),
     )
 
 

@@ -48,6 +48,25 @@ verify with 4.12.5.
   on. The same holds for automatic names made in the same second. Signing
   replaces the unsigned file in one step instead of delete-then-rename. If a
   run is killed hard its lock is left behind and later runs say so.
+- **A stream the app stops reading still gets an end step.** If an app read
+  part of a wrapped OpenAI or Anthropic stream and then dropped it without
+  closing it, the record showed a request with no answer. The stream is now
+  recorded as cancelled and `abandoned` when it is released, or at the
+  latest when the run seals, before `session.end`.
+- **`epi export trace` and `epi export agt` give one line, not a traceback,**
+  for a missing file or a file that is not an `.epi`.
+- **`epi doctor` finds LangChain when the `[langchain]` extra is installed.**
+  It looked for the full `langchain` package; the extra installs
+  `langchain-core`, which is all the EPI callback needs. Each missing
+  optional package now shows the command that installs it.
+- **`epi keys remove-data` without `--yes` always exits 0.** The preview
+  exited 0 when there was nothing to list and 1 as soon as there was, so
+  scripts saw it flip once a view cache existed. It still deletes nothing
+  without `--yes`.
+- **`epi init --framework ...` asks nothing.** It still asked whether to add
+  a GitHub Actions workflow; pass `--github-action` for that. An unknown
+  framework name is now an error instead of silently becoming the generic
+  demo.
 - **A paid command refused for licence reasons says why.** With epi-enterprise
   installed and an expired, edited or missing licence, `epi gateway serve`
   said only "installed but not active". It now adds the licence's own reason,

@@ -1287,6 +1287,8 @@ class EpiRecorderSession:
         
         # Runtime state
         self.temp_dir: Optional[Path] = None
+        # Streams from wrapped clients that have not written their end step.
+        self._open_streams: set = set()
         self.recording_context: Optional[RecordingContext] = None
         self.start_time: Optional[datetime] = None
         self._entered = False
@@ -1395,6 +1397,13 @@ class EpiRecorderSession:
 
         return self
     
+    def _finish_abandoned_streams(self) -> None:
+        for stream in list(getattr(self, "_open_streams", ()) or ()):
+            try:
+                stream.abandon()
+            except Exception:
+                pass
+
     def __exit__(self, exc_type, exc_val, exc_tb):
         """
         Exit the recording context (sync version).
@@ -1416,6 +1425,11 @@ class EpiRecorderSession:
         except Exception:
             pass
         try:
+            # A stream the app stopped reading without closing gets its end
+            # step now, before session.end, so the record never shows a call
+            # that simply stops.
+            self._finish_abandoned_streams()
+
             # Capture environment snapshot BEFORE session.end
             self._capture_environment()
             
@@ -1549,6 +1563,11 @@ class EpiRecorderSession:
             pass
         try:
             loop = asyncio.get_running_loop()
+
+            # A stream the app stopped reading without closing gets its end
+            # step now, before session.end, so the record never shows a call
+            # that simply stops.
+            self._finish_abandoned_streams()
 
             # Capture environment snapshot BEFORE session.end
             await loop.run_in_executor(None, self._capture_environment)
