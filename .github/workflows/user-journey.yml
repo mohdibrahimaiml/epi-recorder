@@ -1,0 +1,58 @@
+name: User journey
+
+# Installs EPI Recorder into a fresh environment and uses it the way a real
+# person does. See scripts/user_journey/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      install:
+        description: "What to install"
+        type: choice
+        options: [pypi, checkout]
+        default: pypi
+  pull_request:
+    paths:
+      - "scripts/user_journey/**"
+      - ".github/workflows/user-journey.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  journey:
+    name: User journey (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Run the journey
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.install }}" = "checkout" ]; then
+            python scripts/user_journey/run.py --source . --out user-journey-report
+          else
+            python scripts/user_journey/run.py --out user-journey-report
+          fi
+
+      - name: Add the report to the run summary
+        if: always()
+        shell: bash
+        run: sed -n '1,/^## Evidence/p' user-journey-report/REPORT.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: user-journey-${{ matrix.os }}
+          path: user-journey-report/

@@ -113,6 +113,25 @@ def test_installed_and_loaded_but_inactive_points_at_licence_status(monkeypatch,
     assert "epilabs.org/plans" not in out
 
 
+def test_inactive_licence_reason_is_in_the_refusal(monkeypatch, capsys: pytest.CaptureFixture[str]):
+    """An expired customer is told it expired, not only that the package is inactive."""
+    import sys
+    import types
+
+    import epi_core.plugins as plugins
+
+    fake = types.ModuleType("epi_enterprise.licensing")
+    fake.status = lambda: (False, "licence expired on 2026-11-09")
+    monkeypatch.setitem(sys.modules, "epi_enterprise.licensing", fake)
+    monkeypatch.setattr(plugins, "_FAILED", {})
+    monkeypatch.setattr(plugins, "_LOADED", ["enterprise"])
+    with pytest.raises(SystemExit):
+        _paid_command_hint(["gateway", "serve"], known={"enterprise"})
+    out = " ".join(capsys.readouterr().out.split())
+    assert "licence expired on 2026-11-09" in out
+    assert "epi enterprise" in out
+
+
 def test_dev_review_reports_an_inactive_enterprise_licence(monkeypatch):
     """`epi dev --review` asks the installed paid package and relays its reason."""
     import sys
