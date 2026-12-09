@@ -123,6 +123,10 @@ def verify_signature(
 ## 🧪 Testing Guidelines
 
 - Write tests for all new features
+- If you change something a user sees (a command, its output, an exit code, a
+  documented promise), add or update a check in
+  [`scripts/user_journey/run.py`](scripts/user_journey/README.md) and run
+  `python scripts/user_journey/run.py --source .`
 - Maintain >80% code coverage
 - Use descriptive test names
 - Test edge cases and error conditions

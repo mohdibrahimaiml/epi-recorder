@@ -210,25 +210,36 @@ identical.
    refreshed from the shipped `.pub` files. Never hand-edit those numbers.
    `tests/test_demo_trust_page.py` and `tests/test_verify_demo_commands.py`
    fail on drift, so a missed step is caught before tagging.
-2. **Version-bump PRs merge only when you are about to publish.** The site
+2. **The release PR** bumps `pyproject.toml`, renames `## [Unreleased]` in
+   `CHANGELOG.md` to the dated version, and runs
+   `python scripts/bump_doc_versions.py`, which sets the "Product version" header
+   of every doc (about forty) to the new version. `tests/test_doc_versions.py`
+   fails if that step was skipped. Do not hand-edit those headers.
+3. **Run the user journey on the release PR**: **Actions → User journey → Run
+   workflow**, *What to install* = `checkout`, on that branch. It installs the
+   branch into a fresh environment on Linux, Windows and macOS and uses it the
+   way a person does (README path, reviewer, tampering, secrets, CI,
+   integrations). Every check must pass on all three. Locally:
+   `python scripts/user_journey/run.py --source .`.
+4. **Version-bump PRs merge only when you are about to publish.** The site
    deploys on merge, so a merged bump advertises the release immediately —
    do not merge a website version bump days before the release, or the
    banner will claim a version that isn't out yet.
-3. GitHub → **Releases** → **Draft a new release**.
-4. Tag: **`v4.7.0`** (must match `pyproject.toml`; the workflow refuses a
+5. GitHub → **Releases** → **Draft a new release**.
+6. Tag: **`v4.7.0`** (must match `pyproject.toml`; the workflow refuses a
    mismatch), target: `main`. **Sign the tag** (`git tag -s v4.7.0 -m "…"`;
    verify with `git tag -v`). This is convention, not a gate — no workflow
    checks the signature yet, so the releaser owns it. Unsigned tags are a
    supply-chain gap.
-5. Paste the CHANGELOG section for the version into the release notes.
-6. Click **Publish release**.
-7. Watch **Actions → Publish to PyPI (Trusted Publishing)** turn green.
+7. Paste the CHANGELOG section for the version into the release notes.
+8. Click **Publish release**.
+9. Watch **Actions → Publish to PyPI (Trusted Publishing)** turn green.
    It builds from a clean checkout of the tag, runs `twine check`, and
    uploads with signed build attestations (PEP 740, on by default).
-8. Confirm on pypi.org that the version shows **Attestations** on its files.
-9. Watch **Actions → SBOM** turn green: `sbom.cdx.json` (CycloneDX, resolved
+10. Confirm on pypi.org that the version shows **Attestations** on its files.
+11. Watch **Actions → SBOM** turn green: `sbom.cdx.json` (CycloneDX, resolved
    environment) attaches to the same GitHub release automatically.
-10. Watch **Build Windows Installer** turn green: the `.exe`, `SHA256SUMS.txt`,
+12. Watch **Build Windows Installer** turn green: the `.exe`, `SHA256SUMS.txt`,
     and free Sigstore bundles (`.sigstore.json`) attach to the release. A reviewer
     checks them with:
 
@@ -302,6 +313,12 @@ once PyPI shows the version and its attestations.
    block, with the tag signature and the attestation check.
 5. `python scripts/sync_website.py` so `site/`, `epi-official/` and
    `verify_portal/static/` carry the same bytes.
+6. **Run the user journey against PyPI**: **Actions → User journey → Run
+   workflow**, *What to install* = `pypi`, *Version* = the new version. This is
+   what a new user gets from `pip install epi-recorder`; it fails if PyPI serves
+   any other version. Then re-run **User journey** in PRIVATE-EPI: its `release`
+   leg installs the newest epi-recorder from PyPI with epi-enterprise, so a
+   public change that breaks paying customers shows up the same day.
 
 Leaving step 1 undone is the failure this list exists to prevent: the site would
 advertise a version that pip cannot install.

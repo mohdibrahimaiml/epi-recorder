@@ -11,6 +11,10 @@ on:
         type: choice
         options: [pypi, checkout]
         default: pypi
+      version:
+        description: "With pypi: the exact version that must be installed (e.g. 4.12.6). Empty = latest."
+        type: string
+        required: false
   pull_request:
     paths:
       - "scripts/user_journey/**"
@@ -38,9 +42,14 @@ jobs:
 
       - name: Run the journey
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.install }}" = "checkout" ]; then
             python scripts/user_journey/run.py --source . --out user-journey-report
+          elif [ -n "$VERSION" ]; then
+            python scripts/user_journey/run.py --spec "epi-recorder==$VERSION" \
+              --expect-version "$VERSION" --out user-journey-report
           else
             python scripts/user_journey/run.py --out user-journey-report
           fi
