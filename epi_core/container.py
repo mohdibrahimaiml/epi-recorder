@@ -91,6 +91,12 @@ EPI_VIEWER_HASH_SIZE = 32
 EPI_RESERVED_TAIL_PADDING_SIZE = 24
 EPI_RESERVED_TAIL_SIZE = EPI_VIEWER_HASH_SIZE + EPI_RESERVED_TAIL_PADDING_SIZE  # 56
 VERIFY_TXT_TEMPLATE = """EPI_FORENSIC_VERIFICATION_GUIDE\n===============================\n\nEPI Version:   %(epi_version)s\nArtifact UUID: %(filename)s\nStep Count:    %(steps_count)s\n\nVERIFY:\n  epi verify <this_file>.epi\n  python -m epi_cli verify <this_file>.epi   # if `epi` is not on PATH\n"""
+# Appended to every viewer page. In a polyglot .epi the binary ZIP payload
+# follows the viewer HTML; opened in a browser, those bytes would render as
+# garbage text under the footer. <plaintext> cannot be closed, so everything
+# after it (the marker and the whole ZIP) becomes the hidden element's text.
+# Part of the viewer bytes, so viewer.html and the outer region stay identical.
+VIEWER_PAYLOAD_GUARD = "\n<plaintext hidden>"
 # Structure: Magic(4), Version(1), Format(1), Flags(2), Length(8), UUID(16), CreatedAtMicros(8), Hash(32), reserved_tail(56)
 _EPI_ENVELOPE_HEADER_STRUCT = struct.Struct("<4sBBHQ16sQ32s56s")
 
@@ -472,7 +478,7 @@ class EPIContainer:
                     legacy_marker, f"EPI {current_version_marker}"
                 )
 
-        return html_with_version
+        return html_with_version + VIEWER_PAYLOAD_GUARD
 
     @staticmethod
     def _create_minimal_viewer(manifest: ManifestModel) -> str:
@@ -483,7 +489,7 @@ class EPIContainer:
 <h1>EPI Viewer</h1>
 <pre>{manifest.model_dump_json(indent=2)}</pre>
 </body>
-</html>"""
+</html>""" + VIEWER_PAYLOAD_GUARD
 
     @staticmethod
     def legacy_zip_offset(epi_path: Path | str) -> int | None:

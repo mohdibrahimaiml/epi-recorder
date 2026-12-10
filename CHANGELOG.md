@@ -2,6 +2,20 @@
 
 All notable changes to EPI Recorder are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- **Opening a `.epi` in a browser no longer shows a wall of binary text.**
+  A `.epi` is a web page with the record's ZIP data attached after it, and
+  browsers printed that data as garbage characters below the footer
+  (`PK...mimetype application/vnd.epi+zip...`). The viewer page now ends in a
+  hidden element that holds those bytes, so the page stops at the footer.
+  Nothing about the record changes: the data, signature and `epi verify`
+  results are the same, and older readers open new files as before. Files
+  sealed before this release still show the text; reseal them to get the
+  clean page.
+
 ## [4.12.6] - 2026-12-09
 
 **Before you upgrade:** if your code or dashboards read `goal` or `notes`
