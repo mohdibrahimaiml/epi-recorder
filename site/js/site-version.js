@@ -2,7 +2,7 @@
  * tests/test_website_version.py fails if this drifts from pyproject.toml. */
 (function () {
   "use strict";
-  var VERSION = "v4.12.6";
+  var VERSION = "v4.12.7";
   window.EPI_SITE_VERSION = VERSION;
   function apply() {
     var nodes = document.querySelectorAll("[data-epi-version]");

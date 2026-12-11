@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "epi-recorder-mcp",
   "display_name": "EPI",
-  "version": "4.12.6",
+  "version": "4.12.7",
   "description": "Seal an AI decision into a signed .epi file; verify it offline. No account, no server.",
   "long_description": "EPI seals a conversation or an agent run into a signed `.epi` evidence file: Ed25519 signature, SHA-256 hashes and an embedded viewer. Anyone can check the file later, offline, with `epi verify`.\n\nThis bundle runs the same server as `uvx epi-recorder-mcp`. Claude Desktop installs Python and the `epi-recorder` package from PyPI for you the first time it starts.",
   "author": {

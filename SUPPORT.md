@@ -1,6 +1,6 @@
 # EPI support and service levels
 
-**Product version:** 4.12.6. Cloud service status: [docs/CLOUD.md](./docs/CLOUD.md).
+**Product version:** 4.12.7. Cloud service status: [docs/CLOUD.md](./docs/CLOUD.md).
 
 This page says what is supported, how to get help, and what to expect. It is
 not a legal SLA with penalties — EPI Cloud has paid plans, but none of them

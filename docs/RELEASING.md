@@ -1,5 +1,15 @@
 # Releasing epi-recorder
 
+**4.12.7 status (11 Dec 2026): prepared.** One-click Claude Desktop install:
+each release now carries an MCP Bundle (`epi-recorder-mcp-<version>.mcpb`),
+built, started and test-sealed by `publish-mcp-pypi.yml`, attached to the
+release and listed with its SHA-256 in the MCP Registry entry. Also: the
+viewer page no longer shows the record's ZIP bytes as text, `epi verify`
+names the key that is actually in the file, and signing failures caused by
+the archive size limits say so. Tag `v4.12.7` on the release commit; the
+GitHub Release publishes `epi-recorder` and `epi-recorder-mcp` through
+Trusted Publishing.
+
 **4.12.6 status (9 Dec 2026): published.** Pre-release QA fixes: PAN
 redaction, parallel runs that overwrote each other's files, stream records
 left open on abandon, CLI rough edges, and the trust docs; MCP setup at the

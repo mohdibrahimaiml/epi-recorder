@@ -2,7 +2,7 @@
 
 All notable changes to EPI Recorder are documented here.
 
-## [Unreleased]
+## [4.12.7] - 2026-12-11
 
 ### Added
 
@@ -27,6 +27,28 @@ All notable changes to EPI Recorder are documented here.
   results are the same, and older readers open new files as before. Files
   sealed before this release still show the text; reseal them to get the
   clean page.
+- **`epi verify` no longer mixes two signer identities.** If a file's
+  signature names one key but the file carries a different public key (for
+  example, someone swapped the key), the report now shows the ID of the key
+  that is actually in the file. Genuine files show the same signer ID as
+  before.
+- **A signing failure caused by the archive size limits now says so.** It
+  used to tell you to fix or regenerate your keys. It now names the limits
+  (`EPI_MAX_EXPANSION_RATIO`, `EPI_MAX_MEMBER_BYTES`,
+  `EPI_MAX_EXPANDED_BYTES`) you can raise if the content is legitimate. Key
+  problems still get the key advice.
+- **`epi keys` with an unknown action lists every action**, including `link`
+  and `remove-data`, which were missing.
+
+### Documentation
+
+- **Trademark policy and DCO sign-off.** `TRADEMARK.md` says how the EPI name
+  and logo may be used; the code stays Apache-2.0. Contributions now need a
+  `Signed-off-by:` line (Developer Certificate of Origin 1.1), described in
+  `CONTRIBUTING.md`.
+- **MCP install everywhere says the same thing.** The website FAQ listed three
+  MCP tools; it now lists all five, and the FAQ, `llms.txt` and the docs map
+  mention the Claude Desktop bundle next to `uvx epi-recorder-mcp`.
 
 ## [4.12.6] - 2026-12-09
 

@@ -1,6 +1,6 @@
 # Data Processing Addendum (starting point — have counsel review)
 
-**Product version:** 4.12.6. Related: [SUBPROCESSORS](./SUBPROCESSORS.md),
+**Product version:** 4.12.7. Related: [SUBPROCESSORS](./SUBPROCESSORS.md),
 [DATA-RETENTION](./DATA-RETENTION.md). **Not legal advice.** This is a
 starting-point DPA for paid EPI Cloud plans. Both sides should have
 counsel review it before signing. If it conflicts with a signed agreement,

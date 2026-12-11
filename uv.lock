@@ -1108,7 +1108,7 @@ wheels = [
 
 [[package]]
 name = "epi-recorder"
-version = "4.12.6"
+version = "4.12.7"
 source = { editable = "." }
 dependencies = [
     { name = "asn1crypto" },
