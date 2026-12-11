@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "epi-recorder-mcp"
-version = "4.12.6"
+version = "4.12.7"
 description = "EPI decision-record MCP server, packaged so an MCP client can start it with one command."
 readme = {file = "README.md", content-type = "text/markdown"}
 requires-python = ">=3.11"
@@ -30,7 +30,7 @@ keywords = [
 # named after the package, and `epi-recorder` provides `epi`, `epi-register`,
 # `epi-mcp` and `epi-mcp-http` but no `epi-recorder` executable.
 dependencies = [
-    "epi-recorder[mcp]>=4.12.6,<5",
+    "epi-recorder[mcp]>=4.12.7,<5",
 ]
 
 [project.scripts]

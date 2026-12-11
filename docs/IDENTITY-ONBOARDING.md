@@ -1,6 +1,6 @@
 # Identity onboarding (did:web)
 
-**Product version:** 4.12.6.
+**Product version:** 4.12.7.
 
 A fresh key verifies as NOT_PINNED, and anyone can re-sign a rebuilt chain
 with a fresh key. This page binds the vendor's key to the vendor's domain

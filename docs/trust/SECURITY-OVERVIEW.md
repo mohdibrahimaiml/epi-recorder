@@ -1,6 +1,6 @@
 # Security overview
 
-**Product version:** 4.12.6. For a bank CISO or a vendor-risk reviewer. Every
+**Product version:** 4.12.7. For a bank CISO or a vendor-risk reviewer. Every
 statement here is checkable in the public repository (`mohdibrahimaiml/epi-recorder`)
 or by running a command. Where something is not in place, it says so.
 

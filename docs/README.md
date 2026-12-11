@@ -165,7 +165,7 @@ There is **no** 113-article “compliance matrix” and **no** CEN-CENELEC imple
 
 ## 4. MCP server
 
-The MCP server runs locally from PyPI (`uvx epi-recorder-mcp`, listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`) or in Docker ([MCP-DOCKER.md](./MCP-DOCKER.md)). A legacy hosted copy on Render still serves the ChatGPT / Claude connectors. Optional. Not required to record or verify. Not the Cloud account.
+The MCP server runs locally from PyPI (`uvx epi-recorder-mcp`, listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`), in Claude Desktop from the one-click `epi-recorder-mcp-<version>.mcpb` bundle attached to each [GitHub release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest), or in Docker ([MCP-DOCKER.md](./MCP-DOCKER.md)). A legacy hosted copy on Render still serves the ChatGPT / Claude connectors. Optional. Not required to record or verify. Not the Cloud account.
 
 | Doc | Purpose |
 |-----|---------|

@@ -21,7 +21,7 @@ epi demo --no-browser    # record → seal → verify, no API key
 
 **Here for the MCP server?** Claude Desktop: open `epi-recorder-mcp-<version>.mcpb` from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7). Any MCP client: paste `{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}` into its settings (Claude Desktop, Cursor, VS Code) and it fetches EPI from PyPI itself ([details](#use-it-from-an-mcp-client)).
 
-Release **v4.12.6** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
+Release **v4.12.7** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
 **[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
 **[Interactive demo: Forge a log in 3s vs `.epi`](https://epilabs.org/forge-a-log/)** ·

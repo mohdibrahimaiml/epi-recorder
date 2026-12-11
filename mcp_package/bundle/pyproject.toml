@@ -5,9 +5,9 @@
 # The pin is exact so a bundle always runs the release it was built for.
 [project]
 name = "epi-recorder-mcp-bundle"
-version = "4.12.6"
+version = "4.12.7"
 description = "One-click MCP bundle for the EPI decision-record server."
 requires-python = ">=3.11"
 dependencies = [
-    "epi-recorder[mcp]==4.12.6",
+    "epi-recorder[mcp]==4.12.7",
 ]

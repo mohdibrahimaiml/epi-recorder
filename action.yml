@@ -9,7 +9,7 @@ inputs:
   epi-version:
     description: 'epi-recorder version to install from PyPI'
     required: false
-    default: '4.12.6'
+    default: '4.12.7'
   epi-dir:
     description: 'Directory for .epi evidence files'
     required: false

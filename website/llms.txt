@@ -29,7 +29,7 @@ Then `epi verify epi-recordings/demo.epi` and `epi view epi-recordings/demo.epi`
 
 Free integrations: `wrap_openai(OpenAI())`, `wrap_anthropic(Anthropic())`, the LangChain callback `EpiCallbackHandler(session)` (`pip install "epi-recorder[langchain]"`), and the pytest plugin (`pytest --epi`). Adapters for LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry and Guardrails are in the paid EPI Enterprise package.
 
-MCP server: `uvx epi-recorder-mcp`, listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`. Tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`, `epi_delete_artifact`.
+MCP server: `uvx epi-recorder-mcp`, or in Claude Desktop the one-click `epi-recorder-mcp-<version>.mcpb` bundle from the latest GitHub release (https://github.com/mohdibrahimaiml/epi-recorder/releases/latest). Listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`. Tools: `epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`, `epi_delete_artifact`.
 
 Secrets and common identifiers (API keys, tokens, emails, phone numbers, card numbers) are redacted by default. Names and postal addresses are not.
 

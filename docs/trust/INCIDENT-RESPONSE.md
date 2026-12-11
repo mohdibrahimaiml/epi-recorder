@@ -1,6 +1,6 @@
 # Incident response policy
 
-**Product version:** 4.12.6. **Owner:** EPI Labs. **Last reviewed:** 2026-12-06.
+**Product version:** 4.12.7. **Owner:** EPI Labs. **Last reviewed:** 2026-12-06.
 Review cadence: yearly, or after any critical incident.
 
 ---
