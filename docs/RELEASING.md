@@ -1,14 +1,19 @@
 # Releasing epi-recorder
 
-**4.12.7 status (11 Dec 2026): prepared.** One-click Claude Desktop install:
-each release now carries an MCP Bundle (`epi-recorder-mcp-<version>.mcpb`),
-built, started and test-sealed by `publish-mcp-pypi.yml`, attached to the
-release and listed with its SHA-256 in the MCP Registry entry. Also: the
-viewer page no longer shows the record's ZIP bytes as text, `epi verify`
-names the key that is actually in the file, and signing failures caused by
-the archive size limits say so. Tag `v4.12.7` on the release commit; the
-GitHub Release publishes `epi-recorder` and `epi-recorder-mcp` through
-Trusted Publishing.
+**4.12.7 status (11 Dec 2026): published.** One-click Claude Desktop install:
+each release now carries an MCP Bundle (`epi-recorder-mcp-<version>.mcpb`).
+Also: the viewer page no longer shows the record's ZIP bytes as text, `epi
+verify` names the key that is actually in the file, and signing failures
+caused by the archive size limits say so. Tag `v4.12.7` on `02193a60`,
+created by **Cut release**; `epi-recorder` 4.12.7 and `epi-recorder-mcp`
+4.12.7 are on PyPI through Trusted Publishing (both recorder files return
+provenance 200). The Windows installer, `SHA256SUMS.txt`, their Sigstore
+bundles, the SBOM and `epi-recorder-mcp-4.12.7.mcpb` are attached. This is
+the first release whose **MCP Registry entry lists the bundle**: the registry
+shows 4.12.7 as latest with the PyPI package and the `.mcpb` (its SHA-256
+matches the release asset), and the published bundle passed
+`scripts/smoke_mcpb.py --seal`. The website samples were re-sealed by
+**Re-seal website samples** and carry RFC 3161 time stamps.
 
 **4.12.6 status (9 Dec 2026): published.** Pre-release QA fixes: PAN
 redaction, parallel runs that overwrote each other's files, stream records
