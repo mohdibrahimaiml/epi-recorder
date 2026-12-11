@@ -447,8 +447,8 @@ def developer(j: Journey) -> Path | None:
             get_current_session().log("decision", action="approve")
         print("done")
     ''', cwd=cwd, home=home, name="badpath.py")
-    j.check(who, "A path in a folder that does not exist", "either creates the folder and seals, or fails with a one-line reason (no silent loss)",
-            (r.code == 0 and any(cwd.rglob("x.epi"))) or (r.code != 0 and "x.epi" in r.out),
+    j.check(who, "A path in a folder that does not exist", "creates the folder and seals",
+            r.code == 0 and any(cwd.rglob("x.epi")),
             f"{_exit(r)}; file created={any(cwd.rglob('x.epi'))}; {r.tail(2)}")
     return sealed
 
@@ -632,12 +632,14 @@ def ci(j: Journey) -> None:
     r = j.run([str(j.py), "-m", "pytest", "--epi", "--epi-dir", "evidence", "-q", "-p", "no:cacheprovider"],
               cwd=cwd, home=home, timeout=240)
     made = sorted(p.name for p in (cwd / "evidence").rglob("*.epi")) if (cwd / "evidence").exists() else []
+    fails_ok = r.code == 1 and any("test_fails" in m for m in made)
     j.check(who, "`pytest --epi` seals evidence for the failing test",
             "pytest exits 1 (one test fails) and a .epi exists for test_fails",
-            r.code == 1 and any("test_fails" in m for m in made),
+            fails_ok,
             f"{_exit(r)}; files: {made[:4]}")
-    j.check(who, "`pytest --epi` keeps passing tests out by default", "no .epi for test_passes",
-            not any("test_passes" in m for m in made), f"files: {made[:4]}")
+    j.check(who, "`pytest --epi` keeps passing tests out by default",
+            "the failing test was sealed and no .epi exists for test_passes",
+            fails_ok and not any("test_passes" in m for m in made), f"files: {made[:4]}")
 
     first = next(iter((cwd / "evidence").rglob("*.epi")), None) if made else None
     if first:
