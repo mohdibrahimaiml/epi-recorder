@@ -318,7 +318,7 @@ minutes for each.
 - A bundle already attached to the release is reused, never rebuilt: packing
   is not byte-for-byte reproducible and the registry pins the first hash.
   To replace a bad one, delete the asset from the release before re-running,
-  and only if the registry has not yet published that version.
+  and only while the registry does not list that version yet.
 - If the `bundle` job fails, the `registry` job does not run: a registry
   version cannot be published twice, so an entry published without the bundle
   could never gain it. Fix the cause and re-run the workflow.
