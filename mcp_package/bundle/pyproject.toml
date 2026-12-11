@@ -1,0 +1,13 @@
+# Dependencies for the one-click MCP bundle (epi-recorder-mcp-<version>.mcpb).
+# Claude Desktop runs `uv run --directory <bundle> src/server.py`, and uv
+# installs what is listed here. There is no [build-system] on purpose: uv
+# then treats this folder as a plain project and does not try to build it.
+# The pin is exact so a bundle always runs the release it was built for.
+[project]
+name = "epi-recorder-mcp-bundle"
+version = "4.12.6"
+description = "One-click MCP bundle for the EPI decision-record server."
+requires-python = ">=3.11"
+dependencies = [
+    "epi-recorder[mcp]==4.12.6",
+]

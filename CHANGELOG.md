@@ -4,6 +4,18 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **One-click install for Claude Desktop.** Each release now carries
+  `epi-recorder-mcp-<version>.mcpb`, an MCP Bundle: open it in Claude Desktop
+  and it installs the MCP server, with Python and the pinned `epi-recorder`
+  release set up by Claude Desktop. Before, the MCP Registry entry listed only
+  the PyPI package, so download sites that copy it had
+  no file to offer. The `publish-mcp-pypi.yml` workflow builds the bundle from
+  the release tag, starts it and seals a test record, attaches it to the
+  release, and adds it with its SHA-256 to the registry entry. Bundle source:
+  `mcp_package/bundle/`; check a bundle with `python scripts/smoke_mcpb.py`.
+
 ### Fixed
 
 - **Opening a `.epi` in a browser no longer shows a wall of binary text.**
