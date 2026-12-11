@@ -122,4 +122,24 @@ def test_swapped_public_key_names_the_embedded_key_not_the_claim():
             spec_version="4.12.6", file_manifest={}, public_key=attacker_pk
         ),
     )
-    assert report["identity"]["name"] == "c33897bf4a5ac0da"
+    import hashlib
+
+    assert report["identity"]["name"] == hashlib.sha256(attacker_pk.encode()).hexdigest()[:16]
+
+
+def test_genuine_signer_keeps_its_own_key_id(tmp_path):
+    from epi_core.container import EPIContainer
+    from epi_core.trust import create_verification_report, get_signer_name
+    from tests.helpers.artifacts import make_decision_epi
+
+    epi_path, _ = make_decision_epi(tmp_path)
+    manifest = EPIContainer.read_manifest(epi_path)
+    signer = get_signer_name(manifest.signature)
+    report = create_verification_report(
+        integrity_ok=True,
+        signature_valid=True,
+        signer_name=signer,
+        mismatches={},
+        manifest=manifest,
+    )
+    assert report["identity"]["name"] == signer
