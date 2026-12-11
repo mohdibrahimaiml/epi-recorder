@@ -309,7 +309,7 @@ Runnable examples — pytest plugin, gateway, witness, AGT and TRACE:
 - **Contributing:** [CONTRIBUTING.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CODE_OF_CONDUCT.md)
 - **Security reports:** [SECURITY.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/SECURITY.md) — please do not open a public issue
 - **Support and scope:** [SUPPORT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/SUPPORT.md)
-- **License:** Apache-2.0 from 4.10.0 - [LICENSE](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/LICENSE) and [NOTICE](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/NOTICE). Versions up to and including 4.9.0 are MIT and stay MIT.
+- **License:** Apache-2.0 from 4.10.0 - [LICENSE](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/LICENSE) and [NOTICE](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/NOTICE). Versions up to and including 4.9.0 are MIT and stay MIT. Branding use is covered by [TRADEMARK.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/TRADEMARK.md).
 
 Built by [Mohd Ibrahim Afridi](https://epilabs.org/about) at EPI Labs ·
 [epilabs.org](https://epilabs.org) · [Issues](https://github.com/mohdibrahimaiml/epi-recorder/issues)
