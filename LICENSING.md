@@ -60,6 +60,22 @@ the right to license it that way. Do not contribute code you cannot license
 that way, and do not copy code from a project whose licence is incompatible
 with Apache-2.0 (for example GPLv2-only code).
 
+New contributions must also be signed off under the Developer Certificate
+of Origin (DCO) 1.1 — see [CONTRIBUTING.md](CONTRIBUTING.md). Sign-off
+certifies your right to submit the work under Apache-2.0; it is not a
+copyright assignment and grants no rights beyond that licence for this
+repository.
+
+## Trademarks
+
+Apache-2.0 §6 does not grant permission to use EPI Labs' trade names,
+trademarks, service marks, or product names, except as required for
+reasonable and customary use in describing the origin of the work and
+reproducing the `NOTICE` file. [TRADEMARK.md](TRADEMARK.md) states what
+descriptive and compatibility uses are permitted and what branding uses
+need prior written permission. This does not limit the copyright and
+patent rights Apache-2.0 grants in the code.
+
 ## Questions
 
 Licensing and commercial terms: `mohdibrahim@epilabs.org`.

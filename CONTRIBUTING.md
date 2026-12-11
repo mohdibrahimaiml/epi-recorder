@@ -73,8 +73,11 @@ We love new ideas! Please create an issue with:
 
 4. **Commit Your Changes**
    ```bash
-   git commit -m "feat: add amazing feature"
+   git commit -s -m "feat: add amazing feature"
    ```
+
+   The `-s` flag adds the sign-off described under
+   [Developer Certificate of Origin](#-developer-certificate-of-origin-dco) below.
    
    We use [Conventional Commits](https://www.conventionalcommits.org/):
    - `feat:` - New feature
@@ -174,6 +177,39 @@ We especially welcome contributions in:
 - 🐛 Bug fixes
 - 🔌 New provider integrations (Anthropic, Cohere, etc.)
 - 🌍 Internationalization
+
+## ✍️ Developer Certificate of Origin (DCO)
+
+New contributions must be signed off under version 1.1 of the
+[Developer Certificate of Origin](https://developercertificate.org/).
+Sign every commit:
+
+```bash
+git commit -s -m "feat: add amazing feature"
+```
+
+Sign-off means you certify that, under version 1.1 of the DCO:
+
+- (a) the contribution was created in whole or in part by you, and you
+  have the right to submit it under the Apache License, Version 2.0; or
+- (b) it is based on previous work covered by an appropriate open-source
+  license, and you have the right to submit modifications under
+  Apache-2.0; or
+- (c) it was provided directly to you by another person who certified
+  (a), (b), or (c), and you have not modified it; and
+- (d) you understand the project and the contribution are public, and a
+  record of the contribution (including your sign-off) is maintained
+  indefinitely and may be redistributed under Apache-2.0.
+
+Use the name and email you use for your commits. If a commit lacks a
+sign-off, a maintainer may ask you to amend it
+(`git commit --amend -s`, or rebase with `--signoff`).
+
+This applies to new contributions. It does not rewrite existing commits
+or history, transfer your copyright, or grant rights beyond the
+Apache-2.0 inbound terms below. If you cannot sign off a contribution —
+for example because an employer owns it — say so in the pull request
+before submitting it, rather than signing on someone else's behalf.
 
 ## 📄 License
 
