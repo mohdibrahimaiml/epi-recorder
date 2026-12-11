@@ -1,0 +1,50 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "epi-recorder-mcp",
+  "display_name": "EPI",
+  "version": "4.12.6",
+  "description": "Seal an AI decision into a signed .epi file; verify it offline. No account, no server.",
+  "long_description": "EPI seals a conversation or an agent run into a signed `.epi` evidence file: Ed25519 signature, SHA-256 hashes and an embedded viewer. Anyone can check the file later, offline, with `epi verify`.\n\nThis bundle runs the same server as `uvx epi-recorder-mcp`. Claude Desktop installs Python and the `epi-recorder` package from PyPI for you the first time it starts.",
+  "author": {
+    "name": "Mohd Ibrahim Afridi",
+    "email": "mohdibrahim@epilabs.org",
+    "url": "https://epilabs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohdibrahimaiml/epi-recorder"
+  },
+  "homepage": "https://epilabs.org",
+  "documentation": "https://github.com/mohdibrahimaiml/epi-recorder/tree/main/mcp_package",
+  "support": "https://github.com/mohdibrahimaiml/epi-recorder/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "src/server.py"]
+    }
+  },
+  "tools": [
+    {"name": "epi_seal_record", "description": "Create a signed audit record (.epi file) of a conversation or workflow so it can be kept and verified later."},
+    {"name": "epi_verify", "description": "Verify a sealed .epi file: integrity, signature validity, signer identity status and trust level."},
+    {"name": "epi_export_summary", "description": "Read back the sealed timeline of a sealed file."},
+    {"name": "epi_compare_runs", "description": "Compare two sealed timelines: step deltas, kind coverage, decisions and first divergence."},
+    {"name": "epi_delete_artifact", "description": "Delete the server's copy of a sealed file before its retention window ends."}
+  ],
+  "prompts": [
+    {"name": "seal_this_conversation", "description": "Seal this whole conversation into a signed .epi file and give me the download link.", "text": "Seal this conversation with the EPI Evidence Sealer and give me the view link, the download link and the SHA-256."},
+    {"name": "seal_last_answer", "description": "Seal only my last question and your last answer. Quick and works in long chats.", "text": "Seal only my previous message and your answer to it with the EPI Evidence Sealer, and give me the view link and the SHA-256."}
+  ],
+  "keywords": ["evidence", "audit-trail", "decision-records", "signing", "verification", "ai-agents"],
+  "license": "Apache-2.0",
+  "privacy_policies": ["https://epilabs.org/privacy"],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "python": ">=3.11"
+    }
+  }
+}

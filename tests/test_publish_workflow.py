@@ -100,9 +100,13 @@ def test_mcp_workflow_is_standalone_and_dispatchable():
     assert "release:" in on and "published" in on
     assert "workflow_dispatch" in on, "must be runnable for an existing tag"
     needs = [l.strip() for l in text.splitlines() if l.strip().startswith("needs:")]
-    assert needs in ([], ["needs: publish-mcp"]), "must not wait on the recorder upload"
+    # The registry job waits on this workflow's own jobs (the package upload and
+    # the .mcpb bundle), never on the recorder's.
+    assert needs in ([], ["needs: publish-mcp"], ["needs: [publish-mcp, bundle]"]), (
+        "must not wait on the recorder upload"
+    )
     if needs:
-        assert "if: ${{ !cancelled() }}" in _section(text, "registry:"), (
+        assert "if: ${{ !cancelled()" in _section(text, "registry:"), (
             "a job with needs: is skipped when the upload fails (e.g. a re-run for a "
             "version already on PyPI)"
         )
@@ -149,7 +153,8 @@ def test_mcp_registry_entry_is_published_by_the_workflow():
     after the PyPI upload, with GitHub OIDC (no stored secret)."""
     text = MCP_WORKFLOW.read_text(encoding="utf-8", errors="ignore")
     job = _section(text, "registry:")
-    assert "needs: publish-mcp" in job, "the registry checks the PyPI README, so it must run after the upload"
+    needs = next(line.strip() for line in job.splitlines() if line.strip().startswith("needs:"))
+    assert "publish-mcp" in needs, "the registry checks the PyPI README, so it must run after the upload"
     assert "id-token: write" in job
     lines = [line.strip() for line in job.splitlines()]
     assert "REGISTRY: https://registry.modelcontextprotocol.io/v0.1" in lines, (

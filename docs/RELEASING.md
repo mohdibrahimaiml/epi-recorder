@@ -236,7 +236,13 @@ identical.
    refreshed from the shipped `.pub` files. Never hand-edit those numbers.
    `tests/test_demo_trust_page.py` and `tests/test_verify_demo_commands.py`
    fail on drift, so a missed step is caught before tagging.
-2. **The release PR** bumps `pyproject.toml`, renames `## [Unreleased]` in
+2. **The release PR** bumps the version in `pyproject.toml`,
+   `mcp_package/pyproject.toml` (its own version and the `epi-recorder[mcp]`
+   floor), `server.json` (both `version` fields) and the Claude Desktop bundle
+   (`mcp_package/bundle/manifest.json`, and in `mcp_package/bundle/pyproject.toml`
+   the version and the exact `epi-recorder[mcp]==` pin).
+   `tests/test_mcp_registry_manifest.py` fails if any of them disagree. It also
+   renames `## [Unreleased]` in
    `CHANGELOG.md` to the dated version, and runs
    `python scripts/bump_doc_versions.py`, which sets the "Product version" header
    of every doc (about forty) to the new version. `tests/test_doc_versions.py`
@@ -296,6 +302,28 @@ verifies ownership by reading that version's PyPI README), signs in with the
 workflow's GitHub OIDC token (no stored secret), posts `server.json`, and fails
 unless the registry then lists that version as latest. Re-running the workflow
 for a version already on PyPI republishes only the entry.
+
+Before that, the `bundle` job builds the Claude Desktop bundle
+(`epi-recorder-mcp-<version>.mcpb`) from `mcp_package/bundle/` **at the tag
+`v<version>`**, whatever ref the run was started on. It validates and packs it
+with the official `@anthropic-ai/mcpb` CLI, waits until PyPI serves
+`epi-recorder` at that version, starts the bundle with the command Claude
+Desktop uses and seals a test record (`scripts/smoke_mcpb.py`), attaches it to
+the GitHub release, and checks the public download URL serves the same bytes.
+The `registry` job then adds it to the entry as an `mcpb` package with that
+SHA-256. So run this workflow after the tag and the GitHub release exist and
+after **Publish to PyPI** has uploaded `epi-recorder`; the job waits up to ten
+minutes for each.
+
+- A bundle already attached to the release is reused, never rebuilt: packing
+  is not byte-for-byte reproducible and the registry pins the first hash.
+  To replace a bad one, delete the asset from the release before re-running,
+  and only if the registry has not yet published that version.
+- If the `bundle` job fails, the `registry` job does not run: a registry
+  version cannot be published twice, so an entry published without the bundle
+  could never gain it. Fix the cause and re-run the workflow.
+- A tag without `mcp_package/bundle/` (anything before 4.12.7) skips the
+  bundle, and the entry lists PyPI only.
 
 If that job fails, publish by hand:
 

@@ -9,7 +9,11 @@ with one command and no extras syntax.
 {"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}
 ```
 
-**There is nothing to download.** Paste that line into your MCP client's settings
+**Claude Desktop, one click:** download `epi-recorder-mcp-<version>.mcpb` from the
+[latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (attached from v4.12.7 on) and open it. Claude Desktop
+sets up Python and the package itself, so you need nothing else installed.
+
+**Any MCP client:** paste that line into your client's settings
 (Claude Desktop: `claude_desktop_config.json`; Cursor: `.cursor/mcp.json`) and restart the
 client. It fetches `epi-recorder-mcp` from PyPI and starts it. The only thing the machine needs
 is [`uv`](https://docs.astral.sh/uv/getting-started/installation/), which provides `uvx`.

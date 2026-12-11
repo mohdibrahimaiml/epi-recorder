@@ -98,6 +98,177 @@ jobs:
         with:
           packages-dir: mcp_package/dist/
 
+  bundle:
+    # The one-click Claude Desktop bundle (.mcpb). The registry entry used to
+    # list only the PyPI package, so download sites that mirror the registry
+    # had no file to offer. This packs mcp_package/bundle from the release
+    # tag, starts it the way Claude Desktop does, attaches it to the GitHub
+    # release and hands its URL and SHA-256 to the registry job.
+    #
+    # Always built from the tag v<version>, whatever ref was dispatched, so the
+    # file matches the tagged source. A tag without mcp_package/bundle (any
+    # release before the bundle existed) skips this job and the entry lists
+    # PyPI only. Never rebuilt once attached: mcpb archives are not
+    # byte-reproducible, and the registry pins the hash of the first upload.
+    name: Build and attach the .mcpb bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha256: ${{ steps.attach.outputs.sha256 }}
+      url: ${{ steps.attach.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+          persist-credentials: false
+
+      - name: Read the version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r .version server.json)"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "refusing: '$VERSION' is not X.Y.Z"; exit 1; }
+          git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/v${VERSION}" > /dev/null \
+            || { echo "refusing: tag v${VERSION} does not exist; the bundle is built from the release tag. Tag first, then re-run"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
+          path: tagged
+          persist-credentials: false
+
+      - name: Check the bundle source
+        id: source
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ ! -f tagged/mcp_package/bundle/manifest.json ]; then
+            echo "::notice::v${VERSION} has no mcp_package/bundle; the registry entry lists PyPI only"
+            echo "present=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          python3 - <<'EOF'
+          import json, os, sys, tomllib
+          v = os.environ["VERSION"]
+          root = "tagged/mcp_package/bundle"
+          manifest = json.load(open(f"{root}/manifest.json"))
+          project = tomllib.load(open(f"{root}/pyproject.toml", "rb"))["project"]
+          problems = []
+          if manifest["version"] != v:
+              problems.append(f"manifest.json is {manifest['version']}")
+          if project["version"] != v:
+              problems.append(f"bundle pyproject.toml is {project['version']}")
+          if project["dependencies"] != [f"epi-recorder[mcp]=={v}"]:
+              problems.append(f"bundle pins {project['dependencies']}")
+          if problems:
+              sys.exit(f"refusing: release {v} but " + "; ".join(problems))
+          EOF
+          echo "present=true" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the GitHub release
+        if: steps.source.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # A tag push creates the release from SBOM / Build Windows Installer,
+          # which can finish after this job starts.
+          for _ in $(seq 1 30); do
+            if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > /dev/null 2>&1; then
+              echo "release ${TAG} exists"; exit 0
+            fi
+            sleep 20
+          done
+          echo "refusing: no GitHub release for ${TAG} after 10 minutes; create it, then re-run"; exit 1
+
+      - name: Reuse an attached bundle
+        id: existing
+        if: steps.source.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ASSET="epi-recorder-mcp-${VERSION}.mcpb"
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+          mkdir -p out
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq "$ASSET"; then
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir out
+            echo "::notice::${ASSET} is already attached; reusing it unchanged"
+            echo "attached=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "attached=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node
+        if: steps.source.outputs.present == 'true' && steps.existing.outputs.attached == 'false'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+
+      - name: Validate and pack
+        if: steps.source.outputs.present == 'true' && steps.existing.outputs.attached == 'false'
+        env:
+          ASSET: ${{ steps.existing.outputs.asset }}
+        run: |
+          set -euo pipefail
+          npx --yes @anthropic-ai/mcpb@2.1.2 validate tagged/mcp_package/bundle/manifest.json
+          npx --yes @anthropic-ai/mcpb@2.1.2 pack tagged/mcp_package/bundle "out/${ASSET}"
+          npx --yes @anthropic-ai/mcpb@2.1.2 info "out/${ASSET}"
+
+      - name: Set up Python
+        if: steps.source.outputs.present == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Start the bundle the way Claude Desktop does
+        if: steps.source.outputs.present == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ASSET: ${{ steps.existing.outputs.asset }}
+        run: |
+          set -euo pipefail
+          python -m pip install uv==0.11.32
+          # The bundle installs epi-recorder==VERSION from PyPI, which the
+          # separate "Publish to PyPI" workflow uploads.
+          for _ in $(seq 1 30); do
+            curl -fsS -o /dev/null "https://pypi.org/pypi/epi-recorder/${VERSION}/json" && break
+            sleep 20
+          done
+          curl -fsS -o /dev/null "https://pypi.org/pypi/epi-recorder/${VERSION}/json" \
+            || { echo "refusing: PyPI does not serve epi-recorder ${VERSION} after 10 minutes"; exit 1; }
+          python tagged/scripts/smoke_mcpb.py "out/${ASSET}" --seal
+
+      - name: Attach to the release
+        id: attach
+        if: steps.source.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          ASSET: ${{ steps.existing.outputs.asset }}
+          ATTACHED: ${{ steps.existing.outputs.attached }}
+        run: |
+          set -euo pipefail
+          SHA="$(sha256sum "out/${ASSET}" | cut -d' ' -f1)"
+          if [ "$ATTACHED" = "false" ]; then
+            gh release upload "$TAG" "out/${ASSET}" --repo "$GITHUB_REPOSITORY"
+          fi
+          # Hash what the public URL serves, not the local copy.
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+          SERVED="$(curl -fsSL "$URL" | sha256sum | cut -d' ' -f1)"
+          test "$SERVED" = "$SHA" || { echo "refusing: ${URL} serves ${SERVED}, expected ${SHA}"; exit 1; }
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "${ASSET}: ${SHA}"
+
   registry:
     # The Official MCP Registry entry used to be published by hand with
     # mcp-publisher after each upload, so it lagged releases (download sites
@@ -106,11 +277,14 @@ jobs:
     # the version: the registry proves ownership by reading the mcp-name marker
     # from that version's PyPI README. No secret is stored anywhere.
     name: Publish server.json to the MCP Registry
-    needs: publish-mcp
+    needs: [publish-mcp, bundle]
     # Run even when the upload failed: re-running for a version already on
     # PyPI fails the upload (duplicate filename) but must still publish the
     # entry. The first step refuses unless PyPI serves this version.
-    if: ${{ !cancelled() }}
+    # Not when the bundle job failed: a registry version cannot be published
+    # twice, so an entry without the bundle could never gain it. Fix and
+    # re-run instead; the bundle job reuses a file it already attached.
+    if: ${{ !cancelled() && needs.bundle.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -135,6 +309,22 @@ jobs:
             sleep 10
           done
           echo "refusing: PyPI does not serve epi-recorder-mcp ${VERSION} after 5 minutes"; exit 1
+
+      - name: Add the .mcpb bundle to the entry
+        env:
+          BUNDLE_URL: ${{ needs.bundle.outputs.url }}
+          BUNDLE_SHA256: ${{ needs.bundle.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BUNDLE_URL}" ]; then
+            echo "::notice::no bundle for this version; publishing the PyPI package only"; exit 0
+          fi
+          [[ "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "refusing: bad bundle hash '${BUNDLE_SHA256}'"; exit 1; }
+          jq --arg url "$BUNDLE_URL" --arg sha "$BUNDLE_SHA256" \
+            '.packages += [{registryType: "mcpb", identifier: $url, version: .version, fileSha256: $sha, transport: {type: "stdio"}}]' \
+            server.json > server.with-bundle.json
+          mv server.with-bundle.json server.json
+          jq .packages server.json
 
       - name: Publish
         run: |
@@ -168,3 +358,16 @@ jobs:
           curl -fsS "${REGISTRY}/servers?search=epi-recorder-mcp&version=latest" \
             | jq -e --arg n "$NAME" --arg v "$VERSION" '[.servers[] | select(.server.name == $n and .server.version == $v)] | length > 0' \
             || { echo "refusing: the registry does not list ${NAME} ${VERSION} as latest"; exit 1; }
+
+      - name: Confirm the bundle is listed
+        if: needs.bundle.outputs.url != ''
+        env:
+          BUNDLE_URL: ${{ needs.bundle.outputs.url }}
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r .version server.json)"
+          NAME="$(jq -r .name server.json)"
+          curl -fsS "${REGISTRY}/servers?search=epi-recorder-mcp&version=latest" \
+            | jq -e --arg n "$NAME" --arg v "$VERSION" --arg u "$BUNDLE_URL" \
+              '[.servers[] | select(.server.name == $n and .server.version == $v) | .server.packages[] | select(.registryType == "mcpb" and .identifier == $u)] | length > 0' \
+            || { echo "refusing: the registry entry for ${VERSION} does not list ${BUNDLE_URL}"; exit 1; }
