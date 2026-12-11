@@ -72,6 +72,28 @@ def _allow_unsigned_artifacts() -> bool:
     )
 
 
+def _sign_failure_guidance(detail: str) -> str:
+    """Next step that matches why signing failed.
+
+    The archive expansion guard is not a key problem, and telling the
+    caller to fix/generate keys sends them the wrong way (found by the
+    December 2026 QA pass: a huge repetitive step failed with key advice).
+    """
+    lowered = detail.lower()
+    if "expansion" in lowered or "exceeds" in lowered or "too large" in lowered:
+        return (
+            "This looks like the archive safety limits, not a key problem. "
+            "If the content is legitimate, raise EPI_MAX_EXPANSION_RATIO, "
+            "EPI_MAX_MEMBER_BYTES, or EPI_MAX_EXPANDED_BYTES "
+            "(see docs/KNOWN_LIMITATIONS.md), or set "
+            "EPI_ALLOW_UNSIGNED=1 to accept unsigned output."
+        )
+    return (
+        "Fix keys (epi keys generate, or epi keys link for an HSM/KMS key) or set "
+        "EPI_ALLOW_UNSIGNED=1 to accept unsigned output."
+    )
+
+
 # Thread-local storage for active recording sessions
 _thread_local = threading.local()
 
@@ -1506,8 +1528,7 @@ class EpiRecorderSession:
                     raise RuntimeError(
                         "EPI auto_sign=True but signing failed "
                         f"({detail}); artifact left unsigned. "
-                        "Fix keys (epi keys generate, or epi keys link for an HSM/KMS key) or set "
-                        "EPI_ALLOW_UNSIGNED=1 to accept unsigned output."
+                        f"{_sign_failure_guidance(detail)}"
                     )
 
             # Anchor, customer witness, customer storage, telemetry. Shared
@@ -1639,8 +1660,7 @@ class EpiRecorderSession:
                     raise RuntimeError(
                         "EPI auto_sign=True but signing failed "
                         f"({detail}); artifact left unsigned. "
-                        "Fix keys (epi keys generate, or epi keys link for an HSM/KMS key) or set "
-                        "EPI_ALLOW_UNSIGNED=1 to accept unsigned output."
+                        f"{_sign_failure_guidance(detail)}"
                     )
 
             await loop.run_in_executor(

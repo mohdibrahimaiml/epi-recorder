@@ -85,3 +85,41 @@ def test_init_rejects_an_unknown_framework(home):
     assert result.exit_code == 2
     assert "Unknown --framework" in result.output
     assert "Setup Wizard" not in result.output
+
+
+def test_keys_unknown_action_lists_every_action(home):
+    result = runner.invoke(app, ["keys", "bogusaction"])
+    assert result.exit_code == 1
+    assert "Unknown action: bogusaction" in result.output
+    assert "link" in result.output
+    assert "remove-data" in result.output
+
+
+def test_sign_failure_guidance_matches_the_failure():
+    from epi_recorder.api import _sign_failure_guidance
+
+    expansion = _sign_failure_guidance(
+        "Refusing to expand .epi archive: expansion ratio 692x exceeds the 250x limit"
+    )
+    assert "EPI_MAX_EXPANSION_RATIO" in expansion
+    assert "Fix keys" not in expansion
+
+    keys = _sign_failure_guidance("no signing key found under ~/.epi/keys")
+    assert "Fix keys" in keys
+
+
+def test_swapped_public_key_names_the_embedded_key_not_the_claim():
+    from epi_core.schemas import ManifestModel
+    from epi_core.trust import create_verification_report
+
+    attacker_pk = "c33897bf4a5ac0da" + "ab" * 24
+    report = create_verification_report(
+        integrity_ok=False,
+        signature_valid=False,
+        signer_name="cf2e1e9bb1cd5143",
+        mismatches={},
+        manifest=ManifestModel(
+            spec_version="4.12.6", file_manifest={}, public_key=attacker_pk
+        ),
+    )
+    assert report["identity"]["name"] == "c33897bf4a5ac0da"

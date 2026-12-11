@@ -765,6 +765,20 @@ def create_verification_report(
     # 2. Fact Layer (Objective Evidence)
     scitt_gov = (manifest.governance or {}).get("scitt") if manifest.governance else None
     pk = (manifest.public_key or "").strip().lower()
+    resolved_name = identity_name or signer_name
+    if (
+        not identity_name
+        and signer_name
+        and pk
+        and len(signer_name) == 16
+        and all(c in "0123456789abcdef" for c in signer_name.lower())
+        and signer_name.lower() != pk[:16]
+    ):
+        # The signature string claims a 16-hex key id that is not the key
+        # embedded in the manifest (e.g. public_key was swapped after
+        # sealing). Name the embedded key, not the claim, so the report
+        # header cannot mix one key's name with another's fingerprint.
+        resolved_name = pk[:16]
     gaps = list(completeness_gaps or [])
     if not forensic_reason and gaps:
         forensic_reason = gaps[0]
@@ -821,7 +835,7 @@ def create_verification_report(
         },
         "identity": {
             "status": identity_status,
-            "name": identity_name or signer_name,
+            "name": resolved_name,
             "detail": status_detail,
             "registry_verified": is_trusted_identity,
             # Explicit, machine-readable trust source. "local_pin" is a real

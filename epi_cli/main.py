@@ -2317,8 +2317,8 @@ def keys(
     else:
         console.print(f"[red][FAIL] Unknown action:[/red] {action}")
         console.print(
-            "[dim]Valid actions: generate, list, export, trust, revoke, unrevoke, "
-            "bundle-export, bundle-import, did[/dim]"
+            "[dim]Valid actions: generate, link, list, export, trust, revoke, unrevoke, "
+            "bundle-export, bundle-import, did, remove-data[/dim]"
         )
         raise typer.Exit(1)
 
