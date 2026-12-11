@@ -68,7 +68,7 @@ classifiers = [
 
 dependencies = [
     "pydantic>=2.0.0,<3.0.0",
-    "cryptography>=41.0.0,<51",
+    "cryptography>=41.0.0,<52",
     # Pinned with an upper bound like the rest: cbor2 canonicalises the
     # evidence payload, rfc8785 canonicalises the manifest for signing, and
     # httpx carries the notarisation requests. An unreviewed major in any of
@@ -135,13 +135,14 @@ dev = [
     "black>=24.0.0",
     "ruff>=0.3.0",
     "pandas>=1.5.0",
-    "fastapi>=0.111.0,<1",
+    "fastapi>=0.167.0,<1",
     "uvicorn>=0.30.0,<1",
     "python-multipart>=0.0.20",
-    # `mcp` pulls OpenTelemetry; <1.46 keeps FastAPI's telemetry working
-    # (1.46 made get_logger's arguments keyword-only). Same bound as `test`.
-    "opentelemetry-api>=1.25.0,<1.46",
-    "opentelemetry-sdk>=1.25.0,<1.46",
+    # `mcp` pulls OpenTelemetry. 1.46 made get_logger's arguments
+    # keyword-only, which broke FastAPI's telemetry before 0.167, so the
+    # fastapi floor above and this bound move together. Same as `test`.
+    "opentelemetry-api>=1.25.0,<1.47",
+    "opentelemetry-sdk>=1.25.0,<1.47",
     "wrapt>=1.16.0",
     "mcp>=2.0",
 ]
@@ -153,18 +154,19 @@ test = [
     "pytest-playwright>=0.5.0",
     "playwright>=1.45.0",
     "httpx>=0.27.0",
-    "fastapi>=0.111.0,<1",
+    "fastapi>=0.167.0,<1",
     "uvicorn>=0.30.0,<1",
     "python-multipart>=0.0.20",
     "pandas>=1.5.0",
     "litellm>=1.0.0",
     "langchain-core>=0.2.0",
-    # <1.46: 1.46 made get_logger's arguments keyword-only, and FastAPI's
-    # built-in telemetry (0.165.x) calls it positionally, so every request
-    # raises "get_logger() takes 1 positional argument but 3 ... were given".
+    # 1.46 made get_logger's arguments keyword-only. FastAPI's built-in
+    # telemetry called it positionally before 0.167 (every request raised
+    # "get_logger() takes 1 positional argument but 3 ... were given"), so the
+    # fastapi floor above and this bound move together. Same as `dev`.
     # Test-only: the wheel has no OpenTelemetry dependency.
-    "opentelemetry-api>=1.25.0,<1.46",
-    "opentelemetry-sdk>=1.25.0,<1.46",
+    "opentelemetry-api>=1.25.0,<1.47",
+    "opentelemetry-sdk>=1.25.0,<1.47",
     "wrapt>=1.16.0",
     "anyio",
     "boto3>=1.34.0",  # S3 interop tests (bucket setup + independent read-back)

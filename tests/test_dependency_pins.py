@@ -69,3 +69,28 @@ def test_fastapi_extras_bound_opentelemetry(package: str) -> None:
         "extras that install fastapi must use the same OpenTelemetry bound; "
         f"found {declared}"
     )
+
+
+def _floor(specifier: str) -> tuple[int, ...]:
+    part = specifier.split(">=", 1)[1].split(",", 1)[0]
+    return tuple(int(x) for x in part.strip().strip('"').split("."))
+
+
+def _cap(specifier: str) -> tuple[int, ...]:
+    part = specifier.split("<", 1)[1].split(",", 1)[0]
+    return tuple(int(x) for x in part.strip().strip('"').split("."))
+
+
+@pytest.mark.parametrize("package", ["opentelemetry-api", "opentelemetry-sdk"])
+def test_opentelemetry_146_needs_fastapi_0167(package: str) -> None:
+    # FastAPI fixed its positional get_logger call in 0.167. An extra that
+    # admits OpenTelemetry 1.46 must not admit an older FastAPI.
+    for name, requirements in _fastapi_extras().items():
+        otel = _specifier(requirements, package)
+        fastapi = _specifier(requirements, "fastapi")
+        assert otel is not None and fastapi is not None
+        if _cap(otel) > (1, 46):
+            assert _floor(fastapi) >= (0, 167, 0), (
+                f"the {name!r} extra allows {package} 1.46 with {fastapi!r}; "
+                "FastAPI before 0.167 breaks on OpenTelemetry 1.46"
+            )
