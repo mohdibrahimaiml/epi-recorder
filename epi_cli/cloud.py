@@ -709,20 +709,34 @@ def _device_login(base: str, auto_push: bool | None = None) -> None:
     previous = load_config()
     if auto_push is None:
         auto_push = bool(previous.get("auto_push", False))
-    if not org_name:
-        # Workspace name for the lines below and `epi cloud status` (best effort).
-        try:
-            with _client({"url": base, "org": org_id, "key": raw_key}) as client:
-                who = client.get(f"/v1/orgs/{org_id}/whoami")
-            if who.status_code == 200 and isinstance(who.json(), dict):
-                org_name = str(who.json().get("org_name") or "").strip() or None
-        except Exception:
-            org_name = None
+    # Workspace name (when the device answer had none) and whether the plan
+    # includes the hosted witness, for the lines below. Best effort: an older
+    # server sends no plan, and then nothing is promised about witnessing.
+    hosted_witness: bool | None = None
+    try:
+        with _client({"url": base, "org": org_id, "key": raw_key}) as client:
+            who = client.get(f"/v1/orgs/{org_id}/whoami")
+        info = who.json() if who.status_code == 200 else None
+        if isinstance(info, dict):
+            if not org_name:
+                org_name = str(info.get("org_name") or "").strip() or None
+            if isinstance(info.get("hosted_witness"), bool):
+                hosted_witness = info["hosted_witness"]
+    except Exception:
+        pass
     _write_config(base, org_id, raw_key, {"witness_url": witness_url, "witness_secret": witness_secret, "customer": customer, "auto_push": auto_push, "org_name": org_name})
     console.print("[green][OK][/green] This computer is connected to your EPI Cloud workspace.")
     console.print(f"[dim]Workspace: {escape(org_name or org_id)} — disconnect it anytime at {escape(base)}.[/dim]")
     if customer:
-        console.print(f"[green][OK][/green] Recording for [bold]{escape(customer)}[/bold] — new runs are witnessed automatically, no secrets to copy.")
+        if hosted_witness is True:
+            console.print(f"[green][OK][/green] Recording for [bold]{escape(customer)}[/bold] — new runs are witnessed automatically, no secrets to copy.")
+        else:
+            console.print(f"[green][OK][/green] Recording for [bold]{escape(customer)}[/bold] — no secrets to copy.")
+        if hosted_witness is False:
+            console.print(
+                "[yellow][!][/yellow] This workspace is on Free: runs are sealed and sent, but independent "
+                f"witnessing comes with Startup and above (Billing at {escape(base)})."
+            )
     else:
         console.print("[dim]Tip: run [cyan]epi cloud login[/cyan] again and type your customer's name on the Connect page.[/dim]")
     if auto_push:
