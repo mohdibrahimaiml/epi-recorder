@@ -66,7 +66,7 @@ browser's sandbox, when (and only when) you open the file in a browser.
 > match, not a behaviour match: the sections below show the embedded viewer
 > loads nothing external and calls nothing over the network, and the file can
 > be verified without ever rendering its HTML. If your gateway still blocks the
-> polyglot, ask the sender for the **data-only** form (§6).
+> polyglot, ask the sender for the **data-only** form (§7).
 
 ---
 
@@ -191,60 +191,64 @@ embedded HTML viewer alone."*
 
 ---
 
-## 5. What is **not** hardened yet (honest gaps)
+## 5. Viewer hardening: what ships and what is still open
 
-Two receiver-side items are documented, not yet fixed. Both are tracked in
-**[issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153)**:
+**Shipped: a Content-Security-Policy.** Since 4.11.1 the sealed viewer (both the
+outer page and the `viewer.html` member) carries this `<meta>` CSP:
 
-1. **No Content-Security-Policy.** The viewer has no CSP `<meta>` tag. The scan
-   in §2 shows the *shipped code* makes no network calls, but nothing
-   *enforces* that in the browser. A CSP such as
-   `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:`
-   would make "no network" a browser guarantee and contain any future rendering
-   bug. (It is not a complete XSS fix — `'unsafe-inline'` scripts are required
-   because the viewer is inlined.) Until it ships, treat §2 as a property of the
-   code, not a browser-enforced invariant.
-2. **Viewer rendering has not had an adversarial security review.** The shipped
-   viewer HTML-escapes recorded content in text positions and embeds sealed JSON
-   script-safely, but no independent penetration test backs that. Open files from
-   **untrusted** senders with the same caution you would give any HTML
-   attachment: verify with the CLI first, or use the data-only form (§6).
+```
+default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';
+img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'
+```
+
+`connect-src 'none'` means the browser itself blocks fetch, XHR, WebSocket and
+beacons from the viewer, so the "no network" result in §2 is enforced, not just a
+property of the code. It is not a complete XSS fix: all viewer JavaScript is
+inlined, so `'unsafe-inline'` scripts are allowed. Tests assert the tag is in
+every sealed viewer and that it sits inside `<head>`.
+
+Files sealed with 4.12.7 or earlier carry the tag but, opened directly as a `.epi`, the
+browser ignored it: a byte-order mark before `<!DOCTYPE>` pushed it out of
+`<head>`. `epi view` was not affected. Reseal older files to get the enforced CSP.
+
+**Still open: no adversarial security review.** The shipped viewer HTML-escapes
+recorded content in text positions and embeds sealed JSON script-safely, but no
+independent penetration test backs that. Open files from **untrusted** senders
+with the same caution you would give any HTML attachment: verify with the CLI
+first, or use the data-only form (§7). Tracked in
+**[issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153)**.
 
 See [THREAT_MODEL.md](./THREAT_MODEL.md) → "Receiver-side threats" for the full
 receiver model (malicious file, viewer XSS, ZIP bomb, browser key storage).
 
 ---
 
-## 6. Browser "Sign & seal" stores its key in the browser (know this)
+## 6. Browser signing keys are session-only
 
-The viewer can **sign and seal a review in the browser** (`Sign & seal`). Where
-that signing key lives is important for a security reviewer:
+The viewer's browser crypto helper can sign in the page. Where that key lives:
 
-- **Default path:** the viewer generates a 32-byte Ed25519 seed **in the
-  browser** and stores it as plain-text hex in **`localStorage`** under the key
-  `epi.viewer.signingSeed.v1`. It is never written into the `.epi` artifact.
-- **Import path:** you may paste an **unencrypted** PKCS#8 private key (PEM from
-  `epi keys generate`). Encrypted PEMs are rejected. The pasted key stays in
-  browser memory.
+- **Generated key:** a 32-byte Ed25519 seed created **in page memory**. It is
+  never written to `localStorage`, `sessionStorage` or IndexedDB, and it is gone
+  when the tab closes. Each new page session gets a new key, so a browser-made
+  identity is not stable across sessions.
+- **Imported key:** you may paste an **unencrypted** PKCS#8 private key (PEM from
+  `epi keys generate`). Encrypted PEMs are rejected. The pasted key is used for
+  that signing call only and is not stored.
+- **Old viewers:** viewers before #153 stored the seed as plain-text hex in
+  `localStorage` under `epi.viewer.signingSeed.v1`. Current viewers delete that
+  key whenever they open, so a seed left behind by an old viewer does not linger.
 
-**Risk.** `localStorage` is not encrypted. In Chromium-based browsers, pages
-opened from `file://` share a single `localStorage` area, so **another local
-HTML file you open in the same profile can read the seed** (Firefox instead
-scopes `file://` storage per-directory, but does not encrypt it either). Malware
-with access to the browser profile can read it directly regardless of browser. A
-browser-generated or pasted signing identity is therefore **low-assurance**
-compared with a CLI key.
+**What remains.** While the page is open, the seed is in memory, where malware
+with access to the browser process could read it. A browser-made identity is
+therefore **low-assurance** compared with a CLI key.
 
-**Recommendation.** For real evidence, seal with CLI keys — `epi keys generate`
-stores them under `~/.epi/keys/` with filesystem permissions, and
-`epi record` signs from there on pack. Treat browser Sign & seal as a convenience
-for demos and first looks. Hardening the browser seed (non-extractable WebCrypto
-keys, or session-only, or passphrase-wrapped) is tracked in
-**[issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153)**.
+**Recommendation.** For real evidence, seal with CLI keys: `epi keys generate`
+stores them under `~/.epi/keys/` with filesystem permissions, and `epi record`
+signs from there on pack.
 
 > The private key never goes **into** the artifact: the signing code embeds only
 > the **public** key, and automated tests scan artifact bytes for private-key
-> material. The gap above is about where the key rests *in the browser*, not
+> material. The point above is about where the key lives *in the browser*, not
 > about leaking it into the file.
 
 ---
@@ -301,7 +305,7 @@ authoritative check.
 - **Do not trust the in-file verdict** — trust `epi verify`, and pin the
   sender's key (§3, §4).
 - Open files from **untrusted** senders with normal HTML-attachment caution;
-  there is no CSP yet and no third-party pen-test (§5, issue #153).
-- Prefer **CLI keys** over browser Sign & seal; the browser seed rests in
-  `localStorage` (§6, issue #153).
+  the viewer has a CSP but no third-party pen-test yet (§5, issue #153).
+- Prefer **CLI keys** over browser signing; a browser key lasts only for the
+  page session (§6).
 - Need a non-HTML handover? Send the **data-only** form (§7).

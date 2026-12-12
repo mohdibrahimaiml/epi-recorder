@@ -2,6 +2,31 @@
 
 All notable changes to EPI Recorder are documented here.
 
+## [Unreleased]
+
+### Security
+
+- **The viewer's Content-Security-Policy now takes effect when a `.epi` is
+  opened directly.** The CSP added in 4.11.1 was in the file, but the viewer
+  template started with a UTF-8 byte-order mark. In a sealed `.epi` that mark
+  comes after the binary envelope comment, so browsers read it as page text,
+  opened `<body>` early and ignored the CSP `<meta>` as out of place. Opening
+  the file by double-click, the usual way, ran without the CSP; `epi view` and
+  the `viewer.html` member were not affected. The mark is gone and the viewer
+  build strips any that comes back. Checked in Chromium: a `fetch` from an
+  opened `.epi` is now blocked by `connect-src 'none'`. Files sealed before
+  this release keep the old bytes; reseal to get the fix.
+- **Browser signing keys are no longer stored on disk** (#153). The viewer's
+  browser crypto helper used to keep a generated Ed25519 signing seed as
+  plain-text hex in `localStorage`, where in Chromium any other local HTML file
+  could read it. The seed now lives only in page memory for that session, and
+  a pasted PEM is used for one call and not kept. Opening a current viewer also
+  deletes the seed an older viewer left under `epi.viewer.signingSeed.v1`.
+- **The fallback viewer has a Content-Security-Policy too.** The page used when
+  the viewer template is missing now carries a CSP and HTML-escapes the
+  manifest it prints. `docs/FILE-SAFETY.md` and `docs/THREAT_MODEL.md` said the
+  viewer had no CSP at all; they now describe what ships.
+
 ## [4.12.7] - 2026-12-11
 
 ### Added

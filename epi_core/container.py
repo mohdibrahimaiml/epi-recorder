@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html
 import json
 import os
 import shutil
@@ -97,6 +98,12 @@ VERIFY_TXT_TEMPLATE = """EPI_FORENSIC_VERIFICATION_GUIDE\n======================
 # after it (the marker and the whole ZIP) becomes the hidden element's text.
 # Part of the viewer bytes, so viewer.html and the outer region stay identical.
 VIEWER_PAYLOAD_GUARD = "\n<plaintext hidden>"
+# CSP for the fallback viewer used when the web_viewer template is missing.
+# Same baseline as web_viewer/index.html, minus scripts: this page runs none.
+MINIMAL_VIEWER_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+    "connect-src 'none'; base-uri 'none'; form-action 'none'"
+)
 # Structure: Magic(4), Version(1), Format(1), Flags(2), Length(8), UUID(16), CreatedAtMicros(8), Hash(32), reserved_tail(56)
 _EPI_ENVELOPE_HEADER_STRUCT = struct.Struct("<4sBBHQ16sQ32s56s")
 
@@ -482,12 +489,13 @@ class EPIContainer:
 
     @staticmethod
     def _create_minimal_viewer(manifest: ManifestModel) -> str:
+        manifest_text = html.escape(manifest.model_dump_json(indent=2), quote=False)
         return f"""<!DOCTYPE html>
 <html>
-<head><title>EPI Viewer</title></head>
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{MINIMAL_VIEWER_CSP}"><title>EPI Viewer</title></head>
 <body>
 <h1>EPI Viewer</h1>
-<pre>{manifest.model_dump_json(indent=2)}</pre>
+<pre>{manifest_text}</pre>
 </body>
 </html>""" + VIEWER_PAYLOAD_GUARD
 
