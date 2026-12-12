@@ -278,7 +278,11 @@ def inline_viewer_assets(
     air-gapped review flows while still allowing a small preload payload to be
     injected ahead of the runtime scripts.
     """
-    html = template_html.replace("\r\n", "\n")
+    # Drop a UTF-8 byte-order mark. In a polyglot .epi the viewer follows the
+    # binary envelope comment, so a BOM there is page text, not a BOM: the
+    # parser opens <body> early and every <head> tag after it, including the
+    # Content-Security-Policy <meta>, lands in the body and is ignored.
+    html = template_html.lstrip("\ufeff").replace("\r\n", "\n")
     jszip_js = _escape_inline_script_source(jszip_js)
     crypto_js = _escape_inline_script_source(crypto_js)
     app_js = _escape_inline_script_source(app_js)
