@@ -38,9 +38,10 @@ console = Console()
 
 
 def _analysis_has_fault(analysis: dict | None) -> bool:
-    if not isinstance(analysis, dict):
-        return False
-    return bool(analysis.get("primary_fault") or analysis.get("fault_detected"))
+    # Low/info findings are notes, not faults (issue #157).
+    from epi_core.fault_analyzer import analysis_has_fault
+
+    return analysis_has_fault(analysis)
 
 
 def _read_analysis(epi_path: Path) -> Optional[dict]:
@@ -133,6 +134,9 @@ def _print_review_trust_summary(report: dict) -> None:
     if report["trust_level"] == "HIGH":
         status = "[green]Signed[/green]"
         guidance = "This artifact is cryptographically verified and safe to review."
+    elif report["trust_level"] == "MEDIUM" and report.get("signature_valid") is True:
+        status = "[yellow]Signed, signer not pinned[/yellow]"
+        guidance = "Integrity and signature check out, but the signing key is not pinned for this sender. Review the content; pin the sender's key (epi keys trust) to prove who sealed it."
     elif report["trust_level"] == "MEDIUM":
         status = "[yellow]Unsigned[/yellow]"
         guidance = "Integrity is intact, but there is no signature. Review the content, but do not treat origin as cryptographically proven."
