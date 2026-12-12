@@ -295,3 +295,64 @@ def test_relogin_sends_old_key_to_same_cloud_only_and_never_prints_it(home, monk
     assert result.exit_code == 0, result.output
     start = [c for i in FakeDeviceClient.instances for c in i.calls if c["url"].endswith("/auth/device/start")]
     assert "replaces_key" not in start[0]["json"]
+
+
+def _login_with_whoami(home, monkeypatch, whoami: dict):
+    """Run `epi cloud login` against a server whose whoami returns ``whoami``."""
+    import time
+    import webbrowser
+
+    import httpx
+
+    class WithPlan(FakeDeviceClient):
+        def get(self, url, **kwargs):
+            if url.endswith("/whoami"):
+                self.calls.append({"method": "GET", "url": url})
+
+                class W:
+                    status_code = 200
+                    headers: dict[str, str] = {}
+
+                    def json(self):
+                        return whoami
+
+                return W()
+            resp = super().get(url, **kwargs)
+            inner = resp.json
+
+            def json_with_customer():
+                body = inner()
+                if body.get("status") == "authorized":
+                    body["customer_label"] = "Acme Bank"
+                return body
+
+            resp.json = json_with_customer
+            return resp
+
+    monkeypatch.setattr(httpx, "Client", WithPlan)
+    monkeypatch.setattr(webbrowser, "open", lambda url: True)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    result = CliRunner().invoke(app, ["login"])
+    assert result.exit_code == 0, result.output
+    return " ".join(result.output.split())
+
+
+def test_login_on_free_does_not_promise_witnessing(home, monkeypatch):
+    out = _login_with_whoami(home, monkeypatch, {"org_name": "Acme AI", "plan": "free", "hosted_witness": False})
+    assert "Recording for Acme Bank" in out
+    assert "witnessed automatically" not in out
+    assert "This workspace is on Free" in out
+    assert "Startup and above" in out
+
+
+def test_login_on_paid_plan_says_runs_are_witnessed(home, monkeypatch):
+    out = _login_with_whoami(home, monkeypatch, {"org_name": "Acme AI", "plan": "startup", "hosted_witness": True})
+    assert "Recording for Acme Bank — new runs are witnessed automatically" in out
+    assert "on Free" not in out
+
+
+def test_login_against_older_server_promises_nothing_about_witnessing(home, monkeypatch):
+    out = _login_with_whoami(home, monkeypatch, {"org_name": "Acme AI"})
+    assert "Recording for Acme Bank — no secrets to copy." in out
+    assert "witnessed automatically" not in out
+    assert "on Free" not in out

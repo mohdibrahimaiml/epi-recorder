@@ -29,6 +29,12 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`epi cloud login` no longer promises witnessing on Free.** It said "new
+  runs are witnessed automatically" on every plan, but the hosted witness comes
+  with Startup and above, so the first `epi demo` on Free then reported "Not
+  witnessed". Login now asks the workspace for its plan: on a paid plan the
+  message is unchanged, on Free it says runs are sealed and sent and where to
+  upgrade, and against an older server it promises nothing.
 - **A low-severity note no longer reads as a fault anywhere** (#157). A
   low/info finding such as P11b (a tool call with no matching response) is a
   note: `analysis.json` already said `fault_detected: false`, but its verdict
