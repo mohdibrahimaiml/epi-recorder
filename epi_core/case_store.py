@@ -399,7 +399,9 @@ def summarize_case_payload(payload: dict[str, Any]) -> dict[str, Any]:
     last_comment_at = _clean(payload.get("last_comment_at"))
     priority_override = _clean(payload.get("priority_override"))
 
-    if analysis.get("primary_fault") or analysis.get("fault_detected"):
+    from epi_core.fault_analyzer import analysis_has_fault
+
+    if analysis_has_fault(analysis):
         priority = "high"
         risk_state = "high-risk"
     elif preview_only or review_required:

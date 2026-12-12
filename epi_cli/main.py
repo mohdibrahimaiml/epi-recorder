@@ -59,20 +59,10 @@ _WINDOWS_ASSOCIATION_PROBE_TTL_SECONDS = 6 * 60 * 60
 
 
 def _analysis_has_fault(analysis: dict) -> bool:
-    """Treat a real (medium+) primary fault as authoritative even if fault_detected drifted.
+    """One rule for every surface (issue #157): low/info findings are notes."""
+    from epi_core.fault_analyzer import analysis_has_fault
 
-    Low/info-severity heuristic observations (e.g. P11b) are notes, not faults —
-    issue #157: `analysis.json` says ``fault_detected: false`` for them, so
-    `epi analyze` must not print FAULT DETECTED either.
-    """
-    if not isinstance(analysis, dict):
-        return False
-    if analysis.get("fault_detected"):
-        return True
-    primary = analysis.get("primary_fault")
-    if isinstance(primary, dict):
-        return str(primary.get("severity", "")).lower() not in ("info", "low")
-    return False
+    return analysis_has_fault(analysis)
 
 
 def _count_steps_in_artifact(epi_path: Path) -> int:
