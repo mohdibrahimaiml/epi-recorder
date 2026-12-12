@@ -2,6 +2,22 @@
 
 All notable changes to EPI Recorder are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- **A low-severity note no longer reads as a fault anywhere** (#157). A
+  low/info finding such as P11b (a tool call with no matching response) is a
+  note: `analysis.json` already said `fault_detected: false`, but its verdict
+  and headline read like a warning, and `epi review` listed it as "1 fault(s)
+  to review". Every surface now uses one rule
+  (`epi_core.fault_analyzer.analysis_has_fault`): the verdict reads
+  "No fault (1 note)", the headline starts "No fault detected. Note:", and
+  `epi review` says there is nothing to review.
+- **`epi review` no longer calls a signed file "Unsigned".** A file with a valid
+  signature from a key that is not pinned now shows "Signed, signer not
+  pinned", matching `epi verify`.
+
 ## [4.12.7] - 2026-12-11
 
 ### Added

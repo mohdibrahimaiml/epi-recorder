@@ -302,6 +302,32 @@ class FaultFlag:
         return d
 
 
+NOTE_SEVERITIES = ("info", "low")
+
+
+def flag_is_fault(flag) -> bool:
+    """A finding is a fault unless its severity is ``info`` or ``low``.
+
+    Low/info findings (for example P11b, an orphaned tool call) are *notes*:
+    recorded and shown, but not a fault. Every surface (seal summary,
+    ``analysis.json``, ``epi analyze``, ``epi review``, the viewers) uses this
+    one rule so they cannot disagree (issue #157).
+    """
+    if flag is None:
+        return False
+    sev = flag.get("severity") if isinstance(flag, dict) else getattr(flag, "severity", None)
+    return str(sev or "").lower() not in NOTE_SEVERITIES
+
+
+def analysis_has_fault(analysis) -> bool:
+    """True when an ``analysis.json`` dict reports a real (medium+) fault."""
+    if not isinstance(analysis, dict):
+        return False
+    if analysis.get("fault_detected") is True:
+        return True
+    return flag_is_fault(analysis.get("primary_fault")) if analysis.get("primary_fault") else False
+
+
 class AnalysisResult:
     def __init__(self, policy: Optional[EPIPolicy], steps: list[dict]):
         self.policy = policy
@@ -315,7 +341,7 @@ class AnalysisResult:
 
     @property
     def fault_detected(self) -> bool:
-        return self.primary_fault is not None and self.primary_fault.severity not in ("info", "low")
+        return self.primary_fault is not None and flag_is_fault(self.primary_fault)
 
     @property
     def mode(self) -> str:
@@ -337,6 +363,8 @@ class AnalysisResult:
         if not self.primary_fault:
             return "No fault detected — execution appears compliant."
         f = self.primary_fault
+        if not flag_is_fault(f):
+            return f"No fault detected — 1 {f.severity}-severity note: {f.plain_english}"
         icon = "\u274c" if f.fault_type == "POLICY_VIOLATION" else "\u26a0\ufe0f"
         status = "FAILED" if f.fault_type == "POLICY_VIOLATION" else "WARNING"
         if f.rule_id:
@@ -353,6 +381,8 @@ class AnalysisResult:
         if not self.primary_fault:
             return "\u2705 No fault detected"
         f = self.primary_fault
+        if not flag_is_fault(f):
+            return "\u2705 No fault (1 note)"
         icon = "\u274c" if f.fault_type == "POLICY_VIOLATION" else "\u26a0\ufe0f"
         label = f.rule_name or f.fault_type.replace("_", " ").title()
         return f"{icon} {label} at step {f.step_number}"
@@ -507,6 +537,11 @@ class AnalysisResult:
     def _headline(self) -> str:
         if not self.primary_fault:
             return "No fault detected in the recorded execution."
+        if not flag_is_fault(self.primary_fault):
+            label = self.primary_fault.rule_id or self.primary_fault.fault_type
+            if self.primary_fault.rule_name:
+                label = f"{label} ({self.primary_fault.rule_name})"
+            return f"No fault detected. Note: {label} at step {self.primary_fault.step_number}."
         if self.primary_fault.rule_id and self.primary_fault.rule_name:
             return f"{self.primary_fault.rule_id} ({self.primary_fault.rule_name}) triggered at step {self.primary_fault.step_number}."
         return f"{self.primary_fault.fault_type} triggered at step {self.primary_fault.step_number}."
