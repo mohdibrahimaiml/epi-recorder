@@ -98,9 +98,9 @@ concurrent seals across processes).
 
 **Where the key rests (two paths):**
 - **CLI signing** (`epi record`, which seals on pack) loads the private key from `~/.epi/keys/` and never copies it into the artifact.
-- **Browser Sign & seal** generates or imports a key *in the browser*: by default a 32-byte Ed25519 seed stored as plain-text hex in `localStorage` (`epi.viewer.signingSeed.v1`), or a user-pasted unencrypted PKCS#8 PEM. The seed is **never written into the `.epi`**, but at rest it is weaker than a permission-protected CLI key — see Receiver-side threat R4 and [FILE-SAFETY.md](./FILE-SAFETY.md).
+- **Browser signing** generates or imports a key *in the browser*: a 32-byte Ed25519 seed held in page memory for that session only (never stored in browser storage), or a user-pasted unencrypted PKCS#8 PEM used for one call. The seed is **never written into the `.epi`**, but a browser-made identity is weaker than a permission-protected CLI key — see Receiver-side threat R4 and [FILE-SAFETY.md](./FILE-SAFETY.md).
 
-The guarantee that holds for both paths: **no private key material is serialized into the artifact.** The weaker guarantee is *where the browser seed rests while you use it* — that is a key-custody risk (R4), not an artifact-leakage risk.
+The guarantee that holds for both paths: **no private key material is serialized into the artifact.** The weaker guarantee is *where the browser seed lives while you use it* — that is a key-custody risk (R4), not an artifact-leakage risk.
 
 ---
 
@@ -336,9 +336,10 @@ seal a plausible file and sign it with their own key.
 - **The shipped viewer makes no network calls.** Rechecked on 4.12.5: the
   viewer that `epi view` builds has zero external scripts, fetches or sockets;
   every library is inlined. Reproduce it
-  with the script in [FILE-SAFETY.md](./FILE-SAFETY.md) §2. Honest boundary:
-  there is no Content-Security-Policy enforcing that, and no independent
-  penetration test yet ([issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153)) —
+  with the script in [FILE-SAFETY.md](./FILE-SAFETY.md) §2. Since 4.11.1 a
+  Content-Security-Policy (`connect-src 'none'`) makes the browser enforce
+  that. Honest boundary: no independent penetration test yet
+  ([issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153)) —
   so files from untrusted senders still deserve HTML-attachment caution, or the
   data-only form (`epi migrate --legacy-zip`, `epi export agt|trace`).
 
@@ -379,15 +380,17 @@ payloads that execute when the victim opens the viewer.
 
 **Status:** the shipped viewer HTML-escapes recorded values in text positions
 and embeds sealed JSON script-safely (`_html_safe_json_dumps`), and a scan of a
-4.6.3 seal shows no network primitives for exfiltrated data to reach — but there
-is **no Content-Security-Policy** enforcing that, and the viewer has had **no
-independent penetration test**. Treat this as defense-in-depth, not a proven
+4.6.3 seal shows no network primitives for exfiltrated data to reach. Since
+4.11.1 a Content-Security-Policy (`default-src 'none'; connect-src 'none'`)
+makes the browser block network calls from the viewer. Inline scripts are
+still allowed (the viewer is inlined), so the CSP contains exfiltration rather
+than preventing XSS, and the viewer has had **no independent penetration test**. Treat this as defense-in-depth, not a proven
 boundary.
 
 **Mitigation:** verify-before-render (CLI first), open files from untrusted
 senders with normal HTML-attachment caution, prefer the data-only form
 (`epi migrate --legacy-zip`, `epi export agt|trace`) when the shell is not
-needed. CSP hardening is tracked in
+needed. An independent review is tracked in
 [issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153).
 
 ### R3. Decompression bomb
@@ -415,16 +418,18 @@ raises the caps, or a reader that bypasses `epi_core` (the legacy Render
 **Attack:** Malware, or another local HTML file opened in the same browser
 profile, reads the browser's stored signing seed and signs artifacts as you.
 
-**Status:** browser Sign & seal keeps a 32-byte Ed25519 seed as **plain-text
-hex in `localStorage`** (`epi.viewer.signingSeed.v1`), or holds a user-pasted
-unencrypted PEM in memory. In Chromium-based browsers, `file://` pages share one
-`localStorage` area, so another local HTML file opened in the same profile can
-read it. CLI keys (`~/.epi/keys/`) are not affected.
+**Status:** fixed for storage (#153). The browser signing seed is held in page
+memory for that session only and is never written to `localStorage`,
+`sessionStorage` or IndexedDB; a pasted PEM is used for one call and not kept.
+Viewers before #153 stored the seed as plain-text hex in `localStorage`
+(`epi.viewer.signingSeed.v1`); current viewers delete that key whenever they
+open. CLI keys (`~/.epi/keys/`) are not affected.
+
+**Residual risk:** malware with access to the browser process can read the
+seed while the page is open.
 
 **Mitigation:** seal real evidence with CLI keys; treat browser-signed identity
-as low-assurance. Hardening options (non-extractable WebCrypto keys,
-session-only seed, passphrase wrapping) are tracked in
-[issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153).
+as low-assurance.
 
 ---
 
@@ -443,7 +448,7 @@ session-only seed, passphrase wrapping) are tracked in
 +---------------------------------------------+
 |  EPI Verifier Controls                      |
 |  - CLI private keys (~/.epi/keys/)          |
-|  - Browser seed (localStorage, weaker — R4) |
+|  - Browser seed (memory only, weaker — R4)  |
 |  - Trust registry (~/.epi/trusted_keys/)    |
 |  - DID cache (~/.epi/cache/did_web/)        |
 +---------------------------------------------+
@@ -487,9 +492,9 @@ session-only seed, passphrase wrapping) are tracked in
 | Algorithm degradation | No | Time-bound guarantee |
 | Social engineering | No | Out of scope |
 | Fake-verdict crafted file (receiver) | No — verify, don't trust chrome | CLI verify + key pinning (R1) |
-| Viewer stored-XSS (receiver) | Partial | Output escaping; no CSP, no pen-test (R2) |
+| Viewer stored-XSS (receiver) | Partial | Output escaping; CSP blocks network; no pen-test (R2) |
 | Decompression bomb (receiver) | Partial — expansion budget enforced, caps are operator-overridable | Central-directory expansion guard (R3) |
-| Browser seed theft (receiver) | No | localStorage is plain text (R4) |
+| Browser seed theft (receiver) | Mostly | Seed is session-only, never stored (R4) |
 
 
 ## Cross-customer seal inference

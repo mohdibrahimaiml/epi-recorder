@@ -833,7 +833,8 @@ globalThis.epiFindDuplicateJsonKey = epiFindDuplicateJsonKey;
 // EPI Browser Sign & Seal (envelope-v2 + Ed25519)
 // ==========================================
 // Private keys never leave the browser except as a user-pasted PEM import.
-// Default path: device-local seed in localStorage (not embedded in the .epi).
+// Default path: a session-only seed held in page memory (never stored, never
+// embedded in the .epi).
 
 const EPI_ENVELOPE_MAGIC = new Uint8Array([0x3c, 0x21, 0x2d, 0x2d]); // "<!--"
 const EPI_ENVELOPE_VERSION = 2;
@@ -841,7 +842,25 @@ const EPI_PAYLOAD_FORMAT_ZIP_V1 = 0x01;
 const EPI_ENVELOPE_HEADER_SIZE = 128;
 const EPI_ZIP_MARKER_STR = '\n\x3c!-- EPI_ZI' + 'P_PAYLOAD_START --\x3e\n';
 const EPI_LEGACY_MIMETYPE = 'application/vnd.epi+zip';
-const EPI_BROWSER_SEED_STORAGE_KEY = 'epi.viewer.signingSeed.v1';
+// Older viewers (before #153) persisted a plain-text signing seed in
+// localStorage under this key. It is never read or written now; it is only
+// removed, so a seed left behind by an old viewer does not linger on disk.
+const EPI_LEGACY_BROWSER_SEED_STORAGE_KEY = 'epi.viewer.signingSeed.v1';
+
+function epiForgetLegacyBrowserSeed() {
+    try {
+        if (globalThis.localStorage) {
+            globalThis.localStorage.removeItem(EPI_LEGACY_BROWSER_SEED_STORAGE_KEY);
+        }
+    } catch (_e) {
+        // file:// or privacy mode: storage unavailable, nothing to remove
+    }
+}
+epiForgetLegacyBrowserSeed();
+
+// Session-only signing seed: lives in this page's memory and is gone when the
+// tab closes. Never persisted to localStorage, sessionStorage or IndexedDB.
+let _epiSessionSigningSeed = null;
 
 function epiNormalizeDatetimeForCanonical(s) {
     return _epiUtcZ(s);
@@ -955,46 +974,29 @@ async function epiWrapEnvelopeV2(zipBytes, manifest, polyglotHtml) {
 }
 
 /**
- * Device-local signing seed. Never written into the .epi artifact.
- * Returns { seed: Uint8Array, source: 'local'|'imported', fingerprint: string }
+ * Session-only signing seed. Never written into the .epi artifact and never
+ * persisted in browser storage: a generated seed lasts only as long as this
+ * page is open. A pasted PEM is used for this call only.
+ * Returns { seed: Uint8Array, source: 'session'|'imported', fingerprint, publicKeyHex }
  */
 async function epiResolveSigningSeed(optionalPemText) {
+    epiForgetLegacyBrowserSeed();
+    let seed;
+    let source;
     if (optionalPemText && String(optionalPemText).trim()) {
-        const seed = epiExtractEd25519SeedFromPem(String(optionalPemText).trim());
-        const pub = await noble.getPublicKeyAsync(seed);
-        return {
-            seed,
-            source: 'imported',
-            fingerprint: noble.etc.bytesToHex(pub).slice(0, 16),
-            publicKeyHex: noble.etc.bytesToHex(pub),
-        };
-    }
-
-    let seed = null;
-    try {
-        const stored = globalThis.localStorage && localStorage.getItem(EPI_BROWSER_SEED_STORAGE_KEY);
-        if (stored && /^[0-9a-fA-F]{64}$/.test(stored)) {
-            seed = noble.etc.hexToBytes(stored);
+        seed = epiExtractEd25519SeedFromPem(String(optionalPemText).trim());
+        source = 'imported';
+    } else {
+        if (!_epiSessionSigningSeed) {
+            _epiSessionSigningSeed = noble.etc.randomBytes(32);
         }
-    } catch (_e) {
-        // file:// or privacy mode — fall through to ephemeral
+        seed = _epiSessionSigningSeed;
+        source = 'session';
     }
-
-    if (!seed) {
-        seed = noble.etc.randomBytes(32);
-        try {
-            if (globalThis.localStorage) {
-                localStorage.setItem(EPI_BROWSER_SEED_STORAGE_KEY, noble.etc.bytesToHex(seed));
-            }
-        } catch (_e) {
-            // ephemeral for this session only
-        }
-    }
-
     const pub = await noble.getPublicKeyAsync(seed);
     return {
         seed,
-        source: 'local',
+        source,
         fingerprint: noble.etc.bytesToHex(pub).slice(0, 16),
         publicKeyHex: noble.etc.bytesToHex(pub),
     };

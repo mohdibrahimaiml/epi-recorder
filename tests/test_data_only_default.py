@@ -246,9 +246,18 @@ def test_viewer_carries_a_network_denying_csp_end_to_end(epi_env: Path):
     out = epi_env / "viewer.epi"
     _record_five_steps(out, with_viewer=True)
 
-    outer = out.read_bytes().split(b"\\n<!-- EPI_ZIP_PAYLOAD_START -->")[0]
+    outer = out.read_bytes().split(b"\n<!-- EPI_ZIP_PAYLOAD_START -->")[0]
+    assert len(outer) < out.stat().st_size  # the split found the marker
     assert b"Content-Security-Policy" in outer
     assert b"connect-src 'none'" in outer
+
+    # A <meta> CSP only counts inside <head>. Anything but whitespace between
+    # the binary envelope comment and <!DOCTYPE> (a UTF-8 BOM did this) makes
+    # the parser open <body> early, and the browser then ignores the CSP.
+    doctype = outer.index(b"<!DOCTYPE")
+    envelope_end = outer.rindex(b"-->", 0, doctype) + len(b"-->")
+    assert outer[envelope_end:doctype].strip() == b""
+    assert b"\xef\xbb\xbf" not in outer[:outer.index(b"Content-Security-Policy")]
 
     with EPIContainer._payload_zip_path(out) as payload:
         with zipfile.ZipFile(payload) as zf:
