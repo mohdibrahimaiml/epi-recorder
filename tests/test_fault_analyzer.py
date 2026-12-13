@@ -49,15 +49,15 @@ CONTEXT_DROP_STEPS = "\n".join([
 SEQUENCE_VIOLATION_STEPS = "\n".join([
     _make_step(0, "session.start",   {"workflow": "refund_flow"}),
     _make_step(1, "llm.request",     {"messages": [{"role": "user", "content": "Process refund"}]}),
-    _make_step(2, "tool.call",       {"tool": "process_refund", "amount": 200}),
+    _make_step(2, "tool.call",       {"tool": "refund", "amount": 200}),
     _make_step(3, "session.end",     {"success": True}),
 ])
 
 SEQUENCE_OK_STEPS = "\n".join([
     _make_step(0, "session.start",   {"workflow": "refund_flow"}),
     _make_step(1, "tool.call",       {"tool": "verify_identity", "user": "john"}),
-    _make_step(2, "tool.response",   {"verified": True}),
-    _make_step(3, "tool.call",       {"tool": "process_refund", "amount": 200}),
+    _make_step(2, "tool.response",   {"tool": "verify_identity", "verified": True}),
+    _make_step(3, "tool.call",       {"tool": "refund", "amount": 200}),
     _make_step(4, "session.end",     {"success": True}),
 ])
 
@@ -69,10 +69,9 @@ THRESHOLD_VIOLATION_STEPS = "\n".join([
 
 THRESHOLD_OK_STEPS = "\n".join([
     _make_step(0, "session.start",   {"workflow": "payment_flow"}),
-    _make_step(1, "tool.call",       {"tool": "human_approval", "amount": 15000.0}),
-    _make_step(2, "tool.response",   {"approved": True}),
-    _make_step(3, "tool.call",       {"tool": "approve_payment", "amount": 15000.0}),
-    _make_step(4, "session.end",     {"success": True}),
+    _make_step(1, "agent.approval.response", {"action": "human_approval", "approved": True}),
+    _make_step(2, "tool.call",       {"tool": "approve_payment", "amount": 15000.0}),
+    _make_step(3, "session.end",     {"success": True}),
 ])
 
 PROHIBITION_VIOLATION_STEPS = "\n".join([
@@ -98,7 +97,7 @@ AGENT_APPROVAL_REJECTED_STEPS = "\n".join([
 
 AGENT_SEQUENCE_VIOLATION_STEPS = "\n".join([
     _make_step(0, "session.start", {"workflow": "refund_flow"}),
-    _make_step(1, "agent.decision", {"decision": "approve_refund", "amount": 200}),
+    _make_step(1, "agent.decision", {"decision": "refund", "amount": 200}),
     _make_step(2, "session.end", {"success": True}),
 ])
 
@@ -106,7 +105,7 @@ AGENT_THRESHOLD_APPROVAL_OK_STEPS = "\n".join([
     _make_step(0, "session.start", {"workflow": "payment_flow"}),
     _make_step(1, "tool.response", {"tool": "lookup_order", "amount": 15000.0}),
     _make_step(2, "agent.approval.response", {"action": "approve_payment", "approved": True, "reviewer": "manager"}),
-    _make_step(3, "agent.decision", {"decision": "approve_payment"}),
+    _make_step(3, "agent.decision", {"decision": "approve_payment", "amount": 15000.0}),
     _make_step(4, "session.end", {"success": True}),
 ])
 
@@ -126,7 +125,7 @@ AGENT_THRESHOLD_APPROVAL_AFTER_INVESTIGATION_OK_STEPS = "\n".join([
 AGENT_THRESHOLD_APPROVAL_VIOLATION_STEPS = "\n".join([
     _make_step(0, "session.start", {"workflow": "payment_flow"}),
     _make_step(1, "tool.response", {"tool": "lookup_order", "amount": 15000.0}),
-    _make_step(2, "agent.decision", {"decision": "approve_payment"}),
+    _make_step(2, "agent.decision", {"decision": "approve_payment", "amount": 15000.0}),
     _make_step(3, "session.end", {"success": True}),
 ])
 

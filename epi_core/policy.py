@@ -783,6 +783,36 @@ def lint_policy(policy: "EPIPolicy") -> list[dict]:
                         "This rule will never fire."
                     ),
                 })
+            else:
+                # Nested quantifiers like (a+)+ can backtrack catastrophically
+                # on long recorded content (ReDoS-shaped risk in a rulebook).
+                if re.search(
+                    r"\((?:[^()\\]|\\.)*?(?:\+|\*|\{\d+,\d+\})[^()]*\)\s*(?:\+|\*|\{\d)",
+                    rule.prohibited_pattern,
+                ):
+                    warnings.append({
+                        "rule_id": rule_id,
+                        "severity": "warning",
+                        "message": (
+                            "prohibited_pattern has a nested quantifier (a quantifier "
+                            "applied to a group that already contains one), which can "
+                            "be very slow on long text. Simplify the pattern if you can."
+                        ),
+                    })
+
+        # ── threshold_guard used as an approval rule ────────────────────────
+        if rule.type == "threshold_guard" and rule.required_action:
+            _req_norm = re.sub(r"[\s\-]+", "_", rule.required_action.strip().casefold())
+            if "approval" in _req_norm or "signoff" in _req_norm:
+                warnings.append({
+                    "rule_id": rule_id,
+                    "severity": "warning",
+                    "message": (
+                        f"threshold_guard requires '{rule.required_action}', which is an approval. "
+                        "Consider an approval_guard instead, which checks for an actual approved "
+                        "response before the action, not just any matching step."
+                    ),
+                })
 
         # ── Unrealistically large threshold ─────────────────────────────────
         if rule.type == "threshold_guard" and rule.threshold_value is not None:
@@ -831,6 +861,46 @@ def lint_policy(policy: "EPIPolicy") -> list[dict]:
                     "message": (
                         "tool_permission_guard has neither 'allowed_tools' nor 'denied_tools'. "
                         "The rule has no effect."
+                    ),
+                })
+
+    # ── Action names where one is a substring of another ────────────────────
+    # Matching is exact, so a rule naming 'refund' will never match a step
+    # logging 'issue_refund' (and vice versa). Flag pairs that look alike.
+    def _norm_name(value: str) -> str:
+        return re.sub(r"[\s\-]+", "_", str(value).strip().casefold()).strip("_")
+
+    named: list[tuple[str, str]] = []
+    for rule in policy.rules:
+        for field_value in (
+            rule.required_before,
+            rule.must_call,
+            rule.required_action,
+            rule.approval_action,
+        ):
+            if field_value:
+                named.append((str(field_value), str(getattr(rule, "id", "?"))))
+        for tool_name in list(rule.allowed_tools or []) + list(rule.denied_tools or []):
+            named.append((str(tool_name), str(getattr(rule, "id", "?"))))
+    seen_pairs: set[tuple[str, str]] = set()
+    for i, (a_name, a_rule) in enumerate(named):
+        for b_name, b_rule in named[i + 1:]:
+            a_norm, b_norm = _norm_name(a_name), _norm_name(b_name)
+            if not a_norm or not b_norm or a_norm == b_norm:
+                continue
+            if a_norm in b_norm or b_norm in a_norm:
+                pair_key = tuple(sorted((a_norm, b_norm)))
+                if pair_key in seen_pairs:
+                    continue
+                seen_pairs.add(pair_key)
+                warnings.append({
+                    "rule_id": a_rule,
+                    "severity": "warning",
+                    "message": (
+                        f"Action names '{a_name}' (rule {a_rule}) and '{b_name}' (rule {b_rule}) "
+                        "are substrings of each other. Matching is exact, so they are different "
+                        "actions — check that each rule names the tool or decision your agent "
+                        "actually logs."
                     ),
                 })
 

@@ -1246,6 +1246,11 @@ def analyze(
         "--policy",
         help="Simulate a different policy against this artifact (read-only, does not modify the artifact).",
     ),
+    fail_on_not_checked: bool = typer.Option(
+        False,
+        "--fail-on-not-checked",
+        help="Exit 1 when any policy rule was not checked against this run (its action or field never appeared), for CI.",
+    ),
 ):
     """Show fault analysis summary without opening the viewer.
 
@@ -1276,6 +1281,32 @@ def analyze(
     if not isinstance(analysis, dict):
         console.print(f"[red][X] analysis.json is not a JSON object in {epi_path.name}.[/red]")
         raise typer.Exit(1)
+
+    from rich.markup import escape as _rich_escape
+
+    def _not_checked_items(pe) -> list[dict]:
+        if not isinstance(pe, dict):
+            return []
+        return [
+            r for r in (pe.get("results") or [])
+            if isinstance(r, dict) and r.get("status") == "not_checked"
+        ]
+
+    def _print_not_checked(items: list[dict]) -> None:
+        if not items:
+            return
+        console.print(
+            f"[bold yellow]\u26a0 {len(items)} policy rule(s) were NOT checked against this run "
+            "(not a pass — the rule's action or field never appeared):[/bold yellow]"
+        )
+        for _r in items:
+            _label = f"{_r.get('rule_id', '?')} {_r.get('rule_name', '')}".strip()
+            _reason = _r.get("not_checked_reason") or _r.get("plain_english") or ""
+            console.print(f"  [yellow]{_rich_escape(_label)}[/yellow] [dim]{_rich_escape(str(_reason))}[/dim]")
+            _sugs = _r.get("suggestions") or []
+            if _sugs:
+                console.print(f"  [dim]Suggestions: {_rich_escape(', '.join(str(s) for s in _sugs))}[/dim]")
+        console.print("[dim]Run [bold]epi policy test[/bold] on real runs to fix rule names.[/dim]")
 
     # Dry-run: re-analyze with a different policy (read-only)
     if policy and isinstance(policy, Path):
@@ -1309,8 +1340,10 @@ def analyze(
             else:
                 console.print(f"  Verdict:    [bold green]{sim_dict.get('verdict_short', 'No fault')}[/bold green]")
                 console.print("  No violations detected with the simulated policy.")
+            _sim_items = _not_checked_items(sim_result.to_policy_evaluation_dict())
+            _print_not_checked(_sim_items)
             console.print()
-            raise typer.Exit(0)
+            raise typer.Exit(1 if (fail_on_not_checked and _sim_items) else 0)
         except typer.Exit:
             raise
         except Exception as exc:
@@ -1343,6 +1376,23 @@ def analyze(
             "— a clean-looking result may be missing a fault category.\n"
         )
 
+    # Rules that never applied to this run are not a pass: show them in
+    # amber on every path (sealed evaluation, or the analysis counter for
+    # files sealed by a version without per-rule detail).
+    try:
+        _sealed_pe = EPIContainer.read_member_json(epi_path, "policy_evaluation.json")
+    except Exception:
+        _sealed_pe = None
+    not_checked_items = _not_checked_items(_sealed_pe)
+    if not_checked_items:
+        _print_not_checked(not_checked_items)
+    elif analysis.get("controls_not_checked"):
+        console.print(
+            f"[bold yellow]\u26a0 {analysis.get('controls_not_checked')} policy rule(s) were NOT checked "
+            "against this run (not a pass).[/bold yellow]"
+        )
+        not_checked_items = [{"rule_id": "?"}]
+
     if fault_detected:
         if display_fault is None:
             console.print(f"\n[bold red]FAULT DETECTED[/bold red] — [bold]{epi_path.name}[/bold]")
@@ -1353,7 +1403,7 @@ def analyze(
             console.print(f"  Mode:       {mode}")
             console.print("  Details:    The analyzer marked this run for review, but no primary fault summary was embedded.")
             console.print(f"\n  [dim]Run: [cyan]epi view {epi_path.name}[/cyan] to inspect the full case file[/dim]\n")
-            raise typer.Exit(0)
+            raise typer.Exit(1 if (fail_on_not_checked and not_checked_items) else 0)
 
         fault = display_fault
         sev = fault.get("severity", "").upper()
@@ -1395,7 +1445,10 @@ def analyze(
             else:
                 console.print(f"\n[green][OK][/green] [bold]{epi_path.name}[/bold] — No anomalies detected")
             verdict, impact, action = _analyze_reviewer_guidance(False, steps_recorded)
-            console.print(f"  Verdict:    [bold green]{verdict}[/bold green]")
+            if not_checked_items:
+                console.print(f"  Verdict:    [bold yellow]{verdict} (some rules not checked)[/bold yellow]")
+            else:
+                console.print(f"  Verdict:    [bold green]{verdict}[/bold green]")
             console.print(f"  Impact:     {impact}")
             console.print(f"  Action:     {action}")
             console.print(f"  Mode:       {mode}")
@@ -1417,6 +1470,9 @@ def analyze(
                 if rid or msg:
                     console.print(f"  [dim]  {rid} {msg}[/dim]")
             console.print()
+
+    if fail_on_not_checked and not_checked_items:
+        raise typer.Exit(1)
 
 
 # Windows file association commands

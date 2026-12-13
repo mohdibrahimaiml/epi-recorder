@@ -724,6 +724,12 @@ body {
   background: var(--warn-bg);
 }
 
+/* Not checked is amber, never the green passed treatment. */
+.policy-item.not-checked {
+  border-left-color: var(--amber);
+  background: var(--warn-bg);
+}
+
 .policy-item-header {
   display: flex;
   justify-content: space-between;
@@ -747,6 +753,7 @@ body {
 
 .policy-item-status.passed { color: var(--pass); }
 .policy-item-status.failed { color: var(--fail); }
+.policy-item-status.not-checked { color: var(--amber); }
 
 .policy-item-desc {
   margin-top: 6px;

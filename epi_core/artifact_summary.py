@@ -66,6 +66,7 @@ def build_artifact_run_summary(
         "mode": None,
         "rules_evaluated": None,
         "rules_failed": None,
+        "rules_not_checked": None,
         "fault_detected": None,
         "top_issue": None,
         "heuristic_observation_count": None,
@@ -131,6 +132,14 @@ def build_artifact_run_summary(
     if policy_eval:
         summary["rules_evaluated"] = policy_eval.get("controls_evaluated")
         summary["rules_failed"] = policy_eval.get("controls_failed")
+        # Older sealed evaluations have no counter; derive from results.
+        if policy_eval.get("controls_not_checked") is not None:
+            summary["rules_not_checked"] = policy_eval.get("controls_not_checked")
+        elif isinstance(policy_eval.get("results"), list):
+            summary["rules_not_checked"] = sum(
+                1 for r in policy_eval["results"]
+                if isinstance(r, dict) and r.get("status") == "not_checked"
+            )
         if policy_eval.get("baseline"):
             summary["policy_status"] = "missing"
 
@@ -195,12 +204,18 @@ def format_artifact_run_summary_lines(
         pid = s.get("policy_id") or "rulebook"
         ev = s.get("rules_evaluated")
         failed = s.get("rules_failed")
+        not_checked = s.get("rules_not_checked")
         if ev is not None and failed is not None:
             lines.append(f"Policy:  applied ({pid}) — {ev} rules, {failed} failed")
         elif ev is not None:
             lines.append(f"Policy:  applied ({pid}) — {ev} rules evaluated")
         else:
             lines.append(f"Policy:  applied ({pid})")
+        if not_checked:
+            lines.append(
+                f"Policy:  ! {not_checked} rule(s) not checked against this run "
+                "(not a pass — fix rule names or run epi policy test)"
+            )
     elif ps == "missing":
         lines.append("Policy:  missing — heuristic only (add epi_policy.json for your rules)")
     elif ps == "analysis_error":

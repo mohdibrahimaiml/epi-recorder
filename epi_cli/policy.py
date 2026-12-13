@@ -7,6 +7,7 @@ keeping epi_policy.json as the machine-readable storage format.
 """
 
 import json
+import re
 import shutil
 from datetime import date
 from json import JSONDecodeError
@@ -258,6 +259,13 @@ def _print_policy_summary(policy: EPIPolicy, output_path: Optional[Path | str] =
     if policy.rules:
         console.print(_policy_summary_table(policy))
         console.print()
+        if any(getattr(rule, "mode", None) in ("block", "require_approval") for rule in policy.rules):
+            console.print(
+                "[yellow]Note:[/yellow] rules with mode [bold]block[/bold] or "
+                "[bold]require_approval[/bold] are detect-only unless the tool is wrapped "
+                "with [bold]TrustInterceptor[/bold] at runtime (see docs/POLICY.md). "
+                "In a plain recorded run they flag violations after the fact; they do not stop the tool.\n"
+            )
 
 
 def _load_policy_payload(path: Path) -> tuple[dict, str]:
@@ -623,7 +631,15 @@ def init(
     console.print("[dim]Next steps:[/dim]")
     console.print("  1. Run your instrumented workflow with EPI")
     console.print("  2. Open the resulting .epi file")
-    console.print("  3. Review the rulebook and any flagged fault together\n")
+    console.print("  3. Review the rulebook and any flagged fault together")
+    console.print(
+        "  4. Rule names must exactly match the tool or decision names your agent logs "
+        "(for example 'issue_refund', not just 'refund'). A rule whose names never appear "
+        "is reported as not checked, never as passed."
+    )
+    console.print(
+        "  5. Check the names against a real run: [bold]epi policy test your-run.epi[/bold]\n"
+    )
 
 
 @app.command("profiles")
@@ -801,3 +817,171 @@ def lint(
             "before deploying to production."
         )
         raise typer.Exit(0)
+
+
+@app.command("test")
+def test_policy(
+    files: Optional[list[str]] = typer.Argument(None, help="Sealed .epi files to re-grade (read-only)."),
+    policy_file: str = typer.Option(
+        POLICY_FILENAME, "--policy", help="Policy file to grade against (default epi_policy.json)."
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON instead of text."),
+    strict: bool = typer.Option(
+        False, "--strict", help="Also exit 1 when a rule applied in 0 runs (never checks anything)."
+    ),
+):
+    """
+    Re-grade sealed .epi runs against the current rulebook (read-only).
+
+    Each file's integrity is verified first; a file that fails is listed
+    and skipped. Files are never modified or resealed. Exit 1 if any rule
+    failed in any run, or with --strict if any rule applied in 0 runs.
+    """
+    policy_file = _resolve_option_value(policy_file, POLICY_FILENAME)
+    json_output = _resolve_option_value(json_output, False)
+    strict = _resolve_option_value(strict, False)
+    files = _resolve_option_value(files, None) or []
+
+    def _fail(message: str, code: int = 1) -> None:
+        if json_output:
+            typer.echo(json.dumps({"error": message}, indent=2))
+        else:
+            console.print(f"[red][X] {message}[/red]")
+        raise typer.Exit(code)
+
+    if not files:
+        _fail("No .epi files given. Usage: epi policy test RUN.epi [MORE.epi ...] [--policy epi_policy.json]", 2)
+
+    policy_path = Path(policy_file)
+    try:
+        policy_data, _source = _load_policy_payload(policy_path)
+        policy = EPIPolicy(**policy_data)
+    except FileNotFoundError:
+        _fail(f"Policy file not found: {policy_path}")
+    except Exception as exc:
+        _fail(f"Could not read policy {policy_path}: {exc}")
+
+    from epi_core.fault_analyzer import FaultAnalyzer
+
+    graded: list[dict] = []  # {file, results_by_rule}
+    skipped: list[dict] = []
+    for raw in files:
+        path = Path(raw)
+        if not path.is_file():
+            skipped.append({"file": str(path), "status": "missing", "reason": "file not found"})
+            continue
+        try:
+            integrity_ok, mismatches = EPIContainer.verify_integrity(path)
+        except Exception as exc:
+            skipped.append({"file": str(path), "status": "skipped_unverified", "reason": f"integrity check failed: {exc}"})
+            continue
+        if not integrity_ok:
+            skipped.append({
+                "file": str(path),
+                "status": "skipped_unverified",
+                "reason": f"integrity check failed ({len(mismatches)} mismatch(es))",
+            })
+            continue
+        try:
+            steps_list = EPIContainer.read_steps(path)
+        except Exception as exc:
+            skipped.append({"file": str(path), "status": "skipped_unverified", "reason": f"could not read steps: {exc}"})
+            continue
+        steps_jsonl = "\n".join(json.dumps(s) for s in steps_list)
+        result = FaultAnalyzer(policy=policy).analyze(steps_jsonl)
+        peval = result.to_policy_evaluation_dict() or {}
+        by_rule = {
+            r.get("rule_id"): r for r in (peval.get("results") or []) if isinstance(r, dict)
+        }
+        graded.append({"file": str(path), "name": path.name, "results_by_rule": by_rule})
+
+    total = len(graded)
+    rules_out: list[dict] = []
+    for rule in policy.rules:
+        applied = 0
+        failed_runs: list[dict] = []
+        suggestions: list[str] = []
+        for run in graded:
+            r = run["results_by_rule"].get(rule.id)
+            if r is None:
+                continue
+            if r.get("status") in ("passed", "failed"):
+                applied += 1
+            if r.get("status") == "failed":
+                failed_runs.append({
+                    "file": run["name"],
+                    "step_numbers": list(r.get("step_numbers") or []),
+                })
+            for s in (r.get("suggestions") or []):
+                if str(s) not in suggestions:
+                    suggestions.append(str(s))
+        rules_out.append({
+            "rule_id": rule.id,
+            "rule_name": rule.name,
+            "applied": applied,
+            "total": total,
+            "failed": len(failed_runs),
+            "failed_runs": failed_runs,
+            "never_applies": bool(total > 0 and applied == 0),
+            "suggestions": suggestions[:5],
+        })
+
+    payload = {
+        "policy": str(policy_path),
+        "files_total": len(files),
+        "runs_graded": total,
+        "runs_skipped": skipped,
+        "rules": rules_out,
+    }
+
+    any_failed = any(r["failed"] > 0 for r in rules_out)
+    any_never = any(r["never_applies"] for r in rules_out)
+
+    if json_output:
+        typer.echo(json.dumps(payload, indent=2))
+    else:
+        for skip in skipped:
+            console.print(
+                f"[yellow][!][/yellow] Skipped [bold]{skip['file']}[/bold]: {skip['reason']}"
+                + (" (listed as unverified; not graded)" if skip["status"] == "skipped_unverified" else "")
+            )
+        if skipped:
+            console.print()
+        if total == 0:
+            console.print("[red][X] No runs could be graded (all files were skipped).[/red]")
+            raise typer.Exit(1)
+        for r in rules_out:
+            line = (
+                f"{r['rule_id']}  {r['rule_name']:<32} "
+                f"applied {r['applied']}/{r['total']} runs   failed {r['failed']}"
+            )
+            console.print(line)
+            if r["failed_runs"]:
+                detail = ", ".join(
+                    ", ".join(
+                        f"{Path(fr['file']).stem} step {n}" for n in (fr["step_numbers"] or [fr["file"]])
+                    )
+                    for fr in r["failed_runs"]
+                )
+                console.print(f"    failed in: {detail}")
+            if r["never_applies"]:
+                seen_names: list[str] = []
+                for s in r["suggestions"]:
+                    m = re.search(r"'([^']+)'", s)
+                    seen_names.append(m.group(1) if m else s)
+                suffix = f" (seen: {', '.join(seen_names)})" if seen_names else ""
+                console.print(
+                    f"    [yellow]\u26a0 never checks anything \u2014 fix the names{suffix}[/yellow]"
+                )
+        if any_failed:
+            console.print("\n[red][FAIL][/red] At least one rule failed in at least one run.")
+        elif strict and any_never:
+            console.print("\n[red][FAIL][/red] At least one rule never applied (--strict).")
+        else:
+            console.print("\n[green][OK][/green] No rule failures in the graded runs.")
+
+    if total == 0:
+        raise typer.Exit(1)
+    if any_failed or (strict and any_never):
+        raise typer.Exit(1)
+    raise typer.Exit(0)

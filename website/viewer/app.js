@@ -1925,8 +1925,12 @@ function renderVerdict(caseData, context) {
     const results = pe.results || [];
     const passed = results.filter(r => r.status === 'passed' || r.status === 'pass').length;
     const failed = results.filter(r => r.status === 'failed' || r.status === 'fail').length;
-    const pendingCount = results.length - passed - failed;
+    const notChecked = results.filter(r => r.status === 'not_checked').length;
+    const pendingCount = results.length - passed - failed - notChecked;
     let statsText = `${passed}/${total} GOVERNANCE CONTROL${total !== 1 ? 'S' : ''} SATISFIED`;
+    if (notChecked > 0) {
+      statsText += ` (${notChecked} NOT CHECKED — NOT A PASS)`;
+    }
     if (pendingCount > 0) {
       statsText += ` (${pendingCount} PENDING)`;
     }
@@ -2263,6 +2267,7 @@ function renderGovernance(caseData) {
       const status = res?.status || 'unknown';
       const isPassed = status === 'passed' || status === 'pass';
       const isFailed = status === 'failed' || status === 'fail';
+      const isNotChecked = status === 'not_checked';
 
       let detailHtml = '';
       if (typeof rule === 'object' && rule.condition) {
@@ -2275,13 +2280,22 @@ function renderGovernance(caseData) {
       if (ruleDesc) {
         detailHtml += '<div class="policy-item-desc">' + esc(ruleDesc) + '</div>';
       }
+      if (isNotChecked) {
+        const reason = res?.not_checked_reason || res?.plain_english || 'This rule was not checked against this run.';
+        detailHtml += '<div class="policy-item-desc"><strong>Not checked:</strong> ' + esc(reason) + '</div>';
+        const sugs = Array.isArray(res?.suggestions) ? res.suggestions : [];
+        if (sugs.length) {
+          detailHtml += '<div class="policy-item-desc">Suggestions: ' + esc(sugs.join(', ')) + '</div>';
+        }
+      }
 
-      return '<div class="policy-item ' + (isPassed ? 'passed' : isFailed ? 'failed' : '') + '">' +
+      const statusClass = isPassed ? 'passed' : isFailed ? 'failed' : isNotChecked ? 'not-checked' : '';
+      return '<div class="policy-item ' + statusClass + '">' +
         '<div class="policy-item-header">' +
         '<span class="policy-item-name">' + esc(ruleId) + ': ' + esc(ruleName) +
         '<span class="risk-badge ' + ruleSeverity + '">' + esc(ruleSeverity.toUpperCase()) + '</span>' +
         '</span>' +
-        '<span class="policy-item-status ' + (isPassed ? 'passed' : isFailed ? 'failed' : '') + '">' +
+        '<span class="policy-item-status ' + statusClass + '">' +
         esc(status.toUpperCase()) + '</span>' +
         '</div>' +
         detailHtml +
