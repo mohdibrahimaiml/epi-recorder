@@ -117,7 +117,7 @@ The CLI summarizes verification into a single `trust_level`
 | Level | Condition | Meaning |
 |-------|-----------|---------|
 | `HIGH` | `integrity_ok=true` + `signature_valid=true` + `identity.status=KNOWN` | Cryptographically verified, sealer org-pinned. Claim-ready. |
-| `MEDIUM` | `integrity_ok=true` + `signature_valid=true` + (`identity.status=LOCAL` or SCITT `transparency_ok=true` with unknown identity) | Seal OK; sealer is this machine's key (not org-pinned) or transparency-anchored but unpinned. Not claim-ready without a pin. |
+| `MEDIUM` | `integrity_ok=true` + `signature_valid=true` + (`identity.status=LOCAL` or SCITT `transparency_ok=true` **from a pinned service** with unknown identity) | Seal OK; sealer is this machine's key (not org-pinned) or transparency-anchored by a service you pinned (`epi scitt trust`) but sealer unpinned. Not claim-ready without a pin. An unpinned SCITT service never upgrades trust. |
 | `LOW` | `integrity_ok=true` + `signature_valid=true` + `identity.status=UNKNOWN` | Valid signature but unknown sealer. Normal until `epi keys trust`. |
 | `LOW` | `integrity_ok=true` + `signature_valid=null` (unsigned) | Integrity intact but unsigned. Ranks no higher than signed-unknown; anyone can strip a signature. Internal records only. |
 | `NONE` | `integrity_ok=false` or `signature_valid=false` | Verification failed. Do not trust. |
@@ -280,6 +280,7 @@ These additive fields make a weak result visible. None of them changes the decis
 |-------|-------|---------|
 | `signer_not_confirmed` | `true` / `false` | `true` when the signature is valid but `identity.status` is `UNKNOWN` or `LOCAL`. The bytes are intact; the signer is not confirmed by a pin. The CLI prints `! Signer not confirmed`. |
 | `scitt_self_issued` | `true` / `false` | `true` when `governance.scitt.service_url` is `"local"` (a receipt from `epi-register` without `--service`). It shows a receipt exists, not that an independent transparency service recorded it. The CLI prints `! Receipt is self-issued (local)`. |
+| `scitt_service_trusted` | `true` / `false` | `true` only when the receipt's service is pinned locally (`epi scitt trust`) and the receipt verified under that pinned key. Verify never fetches a service key from a URL found in the file: an unpinned service reports `transparency_ok: null` (NOT CHECKED) and never upgrades trust. `scitt_service_name` carries the pin's label when trusted. |
 | `timestamp_key_bound` | `true` / `false` / `null` | `true` when a validated RFC 3161 token binds the signing key; `false` when it covers only the contents (older seal format, no `imprinted_public_key`); `null` when no token was validated. |
 
 The browser viewer shows the same caveats next to the identity and timestamp

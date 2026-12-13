@@ -6,6 +6,23 @@ All notable changes to EPI Recorder are documented here.
 
 ### Security
 
+- **`epi verify` no longer trusts (or contacts) a SCITT service chosen by the
+  file.** Verification fetched the transparency service's key from the URL in
+  the file's own manifest and cached it, so anyone could mint a receipt with
+  their own key and get "Transparency: VERIFIED (SCITT)" plus a LOW→MEDIUM
+  trust upgrade on every recipient's machine — and merely verifying a file
+  contacted a host its author chose. If you verified files carrying remote
+  SCITT receipts, treat any VERIFIED/transparency-anchored result from an
+  unpinned service as unproven. Now a receipt counts only against a service
+  key you pinned locally (`epi scitt trust <url> --key <hex>`, or `--fetch`
+  with fingerprint confirmation — the only remaining key fetch);
+  unpinned services report NOT CHECKED (`transparency_ok: null`,
+  `scitt_service_trusted: false`, no trust upgrade, no failure), pinned-but-
+  wrong-key receipts FAIL, and verify — including `--policy strict` and
+  `epi scitt verify` — makes no SCITT network call at all. Old files still
+  verify exactly as before (integrity/signature unchanged); pin the service
+  to check their receipts. The legacy fetched-key cache is ignored and
+  `epi keys remove-data` now deletes it.
 - **The viewer's Content-Security-Policy now takes effect when a `.epi` is
   opened directly.** The CSP added in 4.11.1 was in the file, but the viewer
   template started with a UTF-8 byte-order mark. In a sealed `.epi` that mark
