@@ -487,7 +487,9 @@ def test_end_to_end_tampered_token_fails(
 def test_legacy_sample_reports_legacy_not_fail(capsys) -> None:
     from epi_cli.verify import verify_command
 
-    sample = Path(__file__).resolve().parents[1] / "docs" / "assets" / "sample-hello.epi"
+    # docs/assets/sample-hello.epi was resealed at the current spec for
+    # 4.12.8; the legacy-spec golden still carries a legacy timestamp token.
+    sample = Path(__file__).resolve().parents[1] / "tests" / "goldens" / "legacy-spec-4.3.0.epi"
     import typer
 
     try:

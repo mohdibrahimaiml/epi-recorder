@@ -284,7 +284,9 @@ class TestPolicyProfiles:
             policy_version="2026-03-17",
         )
         parsed = EPIPolicy(**policy)
-        assert parsed.policy_format_version == "2.0"
+        # Glossary-bearing profiles are format 1.1 (see finance.refund-agent).
+        assert parsed.policy_format_version == "1.1"
+        assert parsed.glossary is not None and "loan decision" in parsed.glossary
         assert parsed.policy_id == "loan-agent"
         assert parsed.system_name == "loan-agent"
         assert len(parsed.rules) == 4
@@ -300,7 +302,9 @@ class TestPolicyProfiles:
         parsed = EPIPolicy(**policy)
         assert parsed.system_name == "triage-agent"
         assert len(parsed.rules) == 4
-        assert parsed.rules_of_type("sequence_guard")[0].must_call == "collect_symptoms"
+        # Glossary term: resolves to the concrete symptom-collection tools.
+        assert parsed.rules_of_type("sequence_guard")[0].must_call == "collect symptoms"
+        assert "symptom.red_flag_screen" in parsed.resolve_action_names("collect symptoms")
 
     def test_lists_shared_starter_rule_types(self):
         starter_rules = list_starter_rule_types()

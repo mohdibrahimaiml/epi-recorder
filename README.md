@@ -275,8 +275,7 @@ Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); reco
 | `epi view <file.epi>` | Local browser viewer |
 | `epi analyze` / `epi export-summary` | Fault and policy summary, or a one-page HTML/text summary |
 | `epi keys generate` / `list` / `trust` / `revoke` | Signing and pinned keys; fingerprints printed |
-| `epi policy init` | Create `epi_policy.json` |
-| `epi policy test <files...>` | Check a rulebook against real sealed runs (read-only) |
+| `epi policy init` / `epi policy test <files...>` | Create `epi_policy.json`; check a rulebook against real sealed runs (read-only) |
 | `epi approvers` / `epi review` | Pin approver keys; the approver signs |
 | `epi witness serve` / `report` | Customer-side witness receiver |
 | `epi oversight report` / `epi org bundle` | Decisions by outcome, model and approval over a period; the customer's own key history |
