@@ -2902,6 +2902,34 @@ class FaultAnalyzer:
                         subject_value=_g_value if _g_present else MISSING_SUBJECT,
                     )
                     failure_reason = "no matching approved response was recorded"
+                    if approver and not approved:
+                        # An approved response exists but from someone else:
+                        # say so plainly instead of implying none was recorded.
+                        _actual = None
+                        _req_map = _preaction_request_map(steps)
+                        for _pos2 in range(i):
+                            _step2 = steps[_pos2]
+                            if _step_kind(_step2) not in ("agent.approval.response", "approval.response"):
+                                continue
+                            if _resolved_approval_action(_step2, _req_map) not in accepted:
+                                continue
+                            if not _response_approved_value(_step2):
+                                continue
+                            _c2 = _step2.get("content", {}) if isinstance(_step2.get("content", {}), dict) else {}
+                            _rev = _c2.get("reviewer")
+                            if not (isinstance(_rev, str) and _rev.strip()):
+                                _nested = _c2.get("response") if isinstance(_c2.get("response"), dict) else {}
+                                _rev = _nested.get("approver")
+                            if isinstance(_rev, str) and _rev.strip():
+                                _actual = _rev.strip()
+                            else:
+                                _labels = sorted(_approval_actor_labels_for(_step2))
+                                _actual = _labels[0] if _labels else "someone"
+                        if _actual:
+                            failure_reason = (
+                                f"approved by '{_actual}', but this rule requires "
+                                f"'{rule.approved_by}'"
+                            )
                     if subject_field and not approved:
                         failure_reason += (
                             f" (approval subject field '{subject_field}' must match the gated step)"

@@ -212,7 +212,7 @@ def _seal_simple_run(tmp_path, monkeypatch):
         agent.tool_call("kyc_lookup", {"customer": "C1"})
         agent.tool_result("kyc_lookup", {"status": "verified"})
         agent.approval_request("payout", approval_id="ap-1")
-        agent.approval_response("payout", approved=True, reviewer="manager", approval_id="ap-1")
+        agent.approval_response("payout", approved=True, reviewer="maria", approval_id="ap-1")
         agent.tool_call("payout", {"customer": "C1", "sum_usd": 9000})
         agent.tool_result("payout", {"ok": True})
     return out
@@ -226,7 +226,7 @@ def test_init_from_run_noninteractive(tmp_path, monkeypatch):
     result = CliRunner().invoke(app, [
         "init", "--from", str(run), "--output", str(out_policy), "--yes",
         "--before", "payout", "--must-call", "kyc_lookup", "--subject-field", "customer",
-        "--approve-over-field", "sum_usd", "--approve-over", "500", "--approve-role", "manager",
+        "--approve-over-field", "sum_usd", "--approve-over", "500",
         "--prohibit-preset", "emails", "--only-tools", "kyc_lookup,payout",
     ])
     assert result.exit_code == 0, result.output
@@ -242,6 +242,11 @@ def test_init_from_run_noninteractive(tmp_path, monkeypatch):
     # The gated term carries both the subject and the amount field.
     assert data["glossary"]["payout"]["subject"] == "customer"
     assert data["glossary"]["payout"]["amount"] == "sum_usd"
+    # No approver was named, so the drafted approval rule must not invent
+    # one: it passes on this run (approved by maria) instead of failing it.
+    approval_rule = next(r for r in data["rules"] if r["type"] == "approval_guard")
+    assert "approved_by" not in approval_rule
+    assert "an approver must approve" in approval_rule["say"]
 
 
 def test_init_from_run_rejects_unknown_choice(tmp_path, monkeypatch):
@@ -316,3 +321,76 @@ def test_verify_expect_policy_match_mismatch_and_absent(tmp_path, monkeypatch):
     absent = CliRunner().invoke(main_app, ["verify", str(sealed2), "--expect-policy", fp, "--offline"])
     assert absent.exit_code == 1
     assert "no sealed rulebook" in absent.output
+
+
+def test_verify_expect_policy_empty_value_fails(tmp_path, monkeypatch):
+    from epi_cli.main import app as main_app
+
+    sealed, _policy_data = _seal_with_policy(tmp_path, monkeypatch, with_policy=True)
+    for empty in ("", "   "):
+        result = CliRunner().invoke(
+            main_app, ["verify", str(sealed), "--expect-policy", empty, "--offline"]
+        )
+        assert result.exit_code == 1, (empty, result.output)
+        assert "given but empty" in result.output
+    # Unset (flag absent) is a different thing: the check is simply not run.
+    unset = CliRunner().invoke(main_app, ["verify", str(sealed), "--offline"])
+    assert unset.exit_code == 0, unset.output
+
+
+def test_approver_mismatch_message_names_actual_approver():
+    policy = EPIPolicy(**{
+        "system_name": "refunds", "policy_version": "1",
+        "rules": [
+            {"id": "R5", "name": "Manager approval", "severity": "critical", "description": "x",
+             "type": "approval_guard", "approval_action": "issue_refund", "approved_by": "manager"},
+        ],
+    })
+    steps = [
+        ("agent.approval.response", {"action": "issue_refund", "approved": True, "reviewer": "maria"}),
+        ("tool.call", {"tool": "issue_refund", "amount": 900}),
+    ]
+    jsonl = "\n".join(
+        json.dumps({"index": i, "kind": k, "content": c}) for i, (k, c) in enumerate(steps)
+    )
+    result = FaultAnalyzer(policy=policy).analyze(jsonl)
+    flags = ([result.primary_fault] if result.primary_fault else []) + result.secondary_flags
+    r5 = [f for f in flags if f.rule_id == "R5"]
+    assert len(r5) == 1
+    assert "approved by 'maria', but this rule requires 'manager'" in r5[0].plain_english
+
+
+def test_policy_show_fingerprint_is_one_line(tmp_path):
+    from epi_cli.policy import app
+
+    policy_path = tmp_path / "epi_policy.json"
+    policy_path.write_text(json.dumps(GLOSSARY_POLICY), encoding="utf-8")
+    expected = policy_fingerprint(GLOSSARY_POLICY)
+    result = CliRunner().invoke(app, ["show", str(policy_path), "--fingerprint"])
+    assert result.exit_code == 0, result.output
+    assert any(
+        line.strip() == f"Rulebook fingerprint: {expected}"
+        for line in result.output.splitlines()
+    )
+
+
+def test_policy_test_rows_are_not_hard_wrapped(tmp_path, monkeypatch):
+    from epi_cli.policy import app
+
+    run = _seal_simple_run(tmp_path, monkeypatch)
+    long_policy = {
+        "system_name": "refunds", "policy_version": "1",
+        "rules": [
+            {"id": "R1", "name": "A very long rule name that keeps going and going and going",
+             "say": "Before any payout, always kyc_lookup first and it really must succeed",
+             "severity": "high", "description": "x", "type": "sequence_guard",
+             "required_before": "payout", "must_call": "kyc_lookup"},
+        ],
+    }
+    lp = tmp_path / "long_policy.json"
+    lp.write_text(json.dumps(long_policy), encoding="utf-8")
+    result = CliRunner().invoke(app, ["test", str(run), "--policy", str(lp)])
+    assert result.exit_code == 0, result.output
+    applied_lines = [ln for ln in result.output.splitlines() if "applied 1/1 runs" in ln]
+    assert len(applied_lines) == 1
+    assert len(applied_lines[0]) > 80  # one soft-wrapped line, not split at 80 cols

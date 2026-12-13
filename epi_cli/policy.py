@@ -752,7 +752,11 @@ def _init_from_run(
     want_approval = False
     ap_action = ap_field = None
     ap_over = None
-    ap_role = approve_role or "manager"
+    # Default: any approved response. A specific approver is named only when
+    # the user picks/passes one — a role word like "manager" must never be
+    # written as approved_by by default (reviewer fields carry people's
+    # names, e.g. "maria", so a drafted rule would fail its own source run).
+    ap_role = approve_role or None
     if yes:
         if approve_field or approve_over is not None:
             if not approve_field or approve_over is None:
@@ -781,25 +785,55 @@ def _init_from_run(
                 raise typer.Exit(1)
             ap_field = _pick_numbered("Which number (field)?", fields_seen)
             ap_over = _ask_amount("Over what amount?", 500.0)
-            ap_role = str(Prompt.ask("Who must approve? (role name)", default="manager")).strip() or "manager"
+            ap_role = None
+            try:
+                from epi_core.approvers import ApproverRegistry
+
+                _pinned = [
+                    str(e.get("name"))
+                    for e in ApproverRegistry().list()
+                    if e.get("name")
+                ]
+            except Exception:
+                _pinned = []
+            if _pinned:
+                _picked = _pick_numbered(
+                    "Who must approve? (pinned approvers, from epi approvers list)",
+                    _pinned + ["(any approved response)"],
+                )
+                ap_role = None if _picked.startswith("(any") else _picked
+            else:
+                ap_role = str(Prompt.ask(
+                    "Who must approve? Leave blank to accept any approved response", default=""
+                )).strip() or None
             ap_action = _pick_numbered("Which action must not run before that approval?", actions_seen)
 
     if want_approval:
         action_label = _label_for(ap_action, ap_action)
         _term_for(ap_action, action_label, amount=ap_field)
-        rules.append({
+        approval_rule = {
             "id": _next_id(),
-            "name": f"{ap_role} approval over {ap_over:g}",
-            "say": f"If {ap_field} is over {ap_over:g}, {ap_role} must approve before {action_label}",
+            "name": f"{ap_role} approval over {ap_over:g}" if ap_role else f"approval over {ap_over:g}",
+            "say": (
+                f"If {ap_field} is over {ap_over:g}, {ap_role} must approve before {action_label}"
+                if ap_role else
+                f"If {ap_field} is over {ap_over:g}, an approver must approve before {action_label}"
+            ),
             "severity": "critical",
-            "description": f"{action_label} ({ap_action}) needs {ap_role} approval first when {ap_field} is over {ap_over:g}.",
+            "description": (
+                f"{action_label} ({ap_action}) needs {ap_role} approval first when {ap_field} is over {ap_over:g}."
+                if ap_role else
+                f"{action_label} ({ap_action}) needs an approved response first when {ap_field} is over {ap_over:g}."
+            ),
             "type": "approval_guard",
             "mode": "require_approval",
             "approval_action": action_label,
-            "approved_by": ap_role,
             "threshold_field": action_label,
             "threshold_value": ap_over,
-        })
+        }
+        if ap_role:
+            approval_rule["approved_by"] = ap_role
+        rules.append(approval_rule)
 
     # ── Template 3: prohibition presets ─────────────────────────────────────
     if not yes and Confirm.ask("Never show certain kinds of sensitive text?", default=True):
@@ -882,7 +916,8 @@ def _init_from_run(
         label = r.get("say") or r["rule_name"]
         console.print(
             f"  {r['rule_id']}  {label}: applied {r['applied']}/{r['total']} runs, failed {r['failed']}"
-            + ("  [yellow]\u26a0 never checks anything on this run[/yellow]" if r["never_applies"] else "")
+            + ("  [yellow]\u26a0 never checks anything on this run[/yellow]" if r["never_applies"] else ""),
+            soft_wrap=True,
         )
     console.print()
 
@@ -925,7 +960,7 @@ def init(
     subject_field: Optional[str] = typer.Option(None, "--subject-field", help="init --from --yes: field that must match between the two steps (e.g. customer)."),
     approve_field: Optional[str] = typer.Option(None, "--approve-over-field", help="init --from --yes: numeric field seen in the run."),
     approve_over: Optional[float] = typer.Option(None, "--approve-over", help="init --from --yes: approval required over this amount."),
-    approve_role: Optional[str] = typer.Option(None, "--approve-role", help="init --from --yes: who must approve (default manager)."),
+    approve_role: Optional[str] = typer.Option(None, "--approve-role", help="init --from --yes: approver name that must approve (default: any approved response)."),
     prohibit_preset: Optional[list[str]] = typer.Option(None, "--prohibit-preset", help="init --from --yes: card-numbers, api-keys, emails, or phone-numbers. Repeatable."),
     only_tools: Optional[list[str]] = typer.Option(None, "--only-tools", help="init --from --yes: comma-separated/repeatable allowlist of tools seen in the run."),
 ):
@@ -1162,7 +1197,9 @@ def show(
     if fingerprint:
         from epi_core.policy import policy_fingerprint
 
-        console.print(f"[bold]Rulebook fingerprint:[/bold] {policy_fingerprint(policy)}\n")
+        # Plain echo (not Rich): the full grouped value must stay on one
+        # line for copy-paste and scripts, whatever the terminal width.
+        typer.echo(f"Rulebook fingerprint: {policy_fingerprint(policy)}")
 
     if open_editor:
         try:
@@ -1409,7 +1446,7 @@ def test_policy(
                 f"{r['rule_id']}  {(r.get('say') or r['rule_name']):<32} "
                 f"applied {r['applied']}/{r['total']} runs   failed {r['failed']}"
             )
-            console.print(line)
+            console.print(line, soft_wrap=True)
             if r["failed_runs"]:
                 detail = ", ".join(
                     ", ".join(
@@ -1417,7 +1454,7 @@ def test_policy(
                     )
                     for fr in r["failed_runs"]
                 )
-                console.print(f"    failed in: {detail}")
+                console.print(f"    failed in: {detail}", soft_wrap=True)
             if r["never_applies"]:
                 seen_names: list[str] = []
                 for s in r["suggestions"]:
@@ -1425,7 +1462,8 @@ def test_policy(
                     seen_names.append(m.group(1) if m else s)
                 suffix = f" (seen: {', '.join(seen_names)})" if seen_names else ""
                 console.print(
-                    f"    [yellow]\u26a0 never checks anything \u2014 fix the names{suffix}[/yellow]"
+                    f"    [yellow]\u26a0 never checks anything \u2014 fix the names{suffix}[/yellow]",
+                    soft_wrap=True,
                 )
         if any_failed:
             console.print("\n[red][FAIL][/red] At least one rule failed in at least one run.")

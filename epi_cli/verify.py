@@ -1910,8 +1910,20 @@ def verify_command(
         )
 
     # --expect-policy: the sealed rulebook must fingerprint-match (offline).
-    if expect_policy:
+    # "Given" means not None: an empty/whitespace-only value (e.g. an unset
+    # CI variable expanded into the flag) must FAIL, never silently skip.
+    if expect_policy is not None:
         from epi_core.policy import normalize_fingerprint, policy_fingerprint_hex
+
+        if not normalize_fingerprint(expect_policy):
+            _handle_verification_error(
+                message="--expect-policy was given but empty",
+                json_output=json_output,
+                console_message="[red][FAIL] --expect-policy was given but empty.[/red]",
+                error_type="policy_fingerprint_mismatch",
+                report_out=report_out,
+                epi_file=epi_file,
+            )
 
         try:
             _sealed_policy = EPIContainer.read_member_json(epi_file, "policy.json")

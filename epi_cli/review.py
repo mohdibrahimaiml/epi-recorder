@@ -179,18 +179,18 @@ def _print_review_trust_summary(report: dict) -> None:
     border = "yellow" if not_checked else (
         "green" if report["trust_level"] == "HIGH" else ("yellow" if report["trust_level"] == "MEDIUM" else "red")
     )
-    fingerprint_line = ""
-    if report.get("policy_fingerprint"):
-        fingerprint_line = f"\n[bold]Rulebook fingerprint:[/bold] {report['policy_fingerprint']}"
     console.print(
         Panel(
             f"[bold]Evidence status:[/bold] {status}\n"
             f"[bold]What this means:[/bold] {report['trust_message']}\n"
-            f"[bold]Reviewer guidance:[/bold] {guidance}{unchecked_line}{fingerprint_line}",
+            f"[bold]Reviewer guidance:[/bold] {guidance}{unchecked_line}",
             title="Trust Check",
             border_style=border,
         )
     )
+    if report.get("policy_fingerprint"):
+        # Outside the panel (which hard-wraps): one unwrapped plain line.
+        typer.echo(f"Rulebook fingerprint: {report['policy_fingerprint']}")
 
 
 @app.callback(invoke_without_command=True)

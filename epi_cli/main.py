@@ -1350,7 +1350,7 @@ def analyze(
             _sim_items = _not_checked_items(_sim_pe)
             _print_not_checked(_sim_items)
             if isinstance(_sim_pe, dict) and _sim_pe.get("policy_fingerprint"):
-                console.print(f"  Policy fingerprint: {_sim_pe['policy_fingerprint']}")
+                typer.echo(f"Policy fingerprint: {_sim_pe['policy_fingerprint']}")
             console.print()
             raise typer.Exit(1 if (fail_on_not_checked and _sim_items) else 0)
         except typer.Exit:
@@ -1394,7 +1394,7 @@ def analyze(
         _sealed_pe = None
     not_checked_items = _not_checked_items(_sealed_pe)
     if isinstance(_sealed_pe, dict) and _sealed_pe.get("policy_fingerprint"):
-        console.print(f"  Policy fingerprint: {_sealed_pe['policy_fingerprint']}")
+        typer.echo(f"Policy fingerprint: {_sealed_pe['policy_fingerprint']}")
     if not_checked_items:
         _print_not_checked(not_checked_items)
     elif analysis.get("controls_not_checked"):
