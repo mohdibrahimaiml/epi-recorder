@@ -1716,6 +1716,10 @@ def keys(
         real_epi = Path.home() / ".epi"
         allowed_cache_paths: list[Path] = [
             root / "view-cache" for root in (state, real_epi)
+        ] + [
+            # Legacy fetched SCITT keys: verify no longer reads or writes
+            # this cache (keys must be pinned), so it is safe to delete.
+            real_epi / "scitt_service_keys",
         ]
 
         protected = {
@@ -1729,7 +1733,6 @@ def keys(
                 os.getenv("EPI_APPROVER_KEYS_DIR")
                 or (real_epi / "approver_keys")
             ),
-            real_epi / "scitt_service_keys",
             state / "keys",
             state / "trusted_keys",
             state / "trusted_approvers",

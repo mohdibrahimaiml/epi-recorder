@@ -380,21 +380,21 @@ _AIUC1_WORDS = {
 }
 
 
-def _fetch_scitt_service_key(service_url: str | None, *, offline: bool = False) -> bytes | None:
-    """
-    Fetch and cache the SCITT transparency service's Ed25519 public key.
+def _pinned_scitt_service_key(service_url: str | None, *, offline: bool = False) -> bytes | None:
+    """The locally pinned SCITT service key for ``service_url``, or None.
 
-    Args:
-        service_url: URL of the SCITT service (e.g., https://scitt.epilabs.org)
-        offline: when True, never fetch — cache/local only.
-
-    Returns:
-        32-byte raw Ed25519 public key, or None if unavailable.
+    Pure local lookup — verify never fetches a key from a URL found in the
+    file being verified (anyone can run a "transparency service" and sign
+    receipts with their own key), and never contacts the service at all.
+    ``offline`` is accepted for call-site compatibility and ignored: there
+    is no network path left to gate. ``"local"`` keeps its existing
+    behaviour (the issuing machine's own local service key, if present).
+    Keys previously cached under ~/.epi/scitt_service_keys/ from fetched
+    URLs are deliberately ignored — they were never pinned.
     """
     if not service_url:
         return None
 
-    # Local/offline SCITT service: read the service public key from disk.
     if service_url.lower() == "local":
         from epi_core.local_scitt import _service_public_key_path, service_public_key
 
@@ -404,42 +404,9 @@ def _fetch_scitt_service_key(service_url: str | None, *, offline: bool = False) 
             return None
         return service_public_key()
 
-    import hashlib
-    from pathlib import Path
+    from epi_core.scitt_trust import pinned_scitt_service_key
 
-    cache_dir = Path.home() / ".epi" / "scitt_service_keys"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_key = hashlib.sha256(service_url.encode()).hexdigest()[:16]
-    cache_file = cache_dir / f"{cache_key}.pub"
-
-    # Return cached key if present and not expired (24h TTL)
-    CACHE_TTL_SECONDS = 86400
-    if cache_file.exists():
-        try:
-            import time
-            if time.time() - cache_file.stat().st_mtime < CACHE_TTL_SECONDS:
-                return bytes.fromhex(cache_file.read_text().strip())
-            # Expired: delete and fall through to re-fetch
-            cache_file.unlink(missing_ok=True)
-        except Exception:
-            pass
-
-    # Offline: cache/local only, never fetch.
-    if offline:
-        return None
-
-    # Fetch from service
-    try:
-        from epi_core.scitt import SCITTServiceClient
-        client = SCITTServiceClient(service_url)
-        key_bytes = client.get_public_key()
-        cache_file.write_text(key_bytes.hex())
-        tmp = cache_file.with_suffix(".tmp")
-        tmp.write_text(key_bytes.hex())
-        tmp.replace(cache_file)
-        return key_bytes
-    except Exception:
-        return None
+    return pinned_scitt_service_key(service_url)
 
 
 def _is_cbor_spec(sv: str | None) -> bool:
@@ -853,11 +820,11 @@ def _format_release_lines(info: dict) -> list[str]:
         else ("dim" if status in _RELEASE_NEUTRAL_STATUSES else ("red" if status in _RELEASE_FAIL_STATUSES else "yellow"))
     )
     detail = str(info.get("detail") or "")
-    line = f"  [{color}]- Release:      {label}  {text}[/{color}]"
+    line = f"  [{color}]- Release:      {_rich_escape(label)}  {_rich_escape(text)}[/{color}]"
     if info.get("release_discovery") == "next_to_decision" and info.get("path"):
         line += (
             "\n  [dim]                using release file next to the decision: "
-            f"{Path(str(info['path'])).name}[/dim]"
+            f"{_rich_escape(Path(str(info['path'])).name)}[/dim]"
         )
     if int(info.get("release_duplicates_skipped") or 0) > 0:
         line += (
@@ -882,7 +849,7 @@ def _format_release_lines(info: dict) -> list[str]:
             f"{approvals.get('have', 0)}/{approvals.get('required', 0)}[/dim]"
         )
     if detail and status != "match":
-        line += f"\n  [dim]                {detail}[/dim]"
+        line += f"\n  [dim]                {_rich_escape(detail)}[/dim]"
     if status == "dirty" and not detail:
         line += "\n  [dim]                built from uncommitted code[/dim]"
     order = info.get("order") or {}
@@ -891,7 +858,7 @@ def _format_release_lines(info: dict) -> list[str]:
         independent = "" if order.get("independent") else ", not independent"
         line += (
             f"\n  [dim]- Order:        {str(order.get('status') or '').replace('_', ' ')} "
-            f"(basis: {basis}{independent})[/dim]"
+            f"(basis: {_rich_escape(basis)}{independent})[/dim]"
         )
     return [line]
 
@@ -963,22 +930,22 @@ def _format_pre_action_lines(info: dict) -> list[str]:
         approver = item.get("approver") or "an unknown approver"
         if status == "unknown_approver":
             lines.append(
-                f"  [{color}]- Pre-action:  signed by {approver} - APPROVER NOT PINNED[/{color}]"
+                f"  [{color}]- Pre-action:  signed by {_rich_escape(approver)} - APPROVER NOT PINNED[/{color}]"
             )
             lines.append(
                 "  [dim]                signature is valid; pin the approver to count it: "
                 "epi approvers add <their-key-file> --name '"
-                f"{approver}'[/dim]"
+                f"{_rich_escape(approver)}'[/dim]"
             )
         else:
             lines.append(
-                f"  [{color}]- Pre-action:  {label} ({approver})[/{color}]"
+                f"  [{color}]- Pre-action:  {_rich_escape(label)} ({_rich_escape(approver)})[/{color}]"
             )
         lines.append(
-            f"  [dim]                basis: {item.get('basis')}[/dim]"
+            f"  [dim]                basis: {_rich_escape(item.get('basis') or '')}[/dim]"
         )
         for finding in item.get("findings") or []:
-            lines.append(f"  [dim]                {finding}[/dim]")
+            lines.append(f"  [dim]                {_rich_escape(finding)}[/dim]")
     return lines
 
 
@@ -1000,18 +967,18 @@ def _format_sequence_line(info: dict) -> str:
                 "customer's own witness[/yellow]"
             )
         return (
-            f"  [yellow]- Sequence:     #{seq} of chain {chain}… — this seal is "
+            f"  [yellow]- Sequence:     #{seq} of chain {_rich_escape(chain)}… — this seal is "
             "not in the log[/yellow]"
         )
     if per_audience and info.get("contiguous") is None:
         return (
-            f"  [green]- Sequence:     #{seq} of chain {chain}…, present in this "
+            f"  [green]- Sequence:     #{seq} of chain {_rich_escape(chain)}…, present in this "
             "log[/green]"
         )
     if info.get("contiguous"):
         return (
-            f"  [green]- Sequence:     #{seq} of chain {chain}…, log contiguous "
-            f"{info.get('range')}[/green]"
+            f"  [green]- Sequence:     #{seq} of chain {_rich_escape(chain)}…, log contiguous "
+            f"{_rich_escape(info.get('range'))}[/green]"
         )
     return (
         f"  [yellow]- Sequence:     #{seq} — log has gaps "
@@ -1769,7 +1736,7 @@ def _write_verification_report(report: dict, epi_file: Path, report_out: Path) -
     lines = [
         "EPI VERIFICATION REPORT",
         f"Generated: {generated}",
-        f"File: {epi_file.name}",
+        f"File: {_single_line(epi_file.name)}",
         "",
         f"RESULT: {result_line}",
         f"Trust Level: {report['trust_level']}",
@@ -1778,14 +1745,14 @@ def _write_verification_report(report: dict, epi_file: Path, report_out: Path) -
         f"Signature Check:  {sig_line}",
         "",
         "ARTIFACT DETAILS",
-        f"Workflow:     {report['workflow_id']}",
+        f"Workflow:     {_single_line(report['workflow_id'])}",
         f"Created:      {report['created_at']}",
         f"Spec Version: {report['spec_version']}",
         suitable,
         "",
         "---",
         "Verified by EPI (Evidence Packaged Infrastructure)",
-        f"epi verify {epi_file.name}",
+        f"epi verify {_single_line(epi_file.name)}",
     ]
     report_out.parent.mkdir(parents=True, exist_ok=True)
     report_out.write_text("\n".join(lines), encoding="utf-8")
@@ -2298,6 +2265,8 @@ def verify_command(
 
         # ========== STEP 4.5: TRANSPARENCY CHECKS (SCITT) ==========
         transparency_ok: bool | None = None
+        scitt_service_trusted = False
+        scitt_service_name: str | None = None
         scitt_info = (manifest.governance or {}).get("scitt") if manifest.governance else None
         if scitt_info:
             if verbose:
@@ -2327,11 +2296,19 @@ def verify_command(
                 # Verify statement against manifest (structure + payload hash)
                 verify_scitt_statement(statement_bytes, manifest, public_key_bytes=None)
 
-                # Verify receipt signature against statement
-                # Fetch service public key from the transparency service or cache
-                service_pub_key = _fetch_scitt_service_key(
-                    scitt_info.get("service_url"), offline=offline
-                )
+                # Verify receipt signature against the *pinned* service key.
+                # No fetch: a service the verifier has not pinned with
+                # `epi scitt trust` is NOT CHECKED (transparency_ok stays
+                # None), never verified from a key the file's author chose.
+                _scitt_url = scitt_info.get("service_url")
+                if _scitt_url and str(_scitt_url).strip().lower() != "local":
+                    from epi_core.scitt_trust import pinned_scitt_service
+
+                    _pinned_entry = pinned_scitt_service(_scitt_url)
+                    if _pinned_entry is not None:
+                        scitt_service_trusted = True
+                        scitt_service_name = _pinned_entry.get("name")
+                service_pub_key = _pinned_scitt_service_key(_scitt_url)
                 if service_pub_key:
                     try:
                         from epi_core.scitt import verify_scitt_receipt
@@ -2348,14 +2325,14 @@ def verify_command(
                         if verbose:
                             console.print(f"  [red][FAIL][/red] SCITT receipt signature invalid: {exc}")
                 else:
-                    # Service key unavailable: structural shape alone is NOT proof.
-                    # Report unknown (None) so callers cannot mistake it for a
-                    # cryptographic verification.
+                    # No pinned (or local) key: structural shape alone is NOT
+                    # proof. Report unknown (None, NOT CHECKED) so callers
+                    # cannot mistake it for a cryptographic verification.
                     receipt = cbor2.loads(receipt_bytes)
                     if isinstance(receipt, cbor2.CBORTag) and receipt.tag == 18:
                         transparency_ok = None
                         if verbose:
-                            console.print("  [yellow][WARN][/yellow] SCITT receipt structurally shaped (COSE tag 18) but service key unavailable — transparency UNVERIFIED, not verified")
+                            console.print("  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED (service not pinned here; epi scitt trust <service>)")
                     else:
                         transparency_ok = False
 
@@ -2476,6 +2453,8 @@ def verify_command(
             chain_ok=chain_ok,
             chain_present=chain_present,
             transparency_ok=transparency_ok,
+            scitt_service_trusted=scitt_service_trusted,
+            scitt_service_name=scitt_service_name,
             completeness_gaps=seq_comp_gaps,
             forensic_reason=forensic_reason,
             event_audit=event_audit_facts,
@@ -3215,14 +3194,30 @@ def verify_command(
         raise typer.Exit(1)
 
 
-def _rich_escape(text: object) -> str:
-    """Literal text for a rich-markup line (a decision may contain brackets)."""
+def _single_line(text: object, limit: int | None = None) -> str:
+    """One-line text: control characters (incl. ESC/newlines) become spaces."""
+    cleaned = "".join(" " if (ord(ch) < 32 or ord(ch) == 127) else ch for ch in str(text))
+    if limit is not None and len(cleaned) > limit:
+        cleaned = cleaned[:limit].rstrip() + "…"
+    return cleaned
+
+
+def _rich_escape(text: object, limit: int | None = None) -> str:
+    """Literal text for a rich-markup line (a decision may contain brackets).
+
+    Also strips control characters (newlines/tabs/CR become spaces): a
+    manifest-sourced string must never be able to start a fake new line or
+    inject a markup tag into the report. With ``limit``, the displayed text
+    is capped (plus an ellipsis) so a huge file-supplied value cannot flood
+    the report.
+    """
+    cleaned = _single_line(text, limit)
     try:
         from rich.markup import escape as _escape
 
-        return _escape(str(text))
+        return _escape(cleaned)
     except Exception:
-        return str(text).replace("[", "\\[")
+        return cleaned.replace("[", "\\[")
 
 
 def _sealed_decision_summary(steps: list) -> str | None:
@@ -3457,7 +3452,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _cp = _cap.get("capture_path", "unknown")
         _ce = _cap.get("gateway_enforcement", "not_applicable")
         content_lines.append(
-            f"[bold]CAPTURE: path={_cp} enforcement={_ce}[/bold]"
+            f"[bold]CAPTURE: path={_rich_escape(_cp)} enforcement={_rich_escape(_ce)}[/bold]"
         )
         if _downgrade_n > 0 and decision_status != "FAIL":
             content_lines.append(
@@ -3484,9 +3479,9 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
                 "[dim]— UNVERIFIED IDENTITY (seal valid · signer unknown)[/dim]"
             )
     else:
-        content_lines.append(f"[bold]DECISION: {decision_status}[/bold]")
-    content_lines.append(f"Policy: {decision_policy}")
-    content_lines.append(f"Reason: {decision_reason}")
+        content_lines.append(f"[bold]DECISION: {_rich_escape(decision_status)}[/bold]")
+    content_lines.append(f"Policy: {_rich_escape(decision_policy)}")
+    content_lines.append(f"Reason: {_rich_escape(decision_reason)}")
     sealed_decision = report.get("sealed_decision")
     if sealed_decision is None:
         try:
@@ -3526,7 +3521,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         # Self-asserted identity must not read as green/pinned (red-team F-19).
         id_color = "yellow"
         id_status_display = "SELF-ASSERTED (not pinned)"
-    content_lines.append(f"  [{id_color}]- Status:       {id_status_display}[/{id_color}]")
+    content_lines.append(f"  [{id_color}]- Status:       {_rich_escape(id_status_display)}[/{id_color}]")
     if self_asserted:
         content_lines.append(
             "  [yellow]- Trust:        The signer published this key in their own DID "
@@ -3559,10 +3554,10 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _canon_fp and identity_name
         and str(identity_name).replace(" ", "") == _canon_fp.replace(" ", "")
     )
-    content_lines.append(f"  - Name:         {'—' if _name_is_fp else (identity_name or '—')}")
+    content_lines.append(f"  - Name:         {'—' if _name_is_fp else _rich_escape(identity_name or '—')}")
     if _canon_fp:
         content_lines.append(
-            f"  - Fingerprint:  {_canon_fp}  [dim](confirm with the sender by phone)[/dim]"
+            f"  - Fingerprint:  {_rich_escape(_canon_fp)}  [dim](confirm with the sender by phone)[/dim]"
         )
     else:
         fp = None
@@ -3571,10 +3566,10 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         if not fp:
             fp = public_key_id
         if fp:
-            content_lines.append(f"  - Fingerprint:  {fp}…")
+            content_lines.append(f"  - Fingerprint:  {_rich_escape(fp)}…")
     local_name = identity.get("local_key_name") if isinstance(identity, dict) else None
     if local_name:
-        content_lines.append(f"  - Local key:    {local_name} (matches this computer — not org pin)")
+        content_lines.append(f"  - Local key:    {_rich_escape(local_name)} (matches this computer — not org pin)")
     did_identity = identity.get("did") if isinstance(identity, dict) else None
     if did_identity:
         _det = str(identity.get("detail") or "") if isinstance(identity, dict) else ""
@@ -3584,25 +3579,25 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             _did_note = ""  # the Detail line already says what happened
         else:
             _did_note = "(claimed by the file; not checked)"
-        content_lines.append(f"  - DID:          {did_identity} {_did_note}".rstrip())
+        content_lines.append(f"  - DID:          {_rich_escape(did_identity)} {_did_note}".rstrip())
     if org_root:
         # Named only — this command never verifies a bundle. Point at the
         # command that does, same honesty as the browser viewer tooltip.
         # Two lines, command first on its own: a narrow terminal can only
         # wrap after the variable tail, never inside the command phrase.
         content_lines.append(
-            f"  - Org root:     {str(org_root)[:16]}… (named, not verified here)"
+            f"  - Org root:     {_rich_escape(str(org_root)[:16])}… (named, not verified here)"
         )
         file_name = Path(epi_file).name if hasattr(epi_file, "name") or isinstance(epi_file, str) else str(epi_file)
         content_lines.append(
-            f"  confirm: epi org bundle verify {file_name} <bundle.json>"
+            f"  confirm: epi org bundle verify {_rich_escape(file_name)} <bundle.json>"
         )
-    content_lines.append(f"  - Detail:       {identity_detail}")
+    content_lines.append(f"  - Detail:       {_rich_escape(identity_detail)}")
     if "LISTED" in str(identity_detail) and identity_name:
         # WP-SEC-4: the key appears in the public registry file, which is
         # unsigned and informational only — never a pin. Say so explicitly.
         content_lines.append(
-            f'  - Registry:     listed as "{identity_name}" by epilabs.org (not a pin)'
+            f'  - Registry:     listed as "{_rich_escape(identity_name)}" by epilabs.org (not a pin)'
         )
     content_lines.append("")
 
@@ -3638,7 +3633,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
     if f_ok:
         content_lines.append(f"  [{f_color}]- Forensic:     {f_text}[/{f_color}]")
     else:
-        detail = f" — {f_reason}" if f_reason else ""
+        detail = f" — {_rich_escape(f_reason)}" if f_reason else ""
         content_lines.append(f"  [{f_color}]- Forensic:     {f_text}{detail}[/{f_color}]")
 
     # Timestamp status — validated offline by epi verify against pinned TSA
@@ -3665,11 +3660,11 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
                     provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
                     tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
                     gen_time = notar_data.get("tsa_genTime") or ""
-                    notarization_status = f"yellow]RFC 3161 token present ({provider}"
+                    notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
                     if tsa_url:
-                        notarization_status += f" via {tsa_url}"
+                        notarization_status += f" via {_rich_escape(tsa_url)}"
                     if gen_time:
-                        notarization_status += f" · genTime {gen_time}"
+                        notarization_status += f" · genTime {_rich_escape(gen_time)}"
                     notarization_status += "; signature not validated)"
         except Exception:
             pass
@@ -3689,7 +3684,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _ts_legacy = [e for e in _seal_entries if e.get("status") == "legacy"]
         if _ts_invalid:
             content_lines.append(
-                f"  [red]- Timestamp:    INVALID — {_ts_invalid[0].get('detail')}[/red]"
+                f"  [red]- Timestamp:    INVALID — {_rich_escape(_ts_invalid[0].get('detail') or '')}[/red]"
             )
         elif _ts_valid:
             _ts_earliest = min(e["gen_time"] for e in _ts_valid if e.get("gen_time"))
@@ -3710,7 +3705,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
                     "(CONTENTS-ONLY — signing key not bound)"
                 )
             content_lines.append(
-                f"  [green]- Timestamp:    VERIFIED — {_ts_what} ({_ts_where})[/green]"
+                f"  [green]- Timestamp:    VERIFIED — {_rich_escape(_ts_what)} ({_rich_escape(_ts_where)})[/green]"
             )
             # T4-S4: separate caveat line when the timestamp doesn't bind the key.
             if not _ts_keyed:
@@ -3727,7 +3722,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             content_lines.append("  - Timestamp:    none")
         if _ts_block.get("clock_warning"):
             content_lines.append(
-                f"  [yellow]- Clock:       {_ts_block['clock_warning']}[/yellow]"
+                f"  [yellow]- Clock:       {_rich_escape(_ts_block['clock_warning'])}[/yellow]"
             )
 
     # Customer witness log check (--witness-log). Silent unless requested.
@@ -3737,18 +3732,18 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
     if _wit_status == "WITNESSED" and not _file_ok:
         _received = _wit.get("received_at") or "unknown time"
         content_lines.append(
-            f"  [red]- Witness:      a report for this case exists (received {_received}), "
+            f"  [red]- Witness:      a report for this case exists (received {_rich_escape(_received)}), "
             "but THIS file was altered — it is not what was reported[/red]"
         )
     elif _wit_status == "WITNESSED":
         _received = _wit.get("received_at") or "unknown time"
         if _wit.get("mode") == "verified-receipt":
             content_lines.append(
-                f"  [green]- Witness:      WITNESSED — verified witness receipt (received {_received})[/green]"
+                f"  [green]- Witness:      WITNESSED — verified witness receipt (received {_rich_escape(_received)})[/green]"
             )
         else:
             content_lines.append(
-                f"  [green]- Witness:      WITNESSED — YOUR OWN LOG (unsigned) (received {_received})[/green]"
+                f"  [green]- Witness:      WITNESSED — YOUR OWN LOG (unsigned) (received {_rich_escape(_received)})[/green]"
             )
             content_lines.append(
                 "  [dim]                Trusted only because you kept this log yourself; a file "
@@ -3765,15 +3760,15 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         )
     elif _wit_status == "UNREADABLE":
         content_lines.append(
-            f"  [red]- Witness:      NOT CHECKED — {_wit.get('detail')}[/red]"
+            f"  [red]- Witness:      NOT CHECKED — {_rich_escape(_wit.get('detail') or '')}[/red]"
         )
     elif _wit_status == "NOT CONFIRMED":
         content_lines.append(
-            f"  [red]- Witness:      STAMP NOT CONFIRMED — {_wit.get('detail')}[/red]"
+            f"  [red]- Witness:      STAMP NOT CONFIRMED — {_rich_escape(_wit.get('detail') or '')}[/red]"
         )
     elif _wit_status == "MISMATCH":
         content_lines.append(
-            f"  [red]- Witness:      DIFFERENT VERSION — {_wit.get('detail')}[/red]"
+            f"  [red]- Witness:      DIFFERENT VERSION — {_rich_escape(_wit.get('detail') or '')}[/red]"
         )
 
     # Seal-chain position, only when a witness log was checked (or attempted).
@@ -3811,7 +3806,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             "FAILED": "red",
         }.get(_h_status, "yellow")
         content_lines.append(
-            f"  [{_h_color}]- Human approval: {_h_status} — {_human.get('detail') or ''}[/{_h_color}]"
+            f"  [{_h_color}]- Human approval: {_h_status} — {_rich_escape(_human.get('detail') or '')}[/{_h_color}]"
         )
 
     # Who signed in when the sealer ran (EPI evidence server, optional sign-in).
@@ -3831,7 +3826,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
                             or f"account {str(_who.get('account_id', ''))[:8]}"
                         )
                         content_lines.append(
-                            f"  - Signed in:    {_label} via {_who.get('verified_by', 'identity provider')} "
+                            f"  - Signed in:    {_rich_escape(_label)} via {_rich_escape(_who.get('verified_by', 'identity provider'))} "
                             "[dim](asserted by the sealing server; not proof of who typed the chat)[/dim]"
                         )
         except Exception:
@@ -3842,13 +3837,13 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _gaps = _cap.get("known_gaps") or []
         _surfaces = _cap.get("instrumented_surfaces") or []
         _stream = _cap.get("streaming", False)
-        content_lines.append(f"  - Capture:      path={_cap.get('capture_path', 'unknown')} streaming={str(_stream).lower()}")
+        content_lines.append(f"  - Capture:      path={_rich_escape(_cap.get('capture_path', 'unknown'))} streaming={str(_stream).lower()}")
         if _surfaces and verbose:
             # Internal hook names: useful to engineers, noise to reviewers.
-            content_lines.append(f"  - Surfaces:     {', '.join([str(s) for s in _surfaces[:6]])}{' …' if len(_surfaces) > 6 else ''}")
+            content_lines.append(f"  - Surfaces:     {_rich_escape(', '.join([str(s) for s in _surfaces[:6]]))}{' …' if len(_surfaces) > 6 else ''}")
         _active = _cap.get("active_surfaces") or []
         if _active:
-            content_lines.append(f"  - Active:       {', '.join([str(s) for s in _active[:6]])}{' …' if len(_active) > 6 else ''}")
+            content_lines.append(f"  - Active:       {_rich_escape(', '.join([str(s) for s in _active[:6]]))}{' …' if len(_active) > 6 else ''}")
         else:
             content_lines.append(
                 "  - Active:       no auto-captured calls (steps were logged by the program itself)"
@@ -3856,7 +3851,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         if _gaps:
             content_lines.append(f"  - Known gaps:   {len(_gaps)} declared (not captured by this recording)")
             for _g in (_gaps if verbose else _gaps[:3]):
-                content_lines.append(f"      · {str(_g)[:100]}")
+                content_lines.append(f"      · {_rich_escape(str(_g)[:100])}")
             if len(_gaps) > 3 and not verbose:
                 content_lines.append(f"      · … {len(_gaps) - 3} more (epi verify -v)")
 
@@ -3871,7 +3866,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         elif _cp_count > 0:
             content_lines.append(f"  [red]- Checkpoints:  {_cp_count} record(s), ISSUES FOUND[/red]")
             for _m in _cp_msgs[:3]:
-                content_lines.append(f"  [red]  {_m}[/red]")
+                content_lines.append(f"  [red]  {_rich_escape(_m)}[/red]")
         else:
             content_lines.append("  - Checkpoints:  none (seal-time notarization only)")
 
@@ -3891,9 +3886,21 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
     )
     if transparency_ok is not None and not _is_local_scitt:
         # Independent service: one clear VERIFIED / FAILED line.
-        t_color = "green" if transparency_ok else "red"
-        t_text = "VERIFIED" if transparency_ok else "FAILED"
-        content_lines.append(f"  [{t_color}]- Transparency: {t_text} (SCITT)[/{t_color}]")
+        if transparency_ok:
+            _pname = facts.get("scitt_service_name") or "pinned service"
+            content_lines.append(f"  [green]- Transparency: VERIFIED (SCITT, {_rich_escape(_pname)})[/green]")
+        else:
+            content_lines.append("  [red]- Transparency: FAILED (SCITT)[/red]")
+    elif transparency_ok is None and not _is_local_scitt and _scitt_url_any:
+        # Receipt present but its service is not pinned here: not checked,
+        # never verified from a key the file's author chose. (Host extracted
+        # with plain string ops: verify.py must not import urllib at all —
+        # test_open_core_boundary keeps the verifier import-clean/offline.)
+        _host = str(_scitt_url_any).split("://", 1)[-1].split("/")[0].rsplit("@", 1)[-1].split(":")[0] or str(_scitt_url_any)
+        content_lines.append(
+            f"  [yellow]- Transparency: NOT CHECKED — receipt from {_rich_escape(_host, 200)}, a service you haven't "
+            f"trusted (epi scitt trust {_rich_escape(_scitt_url_any, 200)})[/yellow]"
+        )
     if _is_local_scitt:
         # A local receipt that failed validation keeps its own FAIL line first:
         # the caveat below must never soften or replace a hard failure.
@@ -3922,17 +3929,17 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             d_label = domain.get("label", domain_id)
             d_color = _AIUC1_COLORS.get(d_status, "dim")
             d_text = _AIUC1_WORDS.get(d_status, d_status)
-            content_lines.append(f"  [{d_color}]{domain_id}. {d_label}: {d_text}[/{d_color}]")
+            content_lines.append(f"  [{d_color}]{domain_id}. {_rich_escape(d_label)}: {_rich_escape(d_text)}[/{d_color}]")
         overall = aiuc1_data.get("overall", "UNKNOWN")
         o_color = _AIUC1_COLORS.get(overall, "dim")
         o_text = _AIUC1_WORDS.get(overall, overall)
-        content_lines.append(f"  [{o_color}]All domains: {o_text}[/{o_color}]")
+        content_lines.append(f"  [{o_color}]All domains: {_rich_escape(o_text)}[/{o_color}]")
 
     if "warnings" in report and report["warnings"]:
         content_lines.append("")
         content_lines.append("[bold yellow]Warnings:[/bold yellow]")
         for w in report["warnings"]:
-            content_lines.append(f"  [yellow]![/yellow] {w}")
+            content_lines.append(f"  [yellow]![/yellow] {_rich_escape(w)}")
 
     # Pin / strict guidance when seal is valid but signer is not org-pinned
     if (
@@ -3953,7 +3960,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             )
         if id_upper == "LOCAL":
             _own = (identity.get("local_key_name") if isinstance(identity, dict) else None) or "default"
-            content_lines.append(f"[dim]  Your own key: epi keys trust {_own}[/dim]")
+            content_lines.append(f"[dim]  Your own key: epi keys trust {_rich_escape(_own)}[/dim]")
         else:
             content_lines.append(
                 "[dim]  Pin the sender's key obtained from them directly — never from this file:[/dim]"
@@ -3972,7 +3979,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
                 "Type the one the sender reads to you; the command refuses if they differ.[/dim]"
             )
         content_lines.append(
-            f'[dim]  epi verify "{epi_file}" --policy strict[/dim]'
+            f'[dim]  epi verify "{_rich_escape(epi_file)}" --policy strict[/dim]'
         )
         content_lines.append(
             "[dim]For insurers / claim acceptance: always use --policy strict "
