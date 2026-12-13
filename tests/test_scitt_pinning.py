@@ -158,7 +158,7 @@ def test_unpinned_service_is_not_checked_and_stays_low(tmp_path, signing_key, pi
     text_result = runner.invoke(main_app, ["verify", str(epi_path), "-v"])
     assert "NOT CHECKED" in text_result.output
     # Ordinary URLs print unchanged (escaping must not mangle them).
-    assert "https://attacker.example.com" in text_result.output
+    assert re.search(r"epi scitt trust https://attacker\.example\.com", text_result.output)
     assert "VERIFIED (SCITT" not in text_result.output
 
 
