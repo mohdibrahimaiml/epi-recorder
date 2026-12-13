@@ -75,7 +75,10 @@ All notable changes to EPI Recorder are documented here.
   *request* (or a rejection, or an approval for a different action) no longer
   counts as approval, a required step must have succeeded, and threshold
   breaches are judged on tool calls and decisions rather than lookup
-  responses. To fix a rule that turns not checked: run `epi policy test` on a
+  responses. A required step logged without a result — a call with no
+  recorded response — now counts as not succeeded: record the result of the
+  required step (for example with `tool_result`) as well as the call. To fix
+  a rule that turns not checked: run `epi policy test` on a
   real run — it lists the action and field names actually seen — and rename
   the rule to match them.
 
