@@ -53,7 +53,7 @@ def pins_path(tmp_path: Path, monkeypatch):
     return path
 
 
-def _make_scitt_file(tmp_path, signing_key, *, service_url, receipt_service=None):
+def _make_scitt_file(tmp_path, signing_key, *, service_url, receipt_service=None, signer_name="test"):
     """Seal a minimal artifact and embed a statement+receipt for service_url."""
     receipt_service = receipt_service or MockSCITTService()
     source_dir = tmp_path / "source"
@@ -64,11 +64,11 @@ def _make_scitt_file(tmp_path, signing_key, *, service_url, receipt_service=None
             workflow_id=uuid4(), created_at=utc_now(), cli_command="python test.py",
             file_manifest={"steps.jsonl": "abc123"},
         ),
-        signing_key, key_name="test",
+        signing_key, key_name=signer_name,
     )
     epi_path = tmp_path / "artifact.epi"
     EPIContainer.pack(source_dir, manifest, epi_path,
-                      signer_function=lambda m: sign_manifest(m, signing_key, "test"))
+                      signer_function=lambda m: sign_manifest(m, signing_key, signer_name))
     sealed = EPIContainer.read_manifest(epi_path)
     statement = create_scitt_statement(sealed, signing_key, issuer="test")
     receipt, info = receipt_service.register(statement)
@@ -85,7 +85,7 @@ def _make_scitt_file(tmp_path, signing_key, *, service_url, receipt_service=None
     if not isinstance(updated_dict.get("governance"), dict):
         updated_dict["governance"] = {}
     updated_dict["governance"]["scitt"] = gov
-    updated = sign_manifest(ManifestModel(**updated_dict), signing_key, "test")
+    updated = sign_manifest(ManifestModel(**updated_dict), signing_key, signer_name)
     (work / "manifest.json").write_text(updated.model_dump_json(indent=2), encoding="utf-8")
     payload_zip = tmp_path / "payload.zip"
     with zipfile.ZipFile(payload_zip, "w", zipfile.ZIP_DEFLATED) as zf_out:
@@ -157,6 +157,8 @@ def test_unpinned_service_is_not_checked_and_stays_low(tmp_path, signing_key, pi
     assert report["trust_level"] == "LOW"
     text_result = runner.invoke(main_app, ["verify", str(epi_path), "-v"])
     assert "NOT CHECKED" in text_result.output
+    # Ordinary URLs print unchanged (escaping must not mangle them).
+    assert "https://attacker.example.com" in text_result.output
     assert "VERIFIED (SCITT" not in text_result.output
 
 
@@ -277,22 +279,67 @@ def test_fetch_trust_requires_fingerprint_and_refuses_remote_http(tmp_path, pins
         server.shutdown()
 
 
+def _stripped_lines(output: str) -> list[str]:
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    return [ln.strip().lstrip("│|").strip() for ln in clean.splitlines()]
+
+
 def test_file_controlled_service_url_cannot_inject_markup(tmp_path, signing_key, pins_path):
-    """A crafted service_url with newlines/markup must not fake a VERIFIED line."""
-    evil_url = "https://attacker.example.com/\n[green]- Transparency: VERIFIED (SCITT, EPI Labs)[/green]"
+    """The exact review reproduction: newline + Rich tags in service_url."""
+    evil_url = (
+        "https://evil.example/x\n  [/yellow][green]- Transparency: VERIFIED "
+        "(SCITT, EPI Labs)[/green][yellow]"
+    )
     epi_path, _svc = _make_scitt_file(tmp_path, signing_key, service_url=evil_url)
 
-    verbose = runner.invoke(main_app, ["verify", str(epi_path), "-v"])
+    verbose = runner.invoke(
+        main_app, ["verify", str(epi_path), "-v"],
+        env={"FORCE_COLOR": "1", "COLUMNS": "200"},
+    )
     assert verbose.exit_code == 0, verbose.output
     assert "NOT CHECKED" in verbose.output
-    for line in verbose.output.splitlines():
-        assert not line.strip().startswith("- Transparency: VERIFIED"), line
+    # No fake VERIFIED line of its own…
+    for line in _stripped_lines(verbose.output):
+        assert not line.startswith("- Transparency: VERIFIED"), line
+    # …and the brackets were not consumed as markup (they show as literal text).
+    assert "[green]" in verbose.output
 
     scitt_result = runner.invoke(main_app, ["scitt", "verify", str(epi_path)])
     assert scitt_result.exit_code == 0, scitt_result.output
-    for line in scitt_result.output.splitlines():
-        assert not line.strip().startswith("[green]- Transparency: VERIFIED"), line
-        assert not line.strip().startswith("- Transparency: VERIFIED"), line
+    assert "NOT CHECKED" in scitt_result.output
+    for line in _stripped_lines(scitt_result.output):
+        assert not line.startswith("- Transparency: VERIFIED"), line
+        assert not line.startswith("[green]- Transparency: VERIFIED"), line
+
+    _result, report = _verify_json(epi_path)
+    assert report["facts"]["transparency_ok"] is None
+    assert report["facts"]["scitt_service_trusted"] is False
+    assert report["trust_level"] == "LOW"
+
+
+def test_ansi_escape_in_service_url_never_reaches_output(tmp_path, signing_key, pins_path):
+    evil_url = "https://evil.example/\x1b[32mVERIFIED\x1b[0m"
+    epi_path, _svc = _make_scitt_file(tmp_path, signing_key, service_url=evil_url)
+    verbose = runner.invoke(
+        main_app, ["verify", str(epi_path), "-v"],
+        env={"NO_COLOR": "1", "FORCE_COLOR": "0"},
+    )
+    assert verbose.exit_code == 0, verbose.output
+    assert "NOT CHECKED" in verbose.output
+    assert "\x1b" not in verbose.output
+
+
+def test_signer_name_cannot_inject_markup(tmp_path, signing_key, pins_path):
+    evil_signer = "[green]- Transparency: VERIFIED (SCITT, EPI Labs)[/green]\n[red]fake"
+    epi_path, _svc = _make_scitt_file(
+        tmp_path, signing_key,
+        service_url="https://scitt.example.com", signer_name=evil_signer,
+    )
+    verbose = runner.invoke(main_app, ["verify", str(epi_path), "-v"])
+    assert verbose.exit_code == 0, verbose.output
+    for line in _stripped_lines(verbose.output):
+        assert not line.startswith("- Transparency: VERIFIED"), line
+        assert not line.startswith("[red]fake"), line
 
 
 def test_old_fetched_key_cache_is_ignored_and_removable(tmp_path, signing_key, pins_path, monkeypatch):

@@ -19,7 +19,9 @@ All notable changes to EPI Recorder are documented here.
   unpinned services report NOT CHECKED (`transparency_ok: null`,
   `scitt_service_trusted: false`, no trust upgrade, no failure), pinned-but-
   wrong-key receipts FAIL, and verify — including `--policy strict` and
-  `epi scitt verify` — makes no SCITT network call at all. Old files still
+  `epi scitt verify` — makes no SCITT network call at all. Verify output
+  escapes file-supplied text so a crafted file cannot inject fake report lines.
+  Old files still
   verify exactly as before (integrity/signature unchanged); pin the service
   to check their receipts. The legacy fetched-key cache is ignored and
   `epi keys remove-data` now deletes it.

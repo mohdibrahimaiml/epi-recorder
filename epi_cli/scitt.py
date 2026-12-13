@@ -425,8 +425,8 @@ def scitt_verify(
 
             _host = _urlsplit(str(service_url)).hostname or str(service_url)
             console.print(
-                f"  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED — service {_rich_escape(_host)} is not "
-                f"trusted here (epi scitt trust {_rich_escape(service_url)})."
+                f"  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED — service {_rich_escape(_host, 200)} is not "
+                f"trusted here (epi scitt trust {_rich_escape(service_url, 200)})."
             )
     else:
         console.print(
@@ -437,7 +437,7 @@ def scitt_verify(
 
     panel = Panel(
         f"[bold]Artifact:[/bold] {_rich_escape(epi_path)}\n"
-        f"[bold]Service:[/bold]  {_rich_escape(scitt_gov.get('service_url', 'unknown'))}\n"
+        f"[bold]Service:[/bold]  {_rich_escape(scitt_gov.get('service_url', 'unknown'), 200)}\n"
         f"[bold]Entry:[/bold]   {_rich_escape(scitt_gov.get('entry_id', 'unknown'))}\n"
         f"[bold]Issuer:[/bold]  {_rich_escape(scitt_gov.get('issuer', 'unknown'))}",
         title="[OK] SCITT Verification Complete" if receipt_checked else "[WARN] SCITT Verification Complete (receipt NOT CHECKED)",
@@ -535,7 +535,9 @@ def scitt_trust(
     except ValueError as exc:
         console.print(f"[red][FAIL][/red] {exc}")
         raise typer.Exit(1)
-    console.print(f"[green][OK][/green] Pinned SCITT service [bold]{entry['name']}[/bold] ({normalized})")
+    from epi_cli.verify import _rich_escape
+
+    console.print(f"[green][OK][/green] Pinned SCITT service [bold]{_rich_escape(entry['name'])}[/bold] ({_rich_escape(normalized)})")
     console.print(f"  [cyan]Fingerprint:[/cyan] {display_fp}")
     console.print("  [dim]Receipts from this service will now verify as VERIFIED (SCITT).[/dim]")
 
@@ -550,9 +552,11 @@ def scitt_trusted() -> None:
     if not entries:
         console.print("[dim]No SCITT services pinned. Pin one: epi scitt trust <url> --key <hex>[/dim]")
         return
+    from epi_cli.verify import _rich_escape
+
     for entry in entries:
         console.print(
-            f"{entry['service_url']}  {entry['name']}  "
+            f"{_rich_escape(entry['service_url'], 200)}  {_rich_escape(entry['name'])}  "
             f"{key_fingerprint(entry['public_key'])}  added {entry['added_at']}"
         )
 
@@ -566,7 +570,9 @@ def scitt_untrust(
 
     normalized = normalize_service_url(service_url)
     if unpin_scitt_service(normalized):
-        console.print(f"[green][OK][/green] Unpinned SCITT service {normalized}.")
+        from epi_cli.verify import _rich_escape
+
+        console.print(f"[green][OK][/green] Unpinned SCITT service {_rich_escape(normalized)}.")
     else:
         console.print(f"[red][FAIL][/red] No pinned SCITT service matches {service_url!r}.")
         raise typer.Exit(1)

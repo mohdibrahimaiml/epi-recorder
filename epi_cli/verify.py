@@ -1736,7 +1736,7 @@ def _write_verification_report(report: dict, epi_file: Path, report_out: Path) -
     lines = [
         "EPI VERIFICATION REPORT",
         f"Generated: {generated}",
-        f"File: {epi_file.name}",
+        f"File: {_single_line(epi_file.name)}",
         "",
         f"RESULT: {result_line}",
         f"Trust Level: {report['trust_level']}",
@@ -1745,14 +1745,14 @@ def _write_verification_report(report: dict, epi_file: Path, report_out: Path) -
         f"Signature Check:  {sig_line}",
         "",
         "ARTIFACT DETAILS",
-        f"Workflow:     {report['workflow_id']}",
+        f"Workflow:     {_single_line(report['workflow_id'])}",
         f"Created:      {report['created_at']}",
         f"Spec Version: {report['spec_version']}",
         suitable,
         "",
         "---",
         "Verified by EPI (Evidence Packaged Infrastructure)",
-        f"epi verify {epi_file.name}",
+        f"epi verify {_single_line(epi_file.name)}",
     ]
     report_out.parent.mkdir(parents=True, exist_ok=True)
     report_out.write_text("\n".join(lines), encoding="utf-8")
@@ -3194,16 +3194,24 @@ def verify_command(
         raise typer.Exit(1)
 
 
-def _rich_escape(text: object) -> str:
+def _single_line(text: object, limit: int | None = None) -> str:
+    """One-line text: control characters (incl. ESC/newlines) become spaces."""
+    cleaned = "".join(" " if (ord(ch) < 32 or ord(ch) == 127) else ch for ch in str(text))
+    if limit is not None and len(cleaned) > limit:
+        cleaned = cleaned[:limit].rstrip() + "…"
+    return cleaned
+
+
+def _rich_escape(text: object, limit: int | None = None) -> str:
     """Literal text for a rich-markup line (a decision may contain brackets).
 
     Also strips control characters (newlines/tabs/CR become spaces): a
     manifest-sourced string must never be able to start a fake new line or
-    inject a markup tag into the report.
+    inject a markup tag into the report. With ``limit``, the displayed text
+    is capped (plus an ellipsis) so a huge file-supplied value cannot flood
+    the report.
     """
-    cleaned = "".join(
-        " " if (ord(ch) < 32 or ord(ch) == 127) else ch for ch in str(text)
-    )
+    cleaned = _single_line(text, limit)
     try:
         from rich.markup import escape as _escape
 
@@ -3471,8 +3479,8 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
                 "[dim]— UNVERIFIED IDENTITY (seal valid · signer unknown)[/dim]"
             )
     else:
-        content_lines.append(f"[bold]DECISION: {decision_status}[/bold]")
-    content_lines.append(f"Policy: {decision_policy}")
+        content_lines.append(f"[bold]DECISION: {_rich_escape(decision_status)}[/bold]")
+    content_lines.append(f"Policy: {_rich_escape(decision_policy)}")
     content_lines.append(f"Reason: {_rich_escape(decision_reason)}")
     sealed_decision = report.get("sealed_decision")
     if sealed_decision is None:
@@ -3890,8 +3898,8 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         # test_open_core_boundary keeps the verifier import-clean/offline.)
         _host = str(_scitt_url_any).split("://", 1)[-1].split("/")[0].rsplit("@", 1)[-1].split(":")[0] or str(_scitt_url_any)
         content_lines.append(
-            f"  [yellow]- Transparency: NOT CHECKED — receipt from {_rich_escape(_host)}, a service you haven't "
-            f"trusted (epi scitt trust {_rich_escape(_scitt_url_any)})[/yellow]"
+            f"  [yellow]- Transparency: NOT CHECKED — receipt from {_rich_escape(_host, 200)}, a service you haven't "
+            f"trusted (epi scitt trust {_rich_escape(_scitt_url_any, 200)})[/yellow]"
         )
     if _is_local_scitt:
         # A local receipt that failed validation keeps its own FAIL line first:
@@ -3921,11 +3929,11 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             d_label = domain.get("label", domain_id)
             d_color = _AIUC1_COLORS.get(d_status, "dim")
             d_text = _AIUC1_WORDS.get(d_status, d_status)
-            content_lines.append(f"  [{d_color}]{domain_id}. {d_label}: {d_text}[/{d_color}]")
+            content_lines.append(f"  [{d_color}]{domain_id}. {_rich_escape(d_label)}: {_rich_escape(d_text)}[/{d_color}]")
         overall = aiuc1_data.get("overall", "UNKNOWN")
         o_color = _AIUC1_COLORS.get(overall, "dim")
         o_text = _AIUC1_WORDS.get(overall, overall)
-        content_lines.append(f"  [{o_color}]All domains: {o_text}[/{o_color}]")
+        content_lines.append(f"  [{o_color}]All domains: {_rich_escape(o_text)}[/{o_color}]")
 
     if "warnings" in report and report["warnings"]:
         content_lines.append("")
