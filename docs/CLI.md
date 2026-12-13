@@ -104,6 +104,9 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi review <file.epi>` | Confirm or dismiss policy-grounded issues and save human review notes. |
 | `epi review <file.epi> approve` | A person signs a human approval of a specific decision with their own key. See [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md). |
 | `epi approvers add` / `list` / `remove` / `keygen` / `link` | Pin human approvers (separate from trusted signer keys) and hold their keys. |
+| `epi scitt register <file.epi> --service <url>` | Register a sealed file with a SCITT transparency service (self-issued local receipt without `--service`). Registration contacts the service you chose; verification never does. |
+| `epi scitt trust <url> --key <hex\|path>` / `--fetch` | Pin a SCITT service's key locally — the only way its receipts verify as VERIFIED. `--fetch` is the only key fetch anywhere and requires fingerprint confirmation. |
+| `epi scitt trusted` / `untrust <url>` | List or remove pinned SCITT services. |
 | `epi verify <file.epi> --require-human-approval` | FAIL unless every sealed approval request has a human-signed approval, or a case-level approval. |
 
 ### Advanced / operator commands
@@ -474,6 +477,7 @@ When a result is weaker than it looks, `epi verify` prints a yellow `!` line to 
 | `! Signer not confirmed: this key isn't one you've pinned. Pin it with epi keys trust if you got it from the sender another way.` | Signature is valid but the sealing key is not in your trust registry (`identity.status = UNKNOWN / NOT_PINNED`). |
 | `! Signer not confirmed: this key is on this computer but not org-pinned. Pin it with epi keys trust if you obtained it from the sender another way.` | Key is recognised as a local signing key on this machine but has not been org-pinned (`identity.status = LOCAL`). |
 | `! Receipt is self-issued (local), not from an independent transparency service (only checkable on the machine that issued it).` | The file carries a SCITT receipt from `epi-register` without `--service` (`governance.scitt.service_url = "local"`). |
+| `- Transparency: NOT CHECKED — receipt from <host>, a service you haven't trusted (epi scitt trust …)` | The file carries a remote SCITT receipt from a service not pinned on this machine. Verify never fetches its key from the file's URL; pin it with `epi scitt trust` to check it. This is not a failure and does not change the exit code. |
 | `! Timestamp not checked here. Run epi verify to validate it.` | A notarization token is present but the CLI could not evaluate it (e.g. timestamp validation raised an error); only token presence was confirmed. |
 | `! Older seal format: the timestamp covers the contents, not the signing key.` | A validated RFC 3161 token exists but `imprinted_public_key` was null at sealing time, so the timestamp proves the contents existed by time T but does not bind the signing key. |
 
@@ -485,6 +489,7 @@ These fields appear in `--json` output under `report.facts`:
 | --- | --- | --- |
 | `signer_not_confirmed` | `bool` | `true` when the signature is valid but the sealing key is `UNKNOWN` or `LOCAL` (not org-pinned). |
 | `scitt_self_issued` | `bool` | `true` when `governance.scitt.service_url` is `"local"` — a self-issued receipt, not an independent ledger entry. |
+| `scitt_service_trusted` | `bool` | `true` only when the receipt's service is pinned locally (`epi scitt trust`) — the only state in which `transparency_ok` may be `true` and trust may upgrade. `scitt_service_name` carries the pin's label. |
 | `timestamp_key_bound` | `bool \| null` | `true` = timestamp binds the signing key; `false` = contents-only (older seal); `null` = not evaluated (no token or validation skipped). |
 
 After a successful verification, typical next steps:

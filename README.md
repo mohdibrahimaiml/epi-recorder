@@ -279,7 +279,7 @@ Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); reco
 | `epi approvers` / `epi review` | Pin approver keys; the approver signs |
 | `epi witness serve` / `report` | Customer-side witness receiver |
 | `epi oversight report` / `epi org bundle` | Decisions by outcome, model and approval over a period; the customer's own key history |
-| `epi import agt` / `epi export trace` / `epi scitt register` | AGT in, TRACE Level 0 out, SCITT receipt (self-issued unless `--service <url>`) |
+| `epi import agt` / `epi export trace` / `epi scitt register` | AGT in, TRACE Level 0 out, SCITT receipt (self-issued unless `--service <url>`; remote receipts count only for services you pinned with `epi scitt trust`) |
 
 Full surface: [CLI.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/CLI.md).
 

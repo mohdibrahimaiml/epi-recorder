@@ -108,6 +108,10 @@ FROZEN_FACTS_KEYS = {
     "signer_not_confirmed",
     # scitt_self_issued: True when SCITT receipt is local (not independent ledger).
     "scitt_self_issued",
+    # scitt_service_trusted/name: receipt counts as verified only against a
+    # locally pinned SCITT service (epi scitt trust); additive since pinning.
+    "scitt_service_trusted",
+    "scitt_service_name",
     # timestamp_key_bound: None=not evaluated, True=key-bound, False=contents-only.
     "timestamp_key_bound",
     # Added with the operation-identity contract: per-family lifecycle audit,

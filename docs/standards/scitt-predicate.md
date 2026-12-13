@@ -110,11 +110,15 @@ When verifying an `.epi` file, `epi verify` executes the following checks:
 1. **Extraction:** Retrieves `artifacts/scitt/statement.cbor` and `artifacts/scitt/receipt.cbor` from the binary envelope's embedded ZIP payload.
 2. **Payload Match:** Asserts that the statement's payload exactly matches the canonical SHA-256 hash of `manifest.json` (excluding the signature).
 3. **Receipt Validation:** Verifies the receipt's COSE signature against the
-   service's Ed25519 key. If the key cannot be fetched, the result is
-   **unverified**, never “valid”; a `local` self-issued receipt is never counted
-   as independent transparency.
+   service's Ed25519 key **only when that service is pinned locally**
+   (`epi scitt trust`). Verify never fetches a key from the URL in the file:
+   an unpinned service is **NOT CHECKED** (`transparency_ok: null`), never
+   “valid”; a `local` self-issued receipt is never counted as independent
+   transparency. (`https://scitt.epilabs.org` above is an example URL, not a
+   built-in trusted service.)
 4. **Trust Assessment:** A cryptographically verified receipt from a
-   **non-local** service upgrades a cryptographically valid but unknown-identity
-   container from `LOW` to `MEDIUM` — evidence that the statement was
-   registered with that service. It does not upgrade a `MISMATCH`/`REVOKED`
-   identity, and a local/self-issued receipt leaves the level unchanged.
+   **pinned, non-local** service upgrades a cryptographically valid but
+   unknown-identity container from `LOW` to `MEDIUM` — evidence that the
+   statement was registered with that service. It does not upgrade a
+   `MISMATCH`/`REVOKED` identity, an unpinned service never upgrades, and a
+   local/self-issued receipt leaves the level unchanged.

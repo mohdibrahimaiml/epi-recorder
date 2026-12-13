@@ -273,8 +273,40 @@ DID at all (strict is local-only). Two further notes:
   file chose**. There is no host allowlist, so a malicious artifact can point
   the verifier at an arbitrary destination (verifier IP/UA disclosure, and an
   SSRF pivot towards internal ranges).
-- `strict` forces `registry.offline`, but the SCITT service key fetch is
-  *not* covered by that flag — see the SCITT entry below.
+- `strict` forces `registry.offline`. SCITT is covered separately: verify
+  never fetches a SCITT service key at all (see the SCITT entry below), so
+  strict is local-only for receipts too.
+
+### 3b. Forged SCITT Transparency From an Unpinned Service (fixed)
+
+**Attack:** Anyone can run a "transparency service", sign a SCITT receipt
+with their own Ed25519 key, and embed it in a crafted `.epi` pointing
+`governance.scitt.service_url` at that service. Before the fix, `epi verify`
+fetched that service's public key from the file-chosen URL (and cached it
+by URL), so every recipient's verify showed `Transparency: VERIFIED
+(SCITT)` and upgraded trust LOW → MEDIUM — a fake "independently anchored"
+claim. Verifying also made an outbound request to a host chosen by the
+file's author (verifier IP/timing beacon, potential SSRF pivot), including
+under `--policy strict`, and a blackholed service URL could stall verify
+for up to 30 s.
+
+**Fix:** Verify never fetches. A remote receipt counts as verified only
+against a service key the verifier pinned locally (`epi scitt trust`,
+stored in `~/.epi/trusted_scitt_services.json`); an unpinned service is
+reported `NOT CHECKED` (`transparency_ok: null`,
+`scitt_service_trusted: false`, no trust upgrade, no failure), and a pinned
+service whose key does not verify the receipt is a hard FAILED. The old
+URL-keyed fetch cache under `~/.epi/scitt_service_keys/` is ignored (never
+promoted to pins) and remains removable via `epi keys remove-data`.
+Registration (`epi scitt register`, auto-registration) still contacts the
+service the *user* chose — that is the user's explicit action.
+
+**Residual:** Pinning is only as honest as the out-of-band check behind it:
+`epi scitt trust --fetch` requires fingerprint confirmation, and pinning
+the wrong key for a URL makes that service's receipts fail closed. A pinned
+service can still go rogue after pinning (its key is trusted by
+construction) — pin only services you have verified out of band, and
+unpin with `epi scitt untrust` when that trust ends.
 
 ---
 
