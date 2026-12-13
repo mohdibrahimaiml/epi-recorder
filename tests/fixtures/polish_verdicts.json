@@ -1822,10 +1822,12 @@
           "declared": [],
           "declared_not_activated": [],
           "declared_not_observed": [],
-          "enforced": false,
+          "enforced": true,
           "enforcement": "not_applicable",
           "exclusions": [],
-          "observed": [],
+          "observed": [
+            "unknown:provider.unknown"
+          ],
           "observed_not_activated": [],
           "observed_not_declared": [],
           "provenance_available": false,
@@ -1838,8 +1840,8 @@
         "chain_present": false,
         "completeness_gaps": [],
         "completeness_ok": true,
-        "content_complete_asserted": false,
-        "content_truncated": null,
+        "content_complete_asserted": true,
+        "content_truncated": false,
         "event_audit": {
           "ambiguous_correlations": [
             {
@@ -1891,6 +1893,7 @@
       "failure_codes": [
         "CHAIN_ABSENT",
         "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
         "IDENTITY_NOT_TRUSTED"
       ],
       "status": "WARN"
@@ -1905,10 +1908,12 @@
           "declared": [],
           "declared_not_activated": [],
           "declared_not_observed": [],
-          "enforced": false,
+          "enforced": true,
           "enforcement": "not_applicable",
           "exclusions": [],
-          "observed": [],
+          "observed": [
+            "unknown:provider.unknown"
+          ],
           "observed_not_activated": [],
           "observed_not_declared": [],
           "provenance_available": false,
@@ -1921,8 +1926,8 @@
         "chain_present": false,
         "completeness_gaps": [],
         "completeness_ok": true,
-        "content_complete_asserted": false,
-        "content_truncated": null,
+        "content_complete_asserted": true,
+        "content_truncated": false,
         "event_audit": {
           "ambiguous_correlations": [
             {
@@ -1974,6 +1979,7 @@
       "failure_codes": [
         "CHAIN_ABSENT",
         "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
         "IDENTITY_NOT_TRUSTED"
       ],
       "status": "FAIL"
@@ -1990,10 +1996,12 @@
           "declared": [],
           "declared_not_activated": [],
           "declared_not_observed": [],
-          "enforced": false,
+          "enforced": true,
           "enforcement": "not_applicable",
           "exclusions": [],
-          "observed": [],
+          "observed": [
+            "unknown:provider.unknown"
+          ],
           "observed_not_activated": [],
           "observed_not_declared": [],
           "provenance_available": false,
@@ -2006,8 +2014,8 @@
         "chain_present": false,
         "completeness_gaps": [],
         "completeness_ok": true,
-        "content_complete_asserted": false,
-        "content_truncated": null,
+        "content_complete_asserted": true,
+        "content_truncated": false,
         "event_audit": {
           "ambiguous_correlations": [
             {
@@ -2078,6 +2086,7 @@
       "failure_codes": [
         "CHAIN_ABSENT",
         "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
         "IDENTITY_NOT_TRUSTED"
       ],
       "status": "WARN"
@@ -2092,10 +2101,12 @@
           "declared": [],
           "declared_not_activated": [],
           "declared_not_observed": [],
-          "enforced": false,
+          "enforced": true,
           "enforcement": "not_applicable",
           "exclusions": [],
-          "observed": [],
+          "observed": [
+            "unknown:provider.unknown"
+          ],
           "observed_not_activated": [],
           "observed_not_declared": [],
           "provenance_available": false,
@@ -2108,8 +2119,8 @@
         "chain_present": false,
         "completeness_gaps": [],
         "completeness_ok": true,
-        "content_complete_asserted": false,
-        "content_truncated": null,
+        "content_complete_asserted": true,
+        "content_truncated": false,
         "event_audit": {
           "ambiguous_correlations": [
             {
@@ -2180,6 +2191,7 @@
       "failure_codes": [
         "CHAIN_ABSENT",
         "EVIDENCE_NOT_EVALUATED",
+        "EVIDENCE_SCOPE_UNKNOWN",
         "IDENTITY_NOT_TRUSTED"
       ],
       "status": "FAIL"
@@ -2606,8 +2618,8 @@
         "sequence_ok": true,
         "signature_valid": true,
         "signer_not_confirmed": true,
-        "timestamp_key_bound": true,
-        "timestamp_verified": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
         "transparency_ok": null
       },
       "failure_codes": [
@@ -2679,8 +2691,8 @@
         "sequence_ok": true,
         "signature_valid": true,
         "signer_not_confirmed": true,
-        "timestamp_key_bound": true,
-        "timestamp_verified": true,
+        "timestamp_key_bound": null,
+        "timestamp_verified": false,
         "transparency_ok": null
       },
       "failure_codes": [

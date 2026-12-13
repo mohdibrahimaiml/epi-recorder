@@ -62,3 +62,95 @@ def test_refund_demo_has_goal():
     with zipfile.ZipFile(REPO / "website" / "assets" / "demo" / "demo_refund.epi") as z:
         manifest = json.loads(z.read("manifest.json"))
     assert (manifest.get("goal") or "").strip(), "demo_refund needs a goal/title"
+
+
+def _tracked_epi_outside_tests() -> list[Path]:
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "*.epi"], cwd=REPO, capture_output=True, text=True, check=True
+        ).stdout
+        rels = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    except Exception:
+        rels = [
+            str(p.relative_to(REPO)).replace("\\", "/")
+            for p in REPO.rglob("*.epi")
+            if "tests" not in p.parts and "epi-recordings" not in p.parts and ".git" not in p.parts
+        ]
+    return [
+        REPO / rel for rel in rels
+        if not rel.replace("\\", "/").startswith("tests/") and (REPO / rel).is_file()
+    ]
+
+
+def test_every_committed_epi_outside_tests_verifies():
+    """Every shipped .epi verifies: integrity, signature and step chain.
+
+    (Identity pinning is a separate WARN/FAIL concern; an unpinned sealer
+    is fine here. Intentionally tampered fixtures belong under tests/.)
+    """
+    import warnings
+
+    from epi_cli.verify import _verify_step_chain
+    from epi_core.container import EPIContainer
+    from epi_core.trust import verify_embedded_manifest_signature
+
+    files = _tracked_epi_outside_tests()
+    assert files, "no committed .epi files found"
+    failures = []
+    for path in files:
+        rel = str(path.relative_to(REPO))
+        try:
+            integrity_ok, _mismatches = EPIContainer.verify_integrity(path)
+            manifest = EPIContainer.read_manifest(path)
+            signature_ok, _signer, _msg = verify_embedded_manifest_signature(manifest)
+            steps = EPIContainer.read_steps(path)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                chain_ok, breaks = _verify_step_chain(steps, getattr(manifest, "spec_version", None))
+        except Exception as exc:  # noqa: BLE001 - collect all failures at once
+            failures.append(f"{rel}: exception {type(exc).__name__}: {exc}")
+            continue
+        if not integrity_ok:
+            failures.append(f"{rel}: integrity FAILED")
+        if not signature_ok:
+            failures.append(f"{rel}: signature FAILED")
+        if not chain_ok:
+            failures.append(f"{rel}: step chain broken: {breaks[:3]}")
+    assert not failures, "committed .epi files that do not verify:\n" + "\n".join(failures)
+
+
+# With-viewer samples sealed before the viewer CSP/BOM fix (#421). The
+# served/linked copies were resealed; these unlinked historical files are
+# deliberately left alone (no README/docs/site/portal links found), so the
+# BOM regression below allowlists exactly them.
+_BOM_HISTORICAL_ALLOWLIST = {
+    "assets/sample.epi",
+    "demo_workflows/content_moderation.epi",
+    "demo_workflows/loan_decision.epi",
+    "demo_workflows/medical_triage.epi",
+    "docs/assets/refund_case.epi",
+}
+
+
+def test_committed_with_viewer_epis_have_no_bom_before_csp():
+    """No BOM/text between the envelope comment and <!DOCTYPE> in shipped
+    with-viewer files (same shape as test_data_only_default's seal check):
+    anything but whitespace there pushes the CSP <meta> out of <head>."""
+    bad = []
+    for path in _tracked_epi_outside_tests():
+        rel = str(path.relative_to(REPO)).replace("\\", "/")
+        if rel in _BOM_HISTORICAL_ALLOWLIST:
+            continue
+        outer = path.read_bytes().split(b"\n<!-- EPI_ZIP_PAYLOAD_START -->")[0]
+        if b"<!DOCTYPE" not in outer:
+            continue  # data-only .epi: no viewer shell to protect
+        doctype = outer.index(b"<!DOCTYPE")
+        envelope_end = outer.rindex(b"-->", 0, doctype) + len(b"-->")
+        if outer[envelope_end:doctype].strip() != b"":
+            bad.append(f"{rel}: non-whitespace between envelope and DOCTYPE")
+        csp = outer.find(b"Content-Security-Policy")
+        if csp >= 0 and b"\xef\xbb\xbf" in outer[:csp]:
+            bad.append(f"{rel}: UTF-8 BOM before CSP")
+    assert not bad, "\n".join(bad)
