@@ -93,11 +93,22 @@ def run_refund_agent():
             status="success",
             output={
                 "order_id": "ORD-9001",
+                "customer_id": "CUST-9001",
                 "amount_usd": 900,
                 "customer_status": "gold",
                 "days_since_purchase": 12,
                 "review_threshold_usd": 500,
+                "refund_limit": 5000,
             },
+        )
+
+        # A careful refund agent verifies the customer before deciding.
+        session.log("tool.call", tool="verify_customer",
+            input={"order_id": "ORD-9001", "customer_id": "CUST-9001"})
+        session.log("tool.response",
+            tool="verify_customer",
+            status="success",
+            output={"customer_id": "CUST-9001", "verified": True},
         )
 
         # Intentional secret in content — redacted by default before seal
@@ -156,7 +167,7 @@ def run_refund_agent():
         )
         session.log("agent.decision",
             decision="approve_refund",
-            output={"order_id": "ORD-9001", "amount_usd": 900, "action": "APPROVE"},
+            output={"order_id": "ORD-9001", "customer_id": "CUST-9001", "amount_usd": 900, "action": "APPROVE"},
             confidence=0.94,
             rationale=answer,
             review_required=True,
