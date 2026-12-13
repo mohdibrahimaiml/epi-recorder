@@ -1111,11 +1111,18 @@ class EPIContainer:
                             eval_dict = analysis.to_policy_evaluation_dict() or {}
                             results = eval_dict.get("results") or []
                             failed = [r for r in results if r.get("status") == "failed"]
+                            any_not_checked = any(
+                                r.get("status") == "not_checked" for r in results
+                            )
                             only_low = bool(failed) and all(
                                 str(r.get("severity", "")).lower() in ("info", "low")
                                 for r in failed
                             )
-                            if not failed:
+                            if not failed and any_not_checked:
+                                # Existing manifest enum has no "incomplete";
+                                # "warning" is the honest value (not compliant).
+                                pol_status = "warning"
+                            elif not failed:
                                 pol_status = "compliant"
                             elif only_low:
                                 pol_status = "warning"
@@ -1792,6 +1799,11 @@ class EPIContainer:
         })
 
         controls_failed = sum(1 for r in results if r["status"] == "failed")
+        _all_step_numbers = [
+            int(s.get("index", i)) + 1 for i, s in enumerate(getattr(analysis, "steps", []) or [])
+        ]
+        for _r in results:
+            _r["checked_step_numbers"] = _all_step_numbers
 
         return {
             "policy_id": "epi.baseline",
@@ -1802,6 +1814,9 @@ class EPIContainer:
             "evaluation_mode": "heuristic_only",
             "controls_evaluated": len(results),
             "controls_failed": controls_failed,
+            "controls_checked": len(results),
+            "controls_not_checked": 0,
+            "not_checked_controls": [],
             "artifact_review_required": analysis.fault_detected,
             "results": results,
         }

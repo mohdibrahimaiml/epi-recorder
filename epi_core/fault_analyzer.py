@@ -37,6 +37,7 @@ After all passes, flags are deduplicated (same step + same rule keeps highest se
 then ranked (policy violations first, then by severity, then by step index).
 """
 
+import difflib
 import json
 import re
 from datetime import datetime, timezone
@@ -361,6 +362,12 @@ class AnalysisResult:
     def _build_verdict(self) -> str:
         """Build a single human-readable judgment sentence for the run."""
         if not self.primary_fault:
+            unchecked = self._not_checked_count()
+            if unchecked:
+                return (
+                    f"No fault detected — but {unchecked} policy rule(s) were not checked "
+                    "against this run, so this is not a compliance pass."
+                )
             return "No fault detected — execution appears compliant."
         f = self.primary_fault
         if not flag_is_fault(f):
@@ -379,6 +386,9 @@ class AnalysisResult:
     def _build_verdict_short(self) -> str:
         """Build a short (\u22648 word) verdict label for UI badges."""
         if not self.primary_fault:
+            unchecked = self._not_checked_count()
+            if unchecked:
+                return f"\u26a0\ufe0f No fault \u2014 {unchecked} rule(s) not checked"
             return "\u2705 No fault detected"
         f = self.primary_fault
         if not flag_is_fault(f):
@@ -411,6 +421,7 @@ class AnalysisResult:
                 "coverage_percentage": round(full_data / total * 100) if total else 0,
             },
             "fault_detected": self.fault_detected,
+            "controls_not_checked": self._not_checked_count() if self.policy else 0,
             "detector_errors": list(self.detector_errors),
             "detectors_failed": len(self.detector_errors),
             "confidence": self.confidence,
@@ -449,6 +460,197 @@ class AnalysisResult:
     def _all_flags(self) -> list[FaultFlag]:
         return ([self.primary_fault] if self.primary_fault else []) + self.secondary_flags
 
+    def _seen_action_and_field_names(self) -> tuple[list[str], list[str]]:
+        actions: list[str] = []
+        fields: list[str] = []
+        for step in self.steps:
+            for name in _raw_step_action_names(step):
+                if name not in actions:
+                    actions.append(name)
+            content = step.get("content", {})
+            if isinstance(content, dict):
+                for key, _val in _flatten_kv(content):
+                    leaf = key.split(".")[-1].split("[")[0].strip()
+                    if leaf and leaf not in fields:
+                        fields.append(leaf)
+        return actions, fields
+
+    def _rule_applicability(self, rule) -> tuple[list[int], str, list[str]]:
+        """(checked_step_numbers, reason_if_empty, suggestions) for one rule.
+
+        A rule is *checked* only where it actually applied to this run; a
+        rule whose action/field never appeared is ``not_checked``, never
+        silently ``passed``.
+        """
+        checked: list[int] = []
+
+        def _num(pos: int) -> int:
+            return int(self.steps[pos].get("index", pos)) + 1
+
+        def _suggestions(action_targets: list[str], field_targets: list[str]) -> list[str]:
+            actions_seen, fields_seen = self._seen_action_and_field_names()
+            out: list[str] = []
+            for target in action_targets:
+                for close in difflib.get_close_matches(target, actions_seen, n=2, cutoff=0.6):
+                    s = f"did you mean '{close}'?"
+                    if s not in out:
+                        out.append(s)
+            for target in field_targets:
+                for close in difflib.get_close_matches(target, fields_seen, n=2, cutoff=0.6):
+                    s = f"did you mean '{close}'?"
+                    if s not in out:
+                        out.append(s)
+            if not out:
+                # No close name: still tell the reader what *was* seen, so a
+                # mismatched rule name is obvious (e.g. 'payout' vs 'refund').
+                if action_targets and not field_targets:
+                    fallback = actions_seen
+                elif field_targets and not action_targets:
+                    fallback = fields_seen
+                else:
+                    fallback = actions_seen + fields_seen
+                for name in fallback[:5]:
+                    s = f"seen in this run: '{name}'"
+                    if s not in out:
+                        out.append(s)
+            return out
+
+        reason = ""
+        if rule.type == "sequence_guard":
+            if not rule.required_before or not rule.must_call:
+                reason = f"Rule {rule.id} is incomplete: a sequence_guard needs both 'required_before' and 'must_call'."
+                return checked, reason, []
+            target = _norm_action_name(rule.required_before)
+            for pos, step in enumerate(self.steps):
+                if _is_gated_action_step(step) and target in _step_action_names(step):
+                    checked.append(_num(pos))
+            if not checked:
+                reason = (
+                    f"Action '{rule.required_before}' never appeared as a tool call or decision "
+                    f"in this run, so '{rule.must_call} before {rule.required_before}' could not be checked. "
+                    "Rule names must exactly match the tool or decision names your agent logs."
+                )
+            return checked, reason, _suggestions([rule.required_before, rule.must_call], [])
+
+        if rule.type == "approval_guard":
+            if not rule.approval_action:
+                reason = f"Rule {rule.id} is incomplete: an approval_guard needs 'approval_action'."
+                return checked, reason, []
+            target = _norm_action_name(rule.approval_action)
+            for pos, step in enumerate(self.steps):
+                if _is_gated_action_step(step) and target in _step_action_names(step):
+                    checked.append(_num(pos))
+            if not checked:
+                reason = (
+                    f"Action '{rule.approval_action}' never appeared as a tool call or decision "
+                    "in this run, so its approval requirement could not be checked. "
+                    "Rule names must exactly match the tool or decision names your agent logs."
+                )
+            return checked, reason, _suggestions([rule.approval_action], [])
+
+        if rule.type == "threshold_guard":
+            candidates: list[str] = []
+            if rule.threshold_field:
+                candidates.append(rule.threshold_field)
+            if rule.watch_for:
+                candidates.extend(rule.watch_for)
+            if rule.threshold_value is None or not rule.required_action or not candidates:
+                reason = f"Rule {rule.id} is incomplete: a threshold_guard needs a threshold value, a field, and a required action."
+                return checked, reason, []
+            for pos, step in enumerate(self.steps):
+                if not _is_gated_action_step(step):
+                    continue
+                content = step.get("content", {})
+                if not isinstance(content, dict):
+                    continue
+                if any(_find_matching_numeric_field(content, c) is not None for c in candidates):
+                    checked.append(_num(pos))
+            if not checked:
+                reason = (
+                    f"None of the threshold field(s) {candidates} appeared on a tool call or decision "
+                    "in this run, so the threshold could not be checked. Field names must exactly match "
+                    "the fields your agent logs (for example 'amount', not 'refund_total')."
+                )
+            return checked, reason, _suggestions([], candidates)
+
+        if rule.type == "prohibition_guard":
+            if not rule.prohibited_pattern:
+                reason = f"Rule {rule.id} is incomplete: a prohibition_guard needs a 'prohibited_pattern'."
+                return checked, reason, []
+            try:
+                re.compile(rule.prohibited_pattern)
+            except re.error:
+                reason = f"The prohibited pattern in rule {rule.id} is not a valid regular expression, so it could not be checked."
+                return checked, reason, []
+            checked = [_num(pos) for pos in range(len(self.steps))]
+            if not checked:
+                reason = "There were no steps to scan for the prohibited pattern."
+            return checked, reason, []
+
+        if rule.type == "tool_permission_guard":
+            if not rule.allowed_tools and not rule.denied_tools:
+                reason = f"Rule {rule.id} has neither allowed nor denied tools, so it checks nothing."
+                return checked, reason, []
+            targets = list(rule.allowed_tools or []) + list(rule.denied_tools or [])
+            for pos, step in enumerate(self.steps):
+                if _tool_event_matches_rule(step, rule.applies_at) and _step_action_names(step):
+                    checked.append(_num(pos))
+            if not checked:
+                reason = "No tool calls were recorded in this run, so tool permissions could not be checked."
+            return checked, reason, _suggestions(targets, [])
+
+        if rule.type == "constraint_guard":
+            if not rule.watch_for:
+                reason = f"Rule {rule.id} is incomplete: a constraint_guard needs 'watch_for' fields."
+                return checked, reason, []
+            source_positions: list[int] = []
+            commitment_positions: list[int] = []
+            for pos, step in enumerate(self.steps):
+                content = step.get("content", {})
+                if not isinstance(content, dict):
+                    continue
+                if _is_constraint_source_step(step) and any(
+                    _watch_term_matches_key(key, watch)
+                    for key, _val in _extract_numbers(content)
+                    for watch in (rule.watch_for or [])
+                ):
+                    source_positions.append(pos)
+                if _content_mentions(step, _COMMITMENT_KEYWORDS) and any(
+                    _key_matches_commitment(key) for key, _val in _extract_numbers(content)
+                ):
+                    commitment_positions.append(pos)
+            checked = [
+                _num(pos) for pos in commitment_positions
+                if any(src < pos for src in source_positions)
+            ]
+            if not checked:
+                if not source_positions:
+                    reason = (
+                        f"No watched limit value ({list(rule.watch_for)}) was seen in a tool or data step, "
+                        "and no commitment followed it, so the limit could not be checked."
+                    )
+                elif not commitment_positions:
+                    reason = "A watched limit value was seen, but no committed amount followed it, so the limit could not be checked."
+                else:
+                    reason = "No commitment followed a watched limit value, so the limit could not be checked."
+            return checked, reason, _suggestions([], list(rule.watch_for or []))
+
+        reason = f"Rule {rule.id} ({rule.type}) could not be checked against this run."
+        return checked, reason, []
+
+    def _not_checked_count(self) -> int:
+        if not self.policy:
+            return 0
+        matched_ids = {f.rule_id for f in self._all_flags() if f.rule_id}
+        count = 0
+        for rule in self.policy.rules:
+            if rule.id in matched_ids:
+                continue
+            checked, _reason, _sug = self._rule_applicability(rule)
+            if not checked:
+                count += 1
+        return count
+
     def to_policy_evaluation_dict(self) -> Optional[dict]:
         if not self.policy:
             return None
@@ -461,36 +663,72 @@ class AnalysisResult:
         results = []
         for rule in self.policy.rules:
             matched = matched_by_rule.get(rule.id, [])
-            results.append({
+            checked_steps, not_checked_reason, suggestions = self._rule_applicability(rule)
+            if matched:
+                status = "failed"
+            elif checked_steps:
+                status = "passed"
+            else:
+                status = "not_checked"
+            result_entry = {
                 "rule_id": rule.id,
                 "rule_name": rule.name,
                 "rule_type": rule.type,
                 "severity": rule.severity,
                 "mode": rule.mode or "detect",
                 "applies_at": rule.applies_at,
-                "status": "failed" if matched else "passed",
+                "status": status,
                 "review_required": bool(matched and any(flag.review_required for flag in matched)),
                 "match_count": len(matched),
                 "step_numbers": [flag.step_number for flag in matched],
+                "checked_step_numbers": checked_steps,
                 "plain_english": (
                     matched[0].plain_english
                     if matched else
                     f"No violation detected for rule {rule.id} ({rule.name})."
+                    if status == "passed" else
+                    not_checked_reason
                 ),
                 "matched_findings": [flag.to_dict() for flag in matched],
-            })
+            }
+            if status == "not_checked":
+                result_entry["not_checked_reason"] = not_checked_reason
+                result_entry["suggestions"] = suggestions
+            results.append(result_entry)
 
         controls_failed = sum(1 for result in results if result["status"] == "failed")
-        pass_rate = round((len(results) - controls_failed) / len(results) * 100) if results else 100
+        controls_not_checked = sum(1 for result in results if result["status"] == "not_checked")
+        controls_checked = len(results) - controls_not_checked
+        if controls_checked:
+            pass_rate = round((controls_checked - controls_failed) / controls_checked * 100)
+        else:
+            pass_rate = 100 if not results else 0
+        not_checked_controls = [
+            {
+                "rule_id": r["rule_id"],
+                "rule_name": r["rule_name"],
+                "severity": r["severity"],
+                "status": r["status"],
+                "not_checked_reason": r.get("not_checked_reason"),
+                "suggestions": r.get("suggestions", []),
+            }
+            for r in results if r["status"] == "not_checked"
+        ]
 
         # Risk Exposure Index (REI)
         severity_points = {"critical": 10, "high": 5, "medium": 2, "low": 1}
         rei = sum(severity_points.get(r["severity"].lower(), 0) for r in results if r["status"] == "failed")
 
         agt_compat = {
+            # The AGT schema allows only passed/failed here; not_checked is
+            # reported beside it (controls_not_checked) and on every human
+            # surface, never hidden inside a green "passed".
             "compliance_status": "passed" if controls_failed == 0 else "failed",
             "controls_evaluated": len(results),
             "controls_failed": controls_failed,
+            "controls_checked": controls_checked,
+            "controls_not_checked": controls_not_checked,
+            "not_checked_controls": not_checked_controls,
             "pass_rate_percentage": pass_rate,
             "risk_exposure_index": rei,
             "failed_controls": [
@@ -518,6 +756,9 @@ class AnalysisResult:
             "evaluation_mode": self.mode,
             "controls_evaluated": len(results),
             "controls_failed": controls_failed,
+            "controls_checked": controls_checked,
+            "controls_not_checked": controls_not_checked,
+            "not_checked_controls": not_checked_controls,
             "pass_rate_percentage": pass_rate,
             "risk_exposure_index": rei,
             "artifact_review_required": bool(
@@ -616,9 +857,22 @@ def _value_matches(value: object, needle: str) -> bool:
     return isinstance(value, str) and needle.lower() in value.lower()
 
 
+def _norm_action_name(value: object) -> str:
+    """Normalise an action/field name for exact matching.
+
+    Casefolded, trimmed, and `-`/space/`_` are treated as equal, so
+    ``Verify Identity``, ``verify-identity`` and ``verify_identity`` are the
+    same name. This is the *only* fuzziness allowed: matching is otherwise
+    exact, never a substring of a step's whole JSON text.
+    """
+    if not isinstance(value, str):
+        return ""
+    return re.sub(r"[\s\-]+", "_", value.strip().casefold()).strip("_")
+
+
 def _is_approval_keyword(action_name: str) -> bool:
-    action_lower = action_name.lower()
-    return "approval" in action_lower or "signoff" in action_lower
+    action_norm = _norm_action_name(action_name)
+    return "approval" in action_norm or "signoff" in action_norm
 
 
 def _get_primary_action(step: dict) -> Optional[str]:
@@ -647,6 +901,251 @@ def _get_primary_action(step: dict) -> Optional[str]:
     return None
 
 
+def _step_action_names(step: dict) -> set[str]:
+    """Exact action names carried by a step, from structured fields only.
+
+    ``tool``/``name``/``action`` on ``tool.*`` steps, ``decision`` on
+    ``agent.decision``, ``action`` (and pre-action ``tool``) on approval
+    steps, ``state`` on ``agent.state`` and ``to_agent`` on handoffs.
+    ``agent.plan``/``agent.message``/``agent.memory.*`` and every other kind
+    return an empty set: prose that *mentions* an action never counts as
+    having *done* it.
+    """
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return set()
+    kind = _step_kind(step)
+    raw: list[str] = []
+
+    def _add(v):
+        if isinstance(v, str) and v.strip():
+            raw.append(v)
+
+    if kind.startswith("tool."):
+        for key in ("tool", "name", "action", "tool_name"):
+            _add(content.get(key))
+    elif kind == "agent.decision":
+        _add(content.get("decision"))
+    elif kind in ("agent.approval.request", "agent.approval.response", "approval.request", "approval.response"):
+        _add(content.get("action"))
+        _add(content.get("tool"))
+    elif kind in ("agent.action", "agent.finish"):
+        _add(content.get("action"))
+        _add(content.get("decision"))
+    elif kind == "agent.handoff":
+        _add(content.get("to_agent"))
+        target = content.get("to_agent")
+        if isinstance(target, str) and target.strip():
+            raw.append(f"handoff {target}")
+    elif kind == "agent.state":
+        _add(content.get("state"))
+    return {_norm_action_name(v) for v in raw if _norm_action_name(v)}
+
+
+def _raw_step_action_names(step: dict) -> list[str]:
+    """Original-case structured action names (for 'did you mean' suggestions)."""
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return []
+    kind = _step_kind(step)
+    out: list[str] = []
+
+    def _add(v):
+        if isinstance(v, str) and v.strip() and v not in out:
+            out.append(v)
+
+    if kind.startswith("tool."):
+        for key in ("tool", "name", "action", "tool_name"):
+            _add(content.get(key))
+    elif kind == "agent.decision":
+        _add(content.get("decision"))
+    elif kind in ("agent.approval.request", "agent.approval.response", "approval.request", "approval.response"):
+        _add(content.get("action"))
+        _add(content.get("tool"))
+    elif kind in ("agent.action", "agent.finish"):
+        _add(content.get("action"))
+        _add(content.get("decision"))
+    elif kind == "agent.handoff":
+        _add(content.get("to_agent"))
+    elif kind == "agent.state":
+        _add(content.get("state"))
+    return out
+
+
+def _is_gated_action_step(step: dict) -> bool:
+    """Steps that can trigger (or be gated by) a policy rule: an actual call
+    or decision, never a response, plan, message or memory step."""
+    kind = _step_kind(step)
+    return (
+        kind.startswith("tool.call")
+        or kind.startswith("tool.use")
+        or kind in ("agent.decision", "agent.action", "agent.finish", "agent.handoff")
+    )
+
+
+def _correlation_operation_id(content: dict) -> Optional[str]:
+    corr = content.get("correlation") if isinstance(content, dict) else None
+    if isinstance(corr, dict):
+        op = corr.get("operation_id")
+        if op:
+            return str(op)
+    return None
+
+
+def _approval_id_of(content: dict) -> Optional[str]:
+    """The binding id an approval step carries, if any.
+
+    Explicit ``approval_id`` first; pre-action steps bind by ``request_id``.
+    """
+    if not isinstance(content, dict):
+        return None
+    for key in ("approval_id", "request_id"):
+        v = content.get(key)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return None
+
+
+def _preaction_request_map(steps: list[dict]) -> dict[str, dict]:
+    """request_id -> approval.request content, for resolving pre-action approvals."""
+    out: dict[str, dict] = {}
+    for step in steps:
+        if _step_kind(step) != "approval.request":
+            continue
+        content = step.get("content", {})
+        if isinstance(content, dict) and content.get("request_id"):
+            out[str(content["request_id"])] = content
+    return out
+
+
+def _resolved_approval_action(step: dict, request_map: Optional[dict] = None) -> Optional[str]:
+    """Normalised action an approval step refers to (exact), or None."""
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return None
+    kind = _step_kind(step)
+    if kind == "approval.response" and request_map is not None:
+        rid = content.get("request_id")
+        if rid and str(rid) in request_map:
+            req = request_map[str(rid)]
+            for key in ("tool", "action"):
+                v = req.get(key)
+                if isinstance(v, str) and v.strip():
+                    return _norm_action_name(v)
+    for key in ("action", "tool"):
+        v = content.get(key)
+        if isinstance(v, str) and v.strip():
+            return _norm_action_name(v)
+    return None
+
+
+def _response_approved_value(step: dict) -> bool:
+    """True only when an approval *response* actually approved.
+
+    ``agent.approval.response`` needs ``approved is True`` exactly. The
+    signed pre-action ``approval.response`` needs the nested response's
+    decision to be ``approve``, not marked invalid, and not an auto-approval
+    (``auto`` is a test grant, not a person). Requests never count.
+    """
+    kind = _step_kind(step)
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return False
+    if kind == "agent.approval.response":
+        return content.get("approved") is True
+    if kind == "approval.response":
+        nested = content.get("response")
+        if not isinstance(nested, dict):
+            return False
+        if content.get("auto") is True or nested.get("auto") is True:
+            return False
+        if content.get("valid") is False:
+            return False
+        return str(nested.get("decision") or "").strip().casefold() == "approve"
+    return False
+
+
+def _approval_actor_labels_for(step: dict) -> set[str]:
+    content = step.get("content", {})
+    labels: set[str] = set()
+    if isinstance(content, dict):
+        labels |= _approval_actor_labels(content)
+        nested = content.get("response")
+        if isinstance(nested, dict):
+            labels |= _approval_actor_labels(nested)
+            v = nested.get("approver")
+            if isinstance(v, str) and v.strip():
+                labels.add(v.strip().lower())
+    return labels
+
+
+def _has_valid_approval_before(
+    steps: list[dict],
+    before_pos: int,
+    *,
+    accepted_actions: set[str],
+    approver: Optional[str] = None,
+) -> bool:
+    """A matching, bound, approved response before ``steps[before_pos]``.
+
+    The response's action must be in ``accepted_actions`` (the rule's action
+    or the gated step's action). If a matching request carries an
+    ``approval_id``/``request_id`` or the correlation operation id the
+    session helpers write, the response must carry the same one. The latest
+    response per binding id wins: approved-then-rejected is not approved.
+    """
+    accepted = {_norm_action_name(a) for a in accepted_actions if _norm_action_name(a)}
+    if not accepted:
+        return False
+    approver_norm = _norm_action_name(approver) if approver else None
+    request_map = _preaction_request_map(steps)
+
+    def _req_action(step):
+        return _resolved_approval_action(step, request_map)
+
+    def _req_ids(step):
+        content = step.get("content", {}) if isinstance(step.get("content", {}), dict) else {}
+        return _approval_id_of(content), _correlation_operation_id(content)
+
+    latest_by_key: dict[str, bool] = {}
+    for pos in range(before_pos):
+        step = steps[pos]
+        kind = _step_kind(step)
+        if kind not in ("agent.approval.response", "approval.response"):
+            continue
+        resolved = _resolved_approval_action(step, request_map)
+        if resolved is None or resolved not in accepted:
+            continue
+        if approver_norm:
+            labels = {_norm_action_name(x) for x in _approval_actor_labels_for(step)}
+            if approver_norm not in labels:
+                continue
+        content = step.get("content", {}) if isinstance(step.get("content", {}), dict) else {}
+        resp_id = _approval_id_of(content)
+        resp_corr = _correlation_operation_id(content)
+
+        # Binding to a matching request that carries an id (when one exists).
+        candidates = []
+        for rpos in range(pos):
+            rstep = steps[rpos]
+            if _step_kind(rstep) not in ("agent.approval.request", "approval.request"):
+                continue
+            if _req_action(rstep) in accepted:
+                candidates.append(rstep)
+        if candidates:
+            cand_ids = [_req_ids(c) for c in candidates]
+            if any(cid or ccorr for cid, ccorr in cand_ids):
+                bound = any(
+                    (cid and resp_id == cid) or (ccorr and resp_corr == ccorr)
+                    for cid, ccorr in cand_ids
+                )
+                if not bound:
+                    continue
+        key = resp_id or resp_corr or f"action:{resolved}"
+        latest_by_key[key] = _response_approved_value(step)
+    return any(latest_by_key.values())
+
+
 def _is_action_trigger_step(step: dict) -> bool:
     kind = _step_kind(step)
     if kind in {
@@ -672,65 +1171,47 @@ def _is_action_trigger_step(step: dict) -> bool:
 
 
 def _step_satisfies_approval(step: dict, action_name: Optional[str] = None, approver: Optional[str] = None) -> bool:
+    """Strict single-step approval check (no request pairing available).
+
+    Only an approval *response* that actually approved counts, and its
+    action must exactly equal ``action_name`` when one is given. Requests,
+    rejections, approvals for a different action, and any step that merely
+    mentions "approval" in its text never count. Context-aware callers
+    should prefer ``_has_valid_approval_before`` (binding + latest-wins).
+    """
     kind = _step_kind(step)
-    content = step.get("content", {})
-    if not isinstance(content, dict):
-        content = {}
-
-    if kind == "agent.approval.response":
-        source = content.get("approval_source", "raw_api_unverified")
-        if content.get("approved") is not True:
+    if kind not in ("agent.approval.response", "approval.response"):
+        return False
+    if not _response_approved_value(step):
+        return False
+    if action_name:
+        resolved = _resolved_approval_action(step)
+        # Pre-action responses resolve their action via the paired request;
+        # without that context an explicit action/tool field is required.
+        if resolved is None or resolved != _norm_action_name(action_name):
             return False
-        if action_name and not (
-            _value_matches(content.get("action"), action_name)
-            or action_name.lower() in _content_str(step)
-        ):
+    if approver:
+        labels = {_norm_action_name(x) for x in _approval_actor_labels_for(step)}
+        if _norm_action_name(approver) not in labels:
             return False
-        if approver and not _value_matches(content.get("reviewer"), approver):
-            return False
-        return True
-
-    if content.get("approved") is True:
-        if approver and not _value_matches(content.get("reviewer"), approver):
-            return False
-        return True
-
-    text = _content_str(step)
-    if action_name and action_name.lower() in text and ("approved" in text or "approval" in text):
-        if approver and approver.lower() not in text:
-            return False
-        return True
-    return False
+    return True
 
 
 def _matches_named_action(step: dict, action_name: str) -> bool:
-    action_lower = action_name.lower()
-    kind = _step_kind(step)
-    if action_lower in kind:
-        return True
-
-    primary_action = _get_primary_action(step)
-    if primary_action and action_lower in primary_action:
-        return True
-
-    content = step.get("content", {})
-    if isinstance(content, dict):
-        for key in ("tool", "action", "decision", "state", "requested_by", "to_agent", "from_agent"):
-            if _value_matches(content.get(key), action_lower):
-                return True
-
-    if _is_approval_keyword(action_lower):
-        return _step_satisfies_approval(step, action_lower)
-
-    return action_lower in _content_str(step)
+    """Exact structured-name match: the rule name is one of the step's
+    action names (see ``_step_action_names``). No ``in kind`` check and no
+    substring scan of the step's whole JSON text."""
+    return _norm_action_name(action_name) in _step_action_names(step)
 
 
 def _matching_approval_requests(steps: list[dict], *, action_name: str, before_index: int) -> list[dict]:
     matches = []
+    target = _norm_action_name(action_name)
+    request_map = _preaction_request_map(steps)
     for i, step in enumerate(steps[:before_index]):
-        if _step_kind(step) != "agent.approval.request":
+        if _step_kind(step) not in ("agent.approval.request", "approval.request"):
             continue
-        if _matches_named_action(step, action_name):
+        if _resolved_approval_action(step, request_map) == target:
             matches.append({
                 "step": step,
                 "index": step.get("index", i),
@@ -741,17 +1222,19 @@ def _matching_approval_requests(steps: list[dict], *, action_name: str, before_i
 
 def _matching_approval_responses(steps: list[dict], *, action_name: str, before_index: int) -> list[dict]:
     matches = []
+    target = _norm_action_name(action_name)
+    request_map = _preaction_request_map(steps)
     for i, step in enumerate(steps[:before_index]):
-        if _step_kind(step) != "agent.approval.response":
+        if _step_kind(step) not in ("agent.approval.response", "approval.response"):
             continue
-        if not _matches_named_action(step, action_name):
+        if _resolved_approval_action(step, request_map) != target:
             continue
         content = step.get("content", {}) if isinstance(step.get("content"), dict) else {}
         matches.append({
             "step": step,
             "index": step.get("index", i),
             "content": content,
-            "approved": bool(content.get("approved")),
+            "approved": _response_approved_value(step),
         })
     return matches
 
@@ -799,7 +1282,14 @@ def _approval_responses_satisfy_policy(
     reason_required: bool,
     approver: Optional[str],
 ) -> tuple[bool, str]:
-    approved_responses = [resp for resp in responses if resp["approved"]]
+    # Latest response per binding id wins: approved-then-rejected for the
+    # same approval_id/correlation is not an approval.
+    latest: dict[str, dict] = {}
+    for idx, resp in enumerate(responses):
+        content = resp.get("content") or {}
+        key = _approval_id_of(content) or _correlation_operation_id(content) or f"resp:{idx}"
+        latest[key] = resp
+    approved_responses = [resp for resp in latest.values() if resp["approved"]]
     if approver:
         approved_responses = [
             resp
@@ -888,12 +1378,86 @@ def _tool_event_matches_rule(step: dict, applies_at: Optional[str | list[str]]) 
 
 
 def _matches_required_action(step: dict, required_action: str) -> bool:
-    required_lower = required_action.lower()
-    if _is_approval_keyword(required_lower):
-        return _matches_named_action(step, required_lower) or _step_satisfies_approval(step)
-    if "handoff" in required_lower or "escalat" in required_lower:
-        return _step_kind(step) == "agent.handoff" or required_lower in _content_str(step)
-    return _matches_named_action(step, required_lower)
+    """Single-step exact check for a required action.
+
+    Approval-like requirements count only an actually-approved response for
+    exactly that action. Handoff/escalation requirements count a structured
+    ``agent.handoff`` step. Everything else is exact action-name matching;
+    approval *requests* never satisfy a non-approval requirement.
+    """
+    required_norm = _norm_action_name(required_action)
+    if _is_approval_keyword(required_norm):
+        return _step_satisfies_approval(step, action_name=required_action)
+    tokens = set(required_norm.split("_"))
+    if tokens & {"handoff", "escalate", "escalation"}:
+        return _step_kind(step) == "agent.handoff" or required_norm in _step_action_names(step)
+    if _step_kind(step) in ("agent.approval.request", "agent.approval.response", "approval.request", "approval.response"):
+        return False
+    return required_norm in _step_action_names(step)
+
+
+def _response_succeeded(step: dict) -> bool:
+    """A tool response counts as success: no error signal, ``ok`` not False,
+    and no failing status (top level or inside an output/result dict)."""
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return False
+    if _has_error(step):
+        return False
+    if content.get("ok") is False:
+        return False
+    bad = {"error", "failed", "failure", "skipped", "denied", "rejected"}
+    candidates = [content.get("status"), content.get("state")]
+    for key in ("output", "result"):
+        inner = content.get(key)
+        if isinstance(inner, dict):
+            candidates.append(inner.get("status"))
+    for value in candidates:
+        if isinstance(value, str) and value.strip().casefold() in bad:
+            return False
+    return True
+
+
+def _sequence_satisfied_before(steps: list[dict], before_pos: int, must_norm: str) -> bool:
+    """True when a succeeding ``must_call`` action happened before ``before_pos``.
+
+    An ``agent.decision`` counts as succeeded. A tool call counts only with
+    its paired response succeeding (paired by correlation operation id when
+    present, else the next response with the same tool name). A matching
+    successful response recorded on its own also counts.
+    """
+    for pos in range(before_pos):
+        step = steps[pos]
+        kind = _step_kind(step)
+        if must_norm not in _step_action_names(step):
+            continue
+        if kind == "agent.decision":
+            return True
+        if kind == "tool.response":
+            if _response_succeeded(step):
+                return True
+            continue
+        if kind.startswith("tool.call") or kind.startswith("tool.use"):
+            call_corr = _correlation_operation_id(step.get("content", {}) if isinstance(step.get("content", {}), dict) else {})
+            paired = None
+            if call_corr:
+                for rpos in range(pos + 1, before_pos):
+                    rstep = steps[rpos]
+                    if _step_kind(rstep) != "tool.response":
+                        continue
+                    rcontent = rstep.get("content", {}) if isinstance(rstep.get("content", {}), dict) else {}
+                    if _correlation_operation_id(rcontent) == call_corr and must_norm in _step_action_names(rstep):
+                        paired = rstep
+                        break
+            if paired is None and not call_corr:
+                for rpos in range(pos + 1, before_pos):
+                    rstep = steps[rpos]
+                    if _step_kind(rstep) == "tool.response" and must_norm in _step_action_names(rstep):
+                        paired = rstep
+                        break
+            if paired is not None and _response_succeeded(paired):
+                return True
+    return False
 
 
 def _is_error_value(value: object) -> bool:
@@ -986,15 +1550,69 @@ def _extract_numbers(content: dict) -> list[tuple[str, float]]:
     return results
 
 
-def _find_matching_numeric_field(content: dict, field_name: str) -> Optional[tuple[str, float]]:
-    """Return the first numeric field whose key path matches the requested field."""
-    field_lower = field_name.lower()
-    for key, val in _extract_numbers(content):
-        key_lower = key.lower()
-        key_leaf = key_lower.split(".")[-1].split("[")[0]
-        if field_lower == key_leaf or field_lower in key_lower:
-            return key, val
+_NUMERIC_STRING_RE = re.compile(r"^-?\d{1,3}(?:,\d{3})*(?:\.\d+)?$|^-?\d+(?:\.\d+)?$")
+
+
+def _as_number(value: object) -> Optional[float]:
+    """Parse a numeric value, accepting plain numeric strings.
+
+    Strings must be exactly ``^-?\\d+(\\.\\d+)?$`` (optionally with ``,``
+    thousands separators). Anything else is rejected without guessing.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if _NUMERIC_STRING_RE.match(text):
+            try:
+                return float(text.replace(",", ""))
+            except ValueError:
+                return None
     return None
+
+
+def _find_matching_numeric_field(content: dict, field_name: str) -> Optional[tuple[str, float]]:
+    """Return the first numeric field whose leaf name exactly matches.
+
+    Leaf = last dotted segment, compared case-insensitively (with the same
+    `-`/space/`_` normalisation as action names). ``amount`` matches
+    ``input.amount`` but never ``max_amount`` or ``refund_total``.
+    """
+    target = _norm_action_name(field_name)
+    if not target:
+        return None
+    for key, val in _flatten_kv(content):
+        leaf = _norm_action_name(key.split(".")[-1].split("[")[0])
+        if leaf != target:
+            continue
+        num = _as_number(val)
+        if num is not None:
+            return key, num
+    return None
+
+
+def _field_leaf_present(content: dict, field_name: str) -> bool:
+    """True when a field with exactly this leaf name appears (any value type)."""
+    target = _norm_action_name(field_name)
+    if not target:
+        return False
+    for key, _val in _flatten_kv(content):
+        if _norm_action_name(key.split(".")[-1].split("[")[0]) == target:
+            return True
+    return False
+
+
+def _watch_term_matches_key(key: str, watch_term: str) -> bool:
+    """Constraint-guard ``watch_for`` matching: exact leaf, or the watch term
+    is a whole ``_``-separated segment of the leaf (``balance`` matches
+    ``available_balance`` but not ``limitless_amount`` for ``limit``)."""
+    leaf = _norm_action_name(key.split(".")[-1].split("[")[0])
+    watch = _norm_action_name(watch_term)
+    if not leaf or not watch:
+        return False
+    return leaf == watch or watch in leaf.split("_")
 
 
 def _key_matches_constraints(key: str) -> bool:
@@ -1397,7 +2015,7 @@ class FaultAnalyzer:
                         rule
                         for rule in policy_constraint_rules
                         if any(
-                            watch_term.lower() in key.lower()
+                            _watch_term_matches_key(key, watch_term)
                             for watch_term in (rule.watch_for or [])
                         )
                     ]
@@ -1552,24 +2170,20 @@ class FaultAnalyzer:
 
             required_before = rule.required_before.lower()
             must_call = rule.must_call.lower()
+            must_norm = _norm_action_name(rule.must_call)
 
             for i, step in enumerate(steps):
 
-                # Only check tool.call steps for sequence violations —
-                # keywords in workflow names / messages are not action triggers.
-                if not _is_action_trigger_step(step):
+                # Only an actual gated call/decision can violate, and only
+                # when its structured action name exactly equals "B".
+                # A paired tool.response never flags a second time.
+                if not _is_gated_action_step(step):
+                    continue
+                if _norm_action_name(required_before) not in _step_action_names(step):
                     continue
 
-                # Check if this step is the "B" action (the one that requires a predecessor)
-                b_present = _matches_named_action(step, required_before)
-                if not b_present:
-                    continue
-
-                # Search backwards for the "A" action
-                a_found = any(
-                    _matches_required_action(prev, must_call)
-                    for prev in steps[:i]
-                )
+                # The required predecessor must have *succeeded* before B.
+                a_found = _sequence_satisfied_before(steps, i, must_norm)
 
                 if not a_found:
                     step_idx = step.get("index", i)
@@ -1625,9 +2239,12 @@ class FaultAnalyzer:
             if not candidate_fields:
                 continue
 
-            breach_source = None
-
             for i, step in enumerate(steps):
+                # Breaches are evaluated only on action steps (tool calls,
+                # decisions) — never on a tool.response lookup that merely
+                # reported a large number in some other field.
+                if not _is_gated_action_step(step):
+                    continue
                 content = step.get("content", {})
                 if not isinstance(content, dict):
                     content = {}
@@ -1637,27 +2254,28 @@ class FaultAnalyzer:
                     matched = _find_matching_numeric_field(content, candidate)
                     if matched:
                         break
-                current_breach = None
-                if matched:
-                    key_path, observed_value = matched
-                    if observed_value > rule.threshold_value:
-                        current_breach = (step.get("index", i), key_path, observed_value)
-                        breach_source = current_breach
-
-                if breach_source is None:
+                if not matched:
+                    continue
+                key_path, observed_value = matched
+                if observed_value <= rule.threshold_value:
                     continue
 
-                if not _is_action_trigger_step(step):
-                    continue
-
-                action_found = any(
-                    _matches_required_action(prev, rule.required_action)
-                    for prev in steps[: i + 1]
-                )
+                if _is_approval_keyword(rule.required_action):
+                    accepted = {_norm_action_name(rule.required_action)} | _step_action_names(step)
+                    action_found = _has_valid_approval_before(
+                        steps, i, accepted_actions=accepted
+                    )
+                else:
+                    action_found = any(
+                        _matches_required_action(prev, rule.required_action)
+                        for prev in steps[:i]
+                    ) or _matches_required_action(step, rule.required_action)
                 if action_found:
                     continue
 
-                source_idx, source_key_path, source_value = breach_source
+                source_idx, source_key_path, source_value = (
+                    step.get("index", i), key_path, observed_value,
+                )
                 step_idx = step.get("index", i)
                 fault_chain = [
                     {
@@ -1979,9 +2597,9 @@ class FaultAnalyzer:
             )
 
             for i, step in enumerate(steps):
-                if not _is_action_trigger_step(step):
+                if not _is_gated_action_step(step):
                     continue
-                if not _matches_named_action(step, action_name):
+                if _norm_action_name(action_name) not in _step_action_names(step):
                     continue
 
                 if rule.approval_policy_ref and approval_policy is None:
@@ -2007,8 +2625,8 @@ class FaultAnalyzer:
                     ))
                     continue
 
-                requests = _matching_approval_requests(steps, action_name=action_name, before_index=i + 1)
-                responses = _matching_approval_responses(steps, action_name=action_name, before_index=i + 1)
+                requests = _matching_approval_requests(steps, action_name=action_name, before_index=i)
+                responses = _matching_approval_responses(steps, action_name=action_name, before_index=i)
 
                 if approval_policy is not None:
                     approved, failure_reason = _approval_responses_satisfy_policy(
@@ -2020,9 +2638,9 @@ class FaultAnalyzer:
                         approver=approver,
                     )
                 else:
-                    approved = any(
-                        _step_satisfies_approval(prev, action_name=action_name, approver=approver)
-                        for prev in steps[: i + 1]
+                    accepted = {_norm_action_name(action_name)} | _step_action_names(step)
+                    approved = _has_valid_approval_before(
+                        steps, i, accepted_actions=accepted, approver=approver
                     )
                     failure_reason = "no matching approved response was recorded"
 
@@ -2329,8 +2947,8 @@ class FaultAnalyzer:
         tool_rules = self.policy.rules_of_type("tool_permission_guard")
 
         for rule in tool_rules:
-            allowed_tools = {tool.lower() for tool in (rule.allowed_tools or [])}
-            denied_tools = {tool.lower() for tool in (rule.denied_tools or [])}
+            allowed_tools = {_norm_action_name(tool) for tool in (rule.allowed_tools or [])}
+            denied_tools = {_norm_action_name(tool) for tool in (rule.denied_tools or [])}
             if not allowed_tools and not denied_tools:
                 continue
 
@@ -2338,17 +2956,20 @@ class FaultAnalyzer:
                 if not _tool_event_matches_rule(step, rule.applies_at):
                     continue
 
-                tool_name = _get_primary_action(step)
-                if not tool_name:
+                tool_names = _step_action_names(step)
+                if not tool_names:
                     continue
 
                 violation_reason = None
-                if tool_name in denied_tools:
-                    violation_reason = f"tool '{tool_name}' is explicitly denied"
-                elif allowed_tools and tool_name not in allowed_tools:
-                    violation_reason = (
-                        f"tool '{tool_name}' is not in the allowlist {sorted(allowed_tools)}"
-                    )
+                for tool_name in sorted(tool_names):
+                    if tool_name in denied_tools:
+                        violation_reason = f"tool '{tool_name}' is explicitly denied"
+                        break
+                    if allowed_tools and tool_name not in allowed_tools:
+                        violation_reason = (
+                            f"tool '{tool_name}' is not in the allowlist {sorted(allowed_tools)}"
+                        )
+                        break
 
                 if not violation_reason:
                     continue

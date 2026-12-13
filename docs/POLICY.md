@@ -113,6 +113,95 @@ epi policy validate
 
 before running an important workflow.
 
+In CI and production, set `EPI_ENFORCE=1` so a malformed rulebook fails the
+run instead of being silently skipped:
+
+```bash
+EPI_ENFORCE=1 epi run your_workflow.py
+```
+
+## How Rule Matching Works (Exact Names)
+
+Rule names must **exactly** match the tool or decision names your agent logs.
+Matching is by structured name only — the `tool`/`name`/`action` fields on
+tool steps, the `decision` field on decisions, and the `action` field on
+approval steps — compared case-insensitively with `-`, space and `_` treated
+as equal (`Verify-Identity` equals `verify_identity`).
+
+A step that merely *mentions* a name in prose (a plan, a message, a memory
+note, a reason string) never counts as having done it. An approval request
+never counts as an approval: only an `agent.approval.response` with
+`approved: true` (or a signed pre-action `approval.response`) for the gated
+action counts, the latest response for an approval id wins, and a response
+must carry the same `approval_id`/correlation id as its request when the
+request has one.
+
+Field names match the same way: a threshold on `amount` reads a field whose
+leaf name is exactly `amount` (numeric strings like `"900"` and `"1,000"`
+are accepted), never `max_amount` or `refund_total`. Threshold breaches are
+judged on tool calls and decisions, not on lookup responses.
+
+## Three Outcomes Per Rule: Passed, Failed, Not Checked
+
+Every rule in `policy_evaluation.json` ends in one of three states:
+
+- **passed** — the rule applied to this run and no violation was found;
+- **failed** — the rule applied and a violation was found;
+- **not_checked** — the rule never applied: its action or field never
+  appeared in the run. This is **not a fault**, but it is **not a pass**
+  either. The result carries a plain-English `not_checked_reason` and
+  `suggestions` (the closest action or field names that were seen, e.g.
+  `did you mean 'payout'?`).
+
+A rule that never checks anything is the most dangerous kind of false
+comfort, so `not_checked` is shown in amber everywhere a human reads the
+result (`epi analyze`, `epi review`, the viewer, export summaries), counted
+in `controls_not_checked`, and excluded from `pass_rate_percentage` (which
+is computed over checked rules only). Run `epi analyze --fail-on-not-checked`
+to make it exit 1 in CI.
+
+## Checking a Rulebook Against Real Runs: `epi policy test`
+
+```bash
+epi policy test run-01.epi run-02.epi          # per-rule applied/failed counts
+epi policy test run-01.epi --policy epi_policy.json --json
+epi policy test run-01.epi --strict            # also fail when a rule applies in 0 runs
+```
+
+`epi policy test` verifies each sealed file's integrity first (a file that
+fails is listed and skipped), then re-grades its recorded steps against the
+*current* rulebook, read-only — files are never modified or resealed. It
+prints, per rule, in how many runs it applied and in how many it failed, and
+warns loudly about a rule that applied in 0 runs: never checks anything —
+fix the names. Exit 1 if any rule failed, or with `--strict` if any rule
+applied in 0 runs.
+
+## Detect-Only vs Runtime Blocking
+
+`mode: "block"` and `mode: "require_approval"` on a rule are **labels** in a
+plain recorded run: EPI grades the finished record and flags violations
+after the fact. They stop nothing by themselves.
+
+Blocking happens only when the developer wraps the tool at runtime:
+
+```python
+from epi_recorder.trust import RuntimePolicyEngine, TrustInterceptor
+
+engine = RuntimePolicyEngine("epi_policy.json", enable_blocking=True)
+safe_tool = TrustInterceptor(engine).wrap_tool(my_tool, "my_tool")
+```
+
+(See the `approval_guard` wiring example below for signed pre-action
+approvals.) `epi policy show` calls this out for rules that use those modes.
+
+## Prohibition Scope
+
+A `prohibition_guard` scans the content of **every recorded step** — tool
+inputs, tool responses, messages and final output alike — not only final
+output, despite the shorthand "never output" in many rule names. Redaction
+placeholders never trigger a prohibition (a redacted pair proves the value
+is absent).
+
 ## Rule Types
 
 EPI currently supports six policy rule types.
@@ -190,11 +279,14 @@ Notes:
 
 - `threshold_field` is the clearest field name to use
 - `watch_for` also works as a fallback for threshold rules
-- threshold guards are evaluated against consequential actions or final decisions, not intermediate lookup or investigation steps
+- field names match exactly by leaf name, case-insensitively (`amount` does not match `max_amount` or `refund_total`); numeric strings such as `"900"` and `"1,000"` are accepted values
+- threshold guards are evaluated on tool calls and decisions, not on lookup responses — a large number reported by a lookup step is not a breach
 
 ### `prohibition_guard`
 
-Use this for patterns that must never appear in output.
+Use this for patterns that must never appear in the recorded run. Despite the
+common "never output" phrasing, the pattern is scanned against every recorded
+step's content (see "Prohibition Scope" above).
 
 Example:
 

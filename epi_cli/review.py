@@ -121,13 +121,28 @@ def _build_review_trust_report(epi_path: Path) -> dict:
     manifest = EPIContainer.read_manifest(epi_path)
     integrity_ok, mismatches = EPIContainer.verify_integrity(epi_path)
     signature_valid, signer_name, _message = verify_embedded_manifest_signature(manifest)
-    return create_verification_report(
+    report = create_verification_report(
         integrity_ok=integrity_ok,
         signature_valid=signature_valid,
         signer_name=signer_name,
         mismatches=mismatches,
         manifest=manifest,
     )
+    # Rules that never applied to this run are not a pass: surface them in
+    # the Trust Check, in amber, even when the cryptography is green.
+    try:
+        pe = EPIContainer.read_member_json(epi_path, "policy_evaluation.json")
+    except Exception:
+        pe = None
+    not_checked = []
+    if isinstance(pe, dict):
+        not_checked = [
+            r for r in (pe.get("results") or [])
+            if isinstance(r, dict) and r.get("status") == "not_checked"
+        ]
+    report["not_checked_controls"] = not_checked
+    report["controls_not_checked"] = len(not_checked)
+    return report
 
 
 def _print_review_trust_summary(report: dict) -> None:
@@ -144,13 +159,30 @@ def _print_review_trust_summary(report: dict) -> None:
         status = "[red]Tampered or invalid[/red]"
         guidance = "Do not review this artifact as evidence. Recover the original sealed file first."
 
+    not_checked = report.get("not_checked_controls") or []
+    if not_checked:
+        ids = ", ".join(str(r.get("rule_id") or "?") for r in not_checked)
+        guidance += (
+            f" {len(not_checked)} policy rule(s) were not checked against this run "
+            f"({ids}) — that is not a pass."
+        )
+    unchecked_line = ""
+    if not_checked:
+        ids = ", ".join(str(r.get("rule_id") or "?") for r in not_checked)
+        unchecked_line = (
+            f"\n[yellow]\u26a0 {len(not_checked)} policy rule(s) not checked against this run "
+            f"({ids}) — not a pass, even though the evidence above may be green.[/yellow]"
+        )
+    border = "yellow" if not_checked else (
+        "green" if report["trust_level"] == "HIGH" else ("yellow" if report["trust_level"] == "MEDIUM" else "red")
+    )
     console.print(
         Panel(
             f"[bold]Evidence status:[/bold] {status}\n"
             f"[bold]What this means:[/bold] {report['trust_message']}\n"
-            f"[bold]Reviewer guidance:[/bold] {guidance}",
+            f"[bold]Reviewer guidance:[/bold] {guidance}{unchecked_line}",
             title="Trust Check",
-            border_style="green" if report["trust_level"] == "HIGH" else ("yellow" if report["trust_level"] == "MEDIUM" else "red"),
+            border_style=border,
         )
     )
 

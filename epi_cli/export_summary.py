@@ -342,6 +342,22 @@ def _approval_headline(detail: dict[str, Any]) -> str:
     return "No signed approval attached"
 
 
+def _controls_not_checked(policy_eval: dict[str, Any]) -> object:
+    """Count of rules that never applied to this run ('Not recorded' for
+    evaluations sealed before not_checked existed)."""
+    if not isinstance(policy_eval, dict) or not policy_eval:
+        return "Not recorded"
+    if policy_eval.get("controls_not_checked") is not None:
+        return policy_eval["controls_not_checked"]
+    results = policy_eval.get("results")
+    if isinstance(results, list):
+        return sum(
+            1 for r in results
+            if isinstance(r, dict) and r.get("status") == "not_checked"
+        )
+    return "Not recorded"
+
+
 def _policy_basis_text(policy_eval: dict[str, Any]) -> str:
     """The rules the record shows were applied, when the decision has no `basis`."""
     if not isinstance(policy_eval, dict) or not policy_eval:
@@ -635,6 +651,7 @@ def _build_text_summary(
         f"Policy ID: {policy_eval.get('policy_id') or 'No embedded policy evaluation'}",
         f"Controls evaluated: {policy_eval.get('controls_evaluated', 'Not recorded')}",
         f"Controls failed: {policy_eval.get('controls_failed', 'Not recorded')}",
+        f"Controls not checked: {_controls_not_checked(policy_eval)}",
         "",
         "KEY DECISION STEPS",
         "-" * 18,
@@ -741,7 +758,12 @@ def _build_html_summary(
     control_rows = []
     for result in policy_results[:8]:
         status = _titleize(result.get("status"))
-        tone = "tone-approved" if result.get("status") == "passed" else "tone-rejected"
+        if result.get("status") == "passed":
+            tone = "tone-approved"
+        elif result.get("status") == "not_checked":
+            tone = "tone-warning"
+        else:
+            tone = "tone-rejected"
         control_rows.append(
             f"""
             <tr>
@@ -784,6 +806,7 @@ def _build_html_summary(
         "policy_evaluation": {
             "controls_evaluated": policy_eval.get("controls_evaluated"),
             "controls_failed": policy_eval.get("controls_failed"),
+            "controls_not_checked": _controls_not_checked(policy_eval),
             "artifact_review_required": policy_eval.get("artifact_review_required"),
         },
         "latest_review": latest_review or None,
@@ -1123,6 +1146,10 @@ def _build_html_summary(
         <article class="summary-tile">
           <p class="eyebrow">Controls Failed</p>
           <strong>{_html.escape(_render_value(policy_eval.get("controls_failed")))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Not Checked</p>
+          <strong>{_html.escape(_render_value(_controls_not_checked(policy_eval)))}</strong>
         </article>
         <article class="summary-tile">
           <p class="eyebrow">Human Review Needed</p>

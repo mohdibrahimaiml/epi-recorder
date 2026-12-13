@@ -115,7 +115,7 @@ class TestTriStateVerdictLogic:
         steps = "\n".join([
             _make_step(0, "session.start",   {"workflow": "refund_flow"}),
             _make_step(1, "llm.request",     {"messages": [{"role": "user", "content": "Process refund"}]}),
-            _make_step(2, "tool.call",       {"tool": "process_refund", "amount": 200}),
+            _make_step(2, "tool.call",       {"tool": "refund", "amount": 200}),
             _make_step(3, "session.end",     {"success": True}),
         ])
         analyzer = FaultAnalyzer(policy=policy)

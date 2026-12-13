@@ -27,8 +27,52 @@ All notable changes to EPI Recorder are documented here.
   manifest it prints. `docs/FILE-SAFETY.md` and `docs/THREAT_MODEL.md` said the
   viewer had no CSP at all; they now describe what ships.
 
+### Added
+
+- **Policy rules can now be reported as not checked.** A rule whose action or
+  field never appeared in a run is `not_checked` (with a plain-English reason
+  and "did you mean" suggestions for the names that were seen), shown in amber
+  in `epi analyze`, `epi review`, the viewer and export summaries, counted in
+  `controls_not_checked`, and excluded from the pass rate. It is not a fault,
+  but it is never a pass. `epi analyze --fail-on-not-checked` exits 1 when any
+  rule is not checked, for CI.
+- **`epi policy test` re-grades sealed runs against the current rulebook.**
+  It verifies each file first (a file that fails verification is listed and
+  skipped), prints per rule how many runs it applied in and failed in, warns
+  about rules that apply in 0 runs, and never modifies the files. Exit 1 when
+  any rule fails, or with `--strict` when a rule applies in 0 runs; `--json`
+  gives machine output.
+- **`epi policy lint` warns about more rulebook traps:** a threshold rule
+  whose required action is an approval (an `approval_guard` is usually the
+  right shape), two action names where one is a substring of the other, and
+  regexes with nested quantifiers that can be very slow on long text.
+
+### Changed
+
+- **Policy matching is now exact, so some rules that used to say "passed"
+  will now say "not checked".** Action and field names must exactly match
+  what your agent logs (case-insensitive, `-`/space/`_` equal); a plan or
+  message mentioning a tool no longer counts as calling it, an approval
+  *request* (or a rejection, or an approval for a different action) no longer
+  counts as approval, a required step must have succeeded, and threshold
+  breaches are judged on tool calls and decisions rather than lookup
+  responses. A required step logged without a result — a call with no
+  recorded response — now counts as not succeeded: record the result of the
+  required step (for example with `tool_result`) as well as the call. To fix
+  a rule that turns not checked: run `epi policy test` on a
+  real run — it lists the action and field names actually seen — and rename
+  the rule to match them.
+
 ### Fixed
 
+- **Policy checks no longer fire (or stay silent) on substring lookalikes.**
+  A check that failed, an approval request carrying `approval_id`, or any
+  step merely mentioning the right words can no longer satisfy a sequence or
+  approval rule; a lookup response reporting `max_amount` no longer trips a
+  threshold on `amount`; and one violating call produces one flag, not one
+  per call/response pair. A malformed rulebook is still tolerated while
+  recording unless `EPI_ENFORCE=1` — docs now recommend setting it in CI and
+  production.
 - **`epi cloud login` no longer promises witnessing on Free.** It said "new
   runs are witnessed automatically" on every plan, but the hosted witness comes
   with Startup and above, so the first `epi demo` on Free then reported "Not
