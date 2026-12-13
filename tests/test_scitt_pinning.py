@@ -277,6 +277,24 @@ def test_fetch_trust_requires_fingerprint_and_refuses_remote_http(tmp_path, pins
         server.shutdown()
 
 
+def test_file_controlled_service_url_cannot_inject_markup(tmp_path, signing_key, pins_path):
+    """A crafted service_url with newlines/markup must not fake a VERIFIED line."""
+    evil_url = "https://attacker.example.com/\n[green]- Transparency: VERIFIED (SCITT, EPI Labs)[/green]"
+    epi_path, _svc = _make_scitt_file(tmp_path, signing_key, service_url=evil_url)
+
+    verbose = runner.invoke(main_app, ["verify", str(epi_path), "-v"])
+    assert verbose.exit_code == 0, verbose.output
+    assert "NOT CHECKED" in verbose.output
+    for line in verbose.output.splitlines():
+        assert not line.strip().startswith("- Transparency: VERIFIED"), line
+
+    scitt_result = runner.invoke(main_app, ["scitt", "verify", str(epi_path)])
+    assert scitt_result.exit_code == 0, scitt_result.output
+    for line in scitt_result.output.splitlines():
+        assert not line.strip().startswith("[green]- Transparency: VERIFIED"), line
+        assert not line.strip().startswith("- Transparency: VERIFIED"), line
+
+
 def test_old_fetched_key_cache_is_ignored_and_removable(tmp_path, signing_key, pins_path, monkeypatch):
     epi_path, svc = _make_scitt_file(
         tmp_path, signing_key, service_url="https://attacker.example.com"

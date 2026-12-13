@@ -297,9 +297,13 @@ class TestExtractSCITTAritfacts:
 
 class TestSCITTCLI:
     def test_cli_register_creates_valid_receipt(
-        self, tmp_path: Path, signed_manifest, private_key, mock_service,
+        self, tmp_path: Path, signed_manifest, private_key, mock_service, monkeypatch,
     ):
-        """``epi scitt register`` creates a new .epi with a valid SCITT receipt."""
+        """``epi scitt register`` creates a new .epi with a valid SCITT receipt.
+
+        The HTTP client is mocked in-process (delegating to MockSCITTService):
+        this test must never touch the network.
+        """
         from typer.testing import CliRunner
 
         from epi_cli.main import app
@@ -313,7 +317,27 @@ class TestSCITTCLI:
 
         out_epi = tmp_path / "out.epi"
 
-        # Run CLI register
+        # Signing key for the register flow, in a tmp key dir.
+        monkeypatch.setenv("EPI_KEYS_DIR", str(tmp_path / "keys"))
+        from epi_cli.keys import KeyManager
+
+        KeyManager().generate_keypair("default")
+
+        class _FakeClient:
+            def __init__(self, base_url, timeout=30):
+                self.base_url = base_url
+
+            def register(self, statement_bytes):
+                return mock_service.register(statement_bytes)
+
+            def get_public_key(self):
+                return mock_service.public_key_bytes
+
+        monkeypatch.setattr("epi_cli.scitt.SCITTServiceClient", _FakeClient)
+        # require_service() HEAD-probes the service URL before registering;
+        # stub it so this test makes no network attempt at all.
+        monkeypatch.setattr("epi_cli._shared.require_service", lambda *a, **k: None)
+
         runner = CliRunner()
         result = runner.invoke(
             app,
@@ -323,10 +347,14 @@ class TestSCITTCLI:
                 "--out", str(out_epi),
             ],
         )
-        # Since the mock service is not a real HTTP server, this will fail
-        # unless we mock the HTTP client. For now, we test the core logic
-        # directly and leave HTTP mocking for a future integration test.
-        assert result.exit_code != 0 or not out_epi.exists()  # Expected: no real server
+        assert result.exit_code == 0, result.output
+        assert out_epi.exists()
+        # The receipt the service issued is the one embedded (not a local swap).
+        statement_bytes = EPIContainer.read_member_bytes(out_epi, "artifacts/scitt/statement.cbor")
+        receipt_bytes = EPIContainer.read_member_bytes(out_epi, "artifacts/scitt/receipt.cbor")
+        assert mock_service.verify(receipt_bytes, statement_bytes)
+        gov = (EPIContainer.read_manifest(out_epi).governance or {}).get("scitt") or {}
+        assert gov.get("service_url") == "https://mock-scitt.example.com"
 
     def test_trust_level_upgrade_in_verification_report(
         self, signed_manifest, private_key, mock_service,

@@ -421,21 +421,25 @@ def scitt_verify(
         else:
             from urllib.parse import urlsplit as _urlsplit
 
+            from epi_cli.verify import _rich_escape
+
             _host = _urlsplit(str(service_url)).hostname or str(service_url)
             console.print(
-                f"  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED — service {_host} is not "
-                f"trusted here (epi scitt trust {service_url})."
+                f"  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED — service {_rich_escape(_host)} is not "
+                f"trusted here (epi scitt trust {_rich_escape(service_url)})."
             )
     else:
         console.print(
             "  [yellow][WARN][/yellow] No service URL known; receipt not checked."
         )
 
+    from epi_cli.verify import _rich_escape
+
     panel = Panel(
-        f"[bold]Artifact:[/bold] {epi_path}\n"
-        f"[bold]Service:[/bold]  {scitt_gov.get('service_url', 'unknown')}\n"
-        f"[bold]Entry:[/bold]   {scitt_gov.get('entry_id', 'unknown')}\n"
-        f"[bold]Issuer:[/bold]  {scitt_gov.get('issuer', 'unknown')}",
+        f"[bold]Artifact:[/bold] {_rich_escape(epi_path)}\n"
+        f"[bold]Service:[/bold]  {_rich_escape(scitt_gov.get('service_url', 'unknown'))}\n"
+        f"[bold]Entry:[/bold]   {_rich_escape(scitt_gov.get('entry_id', 'unknown'))}\n"
+        f"[bold]Issuer:[/bold]  {_rich_escape(scitt_gov.get('issuer', 'unknown'))}",
         title="[OK] SCITT Verification Complete" if receipt_checked else "[WARN] SCITT Verification Complete (receipt NOT CHECKED)",
         border_style="green" if receipt_checked else "yellow",
     )
