@@ -120,6 +120,76 @@ run instead of being silently skipped:
 EPI_ENFORCE=1 epi run your_workflow.py
 ```
 
+## Writing Rules in Plain Sentences (Glossary)
+
+The rule owner knows the business rule; the developer knows the tool names.
+The **glossary** (policy format 1.1) connects them. You write the rule in
+plain words, and the glossary maps each plain word to the exact names your
+agent logs:
+
+```json
+{
+  "policy_format_version": "1.1",
+  "glossary": {
+    "refund":          {"actions": ["payout", "issue_refund"], "amount": "sum_usd", "subject": "customer"},
+    "verify identity": {"actions": ["kyc_lookup"], "succeeds_when": {"status": "verified"}}
+  },
+  "rules": [
+    {"id": "R002", "say": "Before any refund, verify identity", "type": "sequence_guard",
+     "required_before": "refund", "must_call": "verify identity", "severity": "critical",
+     "name": "Verify before refund", "description": "…"}
+  ]
+}
+```
+
+- A rule field that names a glossary term resolves to the term's exact
+  `actions` (and its `amount` field where a field is needed). Anything else
+  is a literal exact name, exactly as in format 1.0 — 1.0 rulebooks load and
+  behave unchanged.
+- `subject` binds two steps together: the gated step and the satisfying
+  step must carry the same value in that field (e.g. the same `customer`).
+  Missing on either side means not satisfied, and the finding says so.
+- `succeeds_when` adds exact `field: value` conditions a satisfying
+  response must meet, on top of the generic success check.
+- `say` is the plain sentence shown everywhere a rule is listed (policy
+  summaries, `epi policy test`, the viewer, export summaries).
+- A spaced name in a rule is a term reference: in format 1.1 it must be
+  defined in the glossary, or `epi policy validate` errors.
+
+### Building a rulebook from a real run: `epi policy init --from`
+
+You do not need to type tool names. `epi policy init --from run.epi` verifies
+the run, lists the action names and numeric fields actually seen in it, and
+lets you build rules from four sentence templates, choosing only from what
+was seen (numbered picks in the terminal):
+
+1. Before **[action]**, always **[action]**, and it must succeed → `sequence_guard`
+2. If **[field]** is over **[number]**, **[role]** must approve first → `approval_guard` with a threshold condition
+3. Never show **[preset]** → `prohibition_guard` (card numbers, API keys and tokens, email addresses, or phone numbers — patterns reused from EPI's redactor, no regex typing)
+4. Only these tools may run: **[checklist]** → `tool_permission_guard`
+
+For scripts and CI, the same choices are flags with `--yes`:
+`--before`, `--must-call`, `--subject-field`, `--approve-over-field`,
+`--approve-over`, `--approve-role`, `--prohibit-preset`, `--only-tools`.
+Every flag value is checked against the names seen in the run. The drafted
+rulebook is finished by grading it against the source run (the equivalent of
+`epi policy test` on that run) and printing the result. `--open-editor`
+opens the drafted rulebook in the browser viewer; that workspace is
+display-only today (with a download button for `epi_policy.json`), so
+drafting itself happens in the terminal picks above.
+
+## Rulebook Fingerprint (Offline)
+
+`epi policy show --fingerprint` prints the rulebook's fingerprint: the
+SHA-256 of its canonical JSON (validated rulebook, sorted keys — key order
+and whitespace cannot change it), grouped in fours for reading aloud. The
+sealed run's fingerprint is shown by `epi analyze`, in the `epi review`
+Trust Check, and in the viewer's governance section.
+
+`epi verify run.epi --expect-policy <fingerprint>` fails (exit 1) when the
+sealed `policy.json` fingerprint differs, or when no rulebook is sealed.
+It is fully offline and accepts the fingerprint grouped or ungrouped.
+
 ## How Rule Matching Works (Exact Names)
 
 Rule names must **exactly** match the tool or decision names your agent logs.
@@ -314,6 +384,13 @@ Compatibility note:
 ### `approval_guard`
 
 Use this when a named action must have an explicit approval response before it can execute.
+
+An `approval_guard` may also carry `threshold_field` + `threshold_value`:
+approval is then required only when the gated step's field (exact leaf
+name, numeric strings accepted) is over the threshold — this is the shape
+`epi policy init --from` builds for "if the amount is over X, a manager
+must approve first". With a glossary `subject` on the action term, the
+approval must also be for the same subject as the gated step.
 
 Example:
 

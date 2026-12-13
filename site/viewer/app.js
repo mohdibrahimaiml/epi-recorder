@@ -2231,6 +2231,10 @@ function renderGovernance(caseData) {
     html += `<div style="${labelStyles}background:${labelBg};border:2px solid ${labelBorder};color:${labelColor};">${labelIcon} ${esc(pe.policy_label)}</div>`;
   }
 
+  if (pe.policy_fingerprint) {
+    html += '<div class="policy-item-desc">Rulebook fingerprint: <code>' + esc(pe.policy_fingerprint) + '</code></div>';
+  }
+
   // Show a note when using baseline/heuristic evaluation (legacy path)
   if (!policy?.rules && pe.baseline) {
     html += '<div style="margin-bottom:16px;padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent-line);border-radius:8px;font-size:11px;color:var(--ink-soft)">';
@@ -2252,7 +2256,7 @@ function renderGovernance(caseData) {
   if (policy?.rules && policy.rules.length > 0) {
     html += policy.rules.map(rule => {
       const ruleId = typeof rule === 'string' ? rule : (rule.id || rule.name || 'unnamed');
-      const ruleName = typeof rule === 'string' ? rule : (rule.name || rule.id || 'Unnamed rule');
+      const ruleName = typeof rule === 'string' ? rule : (rule.say || rule.name || rule.id || 'Unnamed rule');
       const ruleDesc = typeof rule === 'string' ? '' : (rule.description || '');
 
       const res = results.find(r =>
@@ -2326,7 +2330,32 @@ function renderGovernance(caseData) {
     html += '</div>';
   }
 
+  // Browser policy editor (epi policy init): the drafted rulebook can be
+  // downloaded as epi_policy.json. The editor workspace is display-only
+  // today; drafting happens in the terminal (epi policy init --from).
+  const isPolicyEditor = caseData.environment?.mode === 'policy-editor';
+  if (isPolicyEditor && policy) {
+    html += '<div style="margin-top:12px;"><button id="policy-editor-download" type="button">Download policy JSON (epi_policy.json)</button></div>';
+  }
+
   document.getElementById('rulebook-content').innerHTML = html;
+
+  if (isPolicyEditor && policy) {
+    const dlBtn = document.getElementById('policy-editor-download');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(policy, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'epi_policy.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      });
+    }
+  }
 }
 
 /** § 6  Analysis */

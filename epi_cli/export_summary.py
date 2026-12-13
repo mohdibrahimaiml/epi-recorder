@@ -768,7 +768,7 @@ def _build_html_summary(
             f"""
             <tr>
               <td>{_html.escape(str(result.get("rule_id") or ""))}</td>
-              <td>{_html.escape(str(result.get("name") or ""))}</td>
+              <td>{_html.escape(str(result.get("say") or result.get("rule_name") or result.get("name") or ""))}</td>
               <td>{_html.escape(_rule_type_label(result.get("rule_type")))}</td>
               <td><span class="status-pill {tone}">{_html.escape(status)}</span></td>
               <td>{_html.escape(str(result.get("plain_english") or ""))}</td>

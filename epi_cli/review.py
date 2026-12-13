@@ -142,6 +142,9 @@ def _build_review_trust_report(epi_path: Path) -> dict:
         ]
     report["not_checked_controls"] = not_checked
     report["controls_not_checked"] = len(not_checked)
+    report["policy_fingerprint"] = (
+        pe.get("policy_fingerprint") if isinstance(pe, dict) else None
+    )
     return report
 
 
@@ -185,6 +188,9 @@ def _print_review_trust_summary(report: dict) -> None:
             border_style=border,
         )
     )
+    if report.get("policy_fingerprint"):
+        # Outside the panel (which hard-wraps): one unwrapped plain line.
+        typer.echo(f"Rulebook fingerprint: {report['policy_fingerprint']}")
 
 
 @app.callback(invoke_without_command=True)

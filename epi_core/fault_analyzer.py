@@ -520,9 +520,12 @@ class AnalysisResult:
             if not rule.required_before or not rule.must_call:
                 reason = f"Rule {rule.id} is incomplete: a sequence_guard needs both 'required_before' and 'must_call'."
                 return checked, reason, []
-            target = _norm_action_name(rule.required_before)
+            targets = {
+                _norm_action_name(a)
+                for a in self.policy.resolve_action_names(rule.required_before)
+            }
             for pos, step in enumerate(self.steps):
-                if _is_gated_action_step(step) and target in _step_action_names(step):
+                if _is_gated_action_step(step) and (targets & _step_action_names(step)):
                     checked.append(_num(pos))
             if not checked:
                 reason = (
@@ -530,23 +533,39 @@ class AnalysisResult:
                     f"in this run, so '{rule.must_call} before {rule.required_before}' could not be checked. "
                     "Rule names must exactly match the tool or decision names your agent logs."
                 )
-            return checked, reason, _suggestions([rule.required_before, rule.must_call], [])
+            return checked, reason, _suggestions(
+                self.policy.resolve_action_names(rule.required_before)
+                + self.policy.resolve_action_names(rule.must_call), [],
+            )
 
         if rule.type == "approval_guard":
             if not rule.approval_action:
                 reason = f"Rule {rule.id} is incomplete: an approval_guard needs 'approval_action'."
                 return checked, reason, []
-            target = _norm_action_name(rule.approval_action)
+            targets = {
+                _norm_action_name(a)
+                for a in self.policy.resolve_action_names(rule.approval_action)
+            }
             for pos, step in enumerate(self.steps):
-                if _is_gated_action_step(step) and target in _step_action_names(step):
-                    checked.append(_num(pos))
+                if not _is_gated_action_step(step) or not (targets & _step_action_names(step)):
+                    continue
+                if rule.threshold_value is not None and rule.threshold_field:
+                    _content = step.get("content", {}) if isinstance(step.get("content", {}), dict) else {}
+                    if not any(
+                        _find_matching_numeric_field(_content, c) is not None
+                        for c in _threshold_candidates_for_step(self.policy, rule, step)
+                    ):
+                        continue
+                checked.append(_num(pos))
             if not checked:
                 reason = (
                     f"Action '{rule.approval_action}' never appeared as a tool call or decision "
                     "in this run, so its approval requirement could not be checked. "
                     "Rule names must exactly match the tool or decision names your agent logs."
                 )
-            return checked, reason, _suggestions([rule.approval_action], [])
+            return checked, reason, _suggestions(
+                self.policy.resolve_action_names(rule.approval_action), [],
+            )
 
         if rule.type == "threshold_guard":
             candidates: list[str] = []
@@ -563,7 +582,10 @@ class AnalysisResult:
                 content = step.get("content", {})
                 if not isinstance(content, dict):
                     continue
-                if any(_find_matching_numeric_field(content, c) is not None for c in candidates):
+                if any(
+                    _find_matching_numeric_field(content, c) is not None
+                    for c in _threshold_candidates_for_step(self.policy, rule, step)
+                ):
                     checked.append(_num(pos))
             if not checked:
                 reason = (
@@ -571,7 +593,9 @@ class AnalysisResult:
                     "in this run, so the threshold could not be checked. Field names must exactly match "
                     "the fields your agent logs (for example 'amount', not 'refund_total')."
                 )
-            return checked, reason, _suggestions([], candidates)
+            return checked, reason, _suggestions(
+                [], _threshold_candidates_for_step(self.policy, rule)
+            )
 
         if rule.type == "prohibition_guard":
             if not rule.prohibited_pattern:
@@ -610,7 +634,9 @@ class AnalysisResult:
                 if not isinstance(content, dict):
                     continue
                 if _is_constraint_source_step(step) and any(
-                    _watch_term_matches_key(key, watch)
+                    _watch_term_matches_key(
+                        key, self.policy.resolve_field_name(watch) or watch
+                    )
                     for key, _val in _extract_numbers(content)
                     for watch in (rule.watch_for or [])
                 ):
@@ -673,6 +699,7 @@ class AnalysisResult:
             result_entry = {
                 "rule_id": rule.id,
                 "rule_name": rule.name,
+                "say": getattr(rule, "say", None),
                 "rule_type": rule.type,
                 "severity": rule.severity,
                 "mode": rule.mode or "detect",
@@ -746,10 +773,13 @@ class AnalysisResult:
             "evaluation_timestamp": self.timestamp,
         }
 
+        from epi_core.policy import policy_fingerprint as _policy_fingerprint
+
         return {
             "policy_format_version": self.policy.policy_format_version,
             "policy_id": self.policy.policy_id,
             "policy_version": self.policy.policy_version,
+            "policy_fingerprint": _policy_fingerprint(self.policy),
             "authorized_by": self.policy.authorized_by,
             "policy_scope": self.policy.scope.model_dump(exclude_none=True) if self.policy.scope else None,
             "evaluation_timestamp": self.timestamp,
@@ -1079,12 +1109,17 @@ def _approval_actor_labels_for(step: dict) -> set[str]:
     return labels
 
 
+MISSING_SUBJECT = object()
+
+
 def _has_valid_approval_before(
     steps: list[dict],
     before_pos: int,
     *,
     accepted_actions: set[str],
     approver: Optional[str] = None,
+    subject_field: Optional[str] = None,
+    subject_value=MISSING_SUBJECT,
 ) -> bool:
     """A matching, bound, approved response before ``steps[before_pos]``.
 
@@ -1096,6 +1131,8 @@ def _has_valid_approval_before(
     """
     accepted = {_norm_action_name(a) for a in accepted_actions if _norm_action_name(a)}
     if not accepted:
+        return False
+    if subject_field and subject_value is MISSING_SUBJECT:
         return False
     approver_norm = _norm_action_name(approver) if approver else None
     request_map = _preaction_request_map(steps)
@@ -1141,6 +1178,15 @@ def _has_valid_approval_before(
                 )
                 if not bound:
                     continue
+        if subject_field:
+            present, value = _extract_subject_value(step, subject_field)
+            if not present:
+                for cand in candidates:
+                    present, value = _extract_subject_value(cand, subject_field)
+                    if present:
+                        break
+            if not present or not _subject_values_equal(value, subject_value):
+                continue
         key = resp_id or resp_corr or f"action:{resolved}"
         latest_by_key[key] = _response_approved_value(step)
     return any(latest_by_key.values())
@@ -1418,24 +1464,113 @@ def _response_succeeded(step: dict) -> bool:
     return True
 
 
-def _sequence_satisfied_before(steps: list[dict], before_pos: int, must_norm: str) -> bool:
-    """True when a succeeding ``must_call`` action happened before ``before_pos``.
+def _extract_subject_value(step: dict, field: str):
+    """(present, value) for an exact leaf-named field anywhere in the content."""
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return False, None
+    target = _norm_action_name(field)
+    for key, val in _flatten_kv(content):
+        leaf = _norm_action_name(key.split(".")[-1].split("[")[0])
+        if leaf == target and val is not None:
+            return True, val
+    return False, None
+
+
+def _subject_values_equal(a, b) -> bool:
+    if isinstance(a, str) and isinstance(b, str):
+        return a.strip() == b.strip()
+    return a == b
+
+
+def _succeeds_when_met(step: dict, condition: Optional[dict]) -> bool:
+    """All ``{field: expected}`` conditions hold (exact leaf, value-equal)."""
+    if not condition:
+        return True
+    content = step.get("content", {})
+    if not isinstance(content, dict):
+        return False
+    flat = _flatten_kv(content)
+    for field, expected in condition.items():
+        target = _norm_action_name(str(field))
+        found = False
+        for key, val in flat:
+            leaf = _norm_action_name(key.split(".")[-1].split("[")[0])
+            if leaf != target:
+                continue
+            if isinstance(val, str) and isinstance(expected, str):
+                if val.strip().casefold() == expected.strip().casefold():
+                    found = True
+                    break
+            elif val == expected:
+                found = True
+                break
+        if not found:
+            return False
+    return True
+
+
+def _sequence_satisfied_before(
+    steps: list[dict],
+    before_pos: int,
+    must_norms: set[str],
+    *,
+    subject_field: Optional[str] = None,
+    subject_value=MISSING_SUBJECT,
+    succeeds_when: Optional[dict] = None,
+) -> tuple[bool, str]:
+    """(satisfied, detail) for a succeeding ``must_call`` before ``before_pos``.
 
     An ``agent.decision`` counts as succeeded. A tool call counts only with
     its paired response succeeding (paired by correlation operation id when
     present, else the next response with the same tool name). A matching
-    successful response recorded on its own also counts.
+    successful response recorded on its own also counts. ``succeeds_when``
+    conditions must hold on the satisfying response/decision. With a
+    subject field configured, the satisfying step must carry the same
+    subject value as the gated step; missing on either side is not satisfied
+    (and ``detail`` says so).
     """
+    detail = ""
+    gated_missing_subject = False
+    if subject_field and subject_value is MISSING_SUBJECT:
+        gated_missing_subject = True
+
+    def _subject_ok(candidate_steps) -> tuple[bool, str]:
+        if not subject_field:
+            return True, ""
+        if gated_missing_subject:
+            return False, f"subject field '{subject_field}' is missing on the gated step"
+        for cand in candidate_steps:
+            present, value = _extract_subject_value(cand, subject_field)
+            if present:
+                if _subject_values_equal(value, subject_value):
+                    return True, ""
+                return False, (
+                    f"subject field '{subject_field}' differs: required step has "
+                    f"'{value}' but the gated step has '{subject_value}'"
+                )
+        return False, f"subject field '{subject_field}' is missing on the required step"
+
     for pos in range(before_pos):
         step = steps[pos]
         kind = _step_kind(step)
-        if must_norm not in _step_action_names(step):
+        if not (must_norms & _step_action_names(step)):
             continue
         if kind == "agent.decision":
-            return True
+            if not _succeeds_when_met(step, succeeds_when):
+                detail = f"the required decision did not meet its success condition {succeeds_when}"
+                continue
+            ok, why = _subject_ok([step])
+            if ok:
+                return True, ""
+            detail = why
+            continue
         if kind == "tool.response":
-            if _response_succeeded(step):
-                return True
+            if _response_succeeded(step) and _succeeds_when_met(step, succeeds_when):
+                ok, why = _subject_ok([step])
+                if ok:
+                    return True, ""
+                detail = why
             continue
         if kind.startswith("tool.call") or kind.startswith("tool.use"):
             call_corr = _correlation_operation_id(step.get("content", {}) if isinstance(step.get("content", {}), dict) else {})
@@ -1446,18 +1581,24 @@ def _sequence_satisfied_before(steps: list[dict], before_pos: int, must_norm: st
                     if _step_kind(rstep) != "tool.response":
                         continue
                     rcontent = rstep.get("content", {}) if isinstance(rstep.get("content", {}), dict) else {}
-                    if _correlation_operation_id(rcontent) == call_corr and must_norm in _step_action_names(rstep):
+                    if _correlation_operation_id(rcontent) == call_corr and (must_norms & _step_action_names(rstep)):
                         paired = rstep
                         break
             if paired is None and not call_corr:
                 for rpos in range(pos + 1, before_pos):
                     rstep = steps[rpos]
-                    if _step_kind(rstep) == "tool.response" and must_norm in _step_action_names(rstep):
+                    if _step_kind(rstep) == "tool.response" and (must_norms & _step_action_names(rstep)):
                         paired = rstep
                         break
             if paired is not None and _response_succeeded(paired):
-                return True
-    return False
+                if not _succeeds_when_met(paired, succeeds_when):
+                    detail = f"the required response did not meet its success condition {succeeds_when}"
+                    continue
+                ok, why = _subject_ok([paired, step])
+                if ok:
+                    return True, ""
+                detail = why
+    return False, detail
 
 
 def _is_error_value(value: object) -> bool:
@@ -1602,6 +1743,34 @@ def _field_leaf_present(content: dict, field_name: str) -> bool:
         if _norm_action_name(key.split(".")[-1].split("[")[0]) == target:
             return True
     return False
+
+
+def _threshold_candidates_for_step(policy, rule, step: Optional[dict] = None) -> list[str]:
+    """Exact field names to read for a threshold rule on a given step.
+
+    Base candidates (``threshold_field``/``watch_for``) resolve through the
+    glossary (a term resolves to its ``amount`` field). For a specific step,
+    a glossary term whose actions match the step's action also contributes
+    its ``amount`` field — that is how ``refund -> {actions:[payout],
+    amount: sum_usd}`` makes a ``sum_usd`` step readable by an ``amount``
+    threshold rule.
+    """
+    out: list[str] = []
+    raw_candidates: list[str] = []
+    if getattr(rule, "threshold_field", None):
+        raw_candidates.append(rule.threshold_field)
+    raw_candidates.extend(rule.watch_for or [])
+    for cand in raw_candidates:
+        resolved = policy.resolve_field_name(cand) if policy is not None else cand
+        if resolved and resolved not in out:
+            out.append(resolved)
+    if step is not None and policy is not None and getattr(policy, "glossary", None):
+        step_actions = _step_action_names(step)
+        for term in policy.glossary.values():
+            if term.amount and term.amount not in out:
+                if step_actions & {_norm_action_name(a) for a in (term.actions or [])}:
+                    out.append(term.amount)
+    return out
 
 
 def _watch_term_matches_key(key: str, watch_term: str) -> bool:
@@ -2015,7 +2184,10 @@ class FaultAnalyzer:
                         rule
                         for rule in policy_constraint_rules
                         if any(
-                            _watch_term_matches_key(key, watch_term)
+                            _watch_term_matches_key(
+                                key,
+                                self.policy.resolve_field_name(watch_term) or watch_term,
+                            )
                             for watch_term in (rule.watch_for or [])
                         )
                     ]
@@ -2170,20 +2342,42 @@ class FaultAnalyzer:
 
             required_before = rule.required_before.lower()
             must_call = rule.must_call.lower()
-            must_norm = _norm_action_name(rule.must_call)
+            before_norms = {
+                _norm_action_name(a)
+                for a in self.policy.resolve_action_names(rule.required_before)
+            }
+            must_norms = {
+                _norm_action_name(a)
+                for a in self.policy.resolve_action_names(rule.must_call)
+            }
+            subject_field = self.policy.subject_field_for(
+                rule.required_before, rule.must_call
+            )
+            succeeds_when = self.policy.succeeds_when_for(rule.must_call)
 
             for i, step in enumerate(steps):
 
                 # Only an actual gated call/decision can violate, and only
-                # when its structured action name exactly equals "B".
+                # when its structured action name exactly equals "B"
+                # (or a glossary action B resolves to).
                 # A paired tool.response never flags a second time.
                 if not _is_gated_action_step(step):
                     continue
-                if _norm_action_name(required_before) not in _step_action_names(step):
+                if not (before_norms & _step_action_names(step)):
                     continue
 
-                # The required predecessor must have *succeeded* before B.
-                a_found = _sequence_satisfied_before(steps, i, must_norm)
+                # The required predecessor must have *succeeded* before B,
+                # on the same subject when a subject field is configured.
+                if subject_field:
+                    _present, _subj_value = _extract_subject_value(step, subject_field)
+                else:
+                    _present, _subj_value = False, MISSING_SUBJECT
+                a_found, a_detail = _sequence_satisfied_before(
+                    steps, i, must_norms,
+                    subject_field=subject_field,
+                    subject_value=_subj_value if _present else MISSING_SUBJECT,
+                    succeeds_when=succeeds_when,
+                )
 
                 if not a_found:
                     step_idx = step.get("index", i)
@@ -2194,7 +2388,8 @@ class FaultAnalyzer:
                         plain_english=(
                             f"At step {step_idx + 1}, action '{required_before}' was executed. "
                             f"Rule {rule.id} ({rule.name}) requires '{must_call}' to be called "
-                            f"first. No prior '{must_call}' call was found in the execution record."
+                            f"first. No prior successful '{must_call}' call was found in the execution record."
+                            + (f" ({a_detail})" if a_detail else "")
                         ),
                         fault_chain=[
                             {
@@ -2231,13 +2426,18 @@ class FaultAnalyzer:
             ):
                 continue
 
-            candidate_fields = []
-            if rule.threshold_field:
-                candidate_fields.append(rule.threshold_field)
-            if rule.watch_for:
-                candidate_fields.extend(rule.watch_for)
-            if not candidate_fields:
+            if not rule.threshold_field and not rule.watch_for:
                 continue
+            required_resolved = [
+                _norm_action_name(a)
+                for a in self.policy.resolve_action_names(rule.required_action)
+            ]
+            approval_like = _is_approval_keyword(rule.required_action) or any(
+                _is_approval_keyword(a) for a in required_resolved
+            )
+            threshold_subject = self.policy.subject_field_for(
+                rule.threshold_field, *(rule.watch_for or [])
+            )
 
             for i, step in enumerate(steps):
                 # Breaches are evaluated only on action steps (tool calls,
@@ -2250,7 +2450,7 @@ class FaultAnalyzer:
                     content = {}
 
                 matched = None
-                for candidate in candidate_fields:
+                for candidate in _threshold_candidates_for_step(self.policy, rule, step):
                     matched = _find_matching_numeric_field(content, candidate)
                     if matched:
                         break
@@ -2260,16 +2460,26 @@ class FaultAnalyzer:
                 if observed_value <= rule.threshold_value:
                     continue
 
-                if _is_approval_keyword(rule.required_action):
-                    accepted = {_norm_action_name(rule.required_action)} | _step_action_names(step)
+                if approval_like:
+                    accepted = set(required_resolved) | _step_action_names(step)
+                    if threshold_subject:
+                        _present, _subj = _extract_subject_value(step, threshold_subject)
+                    else:
+                        _present, _subj = False, MISSING_SUBJECT
                     action_found = _has_valid_approval_before(
-                        steps, i, accepted_actions=accepted
+                        steps, i, accepted_actions=accepted,
+                        subject_field=threshold_subject,
+                        subject_value=_subj if _present else MISSING_SUBJECT,
                     )
                 else:
                     action_found = any(
-                        _matches_required_action(prev, rule.required_action)
+                        _matches_required_action(prev, resolved)
                         for prev in steps[:i]
-                    ) or _matches_required_action(step, rule.required_action)
+                        for resolved in required_resolved
+                    ) or any(
+                        _matches_required_action(step, resolved)
+                        for resolved in required_resolved
+                    )
                 if action_found:
                     continue
 
@@ -2596,11 +2806,31 @@ class FaultAnalyzer:
                 if rule.approval_policy_ref else None
             )
 
+            resolved_norms = {
+                _norm_action_name(a)
+                for a in self.policy.resolve_action_names(rule.approval_action)
+            }
+            subject_field = self.policy.subject_field_for(
+                rule.approval_action, rule.threshold_field
+            )
+
             for i, step in enumerate(steps):
                 if not _is_gated_action_step(step):
                     continue
-                if _norm_action_name(action_name) not in _step_action_names(step):
+                if not (resolved_norms & _step_action_names(step)):
                     continue
+
+                # Optional threshold condition (template 2 rules): approval
+                # is required only when the gated step's field breaches it.
+                if rule.threshold_value is not None and rule.threshold_field:
+                    _content = step.get("content", {}) if isinstance(step.get("content", {}), dict) else {}
+                    _matched = None
+                    for _cand in _threshold_candidates_for_step(self.policy, rule, step):
+                        _matched = _find_matching_numeric_field(_content, _cand)
+                        if _matched:
+                            break
+                    if not _matched or _matched[1] <= rule.threshold_value:
+                        continue
 
                 if rule.approval_policy_ref and approval_policy is None:
                     step_idx = step.get("index", i)
@@ -2625,8 +2855,31 @@ class FaultAnalyzer:
                     ))
                     continue
 
-                requests = _matching_approval_requests(steps, action_name=action_name, before_index=i)
-                responses = _matching_approval_responses(steps, action_name=action_name, before_index=i)
+                requests = []
+                responses = []
+                _seen_req_steps: set[int] = set()
+                _seen_resp_steps: set[int] = set()
+                for _resolved_name in self.policy.resolve_action_names(rule.approval_action):
+                    for _req in _matching_approval_requests(steps, action_name=_resolved_name, before_index=i):
+                        if id(_req["step"]) not in _seen_req_steps:
+                            _seen_req_steps.add(id(_req["step"]))
+                            requests.append(_req)
+                    for _resp in _matching_approval_responses(steps, action_name=_resolved_name, before_index=i):
+                        if id(_resp["step"]) not in _seen_resp_steps:
+                            _seen_resp_steps.add(id(_resp["step"]))
+                            responses.append(_resp)
+
+                if subject_field:
+                    _g_present, _g_value = _extract_subject_value(step, subject_field)
+                    if not _g_present:
+                        responses = []
+                    else:
+                        responses = [
+                            r for r in responses
+                            if (lambda pv: pv[0] and _subject_values_equal(pv[1], _g_value))(
+                                _extract_subject_value(r["step"], subject_field)
+                            )
+                        ]
 
                 if approval_policy is not None:
                     approved, failure_reason = _approval_responses_satisfy_policy(
@@ -2638,11 +2891,49 @@ class FaultAnalyzer:
                         approver=approver,
                     )
                 else:
-                    accepted = {_norm_action_name(action_name)} | _step_action_names(step)
+                    accepted = set(resolved_norms) | _step_action_names(step)
+                    if subject_field:
+                        _g_present, _g_value = _extract_subject_value(step, subject_field)
+                    else:
+                        _g_present, _g_value = False, MISSING_SUBJECT
                     approved = _has_valid_approval_before(
-                        steps, i, accepted_actions=accepted, approver=approver
+                        steps, i, accepted_actions=accepted, approver=approver,
+                        subject_field=subject_field,
+                        subject_value=_g_value if _g_present else MISSING_SUBJECT,
                     )
                     failure_reason = "no matching approved response was recorded"
+                    if approver and not approved:
+                        # An approved response exists but from someone else:
+                        # say so plainly instead of implying none was recorded.
+                        _actual = None
+                        _req_map = _preaction_request_map(steps)
+                        for _pos2 in range(i):
+                            _step2 = steps[_pos2]
+                            if _step_kind(_step2) not in ("agent.approval.response", "approval.response"):
+                                continue
+                            if _resolved_approval_action(_step2, _req_map) not in accepted:
+                                continue
+                            if not _response_approved_value(_step2):
+                                continue
+                            _c2 = _step2.get("content", {}) if isinstance(_step2.get("content", {}), dict) else {}
+                            _rev = _c2.get("reviewer")
+                            if not (isinstance(_rev, str) and _rev.strip()):
+                                _nested = _c2.get("response") if isinstance(_c2.get("response"), dict) else {}
+                                _rev = _nested.get("approver")
+                            if isinstance(_rev, str) and _rev.strip():
+                                _actual = _rev.strip()
+                            else:
+                                _labels = sorted(_approval_actor_labels_for(_step2))
+                                _actual = _labels[0] if _labels else "someone"
+                        if _actual:
+                            failure_reason = (
+                                f"approved by '{_actual}', but this rule requires "
+                                f"'{rule.approved_by}'"
+                            )
+                    if subject_field and not approved:
+                        failure_reason += (
+                            f" (approval subject field '{subject_field}' must match the gated step)"
+                        )
 
                 if approved:
                     continue
@@ -2947,8 +3238,16 @@ class FaultAnalyzer:
         tool_rules = self.policy.rules_of_type("tool_permission_guard")
 
         for rule in tool_rules:
-            allowed_tools = {_norm_action_name(tool) for tool in (rule.allowed_tools or [])}
-            denied_tools = {_norm_action_name(tool) for tool in (rule.denied_tools or [])}
+            allowed_tools = {
+                _norm_action_name(resolved)
+                for tool in (rule.allowed_tools or [])
+                for resolved in self.policy.resolve_action_names(tool)
+            }
+            denied_tools = {
+                _norm_action_name(resolved)
+                for tool in (rule.denied_tools or [])
+                for resolved in self.policy.resolve_action_names(tool)
+            }
             if not allowed_tools and not denied_tools:
                 continue
 
