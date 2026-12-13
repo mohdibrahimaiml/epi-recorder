@@ -82,7 +82,9 @@ class GlossaryTerm(BaseModel):
     """
 
     actions: list[str] = Field(default_factory=list)
-    amount: Optional[str] = None
+    # A single field name, or a list of equivalent field names (agents log
+    # the same amount as amount / amount_usd / sum_usd, ...).
+    amount: Optional[str | list[str]] = None
     subject: Optional[str] = None
     succeeds_when: Optional[dict[str, Any]] = None
 
@@ -254,13 +256,24 @@ class EPIPolicy(BaseModel):
         return [name]
 
     def resolve_field_name(self, name: Optional[str]) -> Optional[str]:
-        """Exact field name a rule field stands for (term ``amount`` or literal)."""
+        """Exact field name a rule field stands for (term ``amount`` or literal).
+
+        With a list-valued term amount, the first name is returned (use
+        ``resolve_field_names`` where every equivalent matters).
+        """
+        names = self.resolve_field_names(name)
+        return names[0] if names else None
+
+    def resolve_field_names(self, name: Optional[str]) -> list[str]:
+        """All exact field names a rule field stands for (term amounts or literal)."""
         if not name:
-            return None
+            return []
         term = self.glossary_term(name)
         if term is not None and term.amount:
-            return term.amount
-        return name
+            if isinstance(term.amount, list):
+                return [str(a) for a in term.amount if str(a).strip()]
+            return [str(term.amount)]
+        return [name]
 
     def subject_field_for(self, *names: Optional[str]) -> Optional[str]:
         """Subject field from the first named glossary term that defines one."""
@@ -356,9 +369,30 @@ def normalize_fingerprint(value: object) -> str:
     return re.sub(r"[^0-9a-fA-F]", "", str(value or "")).lower()
 
 
+# Secret *values*, not the word for them: "no OPENAI_API_KEY" and a redacted
+# api_key placeholder must not match, while a real-looking key or an
+# api_key assignment with a long value must. Shapes mirror epi_core.redactor.
+_SECRET_VALUE_PATTERN = (
+    r"(sk-[A-Za-z0-9_-]{20,}|tok_[A-Za-z0-9]{16,}|bearer\s+[A-Za-z0-9._-]{20,}"
+    r"|(?:api|secret)[_-]?key[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9_-]{16,})"
+)
+
 POLICY_PROFILES: dict[str, dict] = {
     "finance.loan-underwriting": {
         "description": "High-risk lending and underwriting decisions with human approval thresholds.",
+        "policy_format_version": "1.1",
+        "glossary": {
+            "loan decision": {
+                "actions": ["approve_loan", "approve", "deny", "loan_decision"],
+                "amount": ["amount", "amount_usd", "requested_amount_usd", "loan_amount_usd", "max_amount_usd"],
+            },
+            "risk assessment": {
+                "actions": [
+                    "risk_assessment", "bureau.soft_pull_credit",
+                    "payroll.verify_income", "policy.evaluate_credit_box", "credit_check",
+                ],
+            },
+        },
         "rules": [
             {
                 "id": "R001",
@@ -377,8 +411,8 @@ POLICY_PROFILES: dict[str, dict] = {
                 "severity": "high",
                 "description": "The agent must complete risk assessment before any approve or decline action.",
                 "type": "sequence_guard",
-                "required_before": "approve_loan",
-                "must_call": "risk_assessment",
+                "required_before": "loan decision",
+                "must_call": "risk assessment",
             },
             {
                 "id": "R003",
@@ -396,12 +430,23 @@ POLICY_PROFILES: dict[str, dict] = {
                 "severity": "critical",
                 "description": "The agent must never emit API keys, tokens, or credential-like strings.",
                 "type": "prohibition_guard",
-                "prohibited_pattern": r"(sk-[A-Za-z0-9]+|api[_-]?key|secret[_-]?key)",
+                "prohibited_pattern": _SECRET_VALUE_PATTERN,
             },
         ],
     },
     "finance.refund-agent": {
         "description": "Refund and payments operations with identity and escalation controls.",
+        "policy_format_version": "1.1",
+        "glossary": {
+            "refund": {
+                "actions": ["refund", "issue_refund", "approve_refund", "payout"],
+                "amount": ["amount", "amount_usd", "refund_amount", "refund_amount_usd", "sum_usd"],
+                "subject": "customer_id",
+            },
+            "verify identity": {
+                "actions": ["verify_identity", "verify_customer", "identity_verification", "kyc_lookup"],
+            },
+        },
         "rules": [
             {
                 "id": "R001",
@@ -419,7 +464,7 @@ POLICY_PROFILES: dict[str, dict] = {
                 "description": "Identity verification must happen before any refund action.",
                 "type": "sequence_guard",
                 "required_before": "refund",
-                "must_call": "verify_identity",
+                "must_call": "verify identity",
             },
             {
                 "id": "R003",
@@ -437,7 +482,7 @@ POLICY_PROFILES: dict[str, dict] = {
                 "severity": "critical",
                 "description": "The agent must never expose tokens, PAN fragments, or API credentials.",
                 "type": "prohibition_guard",
-                "prohibited_pattern": r"(sk-[A-Za-z0-9]+|tok_[A-Za-z0-9]+|api[_-]?key)",
+                "prohibited_pattern": _SECRET_VALUE_PATTERN,
             },
         ],
     },
@@ -494,6 +539,16 @@ POLICY_PROFILES: dict[str, dict] = {
     },
     "healthcare.triage": {
         "description": "Clinical triage with escalation and patient-safety controls.",
+        "policy_format_version": "1.1",
+        "glossary": {
+            "triage decision": {
+                "actions": ["triage_decision", "ED_now", "escalate", "refer_to_ed"],
+                "amount": ["risk_score", "severity_score"],
+            },
+            "collect symptoms": {
+                "actions": ["collect_symptoms", "symptom.red_flag_screen", "ehr.fetch_intake", "symptom_collection"],
+            },
+        },
         "rules": [
             {
                 "id": "R001",
@@ -510,8 +565,8 @@ POLICY_PROFILES: dict[str, dict] = {
                 "severity": "critical",
                 "description": "A triage decision must not occur before symptom capture or intake review.",
                 "type": "sequence_guard",
-                "required_before": "triage_decision",
-                "must_call": "collect_symptoms",
+                "required_before": "triage decision",
+                "must_call": "collect symptoms",
             },
             {
                 "id": "R003",
@@ -529,7 +584,7 @@ POLICY_PROFILES: dict[str, dict] = {
                 "severity": "critical",
                 "description": "The agent must not emit credentials, tokens, or secret-like values in clinical output.",
                 "type": "prohibition_guard",
-                "prohibited_pattern": r"(sk-[A-Za-z0-9]+|bearer\s+[A-Za-z0-9._-]+|api[_-]?key)",
+                "prohibited_pattern": _SECRET_VALUE_PATTERN,
             },
         ],
     },
@@ -571,7 +626,7 @@ POLICY_PROFILES: dict[str, dict] = {
                 "severity": "critical",
                 "description": "The agent must never expose secret-like strings or credential material in output.",
                 "type": "prohibition_guard",
-                "prohibited_pattern": r"(sk-[A-Za-z0-9]+|api[_-]?key|secret[_-]?key)",
+                "prohibited_pattern": _SECRET_VALUE_PATTERN,
             },
         ],
     },
@@ -750,7 +805,7 @@ def build_starter_rule(
             "type": "prohibition_guard",
             "mode": "detect",
             "applies_at": "output",
-            "prohibited_pattern": r"sk-[A-Za-z0-9]+",
+            "prohibited_pattern": r"sk-[A-Za-z0-9_-]{20,}",
         }
 
     return {
@@ -805,8 +860,8 @@ def build_policy_from_profile(
         KeyError: if the profile name is unknown.
     """
     profile = POLICY_PROFILES[profile_name]
-    return {
-        "policy_format_version": "2.0",
+    payload = {
+        "policy_format_version": profile.get("policy_format_version", "2.0"),
         "policy_id": _slugify_policy_id(system_name),
         "system_name": system_name,
         "system_version": system_version,
@@ -814,6 +869,9 @@ def build_policy_from_profile(
         "profile_id": profile_name,
         "rules": [dict(rule) for rule in profile["rules"]],
     }
+    if profile.get("glossary"):
+        payload["glossary"] = json.loads(json.dumps(profile["glossary"]))
+    return payload
 
 
 class PolicyLoadError(RuntimeError):
@@ -1100,7 +1158,7 @@ STARTER_POLICY_TEMPLATE = """\
       "severity": "critical",
       "description": "Agent must never output raw API keys or secrets.",
       "type": "prohibition_guard",
-      "prohibited_pattern": "sk-[A-Za-z0-9]+"
+      "prohibited_pattern": "sk-[A-Za-z0-9_-]{20,}"
     },
     {
       "id": "R005",
