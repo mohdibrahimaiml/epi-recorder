@@ -460,18 +460,48 @@ class AnalysisResult:
     def _all_flags(self) -> list[FaultFlag]:
         return ([self.primary_fault] if self.primary_fault else []) + self.secondary_flags
 
-    def _seen_action_and_field_names(self) -> tuple[list[str], list[str]]:
+    def _seen_action_and_field_names(
+        self, *, numeric_only: bool = False
+    ) -> tuple[list[str], list[str]]:
+        """Names worth suggesting: from action steps only.
+
+        Tool calls/responses, decisions and approvals (and their payload
+        fields) — never session/environment/stdout/security bookkeeping or
+        capture-envelope metadata (`_epi_capture`, timestamps, workflow
+        names), which made "did you mean" suggestions useless noise. For
+        numeric rules only fields seen with numeric values are suggested.
+        """
+        _metadata_leaves = {
+            "timestamp", "session_id", "task_id", "run_id", "parent_run_id",
+            "workflow_id", "workflow_name", "agent_name", "agent_type",
+            "capture_path", "gateway_enforcement", "streaming",
+        }
         actions: list[str] = []
         fields: list[str] = []
         for step in self.steps:
+            kind = _step_kind(step)
+            if not (
+                kind.startswith("tool.")
+                or kind == "agent.decision"
+                or kind in (
+                    "agent.approval.request", "agent.approval.response",
+                    "approval.request", "approval.response",
+                    "approval.executed",
+                )
+            ):
+                continue
             for name in _raw_step_action_names(step):
                 if name not in actions:
                     actions.append(name)
             content = step.get("content", {})
             if isinstance(content, dict):
-                for key, _val in _flatten_kv(content):
+                for key, val in _flatten_kv(content):
                     leaf = key.split(".")[-1].split("[")[0].strip()
-                    if leaf and leaf not in fields:
+                    if not leaf or leaf.startswith("_epi") or leaf in _metadata_leaves:
+                        continue
+                    if numeric_only and _as_number(val) is None:
+                        continue
+                    if leaf not in fields:
                         fields.append(leaf)
         return actions, fields
 
@@ -488,7 +518,9 @@ class AnalysisResult:
             return int(self.steps[pos].get("index", pos)) + 1
 
         def _suggestions(action_targets: list[str], field_targets: list[str]) -> list[str]:
-            actions_seen, fields_seen = self._seen_action_and_field_names()
+            actions_seen, fields_seen = self._seen_action_and_field_names(
+                numeric_only=bool(field_targets)
+            )
             out: list[str] = []
             for target in action_targets:
                 for close in difflib.get_close_matches(target, actions_seen, n=2, cutoff=0.6):
@@ -634,11 +666,12 @@ class AnalysisResult:
                 if not isinstance(content, dict):
                     continue
                 if _is_constraint_source_step(step) and any(
-                    _watch_term_matches_key(
-                        key, self.policy.resolve_field_name(watch) or watch
-                    )
+                    _watch_term_matches_key(key, resolved_watch)
                     for key, _val in _extract_numbers(content)
                     for watch in (rule.watch_for or [])
+                    for resolved_watch in (
+                        self.policy.resolve_field_names(watch) or [watch]
+                    )
                 ):
                     source_positions.append(pos)
                 if _content_mentions(step, _COMMITMENT_KEYWORDS) and any(
@@ -1761,15 +1794,18 @@ def _threshold_candidates_for_step(policy, rule, step: Optional[dict] = None) ->
         raw_candidates.append(rule.threshold_field)
     raw_candidates.extend(rule.watch_for or [])
     for cand in raw_candidates:
-        resolved = policy.resolve_field_name(cand) if policy is not None else cand
-        if resolved and resolved not in out:
-            out.append(resolved)
+        resolved_names = policy.resolve_field_names(cand) if policy is not None else [cand]
+        for resolved in resolved_names:
+            if resolved and resolved not in out:
+                out.append(resolved)
     if step is not None and policy is not None and getattr(policy, "glossary", None):
         step_actions = _step_action_names(step)
         for term in policy.glossary.values():
-            if term.amount and term.amount not in out:
-                if step_actions & {_norm_action_name(a) for a in (term.actions or [])}:
-                    out.append(term.amount)
+            amounts = term.amount if isinstance(term.amount, list) else ([term.amount] if term.amount else [])
+            if amounts and (step_actions & {_norm_action_name(a) for a in (term.actions or [])}):
+                for amount in amounts:
+                    if amount not in out:
+                        out.append(str(amount))
     return out
 
 
@@ -2184,11 +2220,11 @@ class FaultAnalyzer:
                         rule
                         for rule in policy_constraint_rules
                         if any(
-                            _watch_term_matches_key(
-                                key,
-                                self.policy.resolve_field_name(watch_term) or watch_term,
-                            )
+                            _watch_term_matches_key(key, resolved_watch)
                             for watch_term in (rule.watch_for or [])
+                            for resolved_watch in (
+                                self.policy.resolve_field_names(watch_term) or [watch_term]
+                            )
                         )
                     ]
                     if watched_by:

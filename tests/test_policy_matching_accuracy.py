@@ -297,6 +297,11 @@ def test_sequence_emits_one_flag_per_violating_call():
 
 
 def test_profile_mismatched_names_are_not_checked_with_suggestions():
+    # Updated for the 4.12.8 profile glossary: kyc_lookup/payout/sum_usd now
+    # resolve (verify identity / refund), so R002/R003 honestly FAIL on this
+    # bad run (skipped verification, 9000 with no approval) instead of
+    # not_checked. R001 has no limit value in the run: still not_checked,
+    # with useful (numeric, from action steps) suggestions.
     policy = EPIPolicy(**build_policy_from_profile(
         "finance.refund-agent", system_name="x", system_version="1", policy_version="1"
     ))
@@ -308,12 +313,12 @@ def test_profile_mismatched_names_are_not_checked_with_suggestions():
     ]
     statuses, pe, _r = _statuses(steps, policy=policy)
     assert statuses["R001"] == "not_checked"
-    assert statuses["R002"] == "not_checked"
-    assert statuses["R003"] == "not_checked"
-    r2 = next(r for r in pe["results"] if r["rule_id"] == "R002")
-    assert any("payout" in s for s in r2["suggestions"])
-    assert pe["controls_not_checked"] == 3
-    assert pe["agt_compat"]["controls_not_checked"] == 3
+    assert statuses["R002"] == "failed"
+    assert statuses["R003"] == "failed"
+    r1 = next(r for r in pe["results"] if r["rule_id"] == "R001")
+    assert any("sum_usd" in s for s in r1["suggestions"])
+    assert pe["controls_not_checked"] == 1
+    assert pe["agt_compat"]["controls_not_checked"] == 1
     assert pe["agt_compat"]["compliance_status"] in {"passed", "failed"}
 
 
