@@ -380,21 +380,21 @@ _AIUC1_WORDS = {
 }
 
 
-def _fetch_scitt_service_key(service_url: str | None, *, offline: bool = False) -> bytes | None:
-    """
-    Fetch and cache the SCITT transparency service's Ed25519 public key.
+def _pinned_scitt_service_key(service_url: str | None, *, offline: bool = False) -> bytes | None:
+    """The locally pinned SCITT service key for ``service_url``, or None.
 
-    Args:
-        service_url: URL of the SCITT service (e.g., https://scitt.epilabs.org)
-        offline: when True, never fetch — cache/local only.
-
-    Returns:
-        32-byte raw Ed25519 public key, or None if unavailable.
+    Pure local lookup — verify never fetches a key from a URL found in the
+    file being verified (anyone can run a "transparency service" and sign
+    receipts with their own key), and never contacts the service at all.
+    ``offline`` is accepted for call-site compatibility and ignored: there
+    is no network path left to gate. ``"local"`` keeps its existing
+    behaviour (the issuing machine's own local service key, if present).
+    Keys previously cached under ~/.epi/scitt_service_keys/ from fetched
+    URLs are deliberately ignored — they were never pinned.
     """
     if not service_url:
         return None
 
-    # Local/offline SCITT service: read the service public key from disk.
     if service_url.lower() == "local":
         from epi_core.local_scitt import _service_public_key_path, service_public_key
 
@@ -404,42 +404,9 @@ def _fetch_scitt_service_key(service_url: str | None, *, offline: bool = False) 
             return None
         return service_public_key()
 
-    import hashlib
-    from pathlib import Path
+    from epi_core.scitt_trust import pinned_scitt_service_key
 
-    cache_dir = Path.home() / ".epi" / "scitt_service_keys"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_key = hashlib.sha256(service_url.encode()).hexdigest()[:16]
-    cache_file = cache_dir / f"{cache_key}.pub"
-
-    # Return cached key if present and not expired (24h TTL)
-    CACHE_TTL_SECONDS = 86400
-    if cache_file.exists():
-        try:
-            import time
-            if time.time() - cache_file.stat().st_mtime < CACHE_TTL_SECONDS:
-                return bytes.fromhex(cache_file.read_text().strip())
-            # Expired: delete and fall through to re-fetch
-            cache_file.unlink(missing_ok=True)
-        except Exception:
-            pass
-
-    # Offline: cache/local only, never fetch.
-    if offline:
-        return None
-
-    # Fetch from service
-    try:
-        from epi_core.scitt import SCITTServiceClient
-        client = SCITTServiceClient(service_url)
-        key_bytes = client.get_public_key()
-        cache_file.write_text(key_bytes.hex())
-        tmp = cache_file.with_suffix(".tmp")
-        tmp.write_text(key_bytes.hex())
-        tmp.replace(cache_file)
-        return key_bytes
-    except Exception:
-        return None
+    return pinned_scitt_service_key(service_url)
 
 
 def _is_cbor_spec(sv: str | None) -> bool:
@@ -2298,6 +2265,8 @@ def verify_command(
 
         # ========== STEP 4.5: TRANSPARENCY CHECKS (SCITT) ==========
         transparency_ok: bool | None = None
+        scitt_service_trusted = False
+        scitt_service_name: str | None = None
         scitt_info = (manifest.governance or {}).get("scitt") if manifest.governance else None
         if scitt_info:
             if verbose:
@@ -2327,11 +2296,19 @@ def verify_command(
                 # Verify statement against manifest (structure + payload hash)
                 verify_scitt_statement(statement_bytes, manifest, public_key_bytes=None)
 
-                # Verify receipt signature against statement
-                # Fetch service public key from the transparency service or cache
-                service_pub_key = _fetch_scitt_service_key(
-                    scitt_info.get("service_url"), offline=offline
-                )
+                # Verify receipt signature against the *pinned* service key.
+                # No fetch: a service the verifier has not pinned with
+                # `epi scitt trust` is NOT CHECKED (transparency_ok stays
+                # None), never verified from a key the file's author chose.
+                _scitt_url = scitt_info.get("service_url")
+                if _scitt_url and str(_scitt_url).strip().lower() != "local":
+                    from epi_core.scitt_trust import pinned_scitt_service
+
+                    _pinned_entry = pinned_scitt_service(_scitt_url)
+                    if _pinned_entry is not None:
+                        scitt_service_trusted = True
+                        scitt_service_name = _pinned_entry.get("name")
+                service_pub_key = _pinned_scitt_service_key(_scitt_url)
                 if service_pub_key:
                     try:
                         from epi_core.scitt import verify_scitt_receipt
@@ -2348,14 +2325,14 @@ def verify_command(
                         if verbose:
                             console.print(f"  [red][FAIL][/red] SCITT receipt signature invalid: {exc}")
                 else:
-                    # Service key unavailable: structural shape alone is NOT proof.
-                    # Report unknown (None) so callers cannot mistake it for a
-                    # cryptographic verification.
+                    # No pinned (or local) key: structural shape alone is NOT
+                    # proof. Report unknown (None, NOT CHECKED) so callers
+                    # cannot mistake it for a cryptographic verification.
                     receipt = cbor2.loads(receipt_bytes)
                     if isinstance(receipt, cbor2.CBORTag) and receipt.tag == 18:
                         transparency_ok = None
                         if verbose:
-                            console.print("  [yellow][WARN][/yellow] SCITT receipt structurally shaped (COSE tag 18) but service key unavailable — transparency UNVERIFIED, not verified")
+                            console.print("  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED (service not pinned here; epi scitt trust <service>)")
                     else:
                         transparency_ok = False
 
@@ -2476,6 +2453,8 @@ def verify_command(
             chain_ok=chain_ok,
             chain_present=chain_present,
             transparency_ok=transparency_ok,
+            scitt_service_trusted=scitt_service_trusted,
+            scitt_service_name=scitt_service_name,
             completeness_gaps=seq_comp_gaps,
             forensic_reason=forensic_reason,
             event_audit=event_audit_facts,
@@ -3891,9 +3870,21 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
     )
     if transparency_ok is not None and not _is_local_scitt:
         # Independent service: one clear VERIFIED / FAILED line.
-        t_color = "green" if transparency_ok else "red"
-        t_text = "VERIFIED" if transparency_ok else "FAILED"
-        content_lines.append(f"  [{t_color}]- Transparency: {t_text} (SCITT)[/{t_color}]")
+        if transparency_ok:
+            _pname = facts.get("scitt_service_name") or "pinned service"
+            content_lines.append(f"  [green]- Transparency: VERIFIED (SCITT, {_pname})[/green]")
+        else:
+            content_lines.append("  [red]- Transparency: FAILED (SCITT)[/red]")
+    elif transparency_ok is None and not _is_local_scitt and _scitt_url_any:
+        # Receipt present but its service is not pinned here: not checked,
+        # never verified from a key the file's author chose. (Host extracted
+        # with plain string ops: verify.py must not import urllib at all —
+        # test_open_core_boundary keeps the verifier import-clean/offline.)
+        _host = str(_scitt_url_any).split("://", 1)[-1].split("/")[0].rsplit("@", 1)[-1].split(":")[0] or str(_scitt_url_any)
+        content_lines.append(
+            f"  [yellow]- Transparency: NOT CHECKED — receipt from {_host}, a service you haven't "
+            f"trusted (epi scitt trust {_scitt_url_any})[/yellow]"
+        )
     if _is_local_scitt:
         # A local receipt that failed validation keeps its own FAIL line first:
         # the caveat below must never soften or replace a hard failure.

@@ -338,7 +338,7 @@ class TestSCITTCLI:
         statement_bytes = create_scitt_statement(signed_manifest, private_key, issuer="test")
         receipt_bytes, info = mock_service.register(statement_bytes)
 
-        # Build report with transparency_ok=True
+        # Build report with transparency_ok=True against a pinned service
         report = create_verification_report(
             integrity_ok=True,
             signature_valid=True,
@@ -348,6 +348,8 @@ class TestSCITTCLI:
             trusted_registry=TrustRegistry(),
             chain_ok=True,
             transparency_ok=True,
+            scitt_service_trusted=True,
+            scitt_service_name="mock",
         )
 
         # Unknown identity + valid signature + SCITT valid = MEDIUM (upgraded from LOW)
@@ -412,6 +414,8 @@ class TestSCITTCLI:
 
         # Hermetic: keys pinned in the real ~/.epi must not change the verdict.
         monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(tmp_path / "trusted"))
+        # No SCITT service is pinned in this test (empty store).
+        monkeypatch.setenv("EPI_TRUSTED_SCITT_SERVICES", str(tmp_path / "no-pins.json"))
 
         # 1. Seal + sign a base artifact (envelope-safe pack path).
         source_dir = tmp_path / "source"
@@ -477,20 +481,13 @@ class TestSCITTCLI:
         )
         shutil.rmtree(work, ignore_errors=True)
 
-        # 4. Service key unavailable → transparency unknown, never PASS.
-        import epi_cli.verify
-
-        original_fetcher = epi_cli.verify._fetch_scitt_service_key
-        epi_cli.verify._fetch_scitt_service_key = lambda url, offline=False: None
-        try:
-            runner = CliRunner()
-            result = runner.invoke(app, ["verify", str(epi_path), "--json"])
-            assert result.exit_code == 0, f"CLI failed: {result.output}"
-            text = result.output or ""
-            start, end = text.find("{"), text.rfind("}")
-            report = json.loads(text[start : end + 1])
-        finally:
-            epi_cli.verify._fetch_scitt_service_key = original_fetcher
+        # 4. Service not pinned → transparency unknown (NOT CHECKED), never PASS.
+        runner = CliRunner()
+        result = runner.invoke(app, ["verify", str(epi_path), "--json"])
+        assert result.exit_code == 0, f"CLI failed: {result.output}"
+        text = result.output or ""
+        start, end = text.find("{"), text.rfind("}")
+        report = json.loads(text[start : end + 1])
 
         facts = report.get("facts", report)
         assert facts.get("integrity_ok") is True
@@ -500,7 +497,7 @@ class TestSCITTCLI:
         assert report.get("decision", {}).get("status") != "PASS"
 
     def test_cli_verify_full_crypto(
-        self, tmp_path: Path, signed_manifest, private_key, mock_service,
+        self, tmp_path: Path, signed_manifest, private_key, mock_service, monkeypatch,
     ):
         """``epi scitt verify`` performs full cryptographic receipt verification."""
         from typer.testing import CliRunner
@@ -542,22 +539,27 @@ class TestSCITTCLI:
                 compress = zipfile.ZIP_STORED if name == "mimetype" else zipfile.ZIP_DEFLATED
                 zf_out.writestr(name, content, compress)
 
-        # Mock the service key fetcher so the CLI can verify offline.
-        import epi_cli.verify
-        original_fetcher = epi_cli.verify._fetch_scitt_service_key
-        epi_cli.verify._fetch_scitt_service_key = lambda url: mock_service.public_key_bytes
+        # Pin the mock service locally so the CLI can verify offline
+        # (verify never fetches service keys from the file's URL).
+        from epi_core.scitt_trust import pin_scitt_service
 
-        try:
-            runner = CliRunner()
-            result = runner.invoke(
-                app, ["scitt", "verify", str(input_epi)]
-            )
-            assert result.exit_code == 0, f"CLI failed: {result.output}"
-            assert "SCITT statement valid" in result.output
-            assert "SCITT receipt structurally valid" in result.output
-            assert "SCITT receipt signature verified" in result.output
-        finally:
-            epi_cli.verify._fetch_scitt_service_key = original_fetcher
+        pins = tmp_path / "trusted_scitt_services.json"
+        pin_scitt_service(
+            "https://mock-scitt.example.com",
+            mock_service.get_public_key_hex(),
+            name="mock",
+            path=pins,
+        )
+        monkeypatch.setenv("EPI_TRUSTED_SCITT_SERVICES", str(pins))
+
+        runner = CliRunner()
+        result = runner.invoke(
+            app, ["scitt", "verify", str(input_epi)]
+        )
+        assert result.exit_code == 0, f"CLI failed: {result.output}"
+        assert "SCITT statement valid" in result.output
+        assert "SCITT receipt structurally valid" in result.output
+        assert "SCITT receipt signature verified" in result.output
 
 
 # ─────────────────────────────────────────────────────────────

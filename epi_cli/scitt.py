@@ -8,6 +8,8 @@ Provides:
 
 from __future__ import annotations
 
+import re
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -392,31 +394,41 @@ def scitt_verify(
         console.print(f"  [red][FAIL][/red] SCITT receipt invalid: {exc}")
         raise typer.Exit(1)
 
-    # Full cryptographic verification of the receipt signature.
+    # Full cryptographic verification against the *pinned* service key only.
+    # No fetch: a service this machine has not pinned is NOT CHECKED.
     service_url = scitt_gov.get("service_url") or service
+    receipt_checked = False
     if service_url:
-        try:
-            from epi_cli.verify import _fetch_scitt_service_key
+        from epi_cli.verify import _pinned_scitt_service_key
 
-            service_pub_key = _fetch_scitt_service_key(service_url)
-            if service_pub_key:
+        service_pub_key = _pinned_scitt_service_key(service_url)
+        if service_pub_key:
+            try:
                 verify_scitt_receipt(receipt_bytes, statement_bytes, service_pub_key)
-                console.print("  [green][OK][/green] SCITT receipt signature verified (Ed25519)")
+            except SCITTVerificationError as exc:
+                console.print(f"  [red][FAIL][/red] SCITT receipt signature invalid: {exc}")
+                raise typer.Exit(1)
+            receipt_checked = True
+            _is_local = str(service_url).strip().lower() == "local"
+            if _is_local:
+                console.print("  [green][OK][/green] SCITT receipt signature verified (Ed25519, local service)")
             else:
-                console.print(
-                    "  [yellow][WARN][/yellow] Could not fetch SCITT service public key;"
-                    " skipping signature verification."
-                )
-        except SCITTVerificationError as exc:
-            console.print(f"  [red][FAIL][/red] SCITT receipt signature invalid: {exc}")
-            raise typer.Exit(1)
-        except Exception as exc:
+                from epi_core.scitt_trust import pinned_scitt_service
+
+                _entry = pinned_scitt_service(service_url)
+                _pname = (_entry or {}).get("name") or "pinned service"
+                console.print(f"  [green][OK][/green] SCITT receipt signature verified (Ed25519, {_pname})")
+        else:
+            from urllib.parse import urlsplit as _urlsplit
+
+            _host = _urlsplit(str(service_url)).hostname or str(service_url)
             console.print(
-                f"  [yellow][WARN][/yellow] Could not verify receipt signature: {exc}"
+                f"  [yellow][WARN][/yellow] SCITT receipt NOT CHECKED — service {_host} is not "
+                f"trusted here (epi scitt trust {service_url})."
             )
     else:
         console.print(
-            "  [yellow][WARN][/yellow] No service URL known; skipping signature verification."
+            "  [yellow][WARN][/yellow] No service URL known; receipt not checked."
         )
 
     panel = Panel(
@@ -424,10 +436,136 @@ def scitt_verify(
         f"[bold]Service:[/bold]  {scitt_gov.get('service_url', 'unknown')}\n"
         f"[bold]Entry:[/bold]   {scitt_gov.get('entry_id', 'unknown')}\n"
         f"[bold]Issuer:[/bold]  {scitt_gov.get('issuer', 'unknown')}",
-        title="[OK] SCITT Verification Complete",
-        border_style="green",
+        title="[OK] SCITT Verification Complete" if receipt_checked else "[WARN] SCITT Verification Complete (receipt NOT CHECKED)",
+        border_style="green" if receipt_checked else "yellow",
     )
     console.print(panel)
+
+
+def _is_localhost_url(url: str) -> bool:
+    from urllib.parse import urlsplit
+
+    host = (urlsplit(url).hostname or "").lower()
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
+@app.command("trust")
+def scitt_trust(
+    service_url: str = typer.Argument(..., help="SCITT service URL to pin (e.g. https://scitt.example.org)."),
+    name: str | None = typer.Option(None, "--name", help="Label for this service (default: the host)."),
+    key: str | None = typer.Option(None, "--key", help="Service public key: 64-hex string, or a path to a file containing it."),
+    fetch: bool = typer.Option(False, "--fetch", help="Fetch the key from <url>/keys, then confirm its fingerprint before saving."),
+    fingerprint: str | None = typer.Option(None, "--fingerprint", help="Expected key fingerprint (from out of band) the fetched key must match."),
+) -> None:
+    """
+    Pin a SCITT transparency service key locally.
+
+    This is the ONLY command that fetches a service key. Pinning with --key
+    needs no network; --fetch contacts the service explicitly and requires
+    --fingerprint confirmation (or a TTY confirm prompt) before saving.
+    """
+    from urllib.parse import urlsplit
+
+    from epi_core.keys import key_fingerprint
+    from epi_core.scitt_trust import normalize_service_url, pin_scitt_service
+
+    normalized = normalize_service_url(service_url)
+    if not normalized or normalized == "local":
+        console.print(f"[red][FAIL][/red] Invalid SCITT service URL: {service_url!r}")
+        raise typer.Exit(1)
+    if bool(key) == bool(fetch):
+        console.print("[red][FAIL][/red] Give exactly one of --key <hex|path> or --fetch.")
+        raise typer.Exit(1)
+
+    if fetch:
+        scheme = (urlsplit(normalized).scheme or "").lower()
+        if scheme != "https" and not _is_localhost_url(normalized):
+            console.print(
+                "[red][FAIL][/red] Refusing to fetch a SCITT key over non-HTTPS from a remote host. "
+                "Pin it out of band instead: epi scitt trust <url> --key <hex>."
+            )
+            raise typer.Exit(1)
+        try:
+            key_bytes = SCITTServiceClient(normalized).get_public_key()
+        except Exception as exc:
+            console.print(f"[red][FAIL][/red] Could not fetch service key: {exc}")
+            raise typer.Exit(1)
+        key_hex = key_bytes.hex()
+        expected_fp = key_fingerprint(key_hex, grouped=False)
+        display_fp = key_fingerprint(key_hex)
+        if fingerprint:
+            given = re.sub(r"[^0-9a-fA-F]", "", fingerprint).lower()
+            if given != expected_fp:
+                console.print(
+                    f"[red][FAIL][/red] Fetched key fingerprint {display_fp} does not match "
+                    "the --fingerprint you gave. Nothing was pinned."
+                )
+                raise typer.Exit(1)
+        elif sys.stdin.isatty():
+            from rich.prompt import Confirm
+
+            if not Confirm.ask(
+                f"Pin SCITT service key with fingerprint {display_fp} for {normalized}?",
+                default=False,
+            ):
+                console.print("[yellow][!][/yellow] Not pinned (confirmation declined).")
+                raise typer.Exit(1)
+        else:
+            console.print(
+                "[red][FAIL][/red] --fetch needs --fingerprint <fp> confirmation "
+                "(no terminal available to prompt). Nothing was pinned."
+            )
+            raise typer.Exit(1)
+    else:
+        raw_key = str(key or "")
+        if Path(raw_key).is_file():
+            raw_key = Path(raw_key).read_text(encoding="utf-8", errors="replace")
+        key_hex = re.sub(r"[^0-9a-fA-F]", "", raw_key).lower()
+        if len(key_hex) != 64:
+            console.print("[red][FAIL][/red] --key must be a 64-char hex Ed25519 public key (or a file containing one).")
+            raise typer.Exit(1)
+        display_fp = key_fingerprint(key_hex)
+
+    try:
+        entry = pin_scitt_service(normalized, key_hex, name=name)
+    except ValueError as exc:
+        console.print(f"[red][FAIL][/red] {exc}")
+        raise typer.Exit(1)
+    console.print(f"[green][OK][/green] Pinned SCITT service [bold]{entry['name']}[/bold] ({normalized})")
+    console.print(f"  [cyan]Fingerprint:[/cyan] {display_fp}")
+    console.print("  [dim]Receipts from this service will now verify as VERIFIED (SCITT).[/dim]")
+
+
+@app.command("trusted")
+def scitt_trusted() -> None:
+    """List locally pinned SCITT transparency services."""
+    from epi_core.keys import key_fingerprint
+    from epi_core.scitt_trust import list_trusted_scitt_services
+
+    entries = list_trusted_scitt_services()
+    if not entries:
+        console.print("[dim]No SCITT services pinned. Pin one: epi scitt trust <url> --key <hex>[/dim]")
+        return
+    for entry in entries:
+        console.print(
+            f"{entry['service_url']}  {entry['name']}  "
+            f"{key_fingerprint(entry['public_key'])}  added {entry['added_at']}"
+        )
+
+
+@app.command("untrust")
+def scitt_untrust(
+    service_url: str = typer.Argument(..., help="SCITT service URL to unpin."),
+) -> None:
+    """Remove a locally pinned SCITT transparency service."""
+    from epi_core.scitt_trust import normalize_service_url, unpin_scitt_service
+
+    normalized = normalize_service_url(service_url)
+    if unpin_scitt_service(normalized):
+        console.print(f"[green][OK][/green] Unpinned SCITT service {normalized}.")
+    else:
+        console.print(f"[red][FAIL][/red] No pinned SCITT service matches {service_url!r}.")
+        raise typer.Exit(1)
 
 
 def _rewrite_payload_with_updates(
@@ -484,13 +622,11 @@ def _build_scitt_artifact(
     # Re-sign the manifest
     signed_manifest = sign_manifest(updated_manifest, private_key, key_name)
 
-    # Re-create SCITT statement with updated manifest hash
-    # (original statement was created before governance was added)
-    from epi_core.local_scitt import register_statement as _register_local
-    fresh_statement = create_scitt_statement(updated_manifest, private_key, issuer=_derive_issuer(updated_manifest), kid=key_name.encode())
-    fresh_receipt, _ = _register_local(fresh_statement)
-    statement_bytes = fresh_statement
-    receipt_bytes = fresh_receipt
+    # Keep the statement/receipt the service actually issued. The statement
+    # hash excludes governance+signature (see create_scitt_statement), so it
+    # remains valid for the updated manifest — replacing the receipt with a
+    # local self-issued one (the old behaviour) silently discarded the
+    # remote registration while governance still claimed the remote URL.
 
     manifest_json = signed_manifest.model_dump_json(indent=2).encode("utf-8")
     extra_files = {

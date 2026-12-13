@@ -691,6 +691,8 @@ def create_verification_report(
     chain_ok: bool = True,
     chain_present: bool = True,
     transparency_ok: bool | None = None,
+    scitt_service_trusted: bool | None = None,
+    scitt_service_name: str | None = None,
     completeness_gaps: list[str] | None = None,
     forensic_reason: str | None = None,
     event_audit: dict | None = None,
@@ -764,6 +766,22 @@ def create_verification_report(
 
     # 2. Fact Layer (Objective Evidence)
     scitt_gov = (manifest.governance or {}).get("scitt") if manifest.governance else None
+    # A SCITT receipt only counts (and only upgrades trust) against a service
+    # key this machine pinned locally (epi scitt trust). Callers may pass the
+    # resolved values (verify_command does); otherwise resolve the pin store
+    # here — a pure local lookup, never a fetch.
+    if scitt_service_trusted is None:
+        _pinned_entry = None
+        if scitt_gov and str(scitt_gov.get("service_url") or "").strip().lower() != "local":
+            try:
+                from epi_core.scitt_trust import pinned_scitt_service
+
+                _pinned_entry = pinned_scitt_service(scitt_gov.get("service_url"))
+            except Exception:
+                _pinned_entry = None
+        scitt_service_trusted = _pinned_entry is not None
+        if _pinned_entry is not None and not scitt_service_name:
+            scitt_service_name = _pinned_entry.get("name")
     pk = (manifest.public_key or "").strip().lower()
     resolved_name = identity_name or signer_name
     embedded_key_id = (
@@ -832,6 +850,10 @@ def create_verification_report(
                 scitt_gov
                 and str(scitt_gov.get("service_url") or "").strip().lower() == "local"
             ),
+            # scitt_service_trusted: the receipt's service is pinned locally
+            # (epi scitt trust). Only then may transparency_ok upgrade trust.
+            "scitt_service_trusted": bool(scitt_service_trusted),
+            "scitt_service_name": scitt_service_name,
             # timestamp_key_bound: None = not evaluated yet (default);
             # True = timestamp binds the signing key; False = contents-only.
             # verify_command overwrites this after _build_timestamps_block runs.
@@ -908,8 +930,13 @@ def create_verification_report(
     elif integrity_ok and signature_valid is True and identity_status == "LOCAL":
         # Sealer key is on this machine; not an org registry pin
         report["trust_level"] = "MEDIUM"
-    elif integrity_ok and signature_valid is True and transparency_ok is True:
-        # Valid sig + unknown identity + SCITT valid = upgraded from LOW
+    elif (
+        integrity_ok and signature_valid is True
+        and transparency_ok is True and scitt_service_trusted is True
+    ):
+        # Valid sig + unknown identity + SCITT verified against a *pinned*
+        # service = upgraded from LOW. An unpinned service's receipt never
+        # upgrades trust (anyone can mint one with their own key).
         report["trust_level"] = "MEDIUM"
     elif integrity_ok and signature_valid is True:
         report["trust_level"] = "LOW"  # Valid signature but unknown identity
