@@ -81,7 +81,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi init --github-action` | Create a starter demo and optional CI evidence workflow. |
 | `epi integrate <target>` | EPI Enterprise: generate safe examples for pytest, LangChain, LiteLLM, OpenTelemetry, AGT, or guardrails. |
 | `epi telemetry status|enable|disable|test` | Manage privacy-first opt-in telemetry and pilot signup. |
-| `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. |
+| `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. `--fail-on-not-checked` exits 1 when a rule never applied to the run. |
 | `epi ls` | List local recordings. |
 | `epi status` | Project health from the project root: policy, recordings, signing key and the last fault verdict. |
 | `epi export-html <file.epi> [-o out.html]` | Write a standalone HTML copy of a `.epi` that opens in any browser with nothing installed. |
@@ -96,7 +96,8 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi keys revoke <name>` / `unrevoke <name>` | Revoke a pinned key, or undo the revocation. |
 | `epi keys trust --from-did did:web:<domain>` | Resolve a vendor's did:web document once and pin its key. |
 | `epi keys did --domain <domain>` | Write a `did.json` publishing this machine's key under your domain. |
-| `epi policy` | Create, explain, and validate `epi_policy.json` rule files. |
+| `epi policy` | Create, explain, and validate `epi_policy.json` rule files. `init --from <run.epi>` drafts rules from names seen in a real run; `show --fingerprint` prints the rulebook fingerprint. |
+| `epi policy test <files...>` | Re-grade sealed runs against the current rulebook (read-only); `--strict` also fails rules that never apply, `--json` for machines. |
 | `epi witness status` / `flush` / `drop` | Vendor side: inspect, retry or remove seal reports queued for a customer witness endpoint. |
 | `epi witness serve` | Customer side: run the witness receiver that records every seal report (`--out received.jsonl`). |
 | `epi refresh-viewer <file.epi>` | Vendor side: regenerate the embedded viewer of your own sealed file and re-sign it with your key. Refuses altered files and files sealed by someone else's key. Stays `WITNESSED`. |
@@ -426,6 +427,7 @@ Options (from `epi verify --help`):
 | `--offline` | No network: skip DID resolution and remote fetches (local pins still apply). |
 | `--witness-log <path>` | Customer witness log (`received.jsonl`) to check this file against. |
 | `--witness-pubkey <hex>` | Witness Ed25519 public key for signed receipts. Overrides `EPI_WITNESS_PUBKEY` and package-pinned keys. A key shipped inside the log file itself is never trusted. |
+| `--expect-policy <fingerprint>` | FAIL (exit 1) unless the sealed rulebook's fingerprint (from `epi policy show --fingerprint`) matches; also fails when no rulebook is sealed or the value is empty. Offline. |
 
 Exit code is `1` on FAIL and `0` on PASS **or WARN**. A text-mode WARN that
 exits 0 prints a note on stderr. `--json` stays a single JSON document and
@@ -554,7 +556,21 @@ epi policy validate
 epi policy validate customer_refund.epi
 epi policy show
 epi policy show --raw
+epi policy show --fingerprint
+epi policy init --from run.epi
+epi policy init --from run.epi --yes --before payout --must-call kyc_lookup --subject-field customer_id --approve-over-field amount_usd --approve-over 500
+epi policy test run-01.epi run-02.epi
+epi policy test run-01.epi --policy epi_policy.json --json
+epi policy test run-01.epi --strict
+epi analyze run.epi --fail-on-not-checked
+epi verify run.epi --expect-policy "<fingerprint from epi policy show --fingerprint>"
 ```
+
+`epi policy init --from <run.epi>` drafts a rulebook from the action and field names actually seen in a sealed run (verified first), using sentence templates or `--yes` flags — no tool names to type. It finishes by grading the draft against that run.
+
+`epi policy test` re-grades sealed runs against the current rulebook, read-only: each file's integrity is verified first (unverified files are listed and skipped), per-rule applied/failed counts are printed, and a rule that applies in 0 runs warns "never checks anything". Exit 1 when any rule fails, or with `--strict` when a rule applies in 0 runs. `epi analyze --fail-on-not-checked` does the same check for a single sealed run in CI.
+
+`epi policy show --fingerprint` prints the rulebook fingerprint (SHA-256 of its canonical JSON, grouped in fours); `epi verify --expect-policy <fingerprint>` fails when the sealed rulebook differs or is absent.
 
 `epi policy validate` now gives line-and-column JSON errors, field-level schema errors, and can validate embedded `policy.json` directly from a `.epi` artifact.
 

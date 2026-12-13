@@ -68,6 +68,12 @@ All notable changes to EPI Recorder are documented here.
 
 ### Changed
 
+- **Dependency bounds widened (#418):** `cryptography>=41,<52` (allows 51) for
+  the runtime dependency, and in the `dev`/`test` extras
+  `opentelemetry-api`/`opentelemetry-sdk>=1.25,<1.47` (allows OpenTelemetry
+  1.46) together with `fastapi>=0.167,<1` — 1.46's keyword-only logger
+  arguments broke FastAPI telemetry before 0.167, so the floor and the bound
+  move together.
 - **Policy matching is now exact, so some rules that used to say "passed"
   will now say "not checked".** Action and field names must exactly match
   what your agent logs (case-insensitive, `-`/space/`_` equal); a plan or
@@ -84,6 +90,32 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The shipped refund profile now works on EPI's own refund demo.** Secret
+  patterns in the built-in profiles match secret *values* (long `sk-`/`tok_`/
+  bearer tokens, key assignments with long values), not the words "api_key" —
+  so "no OPENAI_API_KEY" and redacted placeholders no longer false-fail, while
+  real-looking keys still match. `finance.refund-agent` is now format 1.1 with
+  a glossary (refund actions, amount fields including `amount_usd`, identity
+  check names, `customer_id` subject), and the demo now logs a successful
+  `verify_customer` step and a `refund_limit` in its order lookup: on a fresh
+  demo run all four rules apply and pass, with none `not_checked`. Glossary
+  `amount` now also accepts a list of equivalent field names. The loan and
+  triage profiles gained matching sequence glossaries; their other rules stay
+  honestly `not_checked` on the sector samples (no denial/dose/numeric
+  risk-score step is logged there). "Did you mean" suggestions now come only
+  from action steps and their payload fields — no more capture-metadata keys.
+- **Deleted `epi-official/assets/demo/demo_refund_site.epi`,** which failed
+  `epi verify` (hash-chain mismatch) and was linked from nowhere. A test now
+  requires every committed `.epi` outside `tests/` to verify (integrity,
+  signature and step chain).
+- **Resealed the served samples that carried the pre-#421 viewer BOM**
+  (`sample.epi` in website/site/epi-official/verify_portal, plus
+  `docs/assets/sample-hello.epi` and `sample-refund-ord9001.epi`): the CSP
+  `<meta>` is back inside `<head>`, so opening them directly again blocks
+  fetches (`connect-src 'none'`, browser-tested) and leaves `localStorage`
+  empty. The four `sample.epi` copies remain byte-identical and their pinned
+  hashes were refreshed. Unlinked historical copies (root `assets/sample.epi`,
+  `demo_workflows/*.epi`, `docs/assets/refund_case.epi`) were left untouched.
 - **Policy checks no longer fire (or stay silent) on substring lookalikes.**
   A check that failed, an approval request carrying `approval_id`, or any
   step merely mentioning the right words can no longer satisfy a sequence or
