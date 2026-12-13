@@ -28,6 +28,7 @@ from epi_core.container import EPIContainer, _html_safe_json_dumps
 from epi_core.policy import (
     EPIPolicy,
     POLICY_PROFILES,
+    _slugify_policy_id,
     build_policy_from_profile,
     build_starter_policy,
     list_policy_profiles,
@@ -223,7 +224,7 @@ def _policy_summary_table(policy: EPIPolicy) -> Table:
         color = severity_colors.get(rule.severity, "white")
         table.add_row(
             rule.id,
-            rule.description,
+            getattr(rule, "say", None) or rule.description,
             f"[{color}]{rule.severity}[/{color}]",
         )
     return table
@@ -508,6 +509,394 @@ def _explain_no_terminal(fn):
     return wrapper
 
 
+PROHIBITION_PRESETS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "card-numbers": ("card numbers", ("Credit card number", "American Express")),
+    "api-keys": ("API keys and tokens", ("API key", "token", "Bearer", "Basic auth", "Private key", "Credential")),
+    "emails": ("email addresses", ("Email address",)),
+    "phone-numbers": ("phone numbers", ("Phone number",)),
+}
+
+
+def _preset_pattern(preset_key: str) -> str:
+    """Combined regex for a prohibition preset, reused from the redactor."""
+    from epi_core.redactor import DEFAULT_REDACTION_PATTERNS
+
+    _label, needles = PROHIBITION_PRESETS[preset_key]
+    parts = [
+        pattern
+        for pattern, description in DEFAULT_REDACTION_PATTERNS
+        if "(?P<" not in pattern and any(n in description for n in needles)
+    ]
+    if not parts:
+        raise ValueError(f"no redactor patterns found for preset '{preset_key}'")
+    combined = parts[0] if len(parts) == 1 else "|".join(f"(?:{p})" for p in parts)
+    re.compile(combined)
+    return combined
+
+
+def _seen_actions_and_fields(steps):
+    """(actions, numeric fields, all fields) actually seen, first-seen order."""
+    from epi_core.fault_analyzer import _as_number, _flatten_kv, _raw_step_action_names
+
+    actions: list[str] = []
+    numeric_fields: list[str] = []
+    all_fields: list[str] = []
+    for step in steps:
+        for name in _raw_step_action_names(step):
+            if name not in actions:
+                actions.append(name)
+        content = step.get("content", {})
+        if isinstance(content, dict):
+            for key, val in _flatten_kv(content):
+                leaf = key.split(".")[-1].split("[")[0].strip()
+                if leaf and leaf not in all_fields:
+                    all_fields.append(leaf)
+                if leaf and _as_number(val) is not None and leaf not in numeric_fields:
+                    numeric_fields.append(leaf)
+    return actions, numeric_fields, all_fields
+
+
+def _canonical_seen(value, seen, kind: str) -> str:
+    from epi_core.fault_analyzer import _norm_action_name
+
+    target = _norm_action_name(str(value))
+    for item in seen:
+        if _norm_action_name(item) == target:
+            return item
+    console.print(
+        f"[red][FAIL][/red] '{value}' is not a {kind} seen in this run. "
+        f"Seen {kind}s: {', '.join(seen) if seen else '(none)'}"
+    )
+    raise typer.Exit(1)
+
+
+def _pick_numbered(label: str, options, *, none_option: bool = False) -> Optional[str]:
+    entries = (["(none)"] + list(options)) if none_option else list(options)
+    console.print(f"[bold]{label}[/bold]")
+    for idx, entry in enumerate(entries, start=1):
+        console.print(f"  {idx}. {entry}")
+    choices = [str(i) for i in range(1, len(entries) + 1)]
+    raw = Prompt.ask("Pick a number", choices=choices, default="1" if none_option else None)
+    picked = entries[int(raw) - 1]
+    return None if none_option and picked == "(none)" else picked
+
+
+def _pick_checklist(label: str, options) -> list[str]:
+    console.print(f"[bold]{label}[/bold] (enter numbers separated by commas, blank for none)")
+    for idx, entry in enumerate(options, start=1):
+        console.print(f"  {idx}. {entry}")
+    while True:
+        raw = Prompt.ask("Pick numbers", default="")
+        raw = str(raw).strip()
+        if not raw:
+            return []
+        try:
+            picks = [int(part.strip()) for part in raw.split(",") if part.strip()]
+        except ValueError:
+            console.print("[red]Enter numbers only, separated by commas.[/red]")
+            continue
+        if any(p < 1 or p > len(options) for p in picks):
+            console.print(f"[red]Numbers must be between 1 and {len(options)}.[/red]")
+            continue
+        return [options[p - 1] for p in picks]
+
+
+def _init_from_run(
+    *,
+    from_run_path: Path,
+    output_path: Path,
+    yes: bool,
+    open_editor: bool,
+    before=None,
+    must_call=None,
+    subject_field=None,
+    approve_field=None,
+    approve_over=None,
+    approve_role=None,
+    prohibit_presets=None,
+    only_tools=None,
+) -> None:
+    """``epi policy init --from RUN.epi``: build a rulebook from a real run."""
+    if not from_run_path.is_file():
+        console.print(f"[red][FAIL][/red] Run file not found: {from_run_path}")
+        raise typer.Exit(1)
+    try:
+        integrity_ok, mismatches = EPIContainer.verify_integrity(from_run_path)
+    except Exception as exc:
+        console.print(f"[red][FAIL][/red] Could not verify {from_run_path}: {exc}")
+        raise typer.Exit(1)
+    if not integrity_ok:
+        console.print(
+            f"[red][FAIL][/red] {from_run_path} failed its integrity check "
+            f"({len(mismatches)} mismatch(es)) — refusing to build rules from an unverified run."
+        )
+        raise typer.Exit(1)
+    steps = EPIContainer.read_steps(from_run_path)
+    if not steps:
+        console.print(f"[red][FAIL][/red] {from_run_path} has no recorded steps to build rules from.")
+        raise typer.Exit(1)
+
+    actions_seen, fields_seen, all_fields_seen = _seen_actions_and_fields(steps)
+    if not actions_seen:
+        console.print("[red][FAIL][/red] No tool or decision actions were seen in this run, so no rules can be built from it.")
+        raise typer.Exit(1)
+    console.print(f"[bold]Actions seen in this run:[/bold] {', '.join(actions_seen)}")
+    if fields_seen:
+        console.print(f"[bold]Numeric fields seen:[/bold] {', '.join(fields_seen)}\n")
+
+    # Resolve/check non-interactive choices against what was actually seen.
+    only_tools_list: list[str] = []
+    for entry in (only_tools or []):
+        for part in str(entry).split(","):
+            if part.strip():
+                only_tools_list.append(_canonical_seen(part.strip(), actions_seen, "action"))
+    preset_keys: list[str] = []
+    for entry in (prohibit_presets or []):
+        for part in str(entry).split(","):
+            key = part.strip().casefold()
+            if not key:
+                continue
+            if key not in PROHIBITION_PRESETS:
+                console.print(
+                    f"[red][FAIL][/red] Unknown prohibition preset '{key}'. "
+                    f"Available: {', '.join(PROHIBITION_PRESETS)}"
+                )
+                raise typer.Exit(1)
+            if key not in preset_keys:
+                preset_keys.append(key)
+
+    glossary: dict[str, dict] = {}
+    rules: list[dict] = []
+
+    def _term_for(action: str, label: str, *, amount=None, subject=None) -> str:
+        entry = glossary.setdefault(label, {"actions": [action]})
+        if action not in entry["actions"]:
+            entry["actions"].append(action)
+        if amount:
+            entry["amount"] = amount
+        if subject:
+            entry["subject"] = subject
+        return label
+
+    def _label_for(action: str, default_label: str) -> str:
+        if yes:
+            return default_label
+        while True:
+            label = str(Prompt.ask(f"Plain word for '{action}' in the rulebook glossary", default=default_label)).strip()
+            if not label:
+                console.print("[red]Give the word a name, or press Enter to accept the default.[/red]")
+                continue
+            return label
+
+    def _next_id() -> str:
+        return f"R{len(rules) + 1:03d}"
+
+    # ── Template 1: sequence ────────────────────────────────────────────────
+    want_sequence = False
+    seq_before = seq_must = None
+    seq_subject = None
+    if yes:
+        if before or must_call:
+            if not before or not must_call:
+                console.print("[red][FAIL][/red] --before and --must-call must be given together (or neither).")
+                raise typer.Exit(1)
+            want_sequence = True
+            seq_before = _canonical_seen(before, actions_seen, "action")
+            seq_must = _canonical_seen(must_call, actions_seen, "action")
+        elif approve_field is None and approve_over is None and not preset_keys and not only_tools_list:
+            distinct = list(dict.fromkeys(actions_seen))
+            if len(distinct) < 2:
+                console.print(
+                    "[red][FAIL][/red] Only one distinct action was seen; pass --before and "
+                    "--must-call to say which steps the rule is about."
+                )
+                raise typer.Exit(1)
+            want_sequence = True
+            seq_must, seq_before = distinct[0], distinct[-1]
+        if subject_field:
+            seq_subject = _canonical_seen(subject_field, all_fields_seen, "field")
+    else:
+        if Confirm.ask("Before one action, always do another first, and it must succeed?", default=True):
+            want_sequence = True
+            while True:
+                seq_must = _pick_numbered("First, which action must always happen?", actions_seen)
+                seq_before = _pick_numbered("Then, which action must not happen before it?", actions_seen)
+                if seq_before != seq_must:
+                    break
+                console.print("[yellow]Pick two different actions.[/yellow]")
+            seq_subject = _pick_numbered(
+                "Optional: the two steps must be about the same ... (field)", all_fields_seen, none_option=True
+            ) if all_fields_seen else None
+
+    if want_sequence:
+        if seq_before == seq_must:
+            console.print("[red][FAIL][/red] --before and --must-call must be different actions.")
+            raise typer.Exit(1)
+        before_label = _label_for(seq_before, seq_before)
+        must_label = _label_for(seq_must, seq_must)
+        _term_for(seq_before, before_label, subject=seq_subject)
+        _term_for(seq_must, must_label)
+        rules.append({
+            "id": _next_id(),
+            "name": f"{must_label} before {before_label}",
+            "say": f"Before any {before_label}, always {must_label}, and it must succeed",
+            "severity": "high",
+            "description": f"'{must_label}' ({seq_must}) must succeed before '{before_label}' ({seq_before}).",
+            "type": "sequence_guard",
+            "mode": "detect",
+            "required_before": before_label,
+            "must_call": must_label,
+        })
+
+    # ── Template 2: threshold + approval ────────────────────────────────────
+    want_approval = False
+    ap_action = ap_field = None
+    ap_over = None
+    ap_role = approve_role or "manager"
+    if yes:
+        if approve_field or approve_over is not None:
+            if not approve_field or approve_over is None:
+                console.print("[red][FAIL][/red] --approve-over-field and --approve-over must be given together (or neither).")
+                raise typer.Exit(1)
+            want_approval = True
+            ap_field = _canonical_seen(approve_field, fields_seen, "field")
+            ap_over = float(approve_over)
+            # Gated action: the action carrying that field most often; fall
+            # back to the first action with the field, else fail clearly.
+            from epi_core.fault_analyzer import _find_matching_numeric_field, _raw_step_action_names
+            for _step in steps:
+                _names = _raw_step_action_names(_step)
+                _content = _step.get("content", {}) if isinstance(_step.get("content", {}), dict) else {}
+                if _names and _find_matching_numeric_field(_content, ap_field) is not None:
+                    ap_action = _names[0]
+                    break
+            if not ap_action:
+                console.print(f"[red][FAIL][/red] No seen action carries field '{ap_field}'.")
+                raise typer.Exit(1)
+    else:
+        if Confirm.ask("If a number is over a limit, must someone approve first?", default=True):
+            want_approval = True
+            if not fields_seen:
+                console.print("[red][FAIL][/red] No numeric fields were seen in this run, so this rule cannot be built.")
+                raise typer.Exit(1)
+            ap_field = _pick_numbered("Which number (field)?", fields_seen)
+            ap_over = _ask_amount("Over what amount?", 500.0)
+            ap_role = str(Prompt.ask("Who must approve? (role name)", default="manager")).strip() or "manager"
+            ap_action = _pick_numbered("Which action must not run before that approval?", actions_seen)
+
+    if want_approval:
+        action_label = _label_for(ap_action, ap_action)
+        _term_for(ap_action, action_label, amount=ap_field)
+        rules.append({
+            "id": _next_id(),
+            "name": f"{ap_role} approval over {ap_over:g}",
+            "say": f"If {ap_field} is over {ap_over:g}, {ap_role} must approve before {action_label}",
+            "severity": "critical",
+            "description": f"{action_label} ({ap_action}) needs {ap_role} approval first when {ap_field} is over {ap_over:g}.",
+            "type": "approval_guard",
+            "mode": "require_approval",
+            "approval_action": action_label,
+            "approved_by": ap_role,
+            "threshold_field": action_label,
+            "threshold_value": ap_over,
+        })
+
+    # ── Template 3: prohibition presets ─────────────────────────────────────
+    if not yes and Confirm.ask("Never show certain kinds of sensitive text?", default=True):
+        preset_keys = _pick_checklist(
+            "Which kinds must never show?", [PROHIBITION_PRESETS[k][0] for k in PROHIBITION_PRESETS]
+        )
+        # Map picked labels back to preset keys.
+        label_to_key = {v[0]: k for k, v in PROHIBITION_PRESETS.items()}
+        preset_keys = [label_to_key[p] for p in preset_keys if p in label_to_key]
+    for key in preset_keys:
+        label = PROHIBITION_PRESETS[key][0]
+        rules.append({
+            "id": _next_id(),
+            "name": f"Never show {label}",
+            "say": f"Never show {label}",
+            "severity": "critical",
+            "description": f"The run must never contain {label}.",
+            "type": "prohibition_guard",
+            "mode": "detect",
+            "prohibited_pattern": _preset_pattern(key),
+        })
+
+    # ── Template 4: only these tools ────────────────────────────────────────
+    want_tools = bool(only_tools_list)
+    chosen_tools = only_tools_list
+    if not yes and Confirm.ask("Only these tools may run?", default=False):
+        want_tools = True
+        chosen_tools = _pick_checklist("Which tools may run? (from this run)", actions_seen)
+    if want_tools:
+        if not chosen_tools:
+            console.print("[red][FAIL][/red] No tools were picked for the allowlist rule.")
+            raise typer.Exit(1)
+        rules.append({
+            "id": _next_id(),
+            "name": "Only approved tools",
+            "say": f"Only these tools may run: {', '.join(chosen_tools)}",
+            "severity": "high",
+            "description": "Only the listed tools may run in this workflow.",
+            "type": "tool_permission_guard",
+            "mode": "block",
+            "applies_at": "tool_call",
+            "allowed_tools": chosen_tools,
+        })
+
+    if not rules:
+        console.print("[red][FAIL][/red] No rules were selected — nothing to write. Pick at least one template.")
+        raise typer.Exit(1)
+
+    system_name = from_run_path.stem
+    try:
+        manifest = EPIContainer.read_manifest(from_run_path)
+        system_name = getattr(manifest, "system_name", None) or system_name
+    except Exception:
+        pass
+
+    policy_data: dict = {
+        "policy_format_version": "1.1",
+        "policy_id": _slugify_policy_id(system_name),
+        "system_name": system_name,
+        "system_version": "1.0",
+        "policy_version": str(date.today()),
+        "profile_id": "custom.from-run",
+        "rules": rules,
+    }
+    if glossary:
+        policy_data["glossary"] = glossary
+    try:
+        policy = EPIPolicy(**policy_data)
+    except Exception as exc:
+        console.print(f"[red][FAIL][/red] The drafted rulebook is invalid: {exc}")
+        raise typer.Exit(1)
+
+    output_path.write_text(json.dumps(policy_data, indent=2), encoding="utf-8")
+    console.print(f"\n[green][OK][/green] Policy written to [bold]{output_path}[/bold]\n")
+    _print_policy_summary(policy, output_path=output_path)
+
+    console.print("[bold]Checking the new rulebook against the run it came from:[/bold]")
+    payload = _grade_policy_against_files(policy, str(output_path), [str(from_run_path)])
+    for r in payload["rules"]:
+        label = r.get("say") or r["rule_name"]
+        console.print(
+            f"  {r['rule_id']}  {label}: applied {r['applied']}/{r['total']} runs, failed {r['failed']}"
+            + ("  [yellow]\u26a0 never checks anything on this run[/yellow]" if r["never_applies"] else "")
+        )
+    console.print()
+
+    if open_editor:
+        try:
+            editor_path = _open_policy_editor(policy_data, output_path)
+            console.print(f"[green][OK][/green] Opened browser policy editor: [bold]{editor_path}[/bold]\n")
+        except Exception as exc:
+            console.print(
+                "[yellow][WARN][/yellow] Policy file was created, but the browser policy editor could not be opened: "
+                f"{exc}\n"
+            )
+
+
 @app.command("init")
 @_explain_no_terminal
 def init(
@@ -528,17 +917,38 @@ def init(
         help="Open the browser Rules editor with this policy preloaded after writing the file.",
     ),
     yes: bool = typer.Option(False, "--yes", "-y", help="Accept all defaults without prompting"),
+    from_run: Optional[str] = typer.Option(
+        None, "--from", help="Build the rulebook from a sealed run (choices come from names seen in that run)."
+    ),
+    before: Optional[str] = typer.Option(None, "--before", help="init --from --yes: gated action seen in the run."),
+    must_call: Optional[str] = typer.Option(None, "--must-call", help="init --from --yes: action that must succeed first."),
+    subject_field: Optional[str] = typer.Option(None, "--subject-field", help="init --from --yes: field that must match between the two steps (e.g. customer)."),
+    approve_field: Optional[str] = typer.Option(None, "--approve-over-field", help="init --from --yes: numeric field seen in the run."),
+    approve_over: Optional[float] = typer.Option(None, "--approve-over", help="init --from --yes: approval required over this amount."),
+    approve_role: Optional[str] = typer.Option(None, "--approve-role", help="init --from --yes: who must approve (default manager)."),
+    prohibit_preset: Optional[list[str]] = typer.Option(None, "--prohibit-preset", help="init --from --yes: card-numbers, api-keys, emails, or phone-numbers. Repeatable."),
+    only_tools: Optional[list[str]] = typer.Option(None, "--only-tools", help="init --from --yes: comma-separated/repeatable allowlist of tools seen in the run."),
 ):
     """
     Create an epi_policy.json rulebook.
 
     By default this runs a guided setup flow for non-technical reviewers.
+    With --from RUN.epi it builds rules from the names actually seen in that run.
     """
     output = _resolve_option_value(output, POLICY_FILENAME)
     profile = _resolve_option_value(profile, None)
     starter_rule = _resolve_option_value(starter_rule, []) or []
     open_editor = _resolve_option_value(open_editor, False)
     yes = _resolve_option_value(yes, False)
+    from_run = _resolve_option_value(from_run, None)
+    before = _resolve_option_value(before, None)
+    must_call = _resolve_option_value(must_call, None)
+    subject_field = _resolve_option_value(subject_field, None)
+    approve_field = _resolve_option_value(approve_field, None)
+    approve_over = _resolve_option_value(approve_over, None)
+    approve_role = _resolve_option_value(approve_role, None)
+    prohibit_preset = _resolve_option_value(prohibit_preset, []) or []
+    only_tools = _resolve_option_value(only_tools, []) or []
     output_path = Path(output)
     if output_path.exists() and not yes:
         if not Confirm.ask(f"[yellow]{output_path}[/yellow] already exists. Overwrite?", default=False):
@@ -565,6 +975,26 @@ def init(
     if profile and starter_rule:
         console.print("[red][FAIL][/red] --starter-rule can only be used with the custom starter path.")
         raise typer.Exit(1)
+
+    if from_run:
+        if profile or starter_rule:
+            console.print("[red][FAIL][/red] --from cannot be combined with --profile or --starter-rule.")
+            raise typer.Exit(1)
+        _init_from_run(
+            from_run_path=Path(from_run),
+            output_path=output_path,
+            yes=yes,
+            open_editor=open_editor,
+            before=before,
+            must_call=must_call,
+            subject_field=subject_field,
+            approve_field=approve_field,
+            approve_over=approve_over,
+            approve_role=approve_role,
+            prohibit_presets=prohibit_preset,
+            only_tools=only_tools,
+        )
+        return
 
     if yes and not profile and not starter_rule:
         profile = "finance.loan-underwriting"
@@ -692,10 +1122,16 @@ def show(
         "--open-editor",
         help="Open the browser Rules editor with this policy preloaded.",
     ),
+    fingerprint: bool = typer.Option(
+        False,
+        "--fingerprint",
+        help="Also print the rulebook fingerprint (SHA-256 of its canonical JSON, grouped in fours).",
+    ),
 ):
     """Show a reviewer-friendly summary of a policy file or embedded artifact policy."""
     raw = _resolve_option_value(raw, False)
     open_editor = _resolve_option_value(open_editor, False)
+    fingerprint = _resolve_option_value(fingerprint, False)
     path = Path(policy_file)
     try:
         data, source_label = _load_policy_payload(path)
@@ -722,6 +1158,11 @@ def show(
         console.print(f"[dim]Showing embedded policy from:[/dim] {path}")
 
     _print_policy_summary(policy, output_path=source_label)
+
+    if fingerprint:
+        from epi_core.policy import policy_fingerprint
+
+        console.print(f"[bold]Rulebook fingerprint:[/bold] {policy_fingerprint(policy)}\n")
 
     if open_editor:
         try:
@@ -819,51 +1260,15 @@ def lint(
         raise typer.Exit(0)
 
 
-@app.command("test")
-def test_policy(
-    files: Optional[list[str]] = typer.Argument(None, help="Sealed .epi files to re-grade (read-only)."),
-    policy_file: str = typer.Option(
-        POLICY_FILENAME, "--policy", help="Policy file to grade against (default epi_policy.json)."
-    ),
-    json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON instead of text."),
-    strict: bool = typer.Option(
-        False, "--strict", help="Also exit 1 when a rule applied in 0 runs (never checks anything)."
-    ),
-):
+def _grade_policy_against_files(policy: EPIPolicy, policy_label: str, files) -> dict:
+    """Verify + re-grade sealed files against ``policy`` (read-only).
+
+    Returns the machine payload shared by ``epi policy test`` and the
+    finish-check of ``epi policy init --from``.
     """
-    Re-grade sealed .epi runs against the current rulebook (read-only).
-
-    Each file's integrity is verified first; a file that fails is listed
-    and skipped. Files are never modified or resealed. Exit 1 if any rule
-    failed in any run, or with --strict if any rule applied in 0 runs.
-    """
-    policy_file = _resolve_option_value(policy_file, POLICY_FILENAME)
-    json_output = _resolve_option_value(json_output, False)
-    strict = _resolve_option_value(strict, False)
-    files = _resolve_option_value(files, None) or []
-
-    def _fail(message: str, code: int = 1) -> None:
-        if json_output:
-            typer.echo(json.dumps({"error": message}, indent=2))
-        else:
-            console.print(f"[red][X] {message}[/red]")
-        raise typer.Exit(code)
-
-    if not files:
-        _fail("No .epi files given. Usage: epi policy test RUN.epi [MORE.epi ...] [--policy epi_policy.json]", 2)
-
-    policy_path = Path(policy_file)
-    try:
-        policy_data, _source = _load_policy_payload(policy_path)
-        policy = EPIPolicy(**policy_data)
-    except FileNotFoundError:
-        _fail(f"Policy file not found: {policy_path}")
-    except Exception as exc:
-        _fail(f"Could not read policy {policy_path}: {exc}")
-
     from epi_core.fault_analyzer import FaultAnalyzer
 
-    graded: list[dict] = []  # {file, results_by_rule}
+    graded: list[dict] = []
     skipped: list[dict] = []
     for raw in files:
         path = Path(raw)
@@ -918,6 +1323,7 @@ def test_policy(
         rules_out.append({
             "rule_id": rule.id,
             "rule_name": rule.name,
+            "say": getattr(rule, "say", None),
             "applied": applied,
             "total": total,
             "failed": len(failed_runs),
@@ -926,13 +1332,61 @@ def test_policy(
             "suggestions": suggestions[:5],
         })
 
-    payload = {
-        "policy": str(policy_path),
-        "files_total": len(files),
+    return {
+        "policy": str(policy_label),
+        "files_total": len(list(files)),
         "runs_graded": total,
         "runs_skipped": skipped,
         "rules": rules_out,
     }
+
+
+@app.command("test")
+def test_policy(
+    files: Optional[list[str]] = typer.Argument(None, help="Sealed .epi files to re-grade (read-only)."),
+    policy_file: str = typer.Option(
+        POLICY_FILENAME, "--policy", help="Policy file to grade against (default epi_policy.json)."
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON instead of text."),
+    strict: bool = typer.Option(
+        False, "--strict", help="Also exit 1 when a rule applied in 0 runs (never checks anything)."
+    ),
+):
+    """
+    Re-grade sealed .epi runs against the current rulebook (read-only).
+
+    Each file's integrity is verified first; a file that fails is listed
+    and skipped. Files are never modified or resealed. Exit 1 if any rule
+    failed in any run, or with --strict if any rule applied in 0 runs.
+    """
+    policy_file = _resolve_option_value(policy_file, POLICY_FILENAME)
+    json_output = _resolve_option_value(json_output, False)
+    strict = _resolve_option_value(strict, False)
+    files = _resolve_option_value(files, None) or []
+
+    def _fail(message: str, code: int = 1) -> None:
+        if json_output:
+            typer.echo(json.dumps({"error": message}, indent=2))
+        else:
+            console.print(f"[red][X] {message}[/red]")
+        raise typer.Exit(code)
+
+    if not files:
+        _fail("No .epi files given. Usage: epi policy test RUN.epi [MORE.epi ...] [--policy epi_policy.json]", 2)
+
+    policy_path = Path(policy_file)
+    try:
+        policy_data, _source = _load_policy_payload(policy_path)
+        policy = EPIPolicy(**policy_data)
+    except FileNotFoundError:
+        _fail(f"Policy file not found: {policy_path}")
+    except Exception as exc:
+        _fail(f"Could not read policy {policy_path}: {exc}")
+
+    payload = _grade_policy_against_files(policy, str(policy_path), files)
+    total = payload["runs_graded"]
+    skipped = payload["runs_skipped"]
+    rules_out = payload["rules"]
 
     any_failed = any(r["failed"] > 0 for r in rules_out)
     any_never = any(r["never_applies"] for r in rules_out)
@@ -952,7 +1406,7 @@ def test_policy(
             raise typer.Exit(1)
         for r in rules_out:
             line = (
-                f"{r['rule_id']}  {r['rule_name']:<32} "
+                f"{r['rule_id']}  {(r.get('say') or r['rule_name']):<32} "
                 f"applied {r['applied']}/{r['total']} runs   failed {r['failed']}"
             )
             console.print(line)

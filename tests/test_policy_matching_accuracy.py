@@ -1,12 +1,12 @@
-"""Phase 1 policy matching accuracy.
+"""Phase 1 policy matching accuracy (rows E/f completed by Phase 2 subject binding).
 
 One test per row of the reproduced table in the task brief (section 2a),
 plus row x, the 2b profile case, approval binding/latest-wins, and the
-``epi policy test`` command. Rows E and f need Phase 2 subject binding and
-are xfail here. Row J is asserted as ``not_checked``: with exact field
-matching ``refund_total`` is not ``amount``, so the honest Phase 1 outcome
+``epi policy test`` command. Rows E and f use the Phase 2 glossary subject
+binding. Row J is asserted as ``not_checked``: with exact field matching
+``refund_total`` is not ``amount``, so the honest Phase 1 outcome
 is "not checked" (never a silent pass); Phase 2 glossary field mapping is
-what makes it fail.
+what makes it fail (covered in test_policy_glossary.py).
 """
 
 from __future__ import annotations
@@ -79,13 +79,22 @@ def test_row_d_failed_verify_response_does_not_satisfy():
     assert statuses["R1"] == "failed"
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 2: subject binding (verify customer must match refund customer)")
 def test_row_e_verify_for_other_customer():
+    # Phase 2 subject binding: the glossary 'refund' term carries
+    # subject=customer, so verifying C2 does not satisfy a refund for C1.
+    policy = EPIPolicy(**{
+        "system_name": "refunds", "policy_version": "1", "policy_format_version": "1.1",
+        "glossary": {"refund": {"actions": ["issue_refund"], "subject": "customer"}},
+        "rules": [
+            {"id": "R1", "name": "Verify before refund", "severity": "high", "description": "x",
+             "type": "sequence_guard", "required_before": "refund", "must_call": "verify_identity"},
+        ],
+    })
     statuses, _pe, _r = _statuses([
         ("tool.call", {"tool": "verify_identity", "customer": "C2"}),
         ("tool.response", {"tool": "verify_identity", "verified": True}),
-        APPROVAL, REFUND,
-    ])
+        ("tool.call", {"tool": "issue_refund", "customer": "C1", "amount": 900}),
+    ], policy=policy)
     assert statuses["R1"] == "failed"
 
 
@@ -200,12 +209,20 @@ def test_row_d_lowercase_preview_approval_is_not_refund_approval():
     assert statuses["R5"] == "failed"
 
 
-@pytest.mark.xfail(strict=True, reason="Phase 2: subject binding (approval customer must match refund customer)")
 def test_row_f_lowercase_approval_for_other_customer():
+    # Phase 2 subject binding on the approval term itself.
+    policy = EPIPolicy(**{
+        "system_name": "refunds", "policy_version": "1", "policy_format_version": "1.1",
+        "glossary": {"refund": {"actions": ["issue_refund"], "subject": "customer"}},
+        "rules": [
+            {"id": "R5", "name": "Approve refund", "severity": "critical", "description": "x",
+             "type": "approval_guard", "approval_action": "refund"},
+        ],
+    })
     statuses, _pe, _r = _statuses([
         ("agent.approval.response", {"action": "issue_refund", "customer": "C2", "approved": True}),
         ("tool.call", {"tool": "issue_refund", "customer": "C1", "amount": 900}),
-    ])
+    ], policy=policy)
     assert statuses["R5"] == "failed"
 
 

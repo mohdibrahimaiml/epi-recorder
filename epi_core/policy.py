@@ -9,12 +9,13 @@ Never raises. A missing or malformed policy silently returns None so
 recording always completes regardless of policy state.
 """
 
+import hashlib
 import json
 import os
 import re
 import sys
 from pathlib import Path
-from typing import Optional, Literal
+from typing import Any, Optional, Literal
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 
@@ -69,9 +70,33 @@ class ApprovalPolicy(BaseModel):
         return v
 
 
+class GlossaryTerm(BaseModel):
+    """A plain business word mapped to the exact names a run logs.
+
+    ``actions`` are the exact tool/decision names the term stands for;
+    ``amount`` optionally names the exact numeric field those actions carry;
+    ``subject`` optionally names the field that must match between the gated
+    step and its satisfying step (e.g. ``customer``); ``succeeds_when``
+    optionally adds exact field=value conditions a satisfying response must
+    meet, on top of the generic success check.
+    """
+
+    actions: list[str] = Field(default_factory=list)
+    amount: Optional[str] = None
+    subject: Optional[str] = None
+    succeeds_when: Optional[dict[str, Any]] = None
+
+
+def _norm_term_key(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    return re.sub(r"[\s\-]+", "_", value.strip().casefold()).strip("_")
+
+
 class PolicyRule(BaseModel):
     id: str
     name: str
+    say: Optional[str] = None
     severity: PolicySeverity
     description: str
     rationale: Optional[str] = None
@@ -187,6 +212,7 @@ class EPIPolicy(BaseModel):
     authorized_by: Optional[str] = None
     governance_url: Optional[str] = None
     approval_policies: list[ApprovalPolicy] = Field(default_factory=list)
+    glossary: Optional[dict[str, GlossaryTerm]] = None
     rules: list[PolicyRule] = Field(default_factory=list)
     context_tracking: Optional[ContextTracking] = Field(
         default=None,
@@ -201,6 +227,133 @@ class EPIPolicy(BaseModel):
             if policy.approval_id == approval_id:
                 return policy
         return None
+
+    # ── Glossary resolution (format 1.1) ────────────────────────────────────
+    # A rule field that names a glossary term resolves to the term's exact
+    # action/field names. Anything else is a literal name, exactly as in
+    # format 1.0. Term lookup uses the same normalisation as action matching
+    # (case-insensitive, -/space/_ equal), so "verify identity" and
+    # "verify_identity" reference the same term.
+
+    def glossary_term(self, name: Optional[str]) -> Optional[GlossaryTerm]:
+        if not name or not self.glossary:
+            return None
+        key = _norm_term_key(name)
+        for term_name, term in self.glossary.items():
+            if _norm_term_key(term_name) == key:
+                return term
+        return None
+
+    def resolve_action_names(self, name: Optional[str]) -> list[str]:
+        """Exact action names a rule field stands for (glossary or literal)."""
+        if not name:
+            return []
+        term = self.glossary_term(name)
+        if term is not None and term.actions:
+            return list(term.actions)
+        return [name]
+
+    def resolve_field_name(self, name: Optional[str]) -> Optional[str]:
+        """Exact field name a rule field stands for (term ``amount`` or literal)."""
+        if not name:
+            return None
+        term = self.glossary_term(name)
+        if term is not None and term.amount:
+            return term.amount
+        return name
+
+    def subject_field_for(self, *names: Optional[str]) -> Optional[str]:
+        """Subject field from the first named glossary term that defines one."""
+        for name in names:
+            term = self.glossary_term(name)
+            if term is not None and term.subject:
+                return term.subject
+        return None
+
+    def succeeds_when_for(self, name: Optional[str]) -> Optional[dict[str, Any]]:
+        term = self.glossary_term(name)
+        if term is not None and term.succeeds_when:
+            return dict(term.succeeds_when)
+        return None
+
+    @model_validator(mode="after")
+    def _validate_glossary_references(self):
+        """Unknown glossary term in a rule is a validation error.
+
+        A referenced name containing a space is a term reference: literal
+        tool/field names do not contain spaces (matching normalises spaces
+        to underscores), so a spaced reference only makes sense as a defined
+        glossary term. In format 1.1 such a reference must be defined; in
+        1.0 it stays a literal name. Terms must also name at least one action.
+        """
+        if self.glossary:
+            for term_name, term in self.glossary.items():
+                if not term.actions:
+                    raise ValueError(
+                        f"glossary term '{term_name}' has no 'actions' — "
+                        "each term must map to at least one exact action name."
+                    )
+        spaced_refs: list[tuple[str, str]] = []
+        for rule in self.rules:
+            refs: list[Optional[str]] = [
+                rule.required_before, rule.must_call, rule.required_action,
+                rule.approval_action, rule.threshold_field,
+            ]
+            refs += list(rule.watch_for or [])
+            refs += list(rule.allowed_tools or []) + list(rule.denied_tools or [])
+            for ref in refs:
+                if ref and " " in ref.strip():
+                    spaced_refs.append((ref, rule.id))
+        for ref, rule_id in spaced_refs:
+            if self.glossary_term(ref) is None:
+                if str(self.policy_format_version).strip() == "1.1":
+                    raise ValueError(
+                        f"rule {rule_id} references unknown glossary term '{ref}' — "
+                        "define it in 'glossary' or use the exact logged name."
+                    )
+                # 1.0 policies keep literal spaced names (normalised matching).
+        return self
+
+
+def _canonical_policy_dict(policy) -> dict:
+    """Validated rulebook as a plain dict for fingerprinting.
+
+    Parsing through ``EPIPolicy`` first means key order, whitespace, null
+    fields and pattern aliases cannot change the fingerprint — only the
+    rulebook's meaning can.
+    """
+    if isinstance(policy, EPIPolicy):
+        model = policy
+    elif isinstance(policy, dict):
+        model = EPIPolicy(**policy)
+    else:
+        model = EPIPolicy.model_validate(policy)
+    return model.model_dump(mode="json", exclude_none=True)
+
+
+def policy_fingerprint_hex(policy) -> str:
+    """SHA-256 hex of the canonical JSON of a rulebook (ungrouped)."""
+    canonical = json.dumps(
+        _canonical_policy_dict(policy),
+        sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def group_fingerprint(hex_digest: str) -> str:
+    """Group a hex fingerprint in fours, like key fingerprints."""
+    raw = re.sub(r"[^0-9a-fA-F]", "", str(hex_digest)).lower()
+    return " ".join(raw[i:i + 4] for i in range(0, len(raw), 4))
+
+
+def policy_fingerprint(policy) -> str:
+    """Grouped SHA-256 fingerprint of a rulebook, for humans to compare."""
+    return group_fingerprint(policy_fingerprint_hex(policy))
+
+
+def normalize_fingerprint(value: object) -> str:
+    """Normalise a user-supplied fingerprint for comparison (hex only)."""
+    return re.sub(r"[^0-9a-fA-F]", "", str(value or "")).lower()
 
 
 POLICY_PROFILES: dict[str, dict] = {

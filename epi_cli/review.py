@@ -142,6 +142,9 @@ def _build_review_trust_report(epi_path: Path) -> dict:
         ]
     report["not_checked_controls"] = not_checked
     report["controls_not_checked"] = len(not_checked)
+    report["policy_fingerprint"] = (
+        pe.get("policy_fingerprint") if isinstance(pe, dict) else None
+    )
     return report
 
 
@@ -176,11 +179,14 @@ def _print_review_trust_summary(report: dict) -> None:
     border = "yellow" if not_checked else (
         "green" if report["trust_level"] == "HIGH" else ("yellow" if report["trust_level"] == "MEDIUM" else "red")
     )
+    fingerprint_line = ""
+    if report.get("policy_fingerprint"):
+        fingerprint_line = f"\n[bold]Rulebook fingerprint:[/bold] {report['policy_fingerprint']}"
     console.print(
         Panel(
             f"[bold]Evidence status:[/bold] {status}\n"
             f"[bold]What this means:[/bold] {report['trust_message']}\n"
-            f"[bold]Reviewer guidance:[/bold] {guidance}{unchecked_line}",
+            f"[bold]Reviewer guidance:[/bold] {guidance}{unchecked_line}{fingerprint_line}",
             title="Trust Check",
             border_style=border,
         )

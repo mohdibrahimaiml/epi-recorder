@@ -1857,6 +1857,11 @@ def verify_command(
     min_approvals: int | None = None,
     require_release: bool = False,
     require_pre_action_approval: bool = False,
+    expect_policy: str | None = typer.Option(
+        None,
+        "--expect-policy",
+        help="Require the sealed rulebook fingerprint to equal this value (grouped or ungrouped hex). Offline.",
+    ),
 ) -> None:
     """
     Verify .epi file integrity and authenticity.
@@ -1878,6 +1883,10 @@ def verify_command(
     web = _option_flag(web)
     qr = _option_flag(qr)
     offline = _option_flag(offline)
+    from typer.models import OptionInfo as _OptionInfo
+
+    if isinstance(expect_policy, _OptionInfo):
+        expect_policy = expect_policy.default
 
     try:
         epi_file = _resolve_epi_file(str(epi_file))
@@ -1899,6 +1908,49 @@ def verify_command(
             console_message=tip,
             error_type="file_not_found",
         )
+
+    # --expect-policy: the sealed rulebook must fingerprint-match (offline).
+    if expect_policy:
+        from epi_core.policy import normalize_fingerprint, policy_fingerprint_hex
+
+        try:
+            _sealed_policy = EPIContainer.read_member_json(epi_file, "policy.json")
+        except Exception:
+            _sealed_policy = None
+        if not isinstance(_sealed_policy, dict) or not _sealed_policy:
+            _handle_verification_error(
+                message="--expect-policy given but no policy.json is sealed in this file",
+                json_output=json_output,
+                console_message="[red][FAIL] --expect-policy: no sealed rulebook (policy.json) in this file.[/red]",
+                error_type="policy_fingerprint_mismatch",
+                report_out=report_out,
+                epi_file=epi_file,
+            )
+        try:
+            _actual_hex = policy_fingerprint_hex(_sealed_policy)
+        except Exception as _exc:
+            _handle_verification_error(
+                message=f"sealed rulebook could not be fingerprinted: {_exc}",
+                json_output=json_output,
+                console_message=f"[red][FAIL] --expect-policy: sealed rulebook is invalid ({_exc}).[/red]",
+                error_type="policy_fingerprint_mismatch",
+                report_out=report_out,
+                epi_file=epi_file,
+            )
+        if normalize_fingerprint(_actual_hex) != normalize_fingerprint(expect_policy):
+            _handle_verification_error(
+                message="sealed rulebook fingerprint does not match --expect-policy",
+                json_output=json_output,
+                console_message=(
+                    "[red][FAIL] --expect-policy: sealed rulebook fingerprint does not match.[/red]\n"
+                    f"[dim]Expected: {expect_policy}\nActual:   {_actual_hex}[/dim]"
+                ),
+                error_type="policy_fingerprint_mismatch",
+                report_out=report_out,
+                epi_file=epi_file,
+            )
+        if not json_output:
+            console.print("[green][OK][/green] Sealed rulebook fingerprint matches --expect-policy")
 
     # Initialize verification state
     manifest = None

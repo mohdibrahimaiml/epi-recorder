@@ -682,6 +682,11 @@ def verify(
         "--witness-pubkey",
         help="Witness Ed25519 public key (hex) for signed receipts. Overrides EPI_WITNESS_PUBKEY and package-pinned keys. A key shipped inside the log file itself is never trusted.",
     ),
+    expect_policy: str | None = typer.Option(
+        None,
+        "--expect-policy",
+        help="Require the sealed rulebook fingerprint to equal this value (grouped or ungrouped hex). Offline.",
+    ),
 ):
     if len(epi_files) > 1 and json_output:
         console.print("[red][FAIL][/red] --json accepts one file at a time.")
@@ -717,6 +722,7 @@ def verify(
                 min_approvals=min_approvals,
                 require_release=require_release,
                 require_pre_action_approval=require_pre_action_approval,
+                expect_policy=expect_policy,
             )
         except typer.Exit as exc:
             exit_codes.append(int(exc.exit_code or 0))
@@ -1340,8 +1346,11 @@ def analyze(
             else:
                 console.print(f"  Verdict:    [bold green]{sim_dict.get('verdict_short', 'No fault')}[/bold green]")
                 console.print("  No violations detected with the simulated policy.")
-            _sim_items = _not_checked_items(sim_result.to_policy_evaluation_dict())
+            _sim_pe = sim_result.to_policy_evaluation_dict()
+            _sim_items = _not_checked_items(_sim_pe)
             _print_not_checked(_sim_items)
+            if isinstance(_sim_pe, dict) and _sim_pe.get("policy_fingerprint"):
+                console.print(f"  Policy fingerprint: {_sim_pe['policy_fingerprint']}")
             console.print()
             raise typer.Exit(1 if (fail_on_not_checked and _sim_items) else 0)
         except typer.Exit:
@@ -1384,6 +1393,8 @@ def analyze(
     except Exception:
         _sealed_pe = None
     not_checked_items = _not_checked_items(_sealed_pe)
+    if isinstance(_sealed_pe, dict) and _sealed_pe.get("policy_fingerprint"):
+        console.print(f"  Policy fingerprint: {_sealed_pe['policy_fingerprint']}")
     if not_checked_items:
         _print_not_checked(not_checked_items)
     elif analysis.get("controls_not_checked"):

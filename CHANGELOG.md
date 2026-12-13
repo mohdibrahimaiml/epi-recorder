@@ -29,6 +29,25 @@ All notable changes to EPI Recorder are documented here.
 
 ### Added
 
+- **Rulebooks have a glossary (policy format 1.1).** Plain business words in
+  rules resolve to the exact action and field names a run logs, with optional
+  `subject` binding (the gated and satisfying steps must be about the same
+  customer/record), `succeeds_when` success conditions, and a plain `say`
+  sentence shown everywhere a rule is listed. Format 1.0 rulebooks load and
+  behave exactly as before; an undefined spaced term in a 1.1 rulebook is a
+  validation error.
+- **`epi policy init --from RUN.epi` builds a rulebook from a real run.**
+  It verifies the run, lists the actions and numeric fields actually seen,
+  and offers four sentence templates (before/always, over-a-limit approval,
+  never-show presets reused from the redactor, only-these-tools) with choices
+  only from what was seen — no tool names to type. `--yes` takes the same
+  choices as flags. It finishes by grading the drafted rulebook against the
+  source run.
+- **Rulebooks have an offline fingerprint.** `epi policy show --fingerprint`
+  prints the SHA-256 of the canonical rulebook JSON, grouped in fours; the
+  sealed fingerprint is shown by `epi analyze`, `epi review` and the viewer,
+  and `epi verify --expect-policy <fingerprint>` fails when the sealed
+  rulebook differs or is absent.
 - **Policy rules can now be reported as not checked.** A rule whose action or
   field never appeared in a run is `not_checked` (with a plain-English reason
   and "did you mean" suggestions for the names that were seen), shown in amber
