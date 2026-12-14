@@ -565,6 +565,14 @@ A conformant verifier MUST perform checks in this order:
   - Parse the COSE_Sign1 statement.
   - Verify the statement signature.
   - Verify the receipt's Merkle inclusion proof.
+  - Verify the receipt signature **only** against a service key the verifier
+    has pinned locally. Never use a key fetched from, or named by, the file.
+    The verifier MUST NOT contact the service during verification.
+  - If the receipt's service is not pinned, report the receipt as **not
+    checked**: `transparency_ok` null, `scitt_service_trusted` false. This is
+    neither a failure nor a trust upgrade.
+  - If the service is pinned and the receipt does not verify under that key,
+    transparency **fails**.
 
 ### Pass 8: Timestamp Validation (Optional)
 - If `artifacts/notarization/notarization.json` exists:
@@ -599,7 +607,7 @@ All are optional; verifiers MUST accept files without them.
 |-------|-----------|-----------|----------|---------|
 | **HIGH** | Pass | Valid | Known (org-pinned) | Signer key was pinned out of band |
 | **MEDIUM** | Pass | Valid | Local | Sealer key is on this machine, not an org pin |
-| **MEDIUM** | Pass | Valid | Unknown | SCITT-anchored (transparency verified) |
+| **MEDIUM** | Pass | Valid | Unknown | SCITT receipt verified against a locally pinned service key (`epi scitt trust`) |
 | **LOW** | Pass | Valid | Unknown | Valid signature, identity not verified |
 | **LOW** | Pass | None | - | Unsigned artifact: integrity only, no authenticity |
 | **NONE** | Fail | - | - | Integrity or signature verification failed; do not trust |

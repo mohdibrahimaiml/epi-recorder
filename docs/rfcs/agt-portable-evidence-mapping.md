@@ -185,7 +185,7 @@ Reviews are additive metadata bound to the sealed artifact. `review.json` contai
 > Frozen-table note (2026-10-22): the table below is the **v4.1.0** mapping
 > and does not match current code. Today: unsigned seals rank `LOW`, not
 > `MEDIUM`; `MEDIUM` is a valid signature with a local-machine key or a
-> SCITT-anchored unknown identity; `FAIL`/`INVALID`/`REVOKED`/`MISMATCH` are
+> SCITT-anchored unknown identity whose service key is pinned locally; `FAIL`/`INVALID`/`REVOKED`/`MISMATCH` are
 > distinct states (see `epi_core/trust.py` and
 > [VERIFICATION_CONTRACT](../VERIFICATION_CONTRACT.md)). Kept verbatim as
 > history; do not implement from it.
