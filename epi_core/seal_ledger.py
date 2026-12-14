@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from epi_core.filelock import FileLock
+from epi_core.jsonl import dumps_jsonl_line
 
 STATE_VERSION = 1
 GENESIS = "genesis"
@@ -226,7 +227,7 @@ def _write_state(path: Path, state: dict[str, Any]) -> None:
 def _append_log(path: Path, record: dict[str, Any]) -> None:
     """Append one committed/burned record to the key's local history."""
     try:
-        data = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
+        data = (dumps_jsonl_line(record) + "\n").encode("utf-8")
         fd = os.open(str(path), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
         try:
             view = memoryview(data)

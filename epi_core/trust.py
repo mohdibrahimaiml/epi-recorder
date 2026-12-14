@@ -1206,6 +1206,9 @@ def _derive_failure_codes(facts: dict, identity: dict, report: dict) -> list[str
         elif scope.get("verdict") == "declaration_unmet":
             codes.add("EVIDENCE_DECLARATION_UNMET")
 
+    if facts.get("transparency_ok") is False and facts.get("scitt_service_trusted") is True:
+        codes.add("SCITT_RECEIPT_INVALID")
+
     witness = report.get("witness") or {}
     witness_status = witness.get("status") if isinstance(witness, dict) else None
     if witness_status == "MISMATCH":
@@ -1260,6 +1263,22 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
         decision["reason"] = "Audit failure (sequence gap detected)"
     elif facts["signature_valid"] is False:
         decision["reason"] = "Invalid signature"
+    elif (
+        policy != VerificationPolicy.PERMISSIVE
+        and facts.get("transparency_ok") is False
+        and facts.get("scitt_service_trusted") is True
+    ):
+        # The receipt names a SCITT service the user pinned, but it was not
+        # signed by that service's key. That is a forgery signal against an
+        # explicitly trusted service, not a soft warning: FAIL under both
+        # STANDARD and STRICT. PERMISSIVE stays integrity-only (documented).
+        # Unpinned services (transparency_ok None) and missing receipts are
+        # unaffected — only "pinned and wrong" fails.
+        decision["reason"] = (
+            "Transparency receipt invalid — the receipt names a SCITT service you "
+            "pinned, but it was not signed by that service's key. Treat this file "
+            "as forged until the sender explains it."
+        )
 
     # Policy-specific logic
     elif policy == VerificationPolicy.PERMISSIVE:

@@ -32,6 +32,7 @@ from epi_core.manifest_members import (
     member_path,
     write_manifest_members,
 )
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.schemas import ManifestModel
 from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
 
@@ -150,6 +151,7 @@ def _html_safe_json_dumps(data: object, *, indent: int | None = None) -> str:
         .replace(">", "\\u003e")
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
+        .replace("\u0085", "\\u0085")
     )
 
 
@@ -196,7 +198,7 @@ def _read_steps_if_exists(path: Path) -> list[dict]:
 
     steps: list[dict] = []
     try:
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(path.read_text(encoding="utf-8")):
             if not line.strip():
                 continue
             try:
@@ -1211,7 +1213,7 @@ class EPIContainer:
                                         pass
                                 # Check if a review.handoff step was at least logged for this rule
                                 has_handoff = False
-                                for line in steps_content.splitlines():
+                                for line in iter_jsonl_lines(steps_content):
                                     if not line.strip(): continue
                                     try: s = json.loads(line.strip())
                                     except: continue
@@ -1281,7 +1283,7 @@ class EPIContainer:
                     # AUD-CO-02: Attest the step count in the manifest so that
                     # verify can detect if steps were added or removed after signing.
                     manifest.total_steps = sum(
-                        1 for line in steps_content.splitlines() if line.strip()
+                        1 for _line in iter_jsonl_lines(steps_content)
                     )
             except Exception as _fa_err:
                 # Fail-closed policy errors must not be swallowed as analysis errors
@@ -1699,7 +1701,7 @@ class EPIContainer:
         import json as _json
         rules = []
         seen_ids = set()
-        for line in steps_content.splitlines():
+        for line in iter_jsonl_lines(steps_content):
             if not line.strip():
                 continue
             try:
@@ -2283,7 +2285,7 @@ class EPIContainer:
             return []
 
         steps: list[dict[str, Any]] = []
-        for line in raw_steps.splitlines():
+        for line in iter_jsonl_lines(raw_steps):
             line = line.strip()
             if not line:
                 continue

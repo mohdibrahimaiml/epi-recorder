@@ -24,6 +24,7 @@ from epi_cli.view import _resolve_epi_file
 from epi_core._version import JCS_INTRODUCED_VERSION, get_version
 from epi_core.aiuc1_mapping import aiuc1_summary, map_verification_to_aiuc1
 from epi_core.container import EPIContainer
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.operation_identity import (
     audit_event_sequence,
     compatibility_completeness_ok,
@@ -1009,7 +1010,7 @@ def _check_witness_log(epi_file: Path, manifest, witness_log, witness_pubkey: st
         result["status"] = "UNREADABLE"
         result["detail"] = f"witness log {witness_log} could not be read ({exc})"
         return result
-    lines = raw_text.splitlines()
+    lines = list(iter_jsonl_lines(raw_text))
     # --- Detect the NEW signed doc (M6 witness.json): a single JSON object
     # with a "lines" array. Anything else falls through to legacy JSONL.
     doc_pubkey_raw = None

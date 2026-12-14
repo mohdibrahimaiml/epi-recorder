@@ -182,10 +182,78 @@ def test_pinned_wrong_key_fails_transparency(tmp_path, signing_key, pins_path):
     )
     other = MockSCITTService()
     pin_scitt_service("https://scitt.example.com", other.get_public_key_hex(), name="Wrong Key Service")
-    _result, report = _verify_json(epi_path)
+    result, report = _verify_json(epi_path)
     assert report["facts"]["transparency_ok"] is False
     assert report["facts"]["scitt_service_trusted"] is True
     assert report["trust_level"] == "LOW"
+    # QA-005: a forged receipt for a pinned service FAILs the decision (not WARN).
+    assert report["decision"]["status"] == "FAIL"
+    assert "SCITT_RECEIPT_INVALID" in report["decision"]["failure_codes"]
+    assert "pinned" in report["decision"]["reason"]
+    assert result.exit_code == 1, result.output
+    strict = runner.invoke(main_app, ["verify", str(epi_path), "--policy", "strict"])
+    assert strict.exit_code == 1, strict.output
+    text_result = runner.invoke(main_app, ["verify", str(epi_path)])
+    assert "Transparency receipt invalid" in text_result.output
+
+
+def test_pinned_wrong_key_permissive_still_passes(tmp_path, signing_key, pins_path):
+    # PERMISSIVE is integrity-only by design (documented): transparency never
+    # changes a permissive verdict.
+    epi_path, _svc = _make_scitt_file(
+        tmp_path, signing_key, service_url="https://scitt.example.com"
+    )
+    other = MockSCITTService()
+    pin_scitt_service("https://scitt.example.com", other.get_public_key_hex(), name="Wrong Key Service")
+    result, report = _verify_json(epi_path, "--policy", "permissive")
+    assert report["facts"]["transparency_ok"] is False
+    assert report["decision"]["status"] == "PASS"
+    assert result.exit_code == 0, result.output
+
+
+def test_unpinned_service_decision_unchanged_by_transparency(tmp_path, signing_key, pins_path):
+    epi_path, _svc = _make_scitt_file(
+        tmp_path, signing_key, service_url="https://attacker.example.com"
+    )
+    _result, report = _verify_json(epi_path)
+    assert report["facts"]["transparency_ok"] is None
+    assert report["decision"]["status"] != "FAIL"
+    assert "SCITT_RECEIPT_INVALID" not in report["decision"]["failure_codes"]
+
+
+def test_pinned_correct_key_no_transparency_failure(tmp_path, signing_key, pins_path):
+    epi_path, svc = _make_scitt_file(
+        tmp_path, signing_key, service_url="https://scitt.example.com"
+    )
+    pin_scitt_service("https://scitt.example.com", svc.get_public_key_hex(), name="Example SCITT")
+    _result, report = _verify_json(epi_path)
+    assert report["facts"]["transparency_ok"] is True
+    # No FAIL from transparency. (This minimal fixture has no step chain, so
+    # the standard decision is WARN for that unrelated, pre-existing reason.)
+    assert report["decision"]["status"] != "FAIL"
+    assert "SCITT_RECEIPT_INVALID" not in report["decision"]["failure_codes"]
+
+
+def test_local_self_issued_receipt_decision_unchanged(tmp_path, signing_key, pins_path):
+    epi_path, _svc = _make_scitt_file(
+        tmp_path, signing_key, service_url="local"
+    )
+    _result, report = _verify_json(epi_path)
+    assert report["facts"]["scitt_self_issued"] is True
+    assert report["facts"]["transparency_ok"] is None
+    assert report["decision"]["status"] != "FAIL"
+    assert "SCITT_RECEIPT_INVALID" not in report["decision"]["failure_codes"]
+
+
+def test_scitt_verify_pinned_wrong_key_exits_1(tmp_path, signing_key, pins_path):
+    epi_path, _svc = _make_scitt_file(
+        tmp_path, signing_key, service_url="https://scitt.example.com"
+    )
+    other = MockSCITTService()
+    pin_scitt_service("https://scitt.example.com", other.get_public_key_hex(), name="Wrong Key Service")
+    result = runner.invoke(main_app, ["scitt", "verify", str(epi_path)])
+    assert result.exit_code == 1, result.output
+    assert "signature invalid" in result.output
 
 
 def test_pin_does_not_leak_across_hosts(tmp_path, signing_key, pins_path):
