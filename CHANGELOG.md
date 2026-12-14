@@ -4,6 +4,8 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.8] - 2026-12-14
+
 ### Security
 
 - **`epi verify` no longer trusts (or contacts) a SCITT service chosen by the
@@ -163,6 +165,14 @@ All notable changes to EPI Recorder are documented here.
 - **`epi review` no longer calls a signed file "Unsigned".** A file with a valid
   signature from a key that is not pinned now shows "Signed, signer not
   pinned", matching `epi verify`.
+
+### Documentation
+
+- **The file format spec matches the SCITT fix.** `EPI-SPEC.md` (§11 trust
+  levels and Pass 7) and the spec page now say a SCITT receipt raises trust
+  only when it verifies against a service key pinned locally with
+  `epi scitt trust`; an unpinned service is reported as not checked and verify
+  makes no network call for it.
 
 ## [4.12.7] - 2026-12-11
 
