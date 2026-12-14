@@ -149,7 +149,11 @@ def test_manifest_covered_by_integrity_chain():
             zf.writestr("artifacts/manifest.json", '{"tampered": true}')
         ok2, mism2 = EPIContainer.verify_integrity(legacy_out)
         assert ok2 is False
-        assert "artifacts/manifest.json" in mism2
+        # A duplicate member is now a container-level violation (QA-001):
+        # verify_integrity reports it under __container__ instead of a
+        # per-file hash mismatch, and the reason names the member.
+        assert "entries named" in mism2.get("__container__", "")
+        assert "artifacts/manifest.json" in mism2["__container__"]
 
 
 def test_old_artifact_without_manifest_handled_gracefully():

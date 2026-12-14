@@ -1279,6 +1279,17 @@ def analyze(
     Use --policy <file> to test a new policy against an existing recording
     without re-running the agent workflow.
     """
+
+    # Direct-call tests bypass Typer, leaving OptionInfo objects in place of
+    # booleans; normalise to their declared defaults.
+    def _flag(value) -> bool:
+        return bool(getattr(value, "default", value))
+
+    allow_tampered = _flag(allow_tampered)
+    fail_on_fault = _flag(fail_on_fault)
+    fail_on_not_checked = _flag(fail_on_not_checked)
+    json_output = _flag(json_output)
+
     from epi_cli.view import _resolve_epi_file
 
     try:

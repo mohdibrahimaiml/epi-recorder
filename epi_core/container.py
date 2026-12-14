@@ -2519,7 +2519,14 @@ class EPIContainer:
         if not epi_path.exists():
             raise FileNotFoundError(f"EPI file not found: {epi_path}")
 
-        manifest = EPIContainer.read_manifest(epi_path)
+        try:
+            manifest = EPIContainer.read_manifest(epi_path)
+        except ValueError as exc:
+            # Container-level violations (duplicate members, bad bounds,
+            # comments/extras) are integrity failures, not exceptions:
+            # callers keying on the (ok, mismatches) contract must see
+            # (False, {"__container__": reason}), never a raise.
+            return False, {"__container__": str(exc)}
         mismatches: dict[str, str] = {}
         # Envelope header vs manifest cross-check (UUID/timestamp transplant detection)
         try:
@@ -2540,7 +2547,11 @@ class EPIContainer:
             mismatches["__envelope_header__"] = f"envelope header unreadable, transplant check skipped: {exc}"
         temp_path = EPIContainer._make_temp_dir("epi_verify_")
         try:
-            EPIContainer.unpack(epi_path, temp_path)
+            try:
+                EPIContainer.unpack(epi_path, temp_path)
+            except ValueError as exc:
+                mismatches["__container__"] = str(exc)
+                return False, mismatches
             for filename, expected_hash in manifest.file_manifest.items():
                 file_path = temp_path / filename
 
