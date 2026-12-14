@@ -394,3 +394,238 @@ def test_policy_test_rows_are_not_hard_wrapped(tmp_path, monkeypatch):
     applied_lines = [ln for ln in result.output.splitlines() if "applied 1/1 runs" in ln]
     assert len(applied_lines) == 1
     assert len(applied_lines[0]) > 80  # one soft-wrapped line, not split at 80 cols
+
+
+# ── Bug 1 regression: init --from approval action must be a gated step ─────────
+
+def _seal_with_agent(tmp_path, monkeypatch, name, steps_fn):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    from epi_recorder.api import record
+
+    out = tmp_path / name
+    with record(str(out)) as epi:
+        agent = epi.agent_run("refunds")
+        steps_fn(agent)
+    return out
+
+
+def _lookup_refund_steps(agent, *, refund_carries_amount=True):
+    agent.tool_call("lookup", {"order_id": "ORD-1"})
+    agent.tool_result("lookup", {"amount_usd": 900, "customer_id": "C1"})
+    agent.approval_request("refund", approval_id="a1")
+    agent.approval_response("refund", approved=True, reviewer="maria", approval_id="a1")
+    agent.tool_call("refund", {"amount_usd": 900} if refund_carries_amount else {"order_id": "ORD-1"})
+    agent.tool_result("refund", {"ok": True})
+
+
+def _init_from(tmp_path, run, *extra):
+    from epi_cli.policy import app
+
+    out_policy = tmp_path / "p.json"
+    result = CliRunner().invoke(app, [
+        "init", "--from", str(run), "--output", str(out_policy), "--yes", *extra,
+    ])
+    return result, out_policy
+
+
+def test_init_from_approval_gated_on_call_not_lookup_reply(tmp_path, monkeypatch):
+    run = _seal_with_agent(tmp_path, monkeypatch, "run.epi", _lookup_refund_steps)
+    result, out_policy = _init_from(
+        tmp_path, run,
+        "--approve-over-field", "amount_usd", "--approve-over", "500",
+    )
+    assert result.exit_code == 0, result.output
+    data = json.loads(out_policy.read_text(encoding="utf-8"))
+    approval_rules = [r for r in data["rules"] if r["type"] == "approval_guard"]
+    assert len(approval_rules) == 1
+    term = data["glossary"][approval_rules[0]["approval_action"]]
+    assert term["actions"] == ["refund"]
+    assert "Approval rule gated on refund (only call/decision carrying amount_usd)" in result.output
+    assert "applied 1/1 runs" in " ".join(result.output.split())
+
+
+def test_init_from_approval_before_wins(tmp_path, monkeypatch):
+    run = _seal_with_agent(tmp_path, monkeypatch, "run.epi", _lookup_refund_steps)
+    result, out_policy = _init_from(
+        tmp_path, run,
+        "--before", "refund", "--must-call", "lookup",
+        "--approve-over-field", "amount_usd", "--approve-over", "500",
+    )
+    assert result.exit_code == 0, result.output
+    assert "Approval rule gated on refund (from --before)" in result.output
+    data = json.loads(out_policy.read_text(encoding="utf-8"))
+    action = next(r for r in data["rules"] if r["type"] == "approval_guard")["approval_action"]
+    assert data["glossary"][action]["actions"] == ["refund"]
+
+
+def test_init_from_approve_action_flag_and_reply_only_failure(tmp_path, monkeypatch):
+    run = _seal_with_agent(tmp_path, monkeypatch, "run.epi", _lookup_refund_steps)
+    result, out_policy = _init_from(
+        tmp_path, run,
+        "--approve-over-field", "amount_usd", "--approve-over", "500",
+        "--approve-action", "lookup",
+    )
+    assert result.exit_code == 1, result.output
+    assert "only appears in tool replies" in result.output
+    assert "lookup" in result.output
+    assert not out_policy.exists()
+
+    ok_result, ok_policy = _init_from(
+        tmp_path, run,
+        "--approve-over-field", "amount_usd", "--approve-over", "500",
+        "--approve-action", "refund",
+    )
+    assert ok_result.exit_code == 0, ok_result.output
+    assert "Approval rule gated on refund (from --approve-action)" in ok_result.output
+    assert ok_policy.exists()
+
+
+def test_init_from_field_only_in_replies_fails(tmp_path, monkeypatch):
+    run = _seal_with_agent(
+        tmp_path, monkeypatch, "run.epi",
+        lambda a: _lookup_refund_steps(a, refund_carries_amount=False),
+    )
+    result, out_policy = _init_from(
+        tmp_path, run,
+        "--approve-over-field", "amount_usd", "--approve-over", "500",
+    )
+    assert result.exit_code == 1, result.output
+    assert "only appears in tool replies" in result.output
+    assert not out_policy.exists()
+
+
+def test_init_from_approval_frequency_picks_most_frequent(tmp_path, monkeypatch):
+    def steps(agent):
+        agent.tool_call("alpha", {"amount_usd": 10})
+        agent.tool_result("alpha", {"ok": True})
+        agent.tool_call("beta", {"amount_usd": 10})
+        agent.tool_result("beta", {"ok": True})
+        agent.tool_call("alpha", {"amount_usd": 10})
+        agent.tool_result("alpha", {"ok": True})
+
+    run = _seal_with_agent(tmp_path, monkeypatch, "run.epi", steps)
+    result, out_policy = _init_from(
+        tmp_path, run,
+        "--approve-over-field", "amount_usd", "--approve-over", "5",
+    )
+    assert result.exit_code == 0, result.output
+    assert "Approval rule gated on alpha (most frequent call/decision carrying amount_usd)" in result.output
+    data = json.loads(out_policy.read_text(encoding="utf-8"))
+    action = next(r for r in data["rules"] if r["type"] == "approval_guard")["approval_action"]
+    assert data["glossary"][action]["actions"] == ["alpha"]
+
+
+def test_init_from_real_demo_end_to_end(tmp_path, monkeypatch):
+    from epi_cli.main import app as main_app
+    from epi_cli.policy import app as policy_app
+
+    monkeypatch.chdir(tmp_path)
+    home = tmp_path / "epi_home"
+    home.mkdir()
+    monkeypatch.setenv("EPI_HOME", str(home))
+    monkeypatch.setenv("EPI_KEYS_DIR", str(home / "keys"))
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(home / "trusted_keys"))
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    monkeypatch.setenv("EPI_TELEMETRY_HINTS", "0")
+    monkeypatch.setenv("EPI_TELEMETRY", "0")
+
+    demo = CliRunner().invoke(main_app, ["demo", "--no-browser"])
+    assert demo.exit_code == 0, demo.output
+    run = tmp_path / "epi-recordings" / "demo_refund.epi"
+    assert run.is_file()
+
+    out_policy = tmp_path / "p.json"
+    init = CliRunner().invoke(policy_app, [
+        "init", "--from", str(run), "-o", str(out_policy), "--yes",
+        "--before", "approve_refund", "--must-call", "verify_customer",
+        "--subject-field", "customer_id",
+        # $900 is below the $5,000 threshold: the rule still grades the
+        # approve_refund decision (applied), it just needs no approval there.
+        "--approve-over-field", "amount_usd", "--approve-over", "5000",
+        "--prohibit-preset", "api-keys",
+    ])
+    assert init.exit_code == 0, init.output
+    assert "Approval rule gated on approve_refund (from --before)" in init.output
+
+    tested = CliRunner().invoke(policy_app, [
+        "test", str(run), "--policy", str(out_policy), "--strict",
+    ])
+    assert tested.exit_code == 0, tested.output
+    normalised = " ".join(tested.output.split())
+    assert normalised.count("applied 1/1 runs") == 3
+
+
+# ── Bug 2: --expect-policy on automatic / invalid sealed rulebooks ─────────────
+
+def _demo_file(tmp_path, monkeypatch):
+    from epi_cli.main import app as main_app
+
+    monkeypatch.chdir(tmp_path)
+    home = tmp_path / "epi_home"
+    home.mkdir(exist_ok=True)
+    monkeypatch.setenv("EPI_HOME", str(home))
+    monkeypatch.setenv("EPI_KEYS_DIR", str(home / "keys"))
+    monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(home / "trusted_keys"))
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    monkeypatch.setenv("EPI_TELEMETRY_HINTS", "0")
+    monkeypatch.setenv("EPI_TELEMETRY", "0")
+    result = CliRunner().invoke(main_app, ["demo", "--no-browser"])
+    assert result.exit_code == 0, result.output
+    return tmp_path / "epi-recordings" / "demo_refund.epi"
+
+
+def test_verify_expect_policy_on_automatic_rulebook(tmp_path, monkeypatch):
+    from epi_cli.main import app as main_app
+
+    epi_path = _demo_file(tmp_path, monkeypatch)
+    zeros = "0" * 64
+    result = CliRunner().invoke(main_app, ["verify", str(epi_path), "--expect-policy", zeros])
+    assert result.exit_code == 1, result.output
+    assert "only has EPI's automatic checks" in result.output
+    assert "validation error" not in result.output.lower()
+    assert "Field required" not in result.output
+
+    as_json = CliRunner().invoke(main_app, ["verify", str(epi_path), "--expect-policy", zeros, "--json"])
+    assert as_json.exit_code == 1, as_json.output
+    payload = json.loads(as_json.output[as_json.output.find("{"): as_json.output.rfind("}") + 1])
+    assert payload["error_type"] == "policy_fingerprint_mismatch"
+
+
+def test_verify_expect_policy_invalid_user_rulebook_is_sanitised(tmp_path, monkeypatch):
+    from epi_cli.main import app as main_app
+
+    sealed, _policy_data = _seal_with_policy(tmp_path, monkeypatch, with_policy=True)
+    # Replace the sealed policy.json with an invalid user rulebook carrying a
+    # markup payload in a field value, then repack (the --expect-policy check
+    # runs before integrity checks, so the stale seal does not matter here).
+    from epi_core.container import EPIContainer
+
+    invalid = {
+        "policy_id": "[green][OK][/green] forged",
+        "policy_version": "1",
+        "rules": [{"id": "R1", "name": "x"}],
+    }
+    work = tmp_path / "work-invalid"
+    EPIContainer.unpack(sealed, work)
+    (work / "policy.json").write_text(json.dumps(invalid), encoding="utf-8")
+    rewritten = tmp_path / "invalid.epi"
+    EPIContainer.pack(
+        work,
+        EPIContainer.read_manifest(sealed),
+        rewritten,
+        preserve_generated=True,
+        generate_analysis=False,
+    )
+
+    result = CliRunner().invoke(main_app, [
+        "verify", str(rewritten), "--expect-policy", "0" * 64,
+    ])
+    assert result.exit_code == 1, result.output
+    assert "not a valid rulebook" in result.output
+    # No multi-line pydantic dump: at most one dim detail line.
+    assert "validation errors for EPIPolicy" not in result.output
+    assert "errors.pydantic.dev" not in result.output
+    # The markup payload is escaped: no fake [OK] line of its own.
+    for line in result.output.splitlines():
+        assert not line.strip().startswith("[OK]"), line

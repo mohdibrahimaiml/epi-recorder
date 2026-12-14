@@ -170,8 +170,14 @@ was seen (numbered picks in the terminal):
 
 For scripts and CI, the same choices are flags with `--yes`:
 `--before`, `--must-call`, `--subject-field`, `--approve-over-field`,
-`--approve-over`, `--approve-role`, `--prohibit-preset`, `--only-tools`.
-Every flag value is checked against the names seen in the run. The drafted
+`--approve-over`, `--approve-action`, `--approve-role`, `--prohibit-preset`,
+`--only-tools`. Every flag value is checked against the names seen in the run.
+The approval rule is gated on the action chosen with `--approve-action` when
+given, else the `--before` action when it carries the field, else the
+call/decision carrying the field most often. Tool replies never count: an
+action that only carries the field in a tool response is never picked, because
+the grader only checks gated calls and decisions — gating on it would draft a
+rule that can never apply. The drafted
 rulebook is finished by grading it against the source run (the equivalent of
 `epi policy test` on that run) and printing the result. `--open-editor`
 opens the drafted rulebook in the browser viewer; that workspace is
@@ -189,6 +195,9 @@ Trust Check, and in the viewer's governance section.
 `epi verify run.epi --expect-policy <fingerprint>` fails (exit 1) when the
 sealed `policy.json` fingerprint differs, or when no rulebook is sealed.
 It is fully offline and accepts the fingerprint grouped or ungrouped.
+A file sealed with only EPI's automatic rulebook (no `epi_policy.json` was
+present when it was sealed) always fails `--expect-policy`: its automatic
+checks have no user rulebook fingerprint to match.
 
 ## How Rule Matching Works (Exact Names)
 

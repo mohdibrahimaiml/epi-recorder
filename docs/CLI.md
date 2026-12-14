@@ -563,7 +563,7 @@ epi policy show
 epi policy show --raw
 epi policy show --fingerprint
 epi policy init --from run.epi
-epi policy init --from run.epi --yes --before payout --must-call kyc_lookup --subject-field customer_id --approve-over-field amount_usd --approve-over 500
+epi policy init --from run.epi --yes --before payout --must-call kyc_lookup --subject-field customer_id --approve-over-field amount_usd --approve-over 500 --approve-action payout
 epi policy test run-01.epi run-02.epi
 epi policy test run-01.epi --policy epi_policy.json --json
 epi policy test run-01.epi --strict
@@ -571,7 +571,7 @@ epi analyze run.epi --fail-on-not-checked
 epi verify run.epi --expect-policy "<fingerprint from epi policy show --fingerprint>"
 ```
 
-`epi policy init --from <run.epi>` drafts a rulebook from the action and field names actually seen in a sealed run (verified first), using sentence templates or `--yes` flags — no tool names to type. It finishes by grading the draft against that run.
+`epi policy init --from <run.epi>` drafts a rulebook from the action and field names actually seen in a sealed run (verified first), using sentence templates or `--yes` flags — no tool names to type. It finishes by grading the draft against that run. `--approve-action` names the action the approval rule gates; without it the `--before` action is used when it carries the approval field, else the call/decision carrying the field most often (tool replies never count).
 
 `epi policy test` re-grades sealed runs against the current rulebook, read-only: each file's integrity is verified first (unverified files are listed and skipped), per-rule applied/failed counts are printed, and a rule that applies in 0 runs warns "never checks anything". Exit 1 when any rule fails, or with `--strict` when a rule applies in 0 runs. `epi analyze --fail-on-not-checked` does the same check for a single sealed run in CI.
 
