@@ -109,6 +109,27 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **A `.epi` with two ZIP entries of the same name now fails verification.**
+  Python's `zipfile` and some other readers return the last entry with a
+  given name while others return the first, so a forged duplicate
+  `steps.jsonl` could show one timeline in one tool and pass `epi verify`
+  in another. Duplicate names (including ones that only collide after
+  path/case/Unicode normalisation), absolute or traversing member paths,
+  archive comments, extra fields, and bytes before or after the ZIP are
+  now rejected on every read path. Member order (with `mimetype` first)
+  remains accepted, as contents are what the seal covers. All shipped
+  samples still verify.
+- **`epi analyze` refuses a tampered file instead of analysing it.** It
+  now runs the integrity/chain check first and exits 1 with a plain
+  warning; `--allow-tampered` analyses anyway for forensics (warning top
+  and bottom, still exit 1). New `--fail-on-fault` exits 2 when faults
+  are found (for CI) and `--json` prints an object including
+  `integrity_ok`. Default fault behaviour (exit 0) is unchanged.
+- **`summary.integrity` no longer says FAILED for intact files with
+  record gaps.** It now reflects only the sealed bytes (integrity,
+  sequence, chain); completeness is reported separately as
+  `summary.completeness` (`COMPLETE`/`GAPS`) with
+  `summary.completeness_issues`. Decisions are unchanged.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
 - **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
 

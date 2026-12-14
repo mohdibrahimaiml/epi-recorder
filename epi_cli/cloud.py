@@ -239,11 +239,10 @@ def file_hashes(path: Path) -> tuple[str, int, int]:
 def read_manifest(path: Path) -> str:
     """Raw manifest.json text from the .epi container (client-extracted; the
     server never unzips, so a bad container fails here, not there)."""
-    import zipfile
+    from epi_core.container import EPIContainer
 
     try:
-        with zipfile.ZipFile(path) as zf:
-            return zf.read("manifest.json").decode("utf-8")
+        return EPIContainer.read_member_text(path, "manifest.json")
     except Exception as exc:
         raise ValueError(f"{path} is not a readable .epi container: {exc}") from exc
 

@@ -804,34 +804,33 @@ def extract_scitt_artifacts(
     epi_path: Path,
 ) -> tuple[bytes | None, bytes | None, dict | None]:
     """Extract SCITT statement and receipt bytes from an .epi file."""
-    import zipfile
+    from epi_core.container import EPIContainer
 
     statement_bytes: bytes | None = None
     receipt_bytes: bytes | None = None
     scitt_gov: dict | None = None
 
     try:
-        with zipfile.ZipFile(epi_path, "r") as zf:
-            try:
-                manifest_data = json.loads(zf.read("manifest.json"))
-                scitt_gov = (manifest_data.get("governance") or {}).get("scitt")
-            except Exception:
-                return None, None, None
+        try:
+            manifest_data = json.loads(EPIContainer.read_member_bytes(epi_path, "manifest.json"))
+            scitt_gov = (manifest_data.get("governance") or {}).get("scitt")
+        except Exception:
+            return None, None, None
 
-            if not scitt_gov:
-                return None, None, None
+        if not scitt_gov:
+            return None, None, None
 
-            stmt_path = scitt_gov.get("statement_path", "artifacts/scitt/statement.cbor")
-            rcpt_path = scitt_gov.get("receipt_path", "artifacts/scitt/receipt.cbor")
+        stmt_path = scitt_gov.get("statement_path", "artifacts/scitt/statement.cbor")
+        rcpt_path = scitt_gov.get("receipt_path", "artifacts/scitt/receipt.cbor")
 
-            try:
-                statement_bytes = zf.read(stmt_path)
-            except KeyError:
-                pass
-            try:
-                receipt_bytes = zf.read(rcpt_path)
-            except KeyError:
-                pass
+        try:
+            statement_bytes = EPIContainer.read_member_bytes(epi_path, stmt_path)
+        except Exception:
+            pass
+        try:
+            receipt_bytes = EPIContainer.read_member_bytes(epi_path, rcpt_path)
+        except Exception:
+            pass
     except Exception:
         return None, None, None
 

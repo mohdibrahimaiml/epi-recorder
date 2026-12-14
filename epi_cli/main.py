@@ -4,6 +4,7 @@ EPI CLI Main - Entry point for the EPI command-line interface.
 Provides the main CLI application with frictionless first-run experience.
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -1257,6 +1258,21 @@ def analyze(
         "--fail-on-not-checked",
         help="Exit 1 when any policy rule was not checked against this run (its action or field never appeared), for CI.",
     ),
+    allow_tampered: bool = typer.Option(
+        False,
+        "--allow-tampered",
+        help="Analyse even when the file was changed after sealing (forensics). The warning is printed at the top and bottom, and the exit code is still 1.",
+    ),
+    fail_on_fault: bool = typer.Option(
+        False,
+        "--fail-on-fault",
+        help="Exit 2 when the analysis finds a fault, for CI (1 still means tampered/not-checked). Without this flag faults exit 0 as before.",
+    ),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Print a JSON object (including integrity_ok) instead of the human summary.",
+    ),
 ):
     """Show fault analysis summary without opening the viewer.
 
@@ -1277,16 +1293,95 @@ def analyze(
         console.print(f"[red][X] Not a valid .epi file.[/red]")
         raise typer.Exit(1)
 
+    # Integrity gate (QA-008): analysis of a changed file describes content
+    # that is not the original record, so refuse before analysing unless
+    # --allow-tampered was given for forensics. Reuses verify's own
+    # integrity + chain checks.
+    _integrity_ok = True
+    _integrity_detail = ""
+    try:
+        _ok, _mismatches = EPIContainer.verify_integrity(epi_path)
+        if not _ok:
+            _integrity_ok = False
+            _integrity_detail = "; ".join(
+                f"{name}: {msg}" for name, msg in sorted(_mismatches.items())
+            )
+        else:
+            from epi_cli.verify import _verify_step_chain
+
+            _spec = None
+            try:
+                _spec = EPIContainer.read_manifest(epi_path).spec_version
+            except Exception:
+                _spec = None
+            _chain_ok, _breaks = _verify_step_chain(
+                EPIContainer.read_steps(epi_path), spec_version=_spec
+            )
+            if not _chain_ok:
+                _integrity_ok = False
+                _integrity_detail = "; ".join(_breaks)
+    except Exception as _exc:  # container-level failure is an integrity failure
+        _integrity_ok = False
+        _integrity_detail = str(_exc)
+
+    _tamper_warning = (
+        "This file was changed after sealing — the analysis below describes "
+        "content that is not the original record."
+        + (f" ({_integrity_detail})" if _integrity_detail else "")
+    )
+
+    def _finish(code: int) -> None:
+        if allow_tampered and not _integrity_ok:
+            console.print(f"[red][!] {_tamper_warning}[/red]")
+        raise typer.Exit(code)
+
+    def _exit_for(*, fault: bool, not_checked: bool) -> int:
+        if not _integrity_ok:
+            return 1
+        if fail_on_not_checked and not_checked:
+            return 1
+        if fail_on_fault and fault:
+            return 2
+        return 0
+
+    if not _integrity_ok and not allow_tampered:
+        if json_output:
+            typer.echo(
+                json.dumps(
+                    {
+                        "integrity_ok": False,
+                        "fault_detected": None,
+                        "detail": _integrity_detail,
+                    }
+                )
+            )
+        else:
+            console.print(f"[red][!] {_tamper_warning}[/red]")
+        raise typer.Exit(1)
+    if not _integrity_ok and allow_tampered and not json_output:
+        console.print(f"[red][!] {_tamper_warning}[/red]")
+
     try:
         analysis = EPIContainer.read_member_json(epi_path, "analysis.json")
     except ValueError:
+        if json_output:
+            typer.echo(
+                json.dumps(
+                    {
+                        "integrity_ok": _integrity_ok,
+                        "fault_detected": None,
+                        "detail": "no analysis.json in artifact",
+                    }
+                )
+            )
+            _finish(1 if not _integrity_ok else 0)
         console.print(f"[yellow]No analysis.json in {epi_path.name}[/yellow]")
         console.print("[dim]This case file predates the Fault Intelligence layer.[/dim]")
-        raise typer.Exit(0)
+        _finish(1 if not _integrity_ok else 0)
 
     if not isinstance(analysis, dict):
         console.print(f"[red][X] analysis.json is not a JSON object in {epi_path.name}.[/red]")
-        raise typer.Exit(1)
+        _finish(1)
 
     from rich.markup import escape as _rich_escape
 
@@ -1328,6 +1423,31 @@ def analyze(
             steps_jsonl = "\n".join(_json.dumps(s) for s in steps_list)
             sim_result = _FaultAnalyzer(policy=sim_policy).analyze(steps_jsonl)
             sim_dict = sim_result.to_dict()
+            if json_output:
+                _sim_pe = sim_result.to_policy_evaluation_dict()
+                _sim_items = _not_checked_items(_sim_pe)
+                typer.echo(
+                    json.dumps(
+                        {
+                            "integrity_ok": _integrity_ok,
+                            "fault_detected": bool(sim_dict.get("fault_detected")),
+                            "not_checked_rules": len(_sim_items),
+                            "policy_fingerprint": _sim_pe.get("policy_fingerprint")
+                            if isinstance(_sim_pe, dict)
+                            else None,
+                            "policy_simulation": True,
+                            "warning": _tamper_warning
+                            if allow_tampered and not _integrity_ok
+                            else None,
+                        }
+                    )
+                )
+                _finish(
+                    _exit_for(
+                        fault=bool(sim_dict.get("fault_detected")),
+                        not_checked=bool(_sim_items),
+                    )
+                )
             console.print(f"\n[bold cyan]Policy simulation[/bold cyan] — [bold]{policy.name}[/bold] against [bold]{epi_path.name}[/bold]")
             console.print(f"[dim](Read-only. The artifact is not modified.)[/dim]\n")
             sim_fault = sim_dict.get("primary_fault")
@@ -1352,7 +1472,12 @@ def analyze(
             if isinstance(_sim_pe, dict) and _sim_pe.get("policy_fingerprint"):
                 typer.echo(f"Policy fingerprint: {_sim_pe['policy_fingerprint']}")
             console.print()
-            raise typer.Exit(1 if (fail_on_not_checked and _sim_items) else 0)
+            _finish(
+                _exit_for(
+                    fault=bool(sim_dict.get("fault_detected")),
+                    not_checked=bool(_sim_items),
+                )
+            )
         except typer.Exit:
             raise
         except Exception as exc:
@@ -1372,14 +1497,14 @@ def analyze(
         steps_recorded = 0
 
     # Show no-policy nudge when running in heuristic-only mode
-    if mode == "heuristic_only":
+    if mode == "heuristic_only" and not json_output:
         console.print(
             "[yellow][!][/yellow] No [bold]epi_policy.json[/bold] was found for this run. "
             "EPI used heuristic analysis only [dim](less precise)[/dim].\n"
             "    \u2192 Run [bold cyan]epi policy init[/bold cyan] to define compliance rules for your workflow.\n"
         )
 
-    if detector_errors:
+    if detector_errors and not json_output:
         console.print(
             f"[yellow][!][/yellow] Analysis incomplete: {len(detector_errors)} detector(s) failed "
             "— a clean-looking result may be missing a fault category.\n"
@@ -1393,16 +1518,42 @@ def analyze(
     except Exception:
         _sealed_pe = None
     not_checked_items = _not_checked_items(_sealed_pe)
-    if isinstance(_sealed_pe, dict) and _sealed_pe.get("policy_fingerprint"):
+    if isinstance(_sealed_pe, dict) and _sealed_pe.get("policy_fingerprint") and not json_output:
         typer.echo(f"Policy fingerprint: {_sealed_pe['policy_fingerprint']}")
     if not_checked_items:
-        _print_not_checked(not_checked_items)
+        if not json_output:
+            _print_not_checked(not_checked_items)
     elif analysis.get("controls_not_checked"):
-        console.print(
-            f"[bold yellow]\u26a0 {analysis.get('controls_not_checked')} policy rule(s) were NOT checked "
-            "against this run (not a pass).[/bold yellow]"
-        )
+        if not json_output:
+            console.print(
+                f"[bold yellow]\u26a0 {analysis.get('controls_not_checked')} policy rule(s) were NOT checked "
+                "against this run (not a pass).[/bold yellow]"
+            )
         not_checked_items = [{"rule_id": "?"}]
+
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    "file": epi_path.name,
+                    "integrity_ok": _integrity_ok,
+                    "fault_detected": fault_detected,
+                    "mode": mode,
+                    "steps_recorded": steps_recorded,
+                    "primary_fault": display_fault,
+                    "secondary_flags": len(secondary_flags),
+                    "not_checked_rules": len(not_checked_items),
+                    "detector_errors": len(detector_errors),
+                    "policy_fingerprint": _sealed_pe.get("policy_fingerprint")
+                    if isinstance(_sealed_pe, dict)
+                    else None,
+                    "warning": _tamper_warning
+                    if allow_tampered and not _integrity_ok
+                    else None,
+                }
+            )
+        )
+        _finish(_exit_for(fault=fault_detected, not_checked=bool(not_checked_items)))
 
     if fault_detected:
         if display_fault is None:
@@ -1414,7 +1565,7 @@ def analyze(
             console.print(f"  Mode:       {mode}")
             console.print("  Details:    The analyzer marked this run for review, but no primary fault summary was embedded.")
             console.print(f"\n  [dim]Run: [cyan]epi view {epi_path.name}[/cyan] to inspect the full case file[/dim]\n")
-            raise typer.Exit(1 if (fail_on_not_checked and not_checked_items) else 0)
+            _finish(_exit_for(fault=True, not_checked=bool(not_checked_items)))
 
         fault = display_fault
         sev = fault.get("severity", "").upper()
@@ -1482,8 +1633,7 @@ def analyze(
                     console.print(f"  [dim]  {rid} {msg}[/dim]")
             console.print()
 
-    if fail_on_not_checked and not_checked_items:
-        raise typer.Exit(1)
+    _finish(_exit_for(fault=fault_detected, not_checked=bool(not_checked_items)))
 
 
 # Windows file association commands

@@ -232,6 +232,16 @@ Identity pinning (`KNOWN`) requires CLI key pin / trust bundle.
 ## Guarantees vs. Non-Guarantees
 
 ### Guaranteed
+0. **Summary labels:** `summary.integrity` is `VALID` exactly when the
+   sealed bytes check out (`integrity_ok && sequence_ok && chain_ok`);
+   evidence completeness is reported separately as `summary.completeness`
+   (`COMPLETE`/`GAPS`) with `summary.completeness_issues`. A file with
+   record gaps is intact but incomplete — it never reads `FAILED` for
+   integrity. Archive bytes: member contents are covered by the signed
+   `file_manifest`; member order (beyond `mimetype` first) and entry
+   timestamps are not covered and do not affect the verdict; duplicate
+   or colliding member names, archive comments, extra fields, and bytes
+   before or after the ZIP payload are rejected outright.
 1. **Integrity:** If `integrity_ok=true`, no file inside the `.epi` archive has been modified.
 2. **Authenticity:** If `signature_valid=true`, the manifest was signed by the holder of the corresponding private key.
 3. **Offline verification:** Tier 1 works without network, without trust registries, and without the original signing machine.

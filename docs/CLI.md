@@ -81,7 +81,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi init --github-action` | Create a starter demo and optional CI evidence workflow. |
 | `epi integrate <target>` | EPI Enterprise: generate safe examples for pytest, LangChain, LiteLLM, OpenTelemetry, AGT, or guardrails. |
 | `epi telemetry status|enable|disable|test` | Manage privacy-first opt-in telemetry and pilot signup. |
-| `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. `--fail-on-not-checked` exits 1 when a rule never applied to the run. |
+| `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. A file changed after sealing is refused with exit 1 (use `--allow-tampered` for forensics; still exit 1). `--fail-on-not-checked` exits 1 when a rule never applied to the run; `--fail-on-fault` exits 2 when faults are found; `--json` prints a JSON object including `integrity_ok`. |
 | `epi ls` | List local recordings. |
 | `epi status` | Project health from the project root: policy, recordings, signing key and the last fault verdict. |
 | `epi export-html <file.epi> [-o out.html]` | Write a standalone HTML copy of a `.epi` that opens in any browser with nothing installed. |
