@@ -109,6 +109,9 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
+- **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
+
 - **The shipped refund profile now works on EPI's own refund demo.** Secret
   patterns in the built-in profiles match secret *values* (long `sk-`/`tok_`/
   bearer tokens, key assignments with long values), not the words "api_key" —

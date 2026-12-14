@@ -1905,13 +1905,47 @@ def verify_command(
                 report_out=report_out,
                 epi_file=epi_file,
             )
+        if _sealed_policy.get("auto_generated") is True or _sealed_policy.get("policy_id") == "epi.auto":
+            # Sealed without a user epi_policy.json: policy.json holds only
+            # EPI's automatic checks, which are not a fingerprintable user
+            # rulebook. Always fail, whatever fingerprint was passed.
+            _handle_verification_error(
+                message="no user rulebook sealed (automatic policy only)",
+                json_output=json_output,
+                console_message=(
+                    "[red][FAIL] --expect-policy: this file was not graded against a rulebook of yours. "
+                    "It only has EPI's automatic checks (no epi_policy.json was present when it was "
+                    "sealed), so it cannot match a rulebook fingerprint.[/red]"
+                ),
+                error_type="policy_fingerprint_mismatch",
+                report_out=report_out,
+                epi_file=epi_file,
+            )
         try:
             _actual_hex = policy_fingerprint_hex(_sealed_policy)
         except Exception as _exc:
+            # Never dump the raw (multiline, markup-bearing) exception: show
+            # at most the first validation error, escaped, on a dim line.
+            _first_error = ""
+            try:
+                _errs = _exc.errors()  # pydantic ValidationError
+                if _errs:
+                    _e0 = _errs[0]
+                    _loc = ".".join(str(p) for p in _e0.get("loc", ())) or "rulebook"
+                    _first_error = f"{_loc}: {_e0.get('msg', '')}"
+            except Exception:
+                pass
+            if not _first_error:
+                _first_error = str(_exc).strip().splitlines()[0] if str(_exc).strip() else "invalid rulebook"
+            _console_lines = (
+                "[red][FAIL] --expect-policy: the sealed rulebook is not a valid rulebook, "
+                "so it cannot be fingerprinted.[/red]\n"
+                f"[dim]{_rich_escape(_first_error, 200)}[/dim]"
+            )
             _handle_verification_error(
                 message=f"sealed rulebook could not be fingerprinted: {_exc}",
                 json_output=json_output,
-                console_message=f"[red][FAIL] --expect-policy: sealed rulebook is invalid ({_exc}).[/red]",
+                console_message=_console_lines,
                 error_type="policy_fingerprint_mismatch",
                 report_out=report_out,
                 epi_file=epi_file,
@@ -1922,7 +1956,7 @@ def verify_command(
                 json_output=json_output,
                 console_message=(
                     "[red][FAIL] --expect-policy: sealed rulebook fingerprint does not match.[/red]\n"
-                    f"[dim]Expected: {expect_policy}\nActual:   {_actual_hex}[/dim]"
+                    f"[dim]Expected: {_rich_escape(expect_policy, 200)}\nActual:   {_actual_hex}[/dim]"
                 ),
                 error_type="policy_fingerprint_mismatch",
                 report_out=report_out,

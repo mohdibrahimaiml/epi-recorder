@@ -557,6 +557,8 @@ def _seen_actions_and_fields(steps):
 
 
 def _canonical_seen(value, seen, kind: str) -> str:
+    from rich.markup import escape as _markup_escape
+
     from epi_core.fault_analyzer import _norm_action_name
 
     target = _norm_action_name(str(value))
@@ -564,8 +566,8 @@ def _canonical_seen(value, seen, kind: str) -> str:
         if _norm_action_name(item) == target:
             return item
     console.print(
-        f"[red][FAIL][/red] '{value}' is not a {kind} seen in this run. "
-        f"Seen {kind}s: {', '.join(seen) if seen else '(none)'}"
+        f"[red][FAIL][/red] '{_markup_escape(str(value))}' is not a {kind} seen in this run. "
+        f"Seen {kind}s: {_markup_escape(', '.join(seen) if seen else '(none)')}"
     )
     raise typer.Exit(1)
 
@@ -612,6 +614,7 @@ def _init_from_run(
     subject_field=None,
     approve_field=None,
     approve_over=None,
+    approve_action=None,
     approve_role=None,
     prohibit_presets=None,
     only_tools=None,
@@ -640,9 +643,11 @@ def _init_from_run(
     if not actions_seen:
         console.print("[red][FAIL][/red] No tool or decision actions were seen in this run, so no rules can be built from it.")
         raise typer.Exit(1)
-    console.print(f"[bold]Actions seen in this run:[/bold] {', '.join(actions_seen)}")
+    from rich.markup import escape as _markup_escape
+
+    console.print(f"[bold]Actions seen in this run:[/bold] {_markup_escape(', '.join(actions_seen))}")
     if fields_seen:
-        console.print(f"[bold]Numeric fields seen:[/bold] {', '.join(fields_seen)}\n")
+        console.print(f"[bold]Numeric fields seen:[/bold] {_markup_escape(', '.join(fields_seen))}\n")
 
     # Resolve/check non-interactive choices against what was actually seen.
     only_tools_list: list[str] = []
@@ -695,12 +700,14 @@ def _init_from_run(
     want_sequence = False
     seq_before = seq_must = None
     seq_subject = None
+    before_given = False
     if yes:
         if before or must_call:
             if not before or not must_call:
                 console.print("[red][FAIL][/red] --before and --must-call must be given together (or neither).")
                 raise typer.Exit(1)
             want_sequence = True
+            before_given = True
             seq_before = _canonical_seen(before, actions_seen, "action")
             seq_must = _canonical_seen(must_call, actions_seen, "action")
         elif approve_field is None and approve_over is None and not preset_keys and not only_tools_list:
@@ -757,6 +764,52 @@ def _init_from_run(
     # written as approved_by by default (reviewer fields carry people's
     # names, e.g. "maria", so a drafted rule would fail its own source run).
     ap_role = approve_role or None
+
+    def _approval_candidates(field: str):
+        """(candidate_counts, reply_only_actions) for an approval field.
+
+        Candidates are the steps the grader actually grades:
+        `_is_gated_action_step` steps carrying the field. Actions that only
+        carry it on tool responses can never trigger the rule.
+        """
+        from epi_core.fault_analyzer import (
+            _find_matching_numeric_field,
+            _is_gated_action_step,
+            _raw_step_action_names,
+        )
+
+        counts: dict[str, int] = {}
+        reply_only: list[str] = []
+        for _step in steps:
+            _names = list(dict.fromkeys(_raw_step_action_names(_step)))
+            if not _names:
+                continue
+            _content = _step.get("content", {}) if isinstance(_step.get("content", {}), dict) else {}
+            if _find_matching_numeric_field(_content, field) is None:
+                continue
+            if _is_gated_action_step(_step):
+                for _n in _names:
+                    counts[_n] = counts.get(_n, 0) + 1
+            else:
+                for _n in _names:
+                    if _n not in reply_only:
+                        reply_only.append(_n)
+        return counts, reply_only
+
+    def _no_candidate_message(field: str, reply_only, chosen=None) -> str:
+        names = ", ".join(reply_only) if reply_only else "non-call steps"
+        if chosen is not None and chosen not in reply_only:
+            return (
+                f"'{field}' never appears on a '{chosen}' call or decision, so an approval "
+                "rule gated on it would never check anything."
+            )
+        return (
+            f"'{field}' only appears in tool replies ({names}), never on a call or "
+            "decision, so an approval rule on it would never check anything. Pass "
+            "--approve-action with the action that should need approval, or record "
+            "the amount on that call/decision."
+        )
+
     if yes:
         if approve_field or approve_over is not None:
             if not approve_field or approve_over is None:
@@ -765,18 +818,38 @@ def _init_from_run(
             want_approval = True
             ap_field = _canonical_seen(approve_field, fields_seen, "field")
             ap_over = float(approve_over)
-            # Gated action: the action carrying that field most often; fall
-            # back to the first action with the field, else fail clearly.
-            from epi_core.fault_analyzer import _find_matching_numeric_field, _raw_step_action_names
-            for _step in steps:
-                _names = _raw_step_action_names(_step)
-                _content = _step.get("content", {}) if isinstance(_step.get("content", {}), dict) else {}
-                if _names and _find_matching_numeric_field(_content, ap_field) is not None:
-                    ap_action = _names[0]
-                    break
-            if not ap_action:
-                console.print(f"[red][FAIL][/red] No seen action carries field '{ap_field}'.")
+            # Gated action: the call/decision the grader will actually check.
+            # Order: --approve-action, then --before, then the action with the
+            # most candidate steps (ties by first appearance in the run).
+            counts, reply_only = _approval_candidates(ap_field)
+            choice_reason = None
+            if approve_action:
+                chosen = _canonical_seen(approve_action, actions_seen, "action")
+                if chosen not in counts:
+                    console.print(
+                        f"[red][FAIL][/red] {_markup_escape(_no_candidate_message(ap_field, reply_only, chosen))}"
+                    )
+                    raise typer.Exit(1)
+                ap_action = chosen
+                choice_reason = "from --approve-action"
+            elif before_given and seq_before in counts:
+                ap_action = seq_before
+                choice_reason = "from --before"
+            elif counts:
+                ap_action = max(counts, key=lambda a: counts[a])
+                choice_reason = (
+                    f"only call/decision carrying {ap_field}"
+                    if len(counts) == 1
+                    else f"most frequent call/decision carrying {ap_field}"
+                )
+            else:
+                console.print(
+                    f"[red][FAIL][/red] {_markup_escape(_no_candidate_message(ap_field, reply_only))}"
+                )
                 raise typer.Exit(1)
+            console.print(
+                f"Approval rule gated on {_markup_escape(ap_action)} ({choice_reason})"
+            )
     else:
         if Confirm.ask("If a number is over a limit, must someone approve first?", default=True):
             want_approval = True
@@ -784,29 +857,40 @@ def _init_from_run(
                 console.print("[red][FAIL][/red] No numeric fields were seen in this run, so this rule cannot be built.")
                 raise typer.Exit(1)
             ap_field = _pick_numbered("Which number (field)?", fields_seen)
-            ap_over = _ask_amount("Over what amount?", 500.0)
-            ap_role = None
-            try:
-                from epi_core.approvers import ApproverRegistry
-
-                _pinned = [
-                    str(e.get("name"))
-                    for e in ApproverRegistry().list()
-                    if e.get("name")
-                ]
-            except Exception:
-                _pinned = []
-            if _pinned:
-                _picked = _pick_numbered(
-                    "Who must approve? (pinned approvers, from epi approvers list)",
-                    _pinned + ["(any approved response)"],
+            counts, reply_only = _approval_candidates(ap_field)
+            if not counts:
+                console.print(
+                    f"[red][FAIL][/red] {_markup_escape(_no_candidate_message(ap_field, reply_only))} "
+                    "Skipping the approval rule."
                 )
-                ap_role = None if _picked.startswith("(any") else _picked
+                want_approval = False
             else:
-                ap_role = str(Prompt.ask(
-                    "Who must approve? Leave blank to accept any approved response", default=""
-                )).strip() or None
-            ap_action = _pick_numbered("Which action must not run before that approval?", actions_seen)
+                ap_over = _ask_amount("Over what amount?", 500.0)
+                ap_role = None
+                try:
+                    from epi_core.approvers import ApproverRegistry
+
+                    _pinned = [
+                        str(e.get("name"))
+                        for e in ApproverRegistry().list()
+                        if e.get("name")
+                    ]
+                except Exception:
+                    _pinned = []
+                if _pinned:
+                    _picked = _pick_numbered(
+                        "Who must approve? (pinned approvers, from epi approvers list)",
+                        _pinned + ["(any approved response)"],
+                    )
+                    ap_role = None if _picked.startswith("(any") else _picked
+                else:
+                    ap_role = str(Prompt.ask(
+                        "Who must approve? Leave blank to accept any approved response", default=""
+                    )).strip() or None
+                ap_action = _pick_numbered(
+                    "Which action must not run before that approval? (only calls/decisions carrying the field)",
+                    list(counts.keys()),
+                )
 
     if want_approval:
         action_label = _label_for(ap_action, ap_action)
@@ -960,6 +1044,7 @@ def init(
     subject_field: Optional[str] = typer.Option(None, "--subject-field", help="init --from --yes: field that must match between the two steps (e.g. customer)."),
     approve_field: Optional[str] = typer.Option(None, "--approve-over-field", help="init --from --yes: numeric field seen in the run."),
     approve_over: Optional[float] = typer.Option(None, "--approve-over", help="init --from --yes: approval required over this amount."),
+    approve_action: Optional[str] = typer.Option(None, "--approve-action", help="init --from --yes: action the approval rule gates; defaults to --before, else the call/decision carrying the field most often."),
     approve_role: Optional[str] = typer.Option(None, "--approve-role", help="init --from --yes: approver name that must approve (default: any approved response)."),
     prohibit_preset: Optional[list[str]] = typer.Option(None, "--prohibit-preset", help="init --from --yes: card-numbers, api-keys, emails, or phone-numbers. Repeatable."),
     only_tools: Optional[list[str]] = typer.Option(None, "--only-tools", help="init --from --yes: comma-separated/repeatable allowlist of tools seen in the run."),
@@ -981,6 +1066,7 @@ def init(
     subject_field = _resolve_option_value(subject_field, None)
     approve_field = _resolve_option_value(approve_field, None)
     approve_over = _resolve_option_value(approve_over, None)
+    approve_action = _resolve_option_value(approve_action, None)
     approve_role = _resolve_option_value(approve_role, None)
     prohibit_preset = _resolve_option_value(prohibit_preset, []) or []
     only_tools = _resolve_option_value(only_tools, []) or []
@@ -1025,6 +1111,7 @@ def init(
             subject_field=subject_field,
             approve_field=approve_field,
             approve_over=approve_over,
+            approve_action=approve_action,
             approve_role=approve_role,
             prohibit_presets=prohibit_preset,
             only_tools=only_tools,
