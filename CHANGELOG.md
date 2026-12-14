@@ -109,6 +109,24 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Hyphenated API keys (`sk-live-…`, `sk-test-…`) are now redacted.** The
+  default patterns only allowed an alphanumeric suffix after `sk-`. Values
+  under secret-named fields (`password`, `api_key`, `access_token`,
+  `authorization`, …) are now redacted by field name whatever their shape,
+  while look-alike fields (`max_tokens`, `token_count`,
+  `password_policy`) stay intact. The manifest metadata you write yourself
+  (`goal`, `notes`, `tags`, `metrics`) is redacted before signing, like
+  captured steps. A secret in free text with no known prefix still needs
+  `redact_secrets=[...]`.
+- **A catastrophic user regex can no longer hang sealing.** Policy
+  prohibition patterns and custom redaction patterns now run with a
+  1-second timeout on at most the first 1 MiB of each value (adding the
+  `regex` dependency). A policy pattern that times out is reported
+  `not_checked` with the reason, never passed, and stops after 3 timeouts;
+  a redaction pattern that times out redacts the whole value. Sealing
+  always completes. `epi policy lint` also times patterns on a short
+  adversarial input and warns when one is slow.
+
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
 - **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
 

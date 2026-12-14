@@ -44,6 +44,8 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from epi_core.policy import EPIPolicy
+from epi_core.safe_regex import MAX_PATTERN_INPUT, PatternTimeout, compile_user_pattern
+from epi_core.safe_regex import search as _regex_search
 
 
 # ── Constants ─────────────────────────────────────────────────────────────────
@@ -335,6 +337,8 @@ class AnalysisResult:
         self.steps = steps
         self.primary_fault: Optional[FaultFlag] = None
         self.secondary_flags: list[FaultFlag] = []
+        # rule_id -> 0-based step index of the first pattern timeout (QA-010).
+        self.pattern_timeouts: dict[str, int] = {}
         # A crashed detector must not read as 'no fault' (silent swallow).
         self.detector_errors: list[dict] = []
         self.analyzer_version = ANALYZER_VERSION
@@ -634,10 +638,17 @@ class AnalysisResult:
                 reason = f"Rule {rule.id} is incomplete: a prohibition_guard needs a 'prohibited_pattern'."
                 return checked, reason, []
             try:
-                re.compile(rule.prohibited_pattern)
-            except re.error:
+                compile_user_pattern(rule.prohibited_pattern)
+            except Exception:
                 reason = f"The prohibited pattern in rule {rule.id} is not a valid regular expression, so it could not be checked."
                 return checked, reason, []
+            _timeouts = getattr(self, "pattern_timeouts", None) or {}
+            if rule.id in _timeouts:
+                reason = (
+                    f"pattern timed out after 1s on step {_timeouts[rule.id] + 1} "
+                    "— simplify the pattern"
+                )
+                return [], reason, []
             checked = [_num(pos) for pos in range(len(self.steps))]
             if not checked:
                 reason = "There were no steps to scan for the prohibited pattern."
@@ -1973,6 +1984,10 @@ class FaultAnalyzer:
     def __init__(self, policy: Optional[EPIPolicy] = None, manifest_meta: dict = None):
         self.policy = policy
         self.manifest_meta = manifest_meta or {}
+        self._pattern_timeouts: dict[str, int] = {}
+        self._pattern_timeout_counts: dict[str, int] = {}
+        self._pattern_notes: list[dict] = []
+        self._pattern_truncated: set[str] = set()
 
     def analyze(self, steps_jsonl: str) -> AnalysisResult:
         """
@@ -2023,6 +2038,8 @@ class FaultAnalyzer:
                 flags.extend(self._pass5_prohibition_violation(steps))
             except Exception as exc:
                 result._record_detector_error("_pass5_prohibition_violation", exc)
+            result.pattern_timeouts = dict(self._pattern_timeouts)
+            result.detector_errors.extend(self._pattern_notes)
 
         # Pass 6: Agent Approval Gap (always)
         try:
@@ -2573,9 +2590,24 @@ class FaultAnalyzer:
                 continue
 
             try:
-                pattern = re.compile(rule.prohibited_pattern)
-            except re.error:
+                pattern = compile_user_pattern(rule.prohibited_pattern)
+            except Exception:
                 continue
+
+            def _note_timeout(step_idx: int) -> bool:
+                """Record a pattern timeout; True when the rule is exhausted."""
+                count = self._pattern_timeout_counts.get(rule.id, 0) + 1
+                self._pattern_timeout_counts[rule.id] = count
+                if rule.id not in self._pattern_timeouts:
+                    self._pattern_timeouts[rule.id] = step_idx
+                    self._pattern_notes.append({
+                        "pass": "_pass5_prohibition_violation",
+                        "error": (
+                            f"prohibited_pattern for rule {rule.id} timed out after 1s "
+                            f"on step {step_idx + 1} — check skipped for that step"
+                        )[:200],
+                    })
+                return count >= 3
 
             for i, step in enumerate(steps):
                 # Never flag our own redaction receipts: placeholders embed
@@ -2590,9 +2622,31 @@ class FaultAnalyzer:
                 # historical behavior by also trying the lowercased text, so a
                 # lowercase pattern like ``api[_-]?key`` keeps matching
                 # ``API_KEY`` exactly as before.
-                match = pattern.search(strip_placeholders(_content_str_raw(scrubbed)))
+                _raw_text = strip_placeholders(_content_str_raw(scrubbed))
+                if len(_raw_text) > MAX_PATTERN_INPUT and rule.id not in self._pattern_truncated:
+                    self._pattern_truncated.add(rule.id)
+                    self._pattern_notes.append({
+                        "pass": "_pass5_prohibition_violation",
+                        "error": (
+                            f"prohibited_pattern for rule {rule.id} applied to the first "
+                            f"1 MiB of step {step.get('index', i) + 1} content (truncated)"
+                        )[:200],
+                    })
+                try:
+                    match = _regex_search(pattern, _raw_text)
+                except PatternTimeout:
+                    if _note_timeout(step.get("index", i)):
+                        break
+                    continue
                 if not match:
-                    match = pattern.search(strip_placeholders(_content_str(scrubbed)))
+                    try:
+                        match = _regex_search(
+                            pattern, strip_placeholders(_content_str(scrubbed))
+                        )
+                    except PatternTimeout:
+                        if _note_timeout(step.get("index", i)):
+                            break
+                        continue
                 if not match:
                     continue
 
