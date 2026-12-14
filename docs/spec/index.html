@@ -267,7 +267,7 @@
 <li><strong>Chain</strong> &mdash; <code>prev_hash</code> links intact; indices monotonic; timestamps non-decreasing</li>
 <li><strong>Completeness</strong> &mdash; <code>total_steps</code> matches line count</li>
 <li><strong>MIME</strong> &mdash; <code>mimetype</code> = <code>application/vnd.epi+zip</code></li>
-<li><strong>SCITT</strong> (optional) &mdash; COSE_Sign1 valid, Merkle proof correct</li>
+<li><strong>SCITT</strong> (optional) &mdash; COSE_Sign1 valid, Merkle proof correct, receipt signed by a service key pinned locally (unpinned: not checked, no network call)</li>
 <li><strong>Timestamp</strong> (optional) &mdash; RFC 3161 token verifies against a pinned root; imprint covers the bound digest</li>
 </ol>
 
@@ -276,7 +276,7 @@
 <tr><th>Level</th><th>Integrity</th><th>Signature</th><th>Identity</th><th>Meaning</th></tr>
 <tr><td><strong>HIGH</strong></td><td>Pass</td><td>Valid</td><td>Known (org-pinned)</td><td>Signer key pinned out of band; claim-ready</td></tr>
 <tr><td><strong>MEDIUM</strong></td><td>Pass</td><td>Valid</td><td>Local</td><td>Sealer key is on this machine, not an org pin</td></tr>
-<tr><td><strong>MEDIUM</strong></td><td>Pass</td><td>Valid</td><td>Unknown</td><td>SCITT transparency verified</td></tr>
+<tr><td><strong>MEDIUM</strong></td><td>Pass</td><td>Valid</td><td>Unknown</td><td>SCITT receipt verified against a locally pinned service key</td></tr>
 <tr><td><strong>LOW</strong></td><td>Pass</td><td>Valid</td><td>Unknown</td><td>Valid signature, identity not verified</td></tr>
 <tr><td><strong>LOW</strong></td><td>Pass</td><td>None</td><td>&mdash;</td><td>Unsigned artifact: integrity only, no authenticity</td></tr>
 <tr><td><strong>NONE</strong></td><td>Fail</td><td>&mdash;</td><td>&mdash;</td><td>Integrity or signature verification failed; do not trust</td></tr>
