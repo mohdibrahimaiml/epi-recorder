@@ -43,8 +43,14 @@ Cryptographically intact means **both** `integrity_ok` and `signature_valid` are
 
 ---
 
-### Tier 2 — Identity (Optional, Requires Network)
-**What it needs:** The `.epi` file + a trust registry or DID:WEB resolver.
+### Tier 2 — Identity (Optional; offline by default)
+**What it needs:** The `.epi` file. Network checks are opt-in only:
+`epi verify --online` (or `EPI_VERIFY_ONLINE=1`) allows DID:WEB resolution
+and the public trust-registry fetch; without it, verify makes no network
+request at all — local pins apply, a DID that could have been resolved is
+reported as not checked (offline), and a registry copy synced with
+`epi keys registry sync` is honoured with its date shown. Strict policy
+never goes online, even with `--online`.
 
 **What it proves:**
 - The public key that signed the artifact is associated with a known identity (e.g., `did:web:example.com`).
@@ -240,7 +246,7 @@ Identity pinning (`KNOWN`) requires CLI key pin / trust bundle.
 ### NOT Guaranteed
 1. **Signer honesty:** EPI verifies that Alice signed it. It does not verify that Alice is telling the truth.
 2. **Key security:** EPI does not know if the private key was stolen.
-3. **Server availability:** DID:WEB resolution requires the server to be online. If the server is down, identity falls back to `UNKNOWN` — but the signature still verifies.
+3. **Server availability:** DID:WEB resolution (only with `--online`) requires the server to be online. If it is unreachable, identity falls back to `UNKNOWN` — but the signature still verifies. By default verify makes no network requests at all.
 4. **Future-proofing:** EPI uses Ed25519 and SHA-256. If these algorithms are broken in the future, old artifacts cannot be re-verified.
 
 ---

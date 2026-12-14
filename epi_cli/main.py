@@ -670,7 +670,12 @@ def verify(
     offline: bool = typer.Option(
         False,
         "--offline",
-        help="No network: skip DID resolution and remote fetches (local pins still apply).",
+        help="No network (the default): skip DID resolution and remote fetches (local pins still apply).",
+    ),
+    online: bool = typer.Option(
+        False,
+        "--online",
+        help="Allow network identity checks (DID:WEB resolution and trust-registry fetch). Off by default; EPI_VERIFY_ONLINE=1 is equivalent. Strict policy never goes online.",
     ),
     witness_log: Path | None = typer.Option(
         None,
@@ -712,7 +717,7 @@ def verify(
                 ctx, path, json_output, verbose, report_out,
                 review=review, strict=strict, policy=policy, aiuc1=aiuc1,
                 fail_on_warn=fail_on_warn, web=web, qr=qr,
-                offline=offline,
+                offline=offline, online=online,
                 witness_log=witness_log,
                 witness_pubkey=witness_pubkey,
                 tsa_root=tsa_root, require_timestamp=require_timestamp,
@@ -1618,7 +1623,7 @@ def unassociate():
 def keys(
     action: str = typer.Argument(
         ...,
-        help="Action: generate, link, list, export, trust, revoke, unrevoke, bundle-export, bundle-import, did, remove-data",
+        help="Action: generate, link, list, export, trust, revoke, unrevoke, bundle-export, bundle-import, did, remove-data, registry",
     ),
     key: Optional[str] = typer.Argument(None, help="Key name, path, or bundle path"),
     name: str = typer.Option("default", "--name", "-n", help="Key pair or trusted key name"),
@@ -1658,6 +1663,11 @@ def keys(
         "--uri",
         help="'link': Ed25519 key in an HSM or KMS (pkcs11:..., awskms:..., gcpkms:...). See docs/KEY-CUSTODY.md.",
     ),
+    registry_url: Optional[str] = typer.Option(
+        None,
+        "--registry-url",
+        help="'registry sync': registry URL to download (default: EPI_TRUSTED_REGISTRY_URL or the EPI Labs public registry).",
+    ),
 ):
     """Manage Ed25519 key pairs and the local trust registry.
 
@@ -1668,7 +1678,8 @@ def keys(
       epi keys trust --from-did did:web:vendor.example --name acme
 
     Other actions: generate, list, export, revoke, unrevoke, bundle-export,
-    bundle-import, did, remove-data.
+    bundle-import, did, remove-data, registry (sync the public trust
+    registry into a local copy that offline verify can use).
 
     Where data lives: private keys and trust pins are under ~/.epi/ (override
     with EPI_KEYS_DIR or EPI_HOME); recordings are in ./epi-recordings/ and
@@ -1697,11 +1708,45 @@ def keys(
     cloud_url = _resolve_opt(cloud_url)
     fingerprint = _resolve_opt(fingerprint)
     uri = _resolve_opt(uri)
+    registry_url = _resolve_opt(registry_url)
     yes = bool(_resolve_opt(yes, False))
     include_recordings = bool(_resolve_opt(include_recordings, False))
 
     key_manager = KeyManager()
     trusted_keys_dir = TrustRegistry().trusted_keys_dir
+
+    if action == "registry":
+        from epi_core.trust import (
+            load_synced_registry,
+            sync_trust_registry,
+            synced_registry_path,
+        )
+
+        sub = (key or "").strip().lower()
+        if sub == "sync":
+            try:
+                synced_path = sync_trust_registry(trusted_keys_dir, registry_url)
+            except Exception as exc:
+                console.print(f"[red][FAIL][/red] Registry sync failed: {exc}")
+                raise typer.Exit(1)
+            console.print(f"[green][OK][/green] Trust registry synced to {synced_path}")
+            console.print(
+                "[dim]Offline `epi verify` now honours this copy (listings stay "
+                "informational; revocations apply).[/dim]"
+            )
+            return
+        if sub in ("", "status", "list"):
+            synced_path = synced_registry_path(trusted_keys_dir)
+            _data, _date = load_synced_registry(trusted_keys_dir)
+            if _data is None:
+                console.print(f"No synced registry copy at {synced_path}.")
+                console.print("[dim]Run: epi keys registry sync[/dim]")
+            else:
+                console.print(f"[green][OK][/green] Synced registry copy: {synced_path}")
+                console.print(f"  Synced: {_date or 'unknown date'}")
+            return
+        console.print(f"[red][FAIL][/red] Unknown registry action: {key!r} (use sync or status)")
+        raise typer.Exit(1)
 
     if action == "remove-data":
         # Allow-list only: delete just true caches that EPI can rebuild without
@@ -2378,7 +2423,7 @@ def keys(
         console.print(f"[red][FAIL] Unknown action:[/red] {action}")
         console.print(
             "[dim]Valid actions: generate, link, list, export, trust, revoke, unrevoke, "
-            "bundle-export, bundle-import, did, remove-data[/dim]"
+            "bundle-export, bundle-import, did, remove-data, registry[/dim]"
         )
         raise typer.Exit(1)
 
