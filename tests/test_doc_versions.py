@@ -47,6 +47,8 @@ def test_bump_rewrites_only_headers(tmp_path, monkeypatch):
         "Files sealed by 4.1.0 still verify.\n" + "\n" * 10 + "**Product version:** 4.1.0 in the body\n",
         encoding="utf-8",
     )
+    banner = tmp_path / "docs" / "Y.md"
+    banner.write_text("# Y\n\n**Legacy thing.** Product version 4.1.0. More text.\n", encoding="utf-8")
     (tmp_path / "pyproject.toml").write_text('[project]\nversion = "4.9.9"\n', encoding="utf-8")
     monkeypatch.setattr(tool, "ROOT", tmp_path)
     assert tool.mismatches("4.9.9")
@@ -55,4 +57,5 @@ def test_bump_rewrites_only_headers(tmp_path, monkeypatch):
     assert text.startswith("# X reference (v4.9.9)\n\n**Product version:** 4.9.9. Map.")
     assert "Files sealed by 4.1.0 still verify." in text
     assert "**Product version:** 4.1.0 in the body" in text
+    assert banner.read_text(encoding="utf-8") == "# Y\n\n**Legacy thing.** Product version 4.9.9. More text.\n"
     assert not tool.mismatches("4.9.9")

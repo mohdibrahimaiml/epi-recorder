@@ -9,6 +9,7 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -219,8 +220,32 @@ def _dir_has_keys(path: Path) -> bool:
 _EMPTY_EPI_HOME_NOTICE_SHOWN = False
 
 
+class EpiHomeKeyNotice(UserWarning):
+    """Dedicated category for the empty-$EPI_HOME/keys notice, so library
+    callers can filter it (`warnings.filterwarnings(..., category=...)`)
+    instead of catching every UserWarning."""
+
+
+def _in_cli_stack() -> bool:
+    """True when an `epi_cli` frame is on the call stack (CLI use)."""
+    frame = sys._getframe(1)
+    try:
+        while frame is not None:
+            if str(frame.f_globals.get("__name__", "")).startswith("epi_cli"):
+                return True
+            frame = frame.f_back
+        return False
+    finally:
+        del frame
+
+
 def _warn_empty_epi_home(base: Path, chosen: Path) -> None:
-    """One-time notice when EPI_HOME keys are empty but ~/.epi/keys has keys."""
+    """One-time notice when EPI_HOME keys are empty but ~/.epi/keys has keys.
+
+    CLI use prints one clean line to stderr (no source path/line noise);
+    library use keeps `warnings.warn` with the dedicated
+    `EpiHomeKeyNotice` category, pointed at the caller's code.
+    """
     global _EMPTY_EPI_HOME_NOTICE_SHOWN
     if _EMPTY_EPI_HOME_NOTICE_SHOWN:
         return
@@ -230,15 +255,17 @@ def _warn_empty_epi_home(base: Path, chosen: Path) -> None:
     if _dir_has_keys(chosen) or not _dir_has_keys(real_home_keys):
         return
     _EMPTY_EPI_HOME_NOTICE_SHOWN = True
-    import warnings
-
-    warnings.warn(
+    message = (
         f"EPI_HOME is set ({base}), so keys are read from {chosen} (empty). "
         f"Your keys in {real_home_keys} are not used. Copy them if you meant "
-        f"to: cp {real_home_keys}/* {chosen}/  — or set EPI_KEYS_DIR explicitly.",
-        UserWarning,
-        stacklevel=3,
+        f"to: cp {real_home_keys}/* {chosen}/  — or set EPI_KEYS_DIR explicitly."
     )
+    if _in_cli_stack():
+        print(message, file=sys.stderr)
+        return
+    import warnings
+
+    warnings.warn(message, EpiHomeKeyNotice, stacklevel=4)
 
 
 def _resolve_default_keys_dir() -> Path:

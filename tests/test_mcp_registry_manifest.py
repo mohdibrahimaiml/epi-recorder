@@ -170,7 +170,12 @@ def test_bundle_manifest_is_a_uv_bundle_that_runs_the_packaged_server():
     assert server["mcp_config"] == {
         "command": "uv",
         "args": ["run", "--directory", "${__dirname}", entry],
+        "env": {"EPI_MCP_OUTPUT_DIR": "${user_config.output_dir}"},
     }
+    # The install-time folder choice the env mapping consumes.
+    output_dir = manifest["user_config"]["output_dir"]
+    assert output_dir["type"] == "directory"
+    assert output_dir["required"] is False
     # The same function the PyPI console script runs.
     assert _sibling()["project"]["scripts"][IDENTIFIER] == "epi_mcp.server:main"
     assert "from epi_mcp.server import main" in (BUNDLE / entry).read_text(encoding="utf-8")
