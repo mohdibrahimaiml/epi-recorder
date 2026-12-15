@@ -13,12 +13,29 @@ import secrets
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from epi_core.safe_regex import (
+    MAX_PATTERN_INPUT,
+    PatternTimeout,
+    compile_user_pattern,
+    is_timed_pattern,
+    sub_with_timeout,
+)
+
+# User-pattern redaction scans the whole value in MAX_PATTERN_INPUT windows
+# overlapping by this many characters, so a secret past the first 1 MiB (or
+# straddling a window boundary) is still caught. Each window gets its own
+# safe_regex timeout; a timeout anywhere redacts the whole value.
+_REDACT_OVERLAP = 4 * 1024
+
 
 # Default redaction patterns (security-first — always on unless explicitly disabled)
 DEFAULT_REDACTION_PATTERNS = [
     # OpenAI / OpenAI-compatible
     (r'sk-proj-[a-zA-Z0-9_-]{20,}', 'OpenAI Project API key'),
     (r'sk-[a-zA-Z0-9]{20,}', 'OpenAI-style API key'),
+    # Hyphen/underscore-tolerant live keys (sk-live-…, sk-test-…): the
+    # pattern above allows no separator after ``sk-``.
+    (r'\bsk-[A-Za-z0-9][A-Za-z0-9_-]{19,}\b', 'API key (sk-…)'),
     # Anthropic
     (r'sk-ant-[a-zA-Z0-9_-]{20,}', 'Anthropic API key'),
     # Google / Gemini
@@ -295,24 +312,21 @@ REDACT_ENV_VARS = {
     'AUTHORIZATION',
 }
 
-# Substrings that mark a dict key as sensitive (normalized upper alnum form)
-SENSITIVE_KEY_TOKENS = (
-    'PASSWORD',
-    'PASSWD',
-    'SECRET',
-    'APIKEY',
-    'ACCESSKEY',
-    'PRIVATEKEY',
-    'CLIENTSECRET',
-    'AUTHTOKEN',
-    'ACCESSTOKEN',
-    'REFRESHTOKEN',
-    'SESSIONTOKEN',
-    'BEARER',
-    'CREDENTIAL',
-    'CONNSTRING',
-    'CONNECTIONSTRING',
-)
+# Whole-key normalised forms that mark a dict key as sensitive: the key,
+# lowercased with `-`, `_` and spaces removed, must equal one of these
+# exactly. Substring matching over-redacts (`password_policy`,
+# `secret_santa_count`, `token_count` are not secrets), so it is not used.
+SENSITIVE_FIELD_KEYS = frozenset({
+    'apikey', 'xapikey', 'secret', 'clientsecret', 'secretkey',
+    'accesstoken', 'refreshtoken', 'idtoken', 'authtoken', 'token',
+    'password', 'passwd', 'pwd', 'passphrase', 'privatekey',
+    'authorization', 'proxyauthorization', 'cookie', 'setcookie',
+    'sessionid', 'credentials',
+})
+
+
+def _normalized_field_key(key: str) -> str:
+    return re.sub(r"[-_ ]", "", str(key).strip().lower())
 
 # Field names whose values are PII even without separators (a bare
 # `123456789` under `ssn` or `phone` is PII; under `order_id` it is not).
@@ -576,9 +590,9 @@ class Redactor:
         for pattern_str, description in load_custom_patterns_from_env():
             try:
                 self.patterns.append(
-                    (re.compile(pattern_str, re.IGNORECASE), description)
+                    (compile_user_pattern(pattern_str, re.IGNORECASE), description)
                 )
-            except re.error:
+            except Exception:
                 # Validated in load_custom_patterns_from_env already.
                 pass
 
@@ -608,9 +622,9 @@ class Redactor:
                     
                     if pattern_str:
                         try:
-                            compiled = re.compile(pattern_str, re.IGNORECASE)
+                            compiled = compile_user_pattern(pattern_str, re.IGNORECASE)
                             self.patterns.append((compiled, description))
-                        except re.error as e:
+                        except Exception as e:
                             print(f"Warning: Invalid custom pattern '{pattern_str}': {e}")
             
             # Load custom env vars
@@ -763,7 +777,19 @@ class Redactor:
                 # substrings), plus PII-named fields that actually carry
                 # digits. A plain numeric identifier is only redacted when
                 # its field name says it is PII.
-                if self._is_sensitive_key(key_name) or (
+                _field_secret = (
+                    _normalized_field_key(key_name) in SENSITIVE_FIELD_KEYS
+                )
+                _scalar_secret = (
+                    isinstance(value, (str, int, float))
+                    and not isinstance(value, bool)
+                    and str(value) != ""
+                )
+                if self._is_sensitive_key(key_name) and _scalar_secret:
+                    _desc = f"field:{key_name}" if _field_secret else key_name
+                    redacted_dict[key] = self._get_placeholder(_desc, value)
+                    redaction_count += 1
+                elif (
                     self._is_pii_key(key_name) and _contains_digit(value)
                 ) or _is_pan_value(key_name, value):
                     redacted_dict[key] = self._get_placeholder(key_name, value)
@@ -777,6 +803,20 @@ class Redactor:
         elif isinstance(data, list):
             redacted_list = []
             for item in data:
+                # Header-style pairs: [["Authorization", "…"], …]
+                if (
+                    isinstance(item, (list, tuple))
+                    and len(item) == 2
+                    and isinstance(item[0], str)
+                    and isinstance(item[1], str)
+                    and item[1] != ""
+                    and _normalized_field_key(item[0]) in SENSITIVE_FIELD_KEYS
+                ):
+                    redacted_list.append(
+                        [item[0], self._get_placeholder(f"field:{item[0]}", item[1])]
+                    )
+                    redaction_count += 1
+                    continue
                 redacted_item, count = self.redact(item)
                 redacted_list.append(redacted_item)
                 redaction_count += count
@@ -805,7 +845,30 @@ class Redactor:
                     secret_val = groups[0] if (groups and groups[0] is not None) else match_obj.group(0)
                     return self._get_placeholder(description, secret_val)
                 
-                new_str = pattern.sub(repl, redacted_str)
+                if is_timed_pattern(pattern):
+                    # User-supplied pattern: scan the WHOLE value in
+                    # MAX_PATTERN_INPUT windows overlapping by _REDACT_OVERLAP,
+                    # each with its own timeout (safe_regex.DEFAULT_TIMEOUT,
+                    # read at call time). Matches starting in a window's
+                    # overlap tail are deferred to the next window (which
+                    # re-covers them); a match touching a window's end may be
+                    # truncated by the edge, so emission stops at its start
+                    # and the next window rescans from there. Any timeout
+                    # redacts the whole value (fail closed).
+                    try:
+                        new_str = self._sub_timed_windows(pattern, repl, redacted_str)
+                        if new_str is None:
+                            return (
+                                self._get_placeholder(description, redacted_str),
+                                redaction_count + 1,
+                            )
+                    except PatternTimeout:
+                        return (
+                            self._get_placeholder(description, redacted_str),
+                            redaction_count + 1,
+                        )
+                else:
+                    new_str = pattern.sub(repl, redacted_str)
                 if matches_count > 0:
                     redacted_str = new_str
                     redaction_count += matches_count
@@ -816,6 +879,69 @@ class Redactor:
             # Primitive types (int, float, bool, None)
             return data, 0
     
+    def _sub_timed_windows(self, pattern, repl, text: str) -> str | None:
+        """Apply a timed user pattern over the whole value, window by window.
+
+        Windows are MAX_PATTERN_INPUT wide, overlapping by _REDACT_OVERLAP;
+        each gets its own timeout via sub_with_timeout (PatternTimeout
+        propagates to the caller, which redacts the whole value). Matches
+        starting in a window's overlap tail are deferred to the next window;
+        a match touching a window's end is deferred by stopping emission at
+        its start and rescanning from there. Returns None when a single
+        match spans a whole window (caller redacts the whole value).
+        """
+        step = MAX_PATTERN_INPUT - _REDACT_OVERLAP
+        parts: list[str] = []
+        pos = 0
+        emit_pos = 0
+        text_len = len(text)
+        while pos < text_len:
+            win_end = min(pos + MAX_PATTERN_INPUT, text_len)
+            last = win_end == text_len
+            window = text[pos:win_end]
+            accepted: list[tuple[int, int, str]] = []
+            defer_from: int | None = None
+
+            def _window_repl(m, _accepted=accepted, _window=window, _last=last):
+                nonlocal defer_from
+                if not _last and m.start() >= step:
+                    return m.group(0)  # overlap tail: next window re-covers it
+                if not _last and m.end() == len(_window):
+                    # Possibly truncated by the window edge; rescan from here.
+                    defer_from = m.start()
+                    return m.group(0)
+                replacement = repl(m)
+                _accepted.append((m.start(), m.end(), replacement))
+                return replacement
+
+            subbed = sub_with_timeout(pattern, _window_repl, window)
+
+            def _mapped(offset, _accepted=accepted):
+                # Window-local original offset -> offset in the substituted text.
+                return offset + sum(len(r) - (e - s) for s, e, r in _accepted if e <= offset)
+
+            emit_local = emit_pos - pos
+            if last:
+                parts.append(subbed[_mapped(emit_local) :])
+                break
+            if defer_from is not None:
+                if defer_from == 0:
+                    return None  # one match spans a whole window: fail closed
+                cut = defer_from
+                next_pos = pos + defer_from
+            else:
+                cut = step
+                crossing = [e for s, e, _r in accepted if s < step < e]
+                if crossing:
+                    cut = max(crossing)
+                next_pos = pos + step
+            if next_pos <= pos:
+                return None
+            parts.append(subbed[_mapped(emit_local) : _mapped(cut)])
+            emit_pos = pos + cut
+            pos = next_pos
+        return "".join(parts) if parts else text
+
     def _is_sensitive_key(self, key: str) -> bool:
         """True if dict/env key should have its value fully redacted."""
         if not key:
@@ -823,15 +949,12 @@ class Redactor:
         ku = key.upper()
         if ku in self.env_vars_to_redact:
             return True
-        # alnum-only form: api_key → APIKEY, client-secret → CLIENTSECRET
-        kn = re.sub(r"[^A-Z0-9]", "", ku)
-        for token in SENSITIVE_KEY_TOKENS:
-            if token in kn:
-                return True
-        # Common suffix forms
-        if kn.endswith("TOKEN") or kn.endswith("SECRET") or kn.endswith("PASSWORD"):
+        if _normalized_field_key(key) in SENSITIVE_FIELD_KEYS:
             return True
-        if kn.endswith("APIKEY") or kn.endswith("PRIVATEKEY"):
+        # Common suffix forms (whole suffix, never a substring):
+        # db_password, aws_secret_access_key, my_auth_token.
+        kn = re.sub(r"[^A-Z0-9]", "", ku)
+        if kn.endswith(("TOKEN", "SECRET", "PASSWORD", "APIKEY", "PRIVATEKEY")):
             return True
         return False
 

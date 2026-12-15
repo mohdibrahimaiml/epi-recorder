@@ -93,6 +93,9 @@ FROZEN_FACTS_KEYS = {
     # prev_hash links at all, so the chain check passed *vacuously* and the
     # recorded order is not provable. Distinct from chain_ok=False (broken).
     "chain_present",
+    # True when the signed total_steps was the pre-QA-009 splitlines()
+    # miscount and the hash-verified steps text explains it exactly.
+    "step_count_legacy_miscount",
     "has_signature",
     "mismatches",
     "transparency_ok",

@@ -53,9 +53,21 @@ EPI Recorder includes several security features:
 - Tamper detection is **integrity hashes plus the signature together**. A valid signature over an unchanged manifest does **not** mean the ZIP members or display layer are intact (`integrity_ok` can still be `false`). See [docs/VERIFICATION_CONTRACT.md](docs/VERIFICATION_CONTRACT.md).
 
 ### Automatic Secret Redaction
-- API keys automatically redacted (OpenAI, Anthropic, AWS, etc.)
+- API keys automatically redacted (OpenAI, Anthropic, AWS, etc.), including
+  hyphenated live keys (`sk-live-…`, `sk-test-…`)
+- Values under secret-named fields (`api_key`, `password`, `access_token`,
+  `authorization`, … — whole key matched after removing `-`/`_`/spaces) are
+  redacted whatever their shape; counts and policy fields (`max_tokens`,
+  `password_policy`) are not
+- The manifest metadata you write yourself (`goal`, `notes`, `tags`,
+  `metrics`) is redacted before signing, like captured steps
 - Environment variables containing secrets masked
-- Configurable redaction patterns
+- Configurable redaction patterns; user-supplied patterns run with a
+  1-second timeout and fail closed (the whole value is redacted) instead
+  of hanging
+- Not covered: a secret in free text with no recognisable prefix and no
+  secret-named field (declare it with `redact_secrets=[...]`). Redaction
+  is off only when you pass `redact=False`.
 
 ### Client-Side Verification
 - Local verification in the browser (no proof system involved)

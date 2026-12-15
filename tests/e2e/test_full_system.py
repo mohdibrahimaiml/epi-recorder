@@ -317,7 +317,11 @@ class TestReportStructureStability:
             "steps_count",
             "verifier_version",
         }
-        assert set(report["summary"].keys()) == {"integrity", "trust", "transparency"}
+        # completeness/completeness_issues added when integrity was split
+        # from completeness (QA-003): gaps no longer read as FAILED integrity.
+        assert set(report["summary"].keys()) == {
+            "integrity", "trust", "transparency", "completeness", "completeness_issues",
+        }
         assert set(report["decision"].keys()) == {
             "policy", "status", "reason", "failure_codes",
         }

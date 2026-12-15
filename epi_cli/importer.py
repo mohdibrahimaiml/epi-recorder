@@ -20,6 +20,7 @@ from epi_core.container import (
     EPI_CONTAINER_FORMAT_ENVELOPE,
     EPI_CONTAINER_FORMAT_LEGACY,
 )
+from epi_core.jsonl import dumps_jsonl_line
 from epi_core.schemas import ManifestModel
 from epi_core.trust import sign_manifest
 from epi_recorder.integrations.agt import AGTInputError, export_agt_to_epi, load_agt_input
@@ -521,7 +522,7 @@ def import_steps(
     try:
         with (staging / "steps.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
             for step in steps:
-                fh.write(step.model_dump_json() + "\n")
+                fh.write(dumps_jsonl_line(step.model_dump_json()) + "\n")
 
         EPIContainer.pack(
             staging,

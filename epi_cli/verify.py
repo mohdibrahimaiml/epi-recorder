@@ -24,6 +24,7 @@ from epi_cli.view import _resolve_epi_file
 from epi_core._version import JCS_INTRODUCED_VERSION, get_version
 from epi_core.aiuc1_mapping import aiuc1_summary, map_verification_to_aiuc1
 from epi_core.container import EPIContainer
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.operation_identity import (
     audit_event_sequence,
     compatibility_completeness_ok,
@@ -1009,7 +1010,7 @@ def _check_witness_log(epi_file: Path, manifest, witness_log, witness_pubkey: st
         result["status"] = "UNREADABLE"
         result["detail"] = f"witness log {witness_log} could not be read ({exc})"
         return result
-    lines = raw_text.splitlines()
+    lines = list(iter_jsonl_lines(raw_text))
     # --- Detect the NEW signed doc (M6 witness.json): a single JSON object
     # with a "lines" array. Anything else falls through to legacy JSONL.
     doc_pubkey_raw = None
@@ -2023,10 +2024,9 @@ def verify_command(
         except Exception as e:
             _has_sig = False
             try:
-                import zipfile as _zf
-
-                with _zf.ZipFile(epi_file) as _z:
-                    _has_sig = bool(json.loads(_z.read("manifest.json")).get("signature"))
+                _has_sig = bool(
+                    json.loads(EPIContainer.read_member_bytes(epi_file, "manifest.json")).get("signature")
+                )
             except Exception:
                 pass
             _handle_verification_error(
@@ -2096,6 +2096,8 @@ def verify_command(
         seq_comp_gaps = []
         event_audit: dict = {}
         step_count_ok = True  # AUD-CO-02: safe default for old artifacts
+        step_count_legacy_miscount = False
+        _steps_raw_bytes: bytes | None = None
         steps: list[dict] = []
         actual_step_count = 0
         claimed_step_count = manifest.total_steps
@@ -2210,7 +2212,8 @@ def verify_command(
                         "steps_hash"
                     )
                     if claimed_hash:
-                        actual_hash = _hashlib.sha256(EPIContainer.read_member_bytes(epi_file, "steps.jsonl")).hexdigest()
+                        _steps_raw_bytes = EPIContainer.read_member_bytes(epi_file, "steps.jsonl")
+                        actual_hash = _hashlib.sha256(_steps_raw_bytes).hexdigest()
                         steps_hash_ok = actual_hash == claimed_hash
 
                     # 5. prev_hash chain: dispatched above even when steps is empty
@@ -2251,6 +2254,28 @@ def verify_command(
                     actual_step_count = len(steps)
                     if claimed_step_count is not None:
                         step_count_ok = actual_step_count == claimed_step_count
+                        if not step_count_ok and steps_hash_ok:
+                            # Legacy miscount (pre-QA-009 writers): the signed
+                            # total_steps was computed with str.splitlines(),
+                            # which also splits on U+2028/U+2029/U+0085 inside
+                            # step text. steps.jsonl is hash-covered above, so
+                            # the legacy count is a fixed function of signed
+                            # bytes — accepting an exact match cannot hide
+                            # added/removed steps.
+                            if _steps_raw_bytes is None:
+                                _steps_raw_bytes = EPIContainer.read_member_bytes(
+                                    epi_file, "steps.jsonl"
+                                )
+                            _legacy_count = sum(
+                                1
+                                for _l in _steps_raw_bytes.decode(
+                                    "utf-8", errors="replace"
+                                ).splitlines()
+                                if _l.strip()
+                            )
+                            if _legacy_count == claimed_step_count:
+                                step_count_ok = True
+                                step_count_legacy_miscount = True
 
         except Exception as _e:
             # Fail closed. A forensic pass that could not run is not a pass:
@@ -2295,7 +2320,14 @@ def verify_command(
 
             # Report step count check
             if manifest.total_steps is not None:
-                if step_count_ok:
+                if step_count_legacy_miscount:
+                    console.print(
+                        f"  [green][OK][/green] Step count verified: "
+                        f"{actual_step_count} steps (the manifest says {claimed_step_count} "
+                        f"because an older EPI version counted lines containing "
+                        f"U+2028/U+2029 twice)"
+                    )
+                elif step_count_ok:
                     console.print(
                         f"  [green][OK][/green] Step count verified: "
                         f"{actual_step_count} of {claimed_step_count} steps present"
@@ -2507,6 +2539,7 @@ def verify_command(
             completeness_gaps=seq_comp_gaps,
             forensic_reason=forensic_reason,
             event_audit=event_audit_facts,
+            step_count_legacy_miscount=step_count_legacy_miscount,
         )
 
         # ========== STEP 4.8: CAPTURE MANIFEST (Feature 1) ==========
@@ -3701,20 +3734,21 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _notar_present = False
         try:
             epi_path = Path(epi_file) if isinstance(epi_file, str) else epi_file
-            from zipfile import ZipFile
-            with ZipFile(epi_path, "r") as zf:
-                if "artifacts/notarization/notarization.json" in zf.namelist():
-                    notar_data = json.loads(zf.read("artifacts/notarization/notarization.json"))
-                    _notar_present = True
-                    provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
-                    tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
-                    gen_time = notar_data.get("tsa_genTime") or ""
-                    notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
-                    if tsa_url:
-                        notarization_status += f" via {_rich_escape(tsa_url)}"
-                    if gen_time:
-                        notarization_status += f" · genTime {_rich_escape(gen_time)}"
-                    notarization_status += "; signature not validated)"
+            notar_data = json.loads(
+                EPIContainer.read_member_bytes(
+                    epi_path, "artifacts/notarization/notarization.json"
+                )
+            )
+            _notar_present = True
+            provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
+            tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
+            gen_time = notar_data.get("tsa_genTime") or ""
+            notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
+            if tsa_url:
+                notarization_status += f" via {_rich_escape(tsa_url)}"
+            if gen_time:
+                notarization_status += f" · genTime {_rich_escape(gen_time)}"
+            notarization_status += "; signature not validated)"
         except Exception:
             pass
         content_lines.append(f"  - Notarized:    [{notarization_status}")
