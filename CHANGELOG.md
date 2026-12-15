@@ -6,6 +6,24 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Hyphenated API keys (`sk-live-…`, `sk-test-…`) are now redacted.** The
+  default patterns only allowed an alphanumeric suffix after `sk-`. Values
+  under secret-named fields (`password`, `api_key`, `access_token`,
+  `authorization`, …) are now redacted by field name whatever their shape,
+  while look-alike fields (`max_tokens`, `token_count`,
+  `password_policy`) stay intact. The manifest metadata you write yourself
+  (`goal`, `notes`, `tags`, `metrics`) is redacted before signing, like
+  captured steps. A secret in free text with no known prefix still needs
+  `redact_secrets=[...]`.
+- **A catastrophic user regex can no longer hang sealing.** Policy
+  prohibition patterns run with a 1-second timeout on at most the first
+  1 MiB of each value; custom redaction patterns scan the whole value in
+  overlapping 1 MiB windows, each with its own timeout (adding the `regex`
+  dependency). A policy pattern that times out is reported
+  `not_checked` with the reason, never passed, and stops after 3 timeouts;
+  a redaction pattern that times out redacts the whole value. Sealing
+  always completes. `epi policy lint` also times patterns on a short
+  adversarial input and warns when one is slow.
 - **A `.epi` with two ZIP entries of the same name now fails verification.**
   Python's `zipfile` and some other readers return the last entry with a
   given name while others return the first, so a forged duplicate
