@@ -199,7 +199,7 @@ epi keys trust sender.pub --name acme
 epi verify file.epi --policy strict
 ```
 
-Need a named key explicitly? `epi keys generate --name default`. Private keys live under `~/.epi/keys/` — never commit them.
+Need a named key explicitly? `epi keys generate --name default`. Private keys live under `~/.epi/keys/` (`$EPI_HOME/keys/` when `EPI_HOME` is set) — never commit them.
 
 **Encrypt the private key at rest (optional, recommended for shared machines/CI).** Set `EPI_KEY_PASSWORD` *before* generating or importing a key:
 

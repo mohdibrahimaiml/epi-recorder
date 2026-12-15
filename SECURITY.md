@@ -95,7 +95,7 @@ EPI Recorder includes several security features:
 - **Library**: Python `cryptography` package (industry standard)
 
 ### Key Management
-- Private keys stored in `~/.epi/keys/`
+- Private keys stored in `~/.epi/keys/` (`$EPI_HOME/keys/` when `EPI_HOME` is set; `EPI_KEYS_DIR` overrides both)
 - File permissions: 600 (owner read/write only)
 - Optional at-rest encryption: set `EPI_KEY_PASSWORD` before `epi keys generate` / `epi keys import` to write encrypted PKCS#8 PEM. The same variable must be set for every load (sealing, signing, Cloud upload). There is no HSM integration and no recovery if the passphrase is lost.
 - Never share private keys

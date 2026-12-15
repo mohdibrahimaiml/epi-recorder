@@ -121,7 +121,8 @@ they see (`epi keys export`, `epi keys list`, or the **Fingerprint** line
 when they verify one of their own files). `epi keys list` shows every pin
 with its fingerprint and status.
 
-Pins live in `~/.epi/trusted_keys/`. Once you have pinned any key, files
+Pins live in `~/.epi/trusted_keys/` (`$EPI_HOME/trusted_keys/` when
+`EPI_HOME` is set). Once you have pinned any key, files
 sealed by a different key show `✘ FAIL — NOT A KEY YOU TRUST` under the
 default policy as well as under `--policy strict`.
 
