@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
+from .jsonl import dumps_jsonl_line
 from .schemas import StepModel
 from .time_utils import utc_now_iso
 from .workspace import RecordingWorkspaceError, ensure_workspace_writable
@@ -92,7 +93,7 @@ class EpiStorage:
                 step.index,
                 step.timestamp.isoformat(),
                 step.kind,
-                step.model_dump_json(),
+                dumps_jsonl_line(step.model_dump_json()),
                 time.time()
             )
         )
@@ -163,7 +164,7 @@ class EpiStorage:
         steps = self.get_steps()
         with open(output_path, 'w', encoding='utf-8') as f:
             for step in steps:
-                f.write(step.model_dump_json() + '\n')
+                f.write(dumps_jsonl_line(step.model_dump_json()) + '\n')
     
     def finalize(self) -> Path:
         """

@@ -4,6 +4,32 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `.epi` with two ZIP entries of the same name now fails verification.**
+  Python's `zipfile` and some other readers return the last entry with a
+  given name while others return the first, so a forged duplicate
+  `steps.jsonl` could show one timeline in one tool and pass `epi verify`
+  in another. Duplicate names (including ones that only collide after
+  path/case/Unicode normalisation), absolute or traversing member paths,
+  archive comments, extra fields, and bytes before or after the ZIP are
+  now rejected on every read path. Member order (with `mimetype` first)
+  remains accepted, as contents are what the seal covers. All shipped
+  samples still verify.
+- **`epi analyze` refuses a tampered file instead of analysing it.** It
+  now runs the integrity/chain check first and exits 1 with a plain
+  warning; `--allow-tampered` analyses anyway for forensics (warning top
+  and bottom, still exit 1). New `--fail-on-fault` exits 2 when faults
+  are found (for CI) and `--json` prints an object including
+  `integrity_ok`. Default fault behaviour (exit 0) is unchanged.
+- **`summary.integrity` no longer says FAILED for intact files with
+  record gaps.** It now reflects only the sealed bytes (integrity,
+  sequence, chain); completeness is reported separately as
+  `summary.completeness` (`COMPLETE`/`GAPS`) with
+  `summary.completeness_issues`. Decisions are unchanged.
+
+## [4.12.8] - 2026-12-14
+
 ### Security
 
 - **`epi verify` no longer trusts (or contacts) a SCITT service chosen by the
@@ -18,7 +44,9 @@ All notable changes to EPI Recorder are documented here.
   with fingerprint confirmation — the only remaining key fetch);
   unpinned services report NOT CHECKED (`transparency_ok: null`,
   `scitt_service_trusted: false`, no trust upgrade, no failure), pinned-but-
-  wrong-key receipts FAIL, and verify — including `--policy strict` and
+  wrong-key receipts FAIL the decision under `standard` and `strict` (exit 1,
+  failure code `SCITT_RECEIPT_INVALID`; `--policy permissive` stays
+  integrity-only), and verify — including `--policy strict` and
   `epi scitt verify` — makes no SCITT network call at all. Verify output
   escapes file-supplied text so a crafted file cannot inject fake report lines.
   Old files still
@@ -109,27 +137,17 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
-- **A `.epi` with two ZIP entries of the same name now fails verification.**
-  Python's `zipfile` and some other readers return the last entry with a
-  given name while others return the first, so a forged duplicate
-  `steps.jsonl` could show one timeline in one tool and pass `epi verify`
-  in another. Duplicate names (including ones that only collide after
-  path/case/Unicode normalisation), absolute or traversing member paths,
-  archive comments, extra fields, and bytes before or after the ZIP are
-  now rejected on every read path. Member order (with `mimetype` first)
-  remains accepted, as contents are what the seal covers. All shipped
-  samples still verify.
-- **`epi analyze` refuses a tampered file instead of analysing it.** It
-  now runs the integrity/chain check first and exits 1 with a plain
-  warning; `--allow-tampered` analyses anyway for forensics (warning top
-  and bottom, still exit 1). New `--fail-on-fault` exits 2 when faults
-  are found (for CI) and `--json` prints an object including
-  `integrity_ok`. Default fault behaviour (exit 0) is unchanged.
-- **`summary.integrity` no longer says FAILED for intact files with
-  record gaps.** It now reflects only the sealed bytes (integrity,
-  sequence, chain); completeness is reported separately as
-  `summary.completeness` (`COMPLETE`/`GAPS`) with
-  `summary.completeness_issues`. Decisions are unchanged.
+- **A recording whose text contains U+2028, U+2029 or U+0085 now verifies.**
+  JSON-lines readers split steps on those characters as well as on the line
+  break, so a genuine file (tool text copied from a PDF, Word or a web page
+  often contains them) reported a broken chain and a wrong step count and
+  was branded as changed after sealing. Readers now split JSONL on the line
+  break only, and writers escape those characters, so new files contain no
+  raw separators and old files sealed with them verify again (their signed
+  step count, inflated by the old line splitting, is accepted only when the
+  steps file's hash checks out). Step hashes
+  are computed over parsed values, so no sealed file's hash or signature
+  changes meaning.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
 - **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
 
@@ -184,6 +202,14 @@ All notable changes to EPI Recorder are documented here.
 - **`epi review` no longer calls a signed file "Unsigned".** A file with a valid
   signature from a key that is not pinned now shows "Signed, signer not
   pinned", matching `epi verify`.
+
+### Documentation
+
+- **The file format spec matches the SCITT fix.** `EPI-SPEC.md` (§11 trust
+  levels and Pass 7) and the spec page now say a SCITT receipt raises trust
+  only when it verifies against a service key pinned locally with
+  `epi scitt trust`; an unpinned service is reported as not checked and verify
+  makes no network call for it.
 
 ## [4.12.7] - 2026-12-11
 

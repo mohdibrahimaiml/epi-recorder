@@ -1,5 +1,15 @@
 # Releasing epi-recorder
 
+**4.12.8 status (14 Dec 2026): prepared.** Security: `epi verify` trusts a
+SCITT receipt only against a service key pinned locally (`epi scitt trust`)
+and makes no SCITT network call; the viewer's Content-Security-Policy now
+applies when a `.epi` is opened directly; browser signing keys are no longer
+stored in `localStorage`. Added: policy format 1.1 with a glossary,
+`epi policy init --from RUN.epi`, rulebook fingerprints
+(`epi verify --expect-policy`), `not_checked` rules and `epi policy test`.
+Tag `v4.12.8` on the release commit; the GitHub Release publishes
+`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.7 status (11 Dec 2026): published.** One-click Claude Desktop install:
 each release now carries an MCP Bundle (`epi-recorder-mcp-<version>.mcpb`).
 Also: the viewer page no longer shows the record's ZIP bytes as text, `epi
