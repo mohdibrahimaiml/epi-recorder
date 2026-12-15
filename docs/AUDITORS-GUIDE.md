@@ -106,9 +106,10 @@ network is used.
   epi keys trust did.json --name vendor
   ```
 
-- **The base64 key printed by `epi keys export`.** The vendor runs
-  `epi keys export` and sends you the key line; save that single line to a
-  file and pin it:
+- **The output of `epi keys export`.** The vendor runs
+  `epi keys export` and sends you what it prints; save all of it to a
+  file and pin it (the single base64 key line is found automatically —
+  you no longer need to extract that line by hand):
 
   ```text
   $ epi keys export          # on the vendor's machine

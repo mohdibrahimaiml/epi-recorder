@@ -6,6 +6,17 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`epi keys trust` accepts the whole output of `epi keys export`, and
+  `epi keys export --out` writes the key file.** Saving
+  `epi keys export > vendor.pub` and pinning it used to fail with a raw
+  cryptography error (`Unable to load PEM file … MalformedFraming`); the
+  loader now finds the single base64 line that decodes to 32 bytes in
+  the full output (ambiguity is refused, never guessed) and pins it,
+  still printing the fingerprint. Unparseable files now get a plain
+  message listing the accepted forms (PEM `.pub`, `did.json`, a file
+  with the base64 key line, hex `.pub`, signed `.epi`) with no library
+  error text. `epi keys export --out <path>` is no longer silently
+  ignored: it writes the PEM public key (mode 0644).
 - **`epi verify`’s summary guidance now matches the actual trust state.**
   The short summary’s next step no longer says “pin the sender’s key
   (`epi keys trust <file.epi>`)” for an untrusted signer — it says to
