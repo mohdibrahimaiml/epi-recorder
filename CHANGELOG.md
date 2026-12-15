@@ -6,6 +6,20 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`EPI_HOME` now isolates all EPI state, with no fallback to `~/.epi`.**
+  With `EPI_HOME` set, `epi keys generate` writes to `$EPI_HOME/keys`
+  (previously it failed with “already exists” whenever `~/.epi/keys`
+  existed, or silently used the home keystore), `epi keys trust` pins into
+  `$EPI_HOME/trusted_keys`, and the viewer cache, seal ledger, telemetry,
+  cloud config and redaction secret all resolve through the one
+  `epi_core.paths` module instead of ad-hoc `~/.epi` lookups.
+  `epi keys remove-data` now only ever touches the resolved state dir.
+  If `$EPI_HOME/keys` is empty while `~/.epi/keys` has keys, a one-time
+  notice says so instead of switching keystores. Behaviour change: anyone
+  who set `EPI_HOME` and relied on the old fallback now gets a fresh,
+  empty keystore under `EPI_HOME` (copy keys over, or set
+  `EPI_KEYS_DIR` explicitly).
+
 - **Hyphenated API keys (`sk-live-…`, `sk-test-…`) are now redacted.** The
   default patterns only allowed an alphanumeric suffix after `sk-`. Values
   under secret-named fields (`password`, `api_key`, `access_token`,

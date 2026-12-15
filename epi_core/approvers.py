@@ -29,25 +29,17 @@ _SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _resolve_default_approvers_dir() -> Path:
-    """Directory of pinned approver public keys.
+    """Directory of pinned approver public keys (see epi_core.paths)."""
+    from epi_core.paths import trusted_approvers_dir
 
-    Precedence: ``EPI_TRUSTED_APPROVERS_DIR`` else ``~/.epi/trusted_approvers``.
-    Mirrors how :class:`epi_core.trust.TrustRegistry` resolves
-    ``EPI_TRUSTED_KEYS_DIR``.
-    """
-    env_dir = os.environ.get("EPI_TRUSTED_APPROVERS_DIR")
-    if env_dir:
-        return Path(env_dir).expanduser()
-    return Path.home() / ".epi" / "trusted_approvers"
+    return trusted_approvers_dir()
 
 
 def _resolve_default_approver_keys_dir() -> Path:
-    """Directory of approver-held private keys (never the agent keys dir).
+    """Directory of approver-held private keys (never the agent keys dir)."""
+    from epi_core.paths import approver_keys_dir
 
-    Precedence: ``EPI_APPROVER_KEYS_DIR`` else ``~/.epi/approver_keys``.
-    """
-    env_dir = os.environ.get("EPI_APPROVER_KEYS_DIR")
-    return Path(env_dir).expanduser() if env_dir else (Path.home() / ".epi" / "approver_keys")
+    return approver_keys_dir()
 
 
 def _slug(value: str) -> str:

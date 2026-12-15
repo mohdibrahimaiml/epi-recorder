@@ -59,13 +59,9 @@ _LOCAL_LOCK = threading.Lock()
 
 def ledger_dir() -> Path:
     """Directory holding one state file per signing key."""
-    override = os.environ.get("EPI_SEAL_LEDGER_DIR")
-    if override:
-        return Path(override).expanduser()
-    base = os.environ.get("EPI_HOME")
-    if base:
-        return Path(base).expanduser() / "seal_ledger"
-    return Path.home() / ".epi" / "seal_ledger"
+    from epi_core.paths import seal_ledger_dir
+
+    return seal_ledger_dir()
 
 
 def _safe_fingerprint(key_fingerprint: str) -> str:
