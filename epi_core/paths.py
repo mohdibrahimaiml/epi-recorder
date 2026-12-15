@@ -75,6 +75,10 @@ def storage_outbox_path() -> Path:
     return state_dir() / "storage_outbox.jsonl"
 
 
+def witness_outbox_path() -> Path:
+    return state_dir() / "witness_outbox.jsonl"
+
+
 def shares_dir() -> Path:
     return state_dir() / "shares"
 
