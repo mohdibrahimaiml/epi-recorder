@@ -104,8 +104,11 @@ epi witness heartbeat --key default
 Run it from cron (hourly is a good default):
 
 ```cron
-0 * * * * EPI_HOME=/var/lib/epi EPI_WITNESS_URL=https://witness.customer.example/ EPI_WITNESS_SECRET=... /usr/local/bin/epi witness heartbeat --key default
+0 * * * * EPI_WITNESS_URL=https://witness.customer.example/ EPI_WITNESS_SECRET=... /usr/local/bin/epi witness heartbeat --key default
 ```
+
+Run it as the same user that seals, so it uses the same key and the same
+witness outbox (`~/.epi/witness_outbox.jsonl`).
 
 The heartbeat goes through the same outbox and is signed with the same key
 (`X-EPI-Seal-Signature`). It reports the last committed number and any
@@ -302,13 +305,14 @@ epi verify run.epi --policy strict --witness-log received.jsonl
 
 Add `--require-timestamp` **only if** the vendor seals with a reachable RFC
 3161 timestamp service; without it, a file with no valid timestamp still
-passes. Scripts must rely on the exit code with `--policy strict`:
-a strict WARN exits `2`, and under the default policy a seal missing
-from your log is only a WARN.
+passes. Scripts must rely on the exit code with `--policy strict` and accept
+only `0`: under the default policy `epi verify` exits `0` on WARN, and a seal
+missing from your log is only a WARN. Under strict, a seal missing from your
+log FAILs (exit `1`), and WARN exits `2`.
 
-The SEAL block shows one `Witness:` line. The short (non-`-v`) summary
-shows the same result as its own line whenever `--witness-log` was
-given — `Witness: WITNESSED (received …)` or `Witness: NOT IN YOUR LOG`:
+The SEAL block (`-v`) shows one `Witness:` line. The short default summary
+shows the same result as its own line whenever `--witness-log` was given —
+`Witness: WITNESSED (received …)` or `Witness: NOT IN YOUR LOG`:
 
 - `WITNESSED (received <time>)` — the sealed contents of this file match what
   the vendor reported (`content_digest`) at seal time. It does **not** mean

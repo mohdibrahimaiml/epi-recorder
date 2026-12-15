@@ -64,15 +64,15 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 
 | Command | Purpose |
 | --- | --- |
-| `epi demo` | Start the sample refund workflow and open the case-first investigation flow in the browser. Recommended first run. Seals data-only by default; `--with-viewer` embeds the self-opening HTML viewer. When logged into EPI Cloud, also pushes and reports witness status honestly. |
-| `epi cloud login` | Connect this computer to EPI Cloud (device code at `/auth/device`). Alias: `epi auth login`. |
-| `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to the Evidence Room (an altered or badly signed file is refused); retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). |
+| `epi demo` | Start the sample refund workflow and open the case-first investigation flow in the browser. Recommended first run. Seals data-only by default; `--with-viewer` embeds the self-opening HTML viewer. When logged into EPI Cloud, also pushes and reports witness status honestly. `--with-approval` adds a signed human approval made with a demo manager key; `--no-run` and `--no-verify` skip those steps; `--demo-script <path>` (default `demo_refund.py`) names the script it writes and runs. The demo records with `session.log()`, so `--policy strict` reports WARN (exit 2) on it even with the key pinned. |
+| `epi cloud login` | Connect this computer to EPI Cloud (device code at `/auth/device`). Alias: `epi auth login`. `--auto-push` / `--no-auto-push` (default off) uploads every sealed run. `epi auth whoami` shows the login; `epi auth logout` clears it locally. |
+| `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to the Evidence Room (an altered or badly signed file is refused); retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). `epi cloud push --sample N` pushes about N% of runs, chosen deterministically by file hash. |
 | `epi cloud keys push\|list\|revoke\|unrevoke` | Register and list **public** keys only (`*.pub`). Informational registry — not a pin. Revoke/unrevoke need a workspace owner. |
 | `epi cloud storage show\|set\|test\|flush` | Customer-owned bucket metadata; credentials never leave this machine. `set` needs a workspace owner. |
 | `epi enterprise setup` / `pack` / `capabilities` | EPI Enterprise: evidence kit (org trust scaffold + auditor pack). |
 | `epi import steps <input> --out <file.epi>` | Seal a step log you already have — `.jsonl`/`.ndjson`, a JSON array, or `.csv`/`.tsv`. Each record needs `kind`; `timestamp` is optional (import time is used and declared if missing). Rebuilds the hash chain at import. |
-| `epi import agt <input> --out <file.epi>` | Convert exported AGT evidence into a portable `.epi` Decision Record from a bundle JSON, evidence directory, or AGT import manifest. |
-| `epi run [script.py]` | Record a Python workflow that already emits EPI steps (prompts for a script if omitted). Data-only by default; `--with-viewer` embeds the HTML viewer. |
+| `epi import agt <input> --out <file.epi>` | Convert exported AGT evidence into a portable `.epi` Decision Record from a bundle JSON, evidence directory, or AGT import manifest. (`epi import agt-raw` is the deprecated older form; use `epi import agt`.) |
+| `epi run [script.py]` | Record a Python workflow that already emits EPI steps (prompts for a script if omitted). Data-only by default; `--with-viewer` embeds the HTML viewer. `--goal`, `--notes`, `--tag` (repeatable), `--metric key=value` (repeatable) and `--approved-by` go into the manifest; `--no-verify` skips the post-seal check and `--no-open` does not open the viewer. |
 | `epi record --out <file.epi> -- <cmd...>` | Record an arbitrary command with an explicit output path. Data-only by default; `--with-viewer` embeds the HTML viewer. |
 | `epi view <file.epi>` | Open a Decision Record in the browser review view. |
 | `epi verify <file.epi>` | Verify Decision Record integrity, signature, identity pin and policy. Auditors: `--policy strict --witness-log received.jsonl`. |
@@ -80,14 +80,14 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi migrate <file.epi> --out <new.epi>` | Convert between legacy ZIP and envelope `.epi` container formats. |
 | `epi init --github-action` | Create a starter demo and optional CI evidence workflow. |
 | `epi integrate <target>` | EPI Enterprise: generate safe examples for pytest, LangChain, LiteLLM, OpenTelemetry, AGT, or guardrails. |
-| `epi telemetry status|enable|disable|test` | Manage privacy-first opt-in telemetry and pilot signup. |
+| `epi telemetry status|enable|disable|test|dashboard` | Manage privacy-first opt-in telemetry and pilot signup; `dashboard` opens the telemetry dashboard in your browser. |
 | `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. A file changed after sealing is refused with exit 1 (use `--allow-tampered` for forensics; still exit 1). `--fail-on-not-checked` exits 1 when a rule never applied to the run; `--fail-on-fault` exits 2 when faults are found; `--json` prints a JSON object including `integrity_ok`. |
-| `epi ls` | List local recordings. |
+| `epi ls` | List local recordings. `--sort date\|name\|size`, `--tag <tag>`, `--signed` (signed only), `--failed` (only files that fail the integrity check). |
 | `epi status` | Project health from the project root: policy, recordings, signing key and the last fault verdict. |
 | `epi export-html <file.epi> [-o out.html]` | Write a standalone HTML copy of a `.epi` that opens in any browser with nothing installed. |
 | `epi associate` | Register file association support. Best used as a repair or developer path on Windows. |
 | `epi unassociate` | Remove file association support. |
-| `epi doctor` | Run self-healing diagnostics. |
+| `epi doctor` | Run self-healing diagnostics. `--gateway <url>` also checks a running gateway. |
 | `epi keys generate` | Generate an Ed25519 signing key pair. |
 | `epi keys link --uri <vault-uri>` | Sign with an Ed25519 key held in an HSM, AWS KMS or Google Cloud KMS. See [KEY-CUSTODY.md](./KEY-CUSTODY.md). |
 | `epi keys list` | List signing key pairs. |
@@ -107,6 +107,8 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi scitt register <file.epi> --service <url>` | Register a sealed file with a SCITT transparency service (self-issued local receipt without `--service`). Registration contacts the service you chose; verification never does. |
 | `epi scitt trust <url> --key <hex\|path>` / `--fetch` | Pin a SCITT service's key locally — the only way its receipts verify as VERIFIED. `--fetch` is the only key fetch anywhere and requires fingerprint confirmation. |
 | `epi scitt trusted` / `untrust <url>` | List or remove pinned SCITT services. |
+| `epi scitt verify <file.epi>` | Check the SCITT receipt in a file: statement signature, payload bound to the manifest hash, receipt and service signature. |
+| `epi scitt anchor <file.epi>` | Anchor an already-sealed file to a SCITT service afterwards (`--service` or `EPI_SCITT_URL`, or `--local`). |
 | `epi verify <file.epi> --require-human-approval` | FAIL unless every sealed approval request has a human-signed approval, or a case-level approval. |
 
 ### Advanced / operator commands
@@ -118,6 +120,24 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi export trace <file.epi>` | Emit a TRACE v0.2 log-import Trust Record bound to the `.epi` hash. Signing: `--key` → sealing key → `TRACE_PRIVATE_KEY_PEM` → ephemeral. A **signed** export also requires `--transcript-uri <durable URL>`; add `--no-sign` for a local unsigned record. Embedded `cnf.jwk` proves internal consistency, not a trusted issuer. `policy.bundle_hash` hashes `policy.json`, not Cedar (`enforcement_mode: declared`). `appraisal.status` is `none`. |
 | `epi connect open` | EPI Enterprise: start the local browser review workspace and connector bridge together. |
 | `epi connect serve` | EPI Enterprise: run only the local connector bridge for the browser Setup Wizard. |
+
+### Commands documented in their own guides
+
+| Command | Purpose | Guide |
+| --- | --- | --- |
+| `epi witness audit <received.jsonl>` | Find seals the vendor never reported: gaps, forks, broken links, tail gaps (`--strict` also fails on declared burns and new chains). | [WITNESS.md](./WITNESS.md) |
+| `epi witness report` | What the customer's witness knows, by case. | [WITNESS.md](./WITNESS.md) |
+| `epi witness heartbeat --key <name>` | Send a signed "sealed up to #N" report through the witness outbox. | [WITNESS.md](./WITNESS.md) |
+| `epi witness check --inbox-url <url>` | Audit a hosted witness: checkpoint signatures, hash chain, Rekor anchoring. Offline with `--offline --chain <chain.jsonl> --checkpoints <file>` (`--export <export.jsonl>` optional); `--allow-http` for local trials only. | [WITNESS.md](./WITNESS.md) |
+| `epi release create` / `approve` / `history` | Seal a release record, sign it with an approver's key (`--no-timestamp` skips the RFC 3161 timestamp), list releases. | [RELEASES.md](./RELEASES.md) |
+| `epi approval list` / `export` / `sign` / `import` | Pre-action approvals across machines: list waiting requests, copy one out, sign it, put the response back. | [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md) |
+| `epi oversight report` | Decisions by outcome, model versions, approvals and delivery gaps, per period. | [OVERSIGHT.md](./OVERSIGHT.md) |
+| `epi policy profiles` / `lint` | List built-in policy profiles; check a policy for semantic errors. | [POLICY.md](./POLICY.md) |
+| `epi export agt <file.epi>` | Export a sealed file to AGT-style audit JSON. | [AGT-EXPORT.md](./AGT-EXPORT.md) |
+| `epi agt receipt` | Generate or verify a signed EPI evidence receipt for AGT. | this page (`epi agt receipt --help`) |
+| `epi org bundle issue` / `verify` | Issue an org trust bundle version; check a file's org identity against a bundle, offline. | [ENTERPRISE-EVIDENCE-PLAYBOOK.md](./ENTERPRISE-EVIDENCE-PLAYBOOK.md) |
+| `epi identity register` / `export` / `import` | Map local agent names to DIDs in `~/.epi/identity_map.json`; export or import that map. | this page (`epi identity --help`) |
+| `epi global install` / `uninstall` | Turn auto-recording on or off for every Python process in this environment. | this page (`epi global --help`) |
 
 ---
 
@@ -357,6 +377,9 @@ Think of the evidence quality like this:
 
 Opens a saved Decision Record using the canonical browser review flow.
 
+`--browser` is the default; `--native` forces the desktop viewer; `--keep-viewer`
+keeps the local viewer server running after the command exits.
+
 ```bash
 epi view my_run.epi
 epi view --extract ./review my_run.epi
@@ -419,7 +442,7 @@ Options (from `epi verify --help`):
 | `--verbose`, `-v` | Verbose output. |
 | `--report <path>` | Write a verification report to this file (e.g. `verification_report.txt`). |
 | `--review` | Verify embedded human review ledger, signature, chain, and artifact binding. |
-| `--strict` | Enforce STRICT policy. Exits 2 on WARN (unsigned, unknown signer, forensic gap), 1 on FAIL, 0 on PASS. |
+| `--strict` | Same as `--policy strict`. Exits 0 on PASS, 2 on WARN (seal intact and signer pinned, but the record is not proven complete: no declared capture scope, calls paired by name only, an approval still pending), 1 on FAIL (unsigned, unpinned or untrusted signer, incomplete evidence, tampering). |
 | `--policy permissive\|standard\|strict` | PERMISSIVE (integrity only), STANDARD (dev default — unpinned identity is WARN, not claim-ready), STRICT (enterprise/insurance — requires org-pinned sealer; use for claim acceptance). Default: `standard`. |
 | `--aiuc1` | Include AIUC-1 trust domain mapping in the verification report. |
 | `--fail-on-warn` | Standard policy only: exit 1 on WARN. Default is off, so a standard WARN exits 0. Under `--strict`/`--policy strict`, WARN always exits 2. |
@@ -427,20 +450,24 @@ Options (from `epi verify --help`):
 | `--require-timestamp` | FAIL unless at least one seal-time RFC 3161 token validates. |
 | `--web` | Open verification results in browser at verify.epilabs.org after CLI check. |
 | `--qr` | Print a QR code that opens the artifact on verify.epilabs.org. |
-| `--offline` | No network (the default since this release): skip DID resolution and remote fetches (local pins and a synced registry copy still apply). Accepted as a no-op for compatibility. |
+| `--offline` | No network. This is the default: verify skips DID resolution and remote fetches (local pins and a synced registry copy still apply). Still accepted, and it wins over `--online`. |
 | `--online` | Allow network identity checks: DID:WEB resolution and the public trust-registry fetch. Off by default; `EPI_VERIFY_ONLINE=1` is equivalent. `--offline` wins if both are given; strict policy never goes online. To use registry listings/revocations offline, run `epi keys registry sync` once and verify uses the local copy (with its date). |
 | `--witness-log <path>` | Customer witness log (`received.jsonl`) to check this file against. |
 | `--witness-pubkey <hex>` | Witness Ed25519 public key for signed receipts. Overrides `EPI_WITNESS_PUBKEY` and package-pinned keys. A key shipped inside the log file itself is never trusted. |
 | `--expect-policy <fingerprint>` | FAIL (exit 1) unless the sealed rulebook's fingerprint (from `epi policy show --fingerprint`) matches; also fails when no rulebook is sealed or the value is empty. Offline. |
 
-Exit code is `1` on FAIL and `0` on PASS **or WARN**. A text-mode WARN that
-exits 0 prints a note on stderr. `--json` stays a single JSON document and
-does not add that note. Pass `--fail-on-warn` when a script should exit 1
-on WARN as well. Under the default `standard` policy an unpinned sealer, a
-seal missing from the witness log, or incomplete evidence (e.g. a `tool.call`
-with no `tool.response`, shown as `Forensic: FAIL — ...`) is only a WARN.
-Under `--policy strict` each of these FAILs; incomplete evidence reports
+Exit codes: `0` on PASS and `1` on FAIL. WARN exits `0` under `standard`
+(`1` with `--fail-on-warn`) and `2` under `--policy strict`.
+A text-mode WARN that exits 0 prints a note on stderr. `--json` stays a single
+JSON document and does not add that note. Under the default `standard`
+policy an unpinned sealer, a seal missing from the witness log, or incomplete
+evidence (e.g. a `tool.call` with no `tool.response`, shown as
+`Forensic: FAIL — ...` with `-v`) is only a WARN. Under `--policy strict`
+each of these FAILs; incomplete evidence reports
 `Reason: Evidence incomplete (Strict Policy requires full telemetry coverage)`.
+Strict WARNs (exit 2) when the record is not proven complete; what the sealer
+must record for a strict PASS is in
+[VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
 
 Recommended for auditors and customers ([AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md)):
 
@@ -449,14 +476,28 @@ epi verify case.epi --policy strict --witness-log received.jsonl
 # add --require-timestamp only if the vendor seals with a reachable timestamp service
 ```
 
-The first line of the report is the verdict, for example (trimmed):
+By default the output is a short summary; the first line is the verdict:
 
 ```text
 $ epi verify case-002.epi --policy strict --witness-log received.jsonl
+✔ Intact — not changed since it was sealed
+Signer: vendor (6054 fbce c7bf c080) — pinned
+Result: PASS - All strict criteria met (Integrity, Identity, Event completeness). Declared capture …
+Timestamp: verified
+Next step: epi view "case-002.epi" to review the decision
+Full detail: add -v
+```
+
+Add `-v` for the full report, including the witness and human-approval
+lines (trimmed):
+
+```text
+$ epi verify case-002.epi --policy strict --witness-log received.jsonl -v
 ╭──────────────────────── ✔ SEAL · IDENTITY PINNED EPI Verification Report ────────────────────────╮
 │ DECISION: PASS                                                                                   │
 │ Policy: strict                                                                                   │
-│ Reason: All strict criteria met (Integrity, Identity, Completeness)                              │
+│ Reason: All strict criteria met (Integrity, Identity, Event completeness). Declared capture      │
+│ scope was satisfied.                                                                             │
 │ IDENTITY (who sealed — required for claim trust)                                                 │
 │   - Status:       KNOWN                                                                          │
 │   - Name:         vendor                                                                         │
@@ -477,7 +518,7 @@ pinning a key from the file itself.
 
 ### Caveat lines
 
-When a result is weaker than it looks, `epi verify` prints a yellow `!` line to make it explicit. These lines are additive — they never change the verdict.
+When a result is weaker than it looks, `epi verify -v` prints a yellow `!` line in the report to make it explicit (the default summary does not). These lines are additive — they never change the verdict.
 
 | Caveat line | When it appears |
 | --- | --- |
@@ -517,6 +558,7 @@ epi share demo.epi
 epi share demo.epi --expires 7
 epi share demo.epi --json
 epi share demo.epi --api-base-url http://localhost:8787
+epi share demo.epi --no-open   # print the link without opening a browser
 ```
 
 Behavior:
@@ -537,6 +579,7 @@ Runs local diagnostics and repairs common setup issues.
 
 ```bash
 epi doctor
+epi doctor --gateway http://localhost:8787   # also check a running gateway
 ```
 
 ---
@@ -622,7 +665,7 @@ pip install --index-url https://token:<TOKEN>@pypi.epilabs.org/simple/ --extra-i
 # The second index is safe: public epi-enterprise is a 0.0.0 name holder, so pip picks this one.
 # Do not add --no-deps on a fresh machine: it also skips fastapi/uvicorn and the gateway will not start.
 # or, with the wheel EPI Labs sends you:
-# pip install ./epi_enterprise-1.3.0-py3-none-any.whl
+# pip install ./epi_enterprise-1.3.2-py3-none-any.whl
 epi gateway serve
 epi gateway serve --port 9000 --storage-dir ./gateway-vault
 epi gateway serve --retention-mode redacted_hashes --proxy-failure-mode fail-closed
@@ -715,6 +758,11 @@ Actions:
 - `did --domain` also prints the key fingerprint.
 - `revoke <name>` — Mark a pinned key as revoked. Revocation applies to the **key**: every pin holding that key shows `revoked` in `epi keys list`, and files it sealed FAIL with `Status: REVOKED`.
 - `unrevoke <name>` — Undo `epi keys revoke <name>`.
+- `trust --from-cloud <slug>` — Pin a key from an EPI Cloud org's registry **after** confirming its fingerprint with the sender (`--cloud-url`, default `EPI_CLOUD_URL` or `https://cloud.epilabs.org`).
+- `link --name <name> --uri <vault-uri>` — Sign with a key held in an HSM or KMS ([KEY-CUSTODY.md](./KEY-CUSTODY.md)).
+- `bundle-export --out <file>` / `bundle-import <file>` — Move a set of pins between machines.
+- `registry sync` — Save a local copy of the public trust registry so offline verify can show its listings and revocations (with the copy's date). `--registry-url` overrides the source (default `EPI_TRUSTED_REGISTRY_URL`). Listings are information, never pins.
+- `remove-data` — Delete rebuildable caches (the view cache); `--include-recordings` also deletes `./epi-recordings/` and `./evidence_vault/`. Lists every file first and needs `--yes`. Never deletes keys, pins, the seal ledger, witness state or configuration.
 
 ```text
 $ epi keys did --domain vendor.example.com
@@ -734,7 +782,7 @@ vendor did.json.
 Offline alternative: get one of these from the vendor out of band and pin it with `epi keys trust <file> --name vendor`:
 
 - their `did.json` file: `epi keys trust did.json --name vendor`
-- the base64 key line from `epi keys export`, saved to a file: `epi keys trust vendor.b64 --name vendor`
+- the base64 key line from `epi keys export`, saved to a file on its own (only that line, not the whole output): `epi keys trust vendor.b64 --name vendor`
 - their PEM public key (`~/.epi/keys/default.pub` on their machine): `epi keys trust vendor.pub --name vendor`
 
 ```text

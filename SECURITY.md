@@ -95,7 +95,7 @@ EPI Recorder includes several security features:
 - **Library**: Python `cryptography` package (industry standard)
 
 ### Key Management
-- Private keys stored in `~/.epi/keys/`
+- Private keys stored in `~/.epi/keys/` (`$EPI_HOME/keys/` when `EPI_HOME` is set; `EPI_KEYS_DIR` overrides both)
 - File permissions: 600 (owner read/write only)
 - Optional at-rest encryption: set `EPI_KEY_PASSWORD` before `epi keys generate` / `epi keys import` to write encrypted PKCS#8 PEM. The same variable must be set for every load (sealing, signing, Cloud upload). There is no HSM integration and no recovery if the passphrase is lost.
 - Never share private keys
@@ -196,7 +196,7 @@ Please follow responsible disclosure practices.
 - **Pack-time viewer carries VERIFY.txt; prohibition guards see original case (#145).**
 
 ### v4.6.1
-- **Remote trust registry is informational only.** A key listed only at `epilabs.org/.well-known/epi-trust-registry.json` is not a pin. `--policy strict` never fetches the list.
+- **Remote trust registry is informational only.** A key listed only at `epilabs.org/.well-known/epi-trust-registry.json` is not a pin. `epi verify` fetches it only with `--online` (or uses a copy saved by `epi keys registry sync`), and `--policy strict` never fetches it.
 
 ### v4.6.0
 - **RFC 3161 timestamps validated offline** by `epi verify` (imprint, CMS signature, timeStamping EKU, chain to pinned roots). Legacy tokens remain presence-only.

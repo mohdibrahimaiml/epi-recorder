@@ -139,14 +139,15 @@ does **not** execute the file's HTML or JavaScript:
 pip install epi-recorder
 epi verify case.epi                       # human-readable report
 epi verify case.epi --json                # machine-readable
-epi verify case.epi --policy strict       # FAIL on unknown sealer / any gap
+epi verify case.epi --policy strict       # FAIL (1) on unknown sealer / gap; WARN (2) if not proven complete
 epi verify case.epi --policy strict --witness-log received.jsonl   # + independent witness
 ```
 
 `--policy strict` is the claim-ready mode: it FAILs unknown/unpinned sealers,
 unsigned artifacts, integrity failures, truncated payloads, and incomplete
-evidence. Rely on the **exit code** only with `--policy strict` (a WARN exits
-`0`). Identity (KNOWN vs UNKNOWN) is separate from integrity — pin the sender's
+evidence, and WARNs (exit `2`) on a record not proven complete. Rely on the
+**exit code** only with `--policy strict`, and accept only `0` (under the
+default policy a WARN exits `0`). Identity (KNOWN vs UNKNOWN) is separate from integrity — pin the sender's
 public key out of band first (`epi keys trust …`, [IDENTITY-ONBOARDING.md](./IDENTITY-ONBOARDING.md)).
 Full semantics: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md). Auditor
 walkthrough: [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md).
