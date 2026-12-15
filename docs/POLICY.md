@@ -213,7 +213,14 @@ never counts as an approval: only an `agent.approval.response` with
 `approved: true` (or a signed pre-action `approval.response`) for the gated
 action counts, the latest response for an approval id wins, and a response
 must carry the same `approval_id`/correlation id as its request when the
-request has one.
+request has one. The demo shows the shape end to end: `epi demo
+--with-approval` records the request and response (same `approval_id`,
+reviewer `refund-manager`) before the `approve_refund` decision, ships an
+`approval_guard` rule for that action, and signs a per-request approval
+for the same id after sealing — the rule grades `passed`, and
+`verify_human_approvals` reports the requirement met. Without the flag
+the demo records no approval steps and no demo rulebook, so the run looks
+exactly as it always has.
 
 Field names match the same way: a threshold on `amount` reads a field whose
 leaf name is exactly `amount` (numeric strings like `"900"` and `"1,000"`
