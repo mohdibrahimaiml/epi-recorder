@@ -19,6 +19,12 @@ All notable changes to EPI Recorder are documented here.
   The viewer again shows the named signer (`APPROVED by refund-manager`).
   Without `--with-approval` the demo is unchanged: no approval steps, no
   demo rulebook (#437).
+
+- **Documentation corrections (QA-017):** the duplicate-JSON-key limitation
+  is recorded as fixed in 4.12.0 (it shipped then, not “unreleased”); the
+  release rule now states the real strict exit codes (WARN exits 2, FAIL
+  exits 1); and the README quickstart says its `s.log()` shape cannot pass
+  `--policy strict` and points to the strict-ready path.
 - **MCP: only the caller who sealed a file can delete it — operator included.**
   The local-operator subject could delete any caller's sealed file;
   ownership is now checked for every subject (the operator's own files
