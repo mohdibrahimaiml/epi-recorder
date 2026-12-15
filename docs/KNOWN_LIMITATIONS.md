@@ -580,6 +580,17 @@ What it does **not** prove:
   `auto (not a person)` and never satisfies human verification.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
+- **The demo is the worked example, with one honest seam.**
+  `epi demo --with-approval` records the manager's approval request and
+  response *before* the refund decision (same `approval_id`,
+  `demo-refund-ORD-9001`) and ships an `approval_guard` rule requiring that
+  approval before `approve_refund`; with the flag the rule grades `passed`.
+  The signature itself is necessarily made after sealing — that is how a
+  real approver's per-request signature works too (they sign the sealed
+  record) — and the demo's approver key is a throwaway pinned only inside
+  the demo directory, so it proves the mechanics, not a real person's
+  sign-off. Without `--with-approval` the demo is unchanged: no approval
+  steps, no demo rulebook.
 
 ## Signed release limits
 
