@@ -265,7 +265,20 @@ def _warn_empty_epi_home(base: Path, chosen: Path) -> None:
         return
     import warnings
 
-    warnings.warn(message, EpiHomeKeyNotice, stacklevel=4)
+    # Point at the first frame outside EPI's own packages: via record()
+    # the fixed stacklevel=4 landed inside epi_recorder/api.py. The frame
+    # from _getframe(1) is the caller of this function (stacklevel 2).
+    _level = 2
+    _frame = sys._getframe(1)
+    try:
+        while _frame is not None and str(
+            _frame.f_globals.get("__name__", "")
+        ).startswith(("epi_core", "epi_recorder", "epi_cli")):
+            _level += 1
+            _frame = _frame.f_back
+    finally:
+        del _frame
+    warnings.warn(message, EpiHomeKeyNotice, stacklevel=_level)
 
 
 def _resolve_default_keys_dir() -> Path:

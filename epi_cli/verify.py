@@ -3397,10 +3397,16 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     if not integrity_ok or signature_valid is False:
         next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
     elif signature_valid is None:
-        next_step = (
-            "Next step: ask the sender for a signed file — strict requires "
-            "a signature from a key you pinned"
-        )
+        if str(decision.get("policy") or "").lower() == "strict":
+            next_step = (
+                "Next step: ask the sender for a signed file — strict requires "
+                "a signature from a key you pinned"
+            )
+        else:
+            next_step = (
+                "Next step: ask the sender for a signed file — without a "
+                "signature anyone could have produced it"
+            )
     elif id_status == "LOCAL":
         # The reason already carries the exact command for the user's own
         # key; the next step must use it, not the pin-the-sender line.
@@ -3448,7 +3454,22 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     if _human and (_human.get("present") or _human.get("required")):
         _h_status = str(_human.get("status") or "none").upper()
         _reqs = _human.get("requests") or []
-        if _reqs:
+        _approvals = [
+            a for a in (_human.get("approvals") or []) if isinstance(a, dict)
+        ]
+        _classes = {a.get("classification") for a in _approvals}
+        if (
+            _h_status != "VERIFIED"
+            and _approvals
+            and _classes <= {"signed_unknown_key"}
+        ):
+            # Signed, but by a key this machine has not pinned: that is not
+            # a missing sign-off, so don't read INCOMPLETE (0 of N).
+            console.print(
+                "Approval: SIGNED, APPROVER NOT PINNED — pin with: epi approvers add",
+                markup=False,
+            )
+        elif _reqs:
             _approved = sum(1 for r in _reqs if r.get("status") == "approved")
             console.print(
                 f"Approval: {_h_status} — {_approved} of {len(_reqs)} requests",

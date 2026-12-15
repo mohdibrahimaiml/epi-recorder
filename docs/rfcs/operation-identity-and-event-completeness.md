@@ -376,8 +376,9 @@ is imported by `verify_portal/main.py:969` and four test modules. Its signature 
 preserved as a thin adapter over the new implementation:
 
 ```python
-def audit_event_sequence(steps, answered_approval_ids=None, case_level_answered=False) -> dict
-def _audit_step_sequence_completeness(...) -> tuple[bool, list[str]]   # adapter
+def audit_event_sequence(steps, answered_approval_ids=None, case_level_answered=False) -> dict: ...
+
+def _audit_step_sequence_completeness(...) -> tuple[bool, list[str]]: ...  # adapter
 ```
 
 No caller churn in P0.
