@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+import epi_core.safe_regex as safe_regex
 from epi_core.policy import EPIPolicy, lint_policy
 from epi_recorder.api import record
 
@@ -51,13 +52,17 @@ def _seal(tmp_path: Path, monkeypatch, pattern: str, *, steps: int = 1, epi_name
     with record(str(epi_file), goal="qa010") as epi:
         agent = epi.agent_run("a")
         for _ in range(steps):
-            agent.tool_call("lookup", {"q": "a" * 40 + "!"})
+            agent.tool_call("lookup", {"q": "a" * 64 + "!"})
             agent.tool_result("lookup", {"ok": True})
         agent.decision("done")
     return epi_file
 
 
 def test_catastrophic_policy_pattern_times_out_not_checked(tmp_path, monkeypatch):
+    # Deterministic: shrink the budget instead of relying on the evil input
+    # outrunning a 1s timeout on a fast runner. (a|aa)+$ on 64 a's needs
+    # orders of magnitude more than 20ms on any hardware.
+    monkeypatch.setattr(safe_regex, "DEFAULT_TIMEOUT", 0.02)
     start = time.time()
     epi_file = _seal(tmp_path, monkeypatch, r"(a|aa)+$")
     elapsed = time.time() - start
@@ -83,6 +88,7 @@ def test_optimised_catastrophic_pattern_completes(tmp_path, monkeypatch):
 
 
 def test_many_timeout_steps_still_bounded(tmp_path, monkeypatch):
+    monkeypatch.setattr(safe_regex, "DEFAULT_TIMEOUT", 0.02)
     start = time.time()
     epi_file = _seal(tmp_path, monkeypatch, r"(a|aa)+$", steps=50, epi_name="many.epi")
     elapsed = time.time() - start
@@ -94,18 +100,22 @@ def test_many_timeout_steps_still_bounded(tmp_path, monkeypatch):
 
 
 def test_custom_redaction_pattern_timeout_redacts_whole_value(tmp_path, monkeypatch):
+    # Deterministic timeout (see above): with a 1s budget a fast runner
+    # finishes (a|aa)+$ on 30 a's inside the budget — no timeout, no match,
+    # value kept — which is correct behaviour but flaky as a test.
+    monkeypatch.setattr(safe_regex, "DEFAULT_TIMEOUT", 0.05)
     monkeypatch.setenv("EPI_REDACT_PATTERNS", r"(a|aa)+$")
     epi_file = tmp_path / "redact.epi"
     start = time.time()
     with record(str(epi_file), goal="qa010") as epi:
         agent = epi.agent_run("a")
-        agent.tool_call("lookup", {"q": "a" * 30 + "b"})
+        agent.tool_call("lookup", {"q": "a" * 64 + "b"})
         agent.tool_result("lookup", {"ok": True})
         agent.decision("done")
     assert time.time() - start < 10
     with zipfile.ZipFile(epi_file) as zf:
         steps = zf.read("steps.jsonl").decode("utf-8")
-    assert "a" * 30 + "b" not in steps
+    assert "a" * 64 + "b" not in steps
 
 
 def test_lint_warns_nested_quantifier():

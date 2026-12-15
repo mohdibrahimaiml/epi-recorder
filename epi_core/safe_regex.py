@@ -52,8 +52,13 @@ def bound_text(text: str, limit: int = MAX_PATTERN_INPUT) -> tuple[str, bool]:
     return text[:limit], True
 
 
-def search(pattern, text: str, timeout: float = DEFAULT_TIMEOUT):
-    """``pattern.search`` on the bounded text, raising PatternTimeout."""
+def search(pattern, text: str, timeout: float | None = None):
+    """``pattern.search`` on the bounded text, raising PatternTimeout.
+
+    ``timeout=None`` reads :data:`DEFAULT_TIMEOUT` at call time (not def
+    time), so tests and operators can monkeypatch the module constant."""
+    if timeout is None:
+        timeout = DEFAULT_TIMEOUT
     bounded, _truncated = bound_text(text)
     if is_timed_pattern(pattern):
         try:
@@ -63,8 +68,12 @@ def search(pattern, text: str, timeout: float = DEFAULT_TIMEOUT):
     return pattern.search(bounded)
 
 
-def sub_with_timeout(pattern, repl, text: str, timeout: float = DEFAULT_TIMEOUT):
-    """``pattern.sub`` on the bounded text, raising PatternTimeout."""
+def sub_with_timeout(pattern, repl, text: str, timeout: float | None = None):
+    """``pattern.sub`` on the bounded text, raising PatternTimeout.
+
+    ``timeout=None`` reads :data:`DEFAULT_TIMEOUT` at call time."""
+    if timeout is None:
+        timeout = DEFAULT_TIMEOUT
     bounded, _truncated = bound_text(text)
     if is_timed_pattern(pattern):
         try:

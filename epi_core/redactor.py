@@ -14,12 +14,18 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from epi_core.safe_regex import (
+    MAX_PATTERN_INPUT,
     PatternTimeout,
-    bound_text,
     compile_user_pattern,
     is_timed_pattern,
     sub_with_timeout,
 )
+
+# User-pattern redaction scans the whole value in MAX_PATTERN_INPUT windows
+# overlapping by this many characters, so a secret past the first 1 MiB (or
+# straddling a window boundary) is still caught. Each window gets its own
+# safe_regex timeout; a timeout anywhere redacts the whole value.
+_REDACT_OVERLAP = 4 * 1024
 
 
 # Default redaction patterns (security-first — always on unless explicitly disabled)
@@ -840,17 +846,27 @@ class Redactor:
                     return self._get_placeholder(description, secret_val)
                 
                 if is_timed_pattern(pattern):
-                    # User-supplied pattern: bounded input + 1s timeout.
-                    # On timeout, redact the whole value (fail closed).
-                    head, truncated = bound_text(redacted_str)
+                    # User-supplied pattern: scan the WHOLE value in
+                    # MAX_PATTERN_INPUT windows overlapping by _REDACT_OVERLAP,
+                    # each with its own timeout (safe_regex.DEFAULT_TIMEOUT,
+                    # read at call time). Matches starting in a window's
+                    # overlap tail are deferred to the next window (which
+                    # re-covers them); a match touching a window's end may be
+                    # truncated by the edge, so emission stops at its start
+                    # and the next window rescans from there. Any timeout
+                    # redacts the whole value (fail closed).
                     try:
-                        new_head = sub_with_timeout(pattern, repl, head, timeout=1.0)
+                        new_str = self._sub_timed_windows(pattern, repl, redacted_str)
+                        if new_str is None:
+                            return (
+                                self._get_placeholder(description, redacted_str),
+                                redaction_count + 1,
+                            )
                     except PatternTimeout:
                         return (
                             self._get_placeholder(description, redacted_str),
                             redaction_count + 1,
                         )
-                    new_str = new_head + (redacted_str[len(head):] if truncated else "")
                 else:
                     new_str = pattern.sub(repl, redacted_str)
                 if matches_count > 0:
@@ -863,6 +879,69 @@ class Redactor:
             # Primitive types (int, float, bool, None)
             return data, 0
     
+    def _sub_timed_windows(self, pattern, repl, text: str) -> str | None:
+        """Apply a timed user pattern over the whole value, window by window.
+
+        Windows are MAX_PATTERN_INPUT wide, overlapping by _REDACT_OVERLAP;
+        each gets its own timeout via sub_with_timeout (PatternTimeout
+        propagates to the caller, which redacts the whole value). Matches
+        starting in a window's overlap tail are deferred to the next window;
+        a match touching a window's end is deferred by stopping emission at
+        its start and rescanning from there. Returns None when a single
+        match spans a whole window (caller redacts the whole value).
+        """
+        step = MAX_PATTERN_INPUT - _REDACT_OVERLAP
+        parts: list[str] = []
+        pos = 0
+        emit_pos = 0
+        text_len = len(text)
+        while pos < text_len:
+            win_end = min(pos + MAX_PATTERN_INPUT, text_len)
+            last = win_end == text_len
+            window = text[pos:win_end]
+            accepted: list[tuple[int, int, str]] = []
+            defer_from: int | None = None
+
+            def _window_repl(m, _accepted=accepted, _window=window, _last=last):
+                nonlocal defer_from
+                if not _last and m.start() >= step:
+                    return m.group(0)  # overlap tail: next window re-covers it
+                if not _last and m.end() == len(_window):
+                    # Possibly truncated by the window edge; rescan from here.
+                    defer_from = m.start()
+                    return m.group(0)
+                replacement = repl(m)
+                _accepted.append((m.start(), m.end(), replacement))
+                return replacement
+
+            subbed = sub_with_timeout(pattern, _window_repl, window)
+
+            def _mapped(offset, _accepted=accepted):
+                # Window-local original offset -> offset in the substituted text.
+                return offset + sum(len(r) - (e - s) for s, e, r in _accepted if e <= offset)
+
+            emit_local = emit_pos - pos
+            if last:
+                parts.append(subbed[_mapped(emit_local) :])
+                break
+            if defer_from is not None:
+                if defer_from == 0:
+                    return None  # one match spans a whole window: fail closed
+                cut = defer_from
+                next_pos = pos + defer_from
+            else:
+                cut = step
+                crossing = [e for s, e, _r in accepted if s < step < e]
+                if crossing:
+                    cut = max(crossing)
+                next_pos = pos + step
+            if next_pos <= pos:
+                return None
+            parts.append(subbed[_mapped(emit_local) : _mapped(cut)])
+            emit_pos = pos + cut
+            pos = next_pos
+        return "".join(parts) if parts else text
+
     def _is_sensitive_key(self, key: str) -> bool:
         """True if dict/env key should have its value fully redacted."""
         if not key:
