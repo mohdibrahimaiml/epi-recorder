@@ -6,6 +6,14 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The empty-`$EPI_HOME/keys` notice no longer prints as a raw Python
+  warning.** With `EPI_HOME` set, an empty `$EPI_HOME/keys` and keys in
+  `~/.epi/keys`, every CLI command printed
+  `…/epi_core/keys.py:325: UserWarning: EPI_HOME is set …` — a source path
+  and line as customer noise. The notice now prints once per process as
+  one clean line on stderr during CLI use (same wording and copy command);
+  library callers still get `warnings.warn`, now under the dedicated
+  `EpiHomeKeyNotice` category pointed at their own code.
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
