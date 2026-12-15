@@ -135,7 +135,7 @@ class TestTrustRegistryDidWeb:
     """Test TrustRegistry integration with DID:WEB."""
 
     def test_trust_registry_verifies_via_did_web(self):
-        registry = TrustRegistry()
+        registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
         did = "did:web:example.com"
         public_key_hex = "a" * 64
 
@@ -165,7 +165,7 @@ class TestTrustRegistryDidWeb:
         assert "DID:WEB" in detail
 
     def test_trust_registry_rejects_mismatched_did_key(self):
-        registry = TrustRegistry()
+        registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
         did = "did:web:example.com"
         wrong_key = "b" * 64
 
@@ -194,7 +194,7 @@ class TestTrustRegistryDidWeb:
         assert "mismatch" in detail.lower()
 
     def test_trust_registry_graceful_on_did_resolution_failure(self):
-        registry = TrustRegistry()
+        registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
         did = "did:web:nonexistent.example.com"
 
         with patch("epi_core.did_web.requests.get", side_effect=ConnectionError("offline")):
@@ -207,7 +207,7 @@ class TestTrustRegistryDidWeb:
         assert "DID resolution failed" in detail
 
     def test_no_governance_falls_through_to_unknown(self):
-        registry = TrustRegistry()
+        registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
         is_trusted, identity, detail = registry.verify_key_trust("a" * 64)
         assert is_trusted is False
         assert "UNKNOWN" in detail
