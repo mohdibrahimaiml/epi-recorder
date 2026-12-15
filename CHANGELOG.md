@@ -6,6 +6,15 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`atool_call()`/`atool_result()` now mint operation identity like their
+  sync twins.** The sync `tool_call()`/`tool_result()` fall back to
+  `__epi_auto_tool__:<tool>` when no id is given, so manual pairs pair by
+  identity; the async versions skipped correlation entirely without an
+  id, so an async agent recorded the documented way could never reach a
+  strict PASS. They now apply the same fallback. (Audited every other
+  `a*` method against its sync twin: approvals already matched; the
+  remaining pairs are single steps with no pairing identity in either
+  version, and session-level helpers have no async variants.)
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
