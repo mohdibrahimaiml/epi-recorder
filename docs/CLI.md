@@ -676,6 +676,14 @@ The bridge stays local to the machine by default and is meant for self-hosted se
 
 Manage Ed25519 signing keys and the local trust registry.
 
+Where state lives (precedence): private keys in `EPI_KEYS_DIR`, else
+`$EPI_HOME/keys`, else `~/.epi/keys`; trust pins in `EPI_TRUSTED_KEYS_DIR`,
+else `$EPI_HOME/trusted_keys`, else `~/.epi/trusted_keys`. When `EPI_HOME`
+is set, keys are always read from there — never fallen back to `~/.epi` —
+with a one-time notice if that keystore is empty while `~/.epi/keys` has
+keys. The same state dir holds the viewer cache, seal ledger, telemetry
+and cloud configuration.
+
 ```bash
 epi keys generate
 epi keys generate --name team-key
