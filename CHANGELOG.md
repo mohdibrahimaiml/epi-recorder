@@ -6,6 +6,18 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The documented strict path for manual runs is now proven by tests, and
+  the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
+  all three documented outcomes against the real CLI: bare `log_step`
+  pairs never pass `--policy strict` (exit 2, name-based completeness —
+  even with `capture_scope=["agent framework"]` declared and the sealer
+  pinned); `agent.tool_call()`/`agent.tool_result()` +
+  `capture_scope=["agent framework"]` + a pinned sealer passes strict
+  (exit 0, PASS); an invented surface (`agent.my-agent`) is declaration
+  unmet (exit 2). No code change was needed — the behaviour was already
+  as documented in substance. `docs/KNOWN_LIMITATIONS.md` states the
+  manual-run rule with the test reference, and `docs/POLICY.md` gained a
+  “Capture Scope and Strict Records” section stating the proved path.
 - **`tests/test_api_integration.py` is a real test file now, and no longer
   races itself.** It was a script with module-level recordings into fixed
   file names in the working directory: pytest collected it anyway, so
