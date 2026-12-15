@@ -116,6 +116,24 @@ def get_recorder_version() -> str:
         return "unknown"
 
 
+# integrations.__all__ export name -> canonical capture surface. Exports
+# with no capture surface (the AGT bundle import/export utilities) are
+# deliberately absent: a class or function name is not a surface.
+_INTEGRATION_EXPORT_SURFACES: dict[str, str] = {
+    "EPICheckpointSaver": "integration.langgraph",
+    "record_langgraph": "integration.langgraph",
+    "OpenAIAgentsRecorder": "integration.openai_agents",
+    "record_openai_agent_events": "integration.openai_agents",
+    "EPICallback": "integration.litellm",
+    "enable_epi": "integration.litellm",
+    "disable_epi": "integration.litellm",
+    "EPICallbackHandler": "integration.langchain",
+    "EPISpanExporter": "integration.opentelemetry",
+    "setup_epi_tracing": "integration.opentelemetry",
+    "GuardrailsRecorder": "integration.guardrails",
+}
+
+
 def get_instrumented_surfaces() -> list[str]:
     """Aggregate from existing sources — wrappers + integrations.__all__ + gateway routes."""
     surfaces: list[str] = []
@@ -124,12 +142,15 @@ def get_instrumented_surfaces() -> list[str]:
         surfaces.extend(["openai.chat.completions", "anthropic.messages"])
     except Exception:
         pass
-    # Integrations registry (epi_recorder.integrations.__all__ is the closest thing)
+    # Integrations registry: map each exported integration name to its
+    # canonical surface (integration.langgraph, …), de-duplicated below.
     try:
         from epi_recorder import integrations as _integ
 
         for name in getattr(_integ, "__all__", []):
-            surfaces.append(f"integration.{name}")
+            surface = _INTEGRATION_EXPORT_SURFACES.get(name)
+            if surface:
+                surfaces.append(surface)
     except Exception:
         pass
     # Gateway routes
