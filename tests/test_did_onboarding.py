@@ -225,7 +225,7 @@ def test_rotation_second_key_accepted(monkeypatch, tmp_path: Path) -> None:
     doc = _did_doc(VENDOR_DID, hex1, hex2)
     _mock_resolve(monkeypatch, doc)
 
-    registry = TrustRegistry()
+    registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
     ok_old, _, _ = registry._verify_did_web(VENDOR_DID, hex1)
     ok_new, _, _ = registry._verify_did_web(VENDOR_DID, hex2)
     assert ok_old is True

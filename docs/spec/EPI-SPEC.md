@@ -638,6 +638,13 @@ still `KNOWN` for policy purposes but is described as
 `SIGNER SELF-ASSERTED (DID)`, never as `IDENTITY PINNED`. See
 [`docs/VERIFICATION_CONTRACT.md`](../VERIFICATION_CONTRACT.md).
 
+Identity resolution order is: revoked → local pin → `did:web` → public
+registry listing/revocation. Verification is **offline by default**: the
+`did:web` and registry steps run only when the verifier explicitly opts in
+(`epi verify --online` or `EPI_VERIFY_ONLINE=1`); strict policy never goes
+online. Offline, a synced local registry copy (downloaded once with
+`epi keys registry sync`) is honoured instead, with its sync date shown.
+
 ---
 
 ## 12. Security Considerations

@@ -46,6 +46,21 @@ All notable changes to EPI Recorder are documented here.
   `summary.completeness` (`COMPLETE`/`GAPS`) with
   `summary.completeness_issues`. Decisions are unchanged.
 
+### Changed
+
+- **`epi verify` is offline by default.** It no longer contacts the
+  network: DID:WEB resolution and the public trust-registry fetch happen
+  only with the new `--online` flag (or `EPI_VERIFY_ONLINE=1`);
+  `--offline` remains accepted and is now the default. Strict policy
+  never goes online, even with `--online`. A DID that could have been
+  resolved says so (`not resolved offline … Re-run with --online`).
+  For registry listings/revocations without going online at verify time,
+  `epi keys registry sync` downloads the registry once into a local copy
+  that offline verify honours, showing its sync date. Verdicts change
+  only where they previously depended on a live fetch: an identity that
+  was KNOWN only via DID:WEB or listed remotely now reports UNKNOWN
+  (WARN under standard) until you opt in or pin the key.
+
 ## [4.12.8] - 2026-12-14
 
 ### Security
