@@ -91,7 +91,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi keys generate` | Generate an Ed25519 signing key pair. |
 | `epi keys link --uri <vault-uri>` | Sign with an Ed25519 key held in an HSM, AWS KMS or Google Cloud KMS. See [KEY-CUSTODY.md](./KEY-CUSTODY.md). |
 | `epi keys list` | List signing key pairs. |
-| `epi keys export [--format hex]` | Export a public key as base64 (default) or hex. |
+| `epi keys export [--format hex] [--out <path>]` | Export a public key as base64 (default) or hex; `--out` writes the PEM to a file. |
 | `epi keys trust <file> --name <name>` / `--from-did <did>` / `--from-cloud <slug>` | Pin a public key (PEM, `did.json` or base64 file, a did:web DID, or a Cloud registry key **after** confirming the fingerprint with the sender). Pinning from an `.epi` also needs `--fingerprint "<confirmed fingerprint>"`. Cloud listings are not pins by themselves. |
 | `epi keys revoke <name>` / `unrevoke <name>` | Revoke a pinned key, or undo the revocation. |
 | `epi keys trust --from-did did:web:<domain>` | Resolve a vendor's did:web document once and pin its key. |
@@ -702,8 +702,8 @@ Actions:
 
 - `generate` — Create a new Ed25519 key pair in `~/.epi/keys/` and print its fingerprint (`xxxx xxxx xxxx xxxx`).
 - `list` — Show all signing key pairs and pinned keys, each with its fingerprint and (for pins) `trusted` or `revoked`.
-- `export` — Print a public key. Use `--format hex` to get the raw 64-character hex string (useful for DID documents).
-- `trust <file> --name <name>` — Pin a public key in `~/.epi/trusted_keys/` so `epi verify` recognizes it as a known identity. `<file>` can be a PEM `.pub` file, the vendor's `did.json`, or a file holding the base64 key line printed by `epi keys export`. Prints the fingerprint to confirm with the sender by phone. Only pin a key obtained from the sender out of band, never one taken from the file you are checking.
+- `export` — Print a public key. Use `--format hex` to get the raw 64-character hex string (useful for DID documents). `--out <path>` writes the PEM public key to a file (mode 0644) instead of printing key material.
+- `trust <file> --name <name>` — Pin a public key in `~/.epi/trusted_keys/` so `epi verify` recognizes it as a known identity. `<file>` can be a PEM `.pub` file, the vendor's `did.json`, the base64 key line printed by `epi keys export`, or that command's full saved output (`epi keys export > vendor.pub` — the key line is found automatically). Prints the fingerprint to confirm with the sender by phone. Only pin a key obtained from the sender out of band, never one taken from the file you are checking.
 - `trust --from-did <did:web:...>` — Resolve the DID document once (network), pin its Ed25519 key, and print a fingerprint to confirm with the vendor by phone. Only `did:web:` DIDs are accepted. After any pin, files sealed by other keys report `NOT A KEY YOU TRUST`.
 - `did --domain <domain>` — Vendor side: write `did.json` for this machine's key (`--key`, default `default`) into the current folder, and print where to host it (`https://<domain>/.well-known/did.json`, or `https://<domain>/<path>/did.json` with `--path`). Refuses to overwrite an existing `did.json` without `--overwrite`.
 - `did --domain` also prints the key fingerprint.
@@ -728,7 +728,7 @@ vendor did.json.
 Offline alternative: get one of these from the vendor out of band and pin it with `epi keys trust <file> --name vendor`:
 
 - their `did.json` file: `epi keys trust did.json --name vendor`
-- the base64 key line from `epi keys export`, saved to a file: `epi keys trust vendor.b64 --name vendor`
+- the output of `epi keys export`, saved whole to a file (`epi keys export > vendor.pub`, then `epi keys trust vendor.pub --name vendor` — the base64 key line is found automatically), or just its key line
 - their PEM public key (`~/.epi/keys/default.pub` on their machine): `epi keys trust vendor.pub --name vendor`
 
 ```text

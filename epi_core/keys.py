@@ -767,15 +767,37 @@ class KeyManager:
                     "`epi keys trust --from-did` or a single-key .pub file"
                 )
 
+        # Full `epi keys export` output saved to a file: find the single
+        # base64 line that decodes to 32 bytes (header/fingerprint lines
+        # around it are ignored). Ambiguity is refused, never guessed.
+        _b64_candidates: set[bytes] = set()
+        for _line in text.splitlines():
+            _token = _line.strip()
+            if len(_token) == 44 and _token.endswith("="):
+                try:
+                    _raw = base64.b64decode(_token, validate=True)
+                except Exception:
+                    continue
+                if len(_raw) == 32:
+                    _b64_candidates.add(_raw)
+        if len(_b64_candidates) == 1:
+            return next(iter(_b64_candidates))
+        if len(_b64_candidates) > 1:
+            raise ValueError(
+                f"{path} contains more than one different base64 key line; "
+                "pin a file holding exactly one key."
+            )
+
         # PEM public key
         try:
             return self._load_public_key_raw_bytes_from_file(path)
         except Exception as pem_exc:
             raise ValueError(
                 f"Could not load Ed25519 public key from {path}. "
-                "Expected PEM, 64-char hex .pub, base64 key (from `epi keys export`), "
-                "did.json, or signed .epi. "
-                f"Detail: {pem_exc}"
+                "Accepted forms: PEM public key (.pub), did.json, a file "
+                "containing the base64 key line printed by `epi keys export` "
+                "(full export output is fine), a 64-char hex .pub, or a "
+                "signed .epi file."
             ) from pem_exc
 
     def revoke_key(self, name: str, *, trusted_keys_dir: Path) -> Path:
