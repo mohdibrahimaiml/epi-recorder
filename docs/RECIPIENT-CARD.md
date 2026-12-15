@@ -4,7 +4,7 @@ One page, no jargon, for whoever has to act on the file. Written for an
 auditor, a reviewer, a claims handler, or a colleague — not for the person who
 recorded it.
 
-Product version 4.12.5. Related: [USER-GUIDE.md](./USER-GUIDE.md) (full manual),
+Product version 4.12.8. Related: [USER-GUIDE.md](./USER-GUIDE.md) (full manual),
 [FILE-SAFETY.md](./FILE-SAFETY.md) (is it safe to open?),
 [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) (what it does not prove).
 
@@ -54,8 +54,9 @@ the standalone `epi-verify` binary — one file, nothing to install
 | `FAIL` / `SEAL FAIL` | The file changed after sealing | Do not rely on it; ask for a fresh one |
 | `Timestamp: none` | No trusted time was attached | The date is the sender's claim, not proof |
 
-`WARN` exits `0`; `FAIL` exits `1`. Rely on the exit code only with
-`--policy strict`.
+Exit codes: `FAIL` is `1`. `WARN` is `0` under the default policy and `2`
+under `--policy strict` (intact and pinned, but not proven complete). Rely on
+the exit code only with `--policy strict`, and accept only `0`.
 
 ## 5. Pinning the sender (the only hard step)
 

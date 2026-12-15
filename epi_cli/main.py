@@ -1804,7 +1804,7 @@ def keys(
     name: str = typer.Option("default", "--name", "-n", help="Key pair or trusted key name"),
     overwrite: bool = typer.Option(False, "--overwrite", help="Overwrite existing keys"),
     export_format: str = typer.Option("base64", "--format", "-f", help="Export format: base64 or hex"),
-    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output path (bundle-export)"),
+    out: Optional[Path] = typer.Option(None, "--out", "-o", help="Output path (bundle-export; for export, writes the PEM public key)"),
     domain: Optional[str] = typer.Option(None, "--domain", help="Domain for 'did' action (e.g. vendor.com)"),
     did_path: Optional[str] = typer.Option(None, "--path", help="Optional path for 'did' action (e.g. agents/claims)"),
     key_name: Optional[str] = typer.Option(None, "--key", help="Local signing key for 'did' action (default: default)"),
@@ -2122,8 +2122,35 @@ def keys(
                 console.print(f"[red][FAIL] Unknown export format:[/red] {export_format}")
                 console.print("[dim]Valid formats: base64, hex[/dim]")
                 raise typer.Exit(1)
-            console.print(f"\n[bold]Public key for '{effective_name}':[/bold] [dim]({label})[/dim]")
-            console.print(f"[cyan]{public_key_out}[/cyan]")
+            if isinstance(out, Path):
+                # --out (export only; bundle-export has its own): write the
+                # PEM public key to the path instead of printing key
+                # material. The fingerprint below still prints for phones.
+                import base64 as _b64mod
+
+                from cryptography.hazmat.primitives import serialization as _ser
+                from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+                    Ed25519PublicKey as _EdPub,
+                )
+
+                _pem = _EdPub.from_public_bytes(
+                    _b64mod.b64decode(public_key_b64)
+                ).public_bytes(
+                    encoding=_ser.Encoding.PEM,
+                    format=_ser.PublicFormat.SubjectPublicKeyInfo,
+                )
+                out.write_bytes(_pem)
+                try:
+                    os.chmod(out, 0o644)
+                except OSError:
+                    pass
+                console.print(
+                    f"[green][OK][/green] Wrote public key for "
+                    f"'{effective_name}' to [cyan]{out}[/cyan]"
+                )
+            else:
+                console.print(f"\n[bold]Public key for '{effective_name}':[/bold] [dim]({label})[/dim]")
+                console.print(f"[cyan]{public_key_out}[/cyan]")
             try:
                 import base64 as _b64
 

@@ -122,11 +122,11 @@ report_path = analytics.generate_report("weekly_report.html")
 
 ```python
 # Tag runs with version
-with record("test.epi", tags=["prompt_v1"]):
-    # Run agent with version 1
+with record("test_v1.epi", tags=["prompt_v1"]):
+    run_agent(prompt_version=1)
 
-with record("test.epi", tags=["prompt_v2"]):
-    # Run agent with version 2
+with record("test_v2.epi", tags=["prompt_v2"]):
+    run_agent(prompt_version=2)
 
 # Compare
 analytics = AgentAnalytics(".")

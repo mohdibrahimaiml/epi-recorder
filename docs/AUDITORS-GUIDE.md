@@ -1,6 +1,6 @@
 # EPI Auditor's Guide — Independent Verification of .epi Evidence
 
-**Version:** 2.2 (epi-recorder 4.12.8) | **Last updated:** 2026-10-23
+**Version:** 2.3 (epi-recorder 4.12.8) | **Last updated:** 2026-12-15
 
 For banks, insurers, auditors and other reviewers who receive a `.epi` file
 from a vendor and need to check it themselves, offline, without trusting
@@ -32,24 +32,44 @@ What each part does:
 | `--policy strict` | FAILs unless the file was sealed by a key **you** pinned, and FAILs on incomplete evidence (e.g. a tool call with no recorded result). The default (`standard`) only WARNs on both, and anyone can make a valid-looking seal with a fresh key. Strict is local-only: it never fetches the public registry list, so the identity check needs no network. |
 | `--witness-log received.jsonl` | Checks the file against the seal reports the vendor's system sent to **your** server at seal time. Run the receiver with `epi witness serve --out received.jsonl` (installed with the package); see [WITNESS.md](./WITNESS.md). Leave the flag out if you do not run a witness receiver. |
 | `--require-timestamp` | FAILs unless an independent timestamp (RFC 3161) in the file validates offline. |
-| `--offline` | Optional: no network at all (skips DID resolution and remote fetches; your local pins still apply). |
+| (no network) | Nothing to add: `epi verify` makes no network requests by default (no DID resolution, no public-registry fetch; your local pins decide). `--offline` is still accepted. Network identity checks are opt-in with `--online`, and strict ignores them. |
 
-Exit code: `1` on FAIL, `0` on PASS **and on WARN**. Scripts must rely on
-the exit code **with `--policy strict`**: under the default policy an
-unpinned sealer, a seal missing from your witness log, or incomplete
-evidence is only a WARN and exits `0`. For a written
-record, add `--report verification_report.txt`. For machine-readable output,
-add `--json`.
+Exit codes:
 
-The bundled demo is a strict PASS you can reproduce yourself: it records
-its tool/LLM/approval pairs with operation identity and declares
-`capture_scope=["agent framework"]`, so after `epi keys trust default`
-on the sealing machine, `epi verify <demo>.epi --policy strict` exits 0.
-(Files recorded with bare `log_step` pairs can never pass strict — their
-completeness is name-based — whatever scope they declare.)
+| Result | Default policy | `--policy strict` |
+|---|---|---|
+| PASS | `0` | `0` |
+| WARN | `0` (a note goes to stderr) | `2` — seal intact and signer pinned, but not proven complete |
+| FAIL | `1` | `1` |
 
-Before this command can PASS, you must pin the vendor's key once
-(next section).
+Scripts must rely on the exit code **with `--policy strict`** and accept only
+`0`: under the default policy an unpinned sealer, a seal missing from your
+witness log, or incomplete evidence is only a WARN and exits `0`. For a
+written record, add `--report verification_report.txt`. For machine-readable
+output, add `--json`.
+
+Before this command can PASS:
+
+1. **You** pin the vendor's key once (next section). Without it, strict FAILs
+   (exit 1).
+2. **The vendor** records in a way strict can prove complete. Otherwise strict
+   gives WARN (exit 2) even with the key pinned. The vendor must:
+   - declare what the run captured: `record(..., capture_scope=[...])`;
+   - record calls with operation identity: `agent.tool_call()` /
+     `agent.tool_result()`, `log_llm_request()` / `log_llm_response()`, or
+     the `wrap_openai` / `wrap_anthropic` wrappers. Bare `session.log()`
+     pairs are matched by name only.
+   - `epi run` / `epi record` declare a scope with `--capture-scope <surface>`
+     (or `EPI_CAPTURE_SCOPE`); the pytest plugin with `--epi-capture-scope`.
+     Files whose pairs were logged with bare `session.log()` can never pass
+     strict, whatever scope they declare: their completeness is name-based.
+
+   Details: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
+
+The bundled demo is a strict PASS you can reproduce yourself: it records with
+operation identity and declares `capture_scope=["agent framework"]`, so after
+`epi keys trust default` on the sealing machine,
+`epi verify <demo>.epi --policy strict` exits 0.
 
 ---
 
@@ -93,9 +113,10 @@ network is used.
   epi keys trust did.json --name vendor
   ```
 
-- **The base64 key printed by `epi keys export`.** The vendor runs
-  `epi keys export` and sends you the key line; save that single line to a
-  file and pin it:
+- **The output of `epi keys export`.** The vendor runs
+  `epi keys export` and sends you what it prints; save all of it to a
+  file and pin it (the single base64 key line is found automatically —
+  you no longer need to extract that line by hand):
 
   ```text
   $ epi keys export          # on the vendor's machine
@@ -128,7 +149,8 @@ they see (`epi keys export`, `epi keys list`, or the **Fingerprint** line
 when they verify one of their own files). `epi keys list` shows every pin
 with its fingerprint and status.
 
-Pins live in `~/.epi/trusted_keys/`. Once you have pinned any key, files
+Pins live in `~/.epi/trusted_keys/` (`$EPI_HOME/trusted_keys/` when
+`EPI_HOME` is set). Once you have pinned any key, files
 sealed by a different key show `✘ FAIL — NOT A KEY YOU TRUST` under the
 default policy as well as under `--policy strict`.
 
@@ -146,17 +168,41 @@ it sealed FAIL with `Status: REVOKED` under the default and strict policies. `ep
 
 ## Reading the verdict
 
-The first line of the report (the panel title) is the verdict. These are
-all of them, with real samples below.
+By default `epi verify` prints a short summary (epi-recorder 4.12.8, a
+pinned vendor, `--policy strict`):
 
-| Headline | Decision | What it means | What to do |
+```text
+✔ Intact — not changed since it was sealed
+Signer: vendor (6054 fbce c7bf c080) — pinned
+Result: PASS - All strict criteria met (Integrity, Identity, Event completeness). Declared capture …
+Timestamp: verified
+Next step: epi view "case-001.epi" to review the decision
+Full detail: add -v
+```
+
+| First line | Decision |
+|---|---|
+| `✔ Intact — not changed since it was sealed` | PASS |
+| `! Intact — but not fully proven` | WARN |
+| `✘ Intact, but the requirement was not met` | FAIL: seal fine, a requirement failed (unpinned or untrusted signer, incomplete evidence, missing timestamp, …) |
+| `✘ Changed after sealing — do not rely on it` | FAIL: the file was altered |
+
+The `Signer:` line says `— pinned`, `— key on this computer, not pinned`, or
+`— not pinned`. Long lines wrap. When you pass `--witness-log`, a `Witness:`
+line is added; when the file carries a human approval (or you require one),
+an `Approval:` line is added. `-v` gives the full report.
+
+With `-v` you get the full report. Its first line (the panel title) is the
+headline. These are all of them, with real samples below.
+
+| Headline (`-v`) | Decision | What it means | What to do |
 |----------|----------|---------------|------------|
 | `✔ SEAL · IDENTITY PINNED` | PASS | Contents unchanged since sealing, signature valid, **and** sealed by a key you pinned. | Accept (subject to your own review of the content). |
 | `✔ PASS` | PASS | Passed the selected policy without a pinned identity. Seen with `--policy permissive` (integrity only). | Not enough for a claim or audit. Re-run with `--policy strict`. |
 | `⚠ LOCAL SEALER · NOT ORG-PINNED` | WARN | Seal valid and the key is on **this** computer, but it is not pinned. Normal on the vendor's own machine. | If you are the auditor and see this, you are on the sealing machine; verify on your own. |
 | `⚠ UNVERIFIED IDENTITY` | WARN | Seal valid, sealer unknown. Anyone can produce this with a fresh key. | Pin the vendor key, then re-run with `--policy strict`. |
 | `⚠ NOT IN YOUR WITNESS LOG · SIGNER PINNED` | WARN | Seal valid and sealed by the pinned vendor key, but the vendor never reported this seal to your witness log. This is what a re-run or re-sealed case looks like. | Ask for the copy that is in your witness log. |
-| `⚠ SIGNER PINNED · SEE WARNING` | WARN | Pinned signer, but something else needs a look (e.g. a clock warning). `Reason:` says what. | Read the reason. |
+| `⚠ SIGNER PINNED · SEE WARNING` | WARN | Pinned signer, but something else needs a look: a clock warning, or under `--policy strict` evidence that is not proven complete (no declared capture scope, or calls paired by name only; exit 2). `Reason:` says what. | Read the reason. For a strict WARN, ask the vendor to record as described in "The one command". |
 | `✘ SEAL FAIL — FILE ALTERED` | FAIL | A sealed file inside the `.epi` changed after sealing (hash or `prev_hash` chain mismatch). | Reject. Ask the vendor for the original. Keep the altered file. |
 | `✘ SEAL FAIL — SIGNATURE INVALID` | FAIL | The manifest was edited after signing, or the signature is corrupt. | Reject. Ask the vendor for the original. |
 | `⚠ EVIDENCE INCOMPLETE · SIGNER PINNED` | WARN | Seal valid, signer pinned, but expected evidence is missing (e.g. a `tool.call` with no `tool.response`). | Treat as incomplete, not as acceptance. |
@@ -165,6 +211,21 @@ all of them, with real samples below.
 | `✘ FAIL — NOT A KEY YOU TRUST` | FAIL | The seal is valid but was made by a key other than the one(s) you pinned. | Reject unless the vendor explains (e.g. key rotation) **and** you pin the new key after confirming it. |
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` | FAIL | Contents and signature are fine, but a requirement you asked for is not met: an unpinned sealer under `--policy strict`, no valid timestamp under `--require-timestamp`, incomplete evidence under `--policy strict`, or a seal that is not in your witness log under `--policy strict`. The `Reason:` line says which. | Pin the key (out of band), ask the vendor why the file carries no valid timestamp, or see "Evidence incomplete" below. |
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` with IDENTITY `Status: REVOKED` | FAIL | Contents and signature are fine, but the sealing key is one you revoked (`epi keys revoke`). | Reject unless you revoked by mistake; undo with `epi keys unrevoke <name>`. |
+
+Without `-v`, `epi verify` prints a short summary instead of the full
+report: the verdict line, `Signer:` (the **pin name** when the key is
+pinned — including pins made from a `did.json` — otherwise the key id),
+`Result:` (the full reason, wrapped — never truncated with `…`), a
+`Timestamp:` line, `Witness:` / `Approval:` lines whenever a witness log
+was checked or the file carries approvals, and one `Next step:` line.
+That next step never tells you to pin a key from the file itself: for an
+untrusted signer it says to confirm the sender’s current key out of band
+(or pin a rotated key obtained from them directly), and on the sealing
+machine itself (`LOCAL`) it gives your own key’s pin command. In the
+full (`-v`) report, the “In one sentence” line names the actual reason a
+WARN was issued (name-based completeness, undeclared or unmet capture
+scope, pending approval, or identity) rather than always blaming the
+signer.
 
 Below the headline, read three blocks:
 
@@ -212,21 +273,28 @@ for more than one log entry for the same case; see [WITNESS.md](./WITNESS.md).
 
 ## Real samples
 
-Generated with epi-recorder 4.6.3 from a synthetic refund case
-(`case-001.epi`) whose vendor key was pinned as `vendor.pub`. Output trimmed to
-the header and relevant lines; fingerprints and timestamps shown as
-placeholders. These blocks were produced on 23 Oct 2026 and reflect the current
-renderer; exact spacing can change without changing a verdict.
+These are the `-v` reports for a synthetic refund case (`case-001.epi`)
+whose vendor key was pinned as `vendor.pub`. Output trimmed to the header and
+relevant lines; fingerprints and timestamps shown as placeholders. The PASS
+sample was regenerated with epi-recorder 4.12.8; the others come from earlier
+4.x releases and still match the 4.12.8 wording. Exact spacing can change
+without changing a verdict. Without `-v` each case prints the short
+summary described in "Reading the verdict".
 
-**Pinned vendor, strict policy** (`exit 0`):
+**Pinned vendor, strict policy** (`exit 0`). The run declared its capture
+scope and recorded tool calls with `agent.tool_call()` / `agent.tool_result()`:
 
 ```text
 ╭───────────── ✔ SEAL · IDENTITY PINNED EPI Verification Report ──────────────╮
+│ In one sentence: The file is intact and was sealed by vendor; policy strict │
+│ is satisfied.                                                               │
+│                                                                             │
 │ CAPTURE: path=sdk_wrapper enforcement=not_applicable                        │
 │                                                                             │
 │ DECISION: PASS                                                              │
 │ Policy: strict                                                              │
-│ Reason: All strict criteria met (Integrity, Identity, Completeness)         │
+│ Reason: All strict criteria met (Integrity, Identity, Event completeness).  │
+│ Declared capture scope was satisfied.                                       │
 │                                                                             │
 │ IDENTITY (who sealed — required for claim trust)                            │
 │   - Status:       KNOWN                                                     │

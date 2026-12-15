@@ -4,7 +4,7 @@
 
 Pick the integration that already matches your stack. The goal is to get one good `.epi` artifact quickly, not redesign your whole system.
 
-The free `epi-recorder` install records, seals and verifies, and includes the OpenAI and Anthropic wrappers and the LangChain callback (`pip install "epi-recorder[langchain]"`). LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry and Guardrails adapters ship with **EPI Enterprise** (Growth, Enterprise and the full engagement), installed from the private index or the wheel EPI Labs sends with your licence — `epi-enterprise` on public PyPI is a 0.0.0 name holder with no code. Install the framework dependency from PyPI first, then the paid package without resolving dependencies: `pip install litellm` then `pip install --no-deps "./epi_enterprise-1.3.0-py3-none-any.whl[litellm]"`.
+The free `epi-recorder` install records, seals and verifies, and includes the OpenAI and Anthropic wrappers and the LangChain callback (`pip install "epi-recorder[langchain]"`). LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry and Guardrails adapters ship with **EPI Enterprise** (Growth, Enterprise and the full engagement), installed from the private index or the wheel EPI Labs sends with your licence — `epi-enterprise` on public PyPI is a 0.0.0 name holder with no code. Install the framework dependency from PyPI first, then the paid package without resolving dependencies: `pip install litellm` then `pip install --no-deps "./epi_enterprise-1.3.2-py3-none-any.whl[litellm]"`.
 
 ## Fast comparison
 
@@ -34,6 +34,12 @@ with record("openai-run.epi", goal="Debug one agent run"):
 ```
 
 Use this when you want the shortest path from "existing SDK call" to "portable repro artifact."
+
+For a file that passes `epi verify --policy strict`, declare what you captured:
+`record("openai-run.epi", goal=..., capture_scope=["openai.chat.completions"])`
+(`"anthropic.messages"` for the Anthropic wrapper, `"integration.langchain"`
+for the LangChain callback). Strict WARNs (exit 2) on a run with no declared
+scope: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
 
 ## Anthropic wrapper
 
@@ -233,7 +239,7 @@ pytest --epi --epi-dir=evidence
 pytest --epi --epi-on-pass
 ```
 
-Use this when you want artifacts from failing tests with almost no application code changes. Files go to `./test-evidence/` by default, one per failing test (`--epi-on-pass` keeps passing tests too); a re-run replaces the file for the same test. Add `--epi-capture-scope "agent framework"` (repeatable, or set `EPI_CAPTURE_SCOPE`) when the test body records identity-carrying pairs (`tool_call()`/`tool_result()` via `get_current_session()`) — with a pinned sealer that is what lets the sealed test evidence pass `--policy strict`.
+Use this when you want artifacts from failing tests with almost no application code changes. Files go to `./test-evidence/` by default, one per failing test (`--epi-on-pass` keeps passing tests too); a re-run replaces the file for the same test. Add `--epi-capture-scope "agent framework"` (repeatable, or set `EPI_CAPTURE_SCOPE`) when the test body records identity-carrying pairs — with a pinned sealer that is what lets the sealed test evidence pass `--policy strict`. One condition, measured: the `agent framework` surface counts as observed only when an `agent.*` step is recorded, so use the `with` form — `with get_current_session().agent_run("name") as agent:` (records `agent.run.start`/`agent.run.end`) — or call `agent.decision(...)`. With only `agent_run("a")` plus `tool_call`/`tool_result`, strict instead warns “Declared capture scope was not fully observed (agent framework)”.
 
 ## After capture
 
