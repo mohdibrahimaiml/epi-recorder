@@ -4,6 +4,108 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`tests/test_api_integration.py` is a real test file now, and no longer
+  races itself.** It was a script with module-level recordings into fixed
+  file names in the working directory: pytest collected it anyway, so
+  under `pytest -n auto` every xdist worker sealed the same files at
+  import time (collection errors, `epi-recordings/` litter at the repo
+  root). It is now four `tmp_path` tests asserting file creation,
+  `epi verify` integrity and the expected step kinds; the manual script
+  moved to `scripts/api_integration_smoke.py` behind a `__main__` guard.
+  The other module-level generator (`tests/_gen_test_vector.py`) is
+  guarded the same way.
+- **MCP: only the caller who sealed a file can delete it — operator included.**
+  The local-operator subject could delete any caller's sealed file;
+  ownership is now checked for every subject (the operator's own files
+  remain deletable by the operator, and files it wrote via its own
+  `output_path` stay operator-only). Refusals still read exactly like a
+  miss. An authenticated subject literally named `operator` is remapped so
+  it cannot gain local-operator privileges.
+- **MCP: operator `output_path` is confined to the server's output
+  directory** (`EPI_MCP_OUTPUT_DIR`, default the server's working
+  directory). Traversal, absolute escapes, non-`.epi` names and symlinked
+  components are refused; network callers' `output_path` stays ignored.
+- **MCP: tool errors are specific again.** Caller mistakes (bad values,
+  missing/sealed-elsewhere ids, quota, size) return isError results with
+  the actionable message instead of a generic “Error executing tool …”;
+  unexpected faults stay generic internal errors with details logged
+  server-side only, and server paths are scrubbed from messages to
+  network callers. Note: the MCP package (`mcp_package/`) and its bundle
+  need a release with the recorder for these server fixes to ship.
+
+- **`EPI_HOME` now isolates all EPI state, with no fallback to `~/.epi`.**
+  With `EPI_HOME` set, `epi keys generate` writes to `$EPI_HOME/keys`
+  (previously it failed with “already exists” whenever `~/.epi/keys`
+  existed, or silently used the home keystore), `epi keys trust` pins into
+  `$EPI_HOME/trusted_keys`, and the viewer cache, seal ledger, telemetry,
+  cloud config and redaction secret all resolve through the one
+  `epi_core.paths` module instead of ad-hoc `~/.epi` lookups.
+  `epi keys remove-data` now only ever touches the resolved state dir.
+  If `$EPI_HOME/keys` is empty while `~/.epi/keys` has keys, a one-time
+  notice says so instead of switching keystores. Behaviour change: anyone
+  who set `EPI_HOME` and relied on the old fallback now gets a fresh,
+  empty keystore under `EPI_HOME` (copy keys over, or set
+  `EPI_KEYS_DIR` explicitly).
+
+- **Hyphenated API keys (`sk-live-…`, `sk-test-…`) are now redacted.** The
+  default patterns only allowed an alphanumeric suffix after `sk-`. Values
+  under secret-named fields (`password`, `api_key`, `access_token`,
+  `authorization`, …) are now redacted by field name whatever their shape,
+  while look-alike fields (`max_tokens`, `token_count`,
+  `password_policy`) stay intact. The manifest metadata you write yourself
+  (`goal`, `notes`, `tags`, `metrics`) is redacted before signing, like
+  captured steps. A secret in free text with no known prefix still needs
+  `redact_secrets=[...]`.
+- **A catastrophic user regex can no longer hang sealing.** Policy
+  prohibition patterns run with a 1-second timeout on at most the first
+  1 MiB of each value; custom redaction patterns scan the whole value in
+  overlapping 1 MiB windows, each with its own timeout (adding the `regex`
+  dependency). A policy pattern that times out is reported
+  `not_checked` with the reason, never passed, and stops after 3 timeouts;
+  a redaction pattern that times out redacts the whole value. Sealing
+  always completes. `epi policy lint` also times patterns on a short
+  adversarial input and warns when one is slow.
+- **A `.epi` with two ZIP entries of the same name now fails verification.**
+  Python's `zipfile` and some other readers return the last entry with a
+  given name while others return the first, so a forged duplicate
+  `steps.jsonl` could show one timeline in one tool and pass `epi verify`
+  in another. Duplicate names (including ones that only collide after
+  path/case/Unicode normalisation), absolute or traversing member paths,
+  archive comments, extra fields, and bytes before or after the ZIP are
+  now rejected on every read path. Member order (with `mimetype` first)
+  remains accepted, as contents are what the seal covers. All shipped
+  samples still verify.
+- **`epi analyze` refuses a tampered file instead of analysing it.** It
+  now runs the integrity/chain check first and exits 1 with a plain
+  warning; `--allow-tampered` analyses anyway for forensics (warning top
+  and bottom, still exit 1). New `--fail-on-fault` exits 2 when faults
+  are found (for CI) and `--json` prints an object including
+  `integrity_ok`. Default fault behaviour (exit 0) is unchanged.
+- **`summary.integrity` no longer says FAILED for intact files with
+  record gaps.** It now reflects only the sealed bytes (integrity,
+  sequence, chain); completeness is reported separately as
+  `summary.completeness` (`COMPLETE`/`GAPS`) with
+  `summary.completeness_issues`. Decisions are unchanged.
+
+### Changed
+
+- **`epi verify` is offline by default.** It no longer contacts the
+  network: DID:WEB resolution and the public trust-registry fetch happen
+  only with the new `--online` flag (or `EPI_VERIFY_ONLINE=1`);
+  `--offline` remains accepted and is now the default. Strict policy
+  never goes online, even with `--online`. A DID that could have been
+  resolved says so (`not resolved offline … Re-run with --online`).
+  For registry listings/revocations without going online at verify time,
+  `epi keys registry sync` downloads the registry once into a local copy
+  that offline verify honours, showing its sync date. Verdicts change
+  only where they previously depended on a live fetch: an identity that
+  was KNOWN only via DID:WEB or listed remotely now reports UNKNOWN
+  (WARN under standard) until you opt in or pin the key.
+
+## [4.12.8] - 2026-12-14
+
 ### Security
 
 - **`epi verify` no longer trusts (or contacts) a SCITT service chosen by the
@@ -18,7 +120,9 @@ All notable changes to EPI Recorder are documented here.
   with fingerprint confirmation — the only remaining key fetch);
   unpinned services report NOT CHECKED (`transparency_ok: null`,
   `scitt_service_trusted: false`, no trust upgrade, no failure), pinned-but-
-  wrong-key receipts FAIL, and verify — including `--policy strict` and
+  wrong-key receipts FAIL the decision under `standard` and `strict` (exit 1,
+  failure code `SCITT_RECEIPT_INVALID`; `--policy permissive` stays
+  integrity-only), and verify — including `--policy strict` and
   `epi scitt verify` — makes no SCITT network call at all. Verify output
   escapes file-supplied text so a crafted file cannot inject fake report lines.
   Old files still
@@ -109,23 +213,15 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
-- **`tests/test_api_integration.py` is a real test file now, and no longer
-  races itself.** It was a script with module-level recordings into fixed
-  file names in the working directory: pytest collected it anyway, so
-  under `pytest -n auto` every xdist worker sealed the same files at
-  import time (collection errors, `epi-recordings/` litter at the repo
-  root). It is now four `tmp_path` tests asserting file creation,
-  `epi verify` integrity and the expected step kinds; the manual script
-  moved to `scripts/api_integration_smoke.py` behind a `__main__` guard.
-  The other module-level generator (`tests/_gen_test_vector.py`) is
-  guarded the same way.
 - **A recording whose text contains U+2028, U+2029 or U+0085 now verifies.**
   JSON-lines readers split steps on those characters as well as on the line
   break, so a genuine file (tool text copied from a PDF, Word or a web page
   often contains them) reported a broken chain and a wrong step count and
   was branded as changed after sealing. Readers now split JSONL on the line
   break only, and writers escape those characters, so new files contain no
-  raw separators and old files sealed with them verify again. Step hashes
+  raw separators and old files sealed with them verify again (their signed
+  step count, inflated by the old line splitting, is accepted only when the
+  steps file's hash checks out). Step hashes
   are computed over parsed values, so no sealed file's hash or signature
   changes meaning.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
@@ -182,6 +278,14 @@ All notable changes to EPI Recorder are documented here.
 - **`epi review` no longer calls a signed file "Unsigned".** A file with a valid
   signature from a key that is not pinned now shows "Signed, signer not
   pinned", matching `epi verify`.
+
+### Documentation
+
+- **The file format spec matches the SCITT fix.** `EPI-SPEC.md` (§11 trust
+  levels and Pass 7) and the spec page now say a SCITT receipt raises trust
+  only when it verifies against a service key pinned locally with
+  `epi scitt trust`; an unpinned service is reported as not checked and verify
+  makes no network call for it.
 
 ## [4.12.7] - 2026-12-11
 

@@ -40,10 +40,9 @@ CONFIG_NAME = "cloud.json"
 
 
 def _state_dir() -> Path:
-    override = os.getenv("EPI_HOME")
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".epi"
+    from epi_core.paths import state_dir
+
+    return state_dir()
 
 
 def _config_path() -> Path:
@@ -241,11 +240,10 @@ def file_hashes(path: Path) -> tuple[str, int, int]:
 def read_manifest(path: Path) -> str:
     """Raw manifest.json text from the .epi container (client-extracted; the
     server never unzips, so a bad container fails here, not there)."""
-    import zipfile
+    from epi_core.container import EPIContainer
 
     try:
-        with zipfile.ZipFile(path) as zf:
-            return zf.read("manifest.json").decode("utf-8")
+        return EPIContainer.read_member_text(path, "manifest.json")
     except Exception as exc:
         raise ValueError(f"{path} is not a readable .epi container: {exc}") from exc
 

@@ -19,6 +19,42 @@ from epi_core.schemas import ManifestModel
 runner = CliRunner()
 
 
+def _make_sealed_epi(path: Path, members: dict[str, bytes | str]) -> Path:
+    """A properly sealed artifact carrying extra members (for analyze tests,
+    which now refuse tampered files — QA-008)."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from uuid import uuid4
+
+    from epi_core.container import EPIContainer
+    from epi_core.time_utils import utc_now
+    from epi_core.trust import sign_manifest
+
+    src = path.parent / (path.stem + "-src")
+    src.mkdir(parents=True, exist_ok=True)
+    (src / "steps.jsonl").write_text(
+        '{"index":0,"kind":"session.start","content":{}}\n', encoding="utf-8"
+    )
+    for name, data in members.items():
+        dest = src / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
+    key = Ed25519PrivateKey.generate()
+    manifest = ManifestModel(
+        workflow_id=uuid4(), created_at=utc_now(), cli_command="test", total_steps=1
+    )
+    EPIContainer.pack(
+        src,
+        manifest,
+        path,
+        signer_function=lambda m: sign_manifest(m, key, "test"),
+        preserve_generated=True,
+        generate_analysis=False,
+        embed_viewer=False,
+        notarize=False,
+    )
+    return path
+
+
 def _make_epi(path: Path, members: dict[str, bytes | str]) -> Path:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(
@@ -69,7 +105,7 @@ def test_analyze_cli_flags_incomplete_analysis(tmp_path: Path):
         ],
         "detectors_failed": 1,
     }
-    epi = _make_epi(tmp_path / "incomplete.epi", {"analysis.json": json.dumps(analysis)})
+    epi = _make_sealed_epi(tmp_path / "incomplete.epi", {"analysis.json": json.dumps(analysis)})
 
     result = runner.invoke(cli_app, ["analyze", str(epi)])
     assert result.exit_code == 0, result.output

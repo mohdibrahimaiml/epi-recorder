@@ -33,10 +33,9 @@ ENV_VAR = "EPI_TRUSTED_SCITT_SERVICES"
 
 
 def trusted_scitt_services_path() -> Path:
-    override = os.environ.get(ENV_VAR, "").strip()
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".epi" / "trusted_scitt_services.json"
+    from epi_core.paths import trusted_scitt_services_path as _path
+
+    return _path()
 
 
 def normalize_service_url(service_url: object) -> str:

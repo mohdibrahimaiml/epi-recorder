@@ -354,7 +354,10 @@ class TestEpiRecorderSession:
             assert agent_steps[0]["content"]["user_input"] == "Refund order 123"
             assert agent_steps[0]["content"]["goal"] == "Resolve customer refund"
             assert agent_steps[0]["content"]["channel"] == "support"
-            assert agent_steps[0]["content"]["session_id"] == "session-001"
+            # QA-007 field-name rule: session_id is a sensitive field name.
+            assert agent_steps[0]["content"]["session_id"].startswith(
+                "***REDACTED***:field:session_id:"
+            )
             assert agent_steps[0]["content"]["task_id"] == "task-refund-123"
             assert agent_steps[0]["content"]["parent_run_id"] == "parent-run-000"
             assert agent_steps[0]["content"]["attempt"] == 2

@@ -126,7 +126,7 @@ def test_self_asserted_identity_is_not_described_as_pinned(tmp_path, attacker_di
     artifact, pub_hex = _build(tmp_path, did=ATTACKER_DID)
     attacker_did_resolves["pub_hex"] = pub_hex
 
-    result = runner.invoke(app, ["verify", str(artifact), "-v"])
+    result = runner.invoke(app, ["verify", str(artifact), "-v", "--online"])
     assert result.exit_code == 0, result.output
     out = result.output
 
@@ -139,7 +139,7 @@ def test_self_asserted_identity_is_reported_as_self_asserted_in_json(tmp_path, a
     artifact, pub_hex = _build(tmp_path, did=ATTACKER_DID)
     attacker_did_resolves["pub_hex"] = pub_hex
 
-    result = runner.invoke(app, ["verify", str(artifact), "--json"])
+    result = runner.invoke(app, ["verify", str(artifact), "--json", "--online"])
     assert result.exit_code == 0, result.output
     report = json.loads(result.stdout)
 
@@ -159,14 +159,14 @@ def test_real_local_pin_still_says_identity_pinned(tmp_path, monkeypatch):
     (trusted / "acme.pub").write_text(pub_hex, encoding="utf-8")
     monkeypatch.setenv("EPI_TRUSTED_KEYS_DIR", str(trusted))
 
-    result = runner.invoke(app, ["verify", str(artifact), "-v"])
+    result = runner.invoke(app, ["verify", str(artifact), "-v", "--online"])
     assert result.exit_code == 0, result.output
     out = result.output
 
     assert "IDENTITY PINNED" in out, out
     assert "SELF-ASSERTED" not in out, out
 
-    report_result = runner.invoke(app, ["verify", str(artifact), "--json"])
+    report_result = runner.invoke(app, ["verify", str(artifact), "--json", "--online"])
     report = json.loads(report_result.stdout)
     assert report["identity"]["pin_source"] == "local_pin"
 

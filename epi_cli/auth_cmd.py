@@ -26,10 +26,9 @@ console = Console()
 
 
 def _state_dir() -> Path:
-    override = os.getenv("EPI_HOME")
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".epi"
+    from epi_core.paths import state_dir
+
+    return state_dir()
 
 
 def _auth_path() -> Path:

@@ -501,7 +501,10 @@ class TestRunFunction:
         assert "agent.run.end" in kinds
 
         start = next(step for step in steps if step["kind"] == "agent.run.start")
-        assert start["content"]["session_id"] == "run-session-1"
+        # QA-007 field-name rule: session_id values are redacted.
+        assert start["content"]["session_id"].startswith(
+            "***REDACTED***:field:session_id:"
+        )
         assert start["content"]["task_id"] == "refund-task-1"
         assert start["content"]["attempt"] == 2
         assert start["content"]["resume_from"] == "earlier-run"

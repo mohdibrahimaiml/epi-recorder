@@ -90,7 +90,8 @@ def test_remote_listing_is_warn_not_pass_under_standard(monkeypatch, tmp_path: P
     calls: list = []
     _fake_registry(monkeypatch, {"trusted_keys": {key: "Mallory"}, "revoked_keys": []}, calls)
 
-    res = runner.invoke(cli_app, ["verify", str(out), "--json"])
+    # QA-011: the registry is consulted only with --online (offline default).
+    res = runner.invoke(cli_app, ["verify", str(out), "--json", "--online"])
     assert res.exit_code == 0, res.output
     report = json.loads(res.output)
     assert calls, "standard policy must consult the registry (then distrust it)"
@@ -141,7 +142,7 @@ def test_local_pin_still_passes_despite_listing(monkeypatch, tmp_path: Path) -> 
     _fake_registry(monkeypatch, {"trusted_keys": {key: "Mallory"}, "revoked_keys": []})
     _pin_locally(key, trust_dir, "vendor")
 
-    res = runner.invoke(cli_app, ["verify", str(out), "--json"])
+    res = runner.invoke(cli_app, ["verify", str(out), "--json", "--online"])
     assert res.exit_code == 0, res.output
     report = json.loads(res.output)
     assert report["identity"]["status"] == "KNOWN", report["identity"]
@@ -160,7 +161,7 @@ def test_remote_revocation_still_downgrades(monkeypatch, tmp_path: Path) -> None
         monkeypatch, {"trusted_keys": {key: "Mallory"}, "revoked_keys": [key]}
     )
 
-    res = runner.invoke(cli_app, ["verify", str(out), "--json"])
+    res = runner.invoke(cli_app, ["verify", str(out), "--json", "--online"])
     report = json.loads(res.output)
     assert report["identity"]["status"] == "REVOKED", report["identity"]
     assert report["decision"]["status"] in ("FAIL", "WARN"), report["decision"]
@@ -175,7 +176,7 @@ def test_registry_line_in_human_output(monkeypatch, tmp_path: Path) -> None:
     _as_auditor(monkeypatch, tmp_path)
     _fake_registry(monkeypatch, {"trusted_keys": {key: "Mallory"}, "revoked_keys": []})
 
-    res = runner.invoke(cli_app, ["verify", str(out), "-v"])
+    res = runner.invoke(cli_app, ["verify", str(out), "-v", "--online"])
     assert res.exit_code == 0, res.output
     import re
 

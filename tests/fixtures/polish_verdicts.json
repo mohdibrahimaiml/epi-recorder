@@ -2705,8 +2705,8 @@
         "sequence_ok": true,
         "signature_valid": true,
         "signer_not_confirmed": true,
-        "timestamp_key_bound": null,
-        "timestamp_verified": false,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
         "transparency_ok": null
       },
       "failure_codes": [
@@ -2781,8 +2781,8 @@
         "sequence_ok": true,
         "signature_valid": true,
         "signer_not_confirmed": true,
-        "timestamp_key_bound": null,
-        "timestamp_verified": false,
+        "timestamp_key_bound": true,
+        "timestamp_verified": true,
         "transparency_ok": null
       },
       "failure_codes": [
