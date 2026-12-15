@@ -12,6 +12,99 @@ All notable changes to EPI Recorder are documented here.
   `docs/WEBSITE.md` is now an absolute GitHub URL so it works from every
   generated mirror (`verify_portal/static/`, `epi-official/`, `site/`)
   instead of resolving to a nonexistent `../docs/` in the copies.
+- **The capture manifest lists canonical surfaces, not Python class
+  names.** `get_instrumented_surfaces()` turned every name in
+  `epi_recorder.integrations.__all__` into `integration.<name>`, so new
+  seals (and `epi verify -v`) listed `integration.EPICheckpointSaver`,
+  `integration.AGTInputError`, `integration.record_langgraph`, etc. Each
+  integration export now maps to its canonical surface
+  (`integration.langgraph`, `integration.openai_agents`,
+  `integration.litellm`, `integration.langchain`,
+  `integration.opentelemetry`, `integration.guardrails`), de-duplicated;
+  AGT bundle utilities have no capture surface and emit none. Old files
+  keep their sealed lists; only new seals change.
+- **`atool_call()`/`atool_result()` now mint operation identity like their
+  sync twins.** The sync `tool_call()`/`tool_result()` fall back to
+  `__epi_auto_tool__:<tool>` when no id is given, so manual pairs pair by
+  identity; the async versions skipped correlation entirely without an
+  id, so an async agent recorded the documented way could never reach a
+  strict PASS. They now apply the same fallback. (Audited every other
+  `a*` method against its sync twin: approvals already matched; the
+  remaining pairs are single steps with no pairing identity in either
+  version, and session-level helpers have no async variants.)
+- **A strict PASS is now reachable from the CLI, pytest and the demo, not
+  just the SDK.** `epi run` and `epi record` accept repeatable
+  `--capture-scope <surface>`, the pytest plugin accepts
+  `--epi-capture-scope <surface>`, and `record()` reads
+  `EPI_CAPTURE_SCOPE` (comma-separated) when no argument is given —
+  explicit values win, and unknown surfaces are rejected with the valid
+  names listed, exactly as in the SDK. The demo now records its
+  tool/LLM/approval pairs with operation identity and declares
+  `agent framework`, so after `epi keys trust default` it passes
+  `--policy strict` (exit 0); the pilot kit and starter kits do the
+  same. Identity steps also no longer false-positive the analyzer’s
+  CONTEXT_DROP heuristic: `correlation.operation_id`/`group_id` are
+  pairing metadata, now exempt from entity extraction.
+- **`epi keys trust` accepts the whole output of `epi keys export`, and
+  `epi keys export --out` writes the key file.** Saving
+  `epi keys export > vendor.pub` and pinning it used to fail with a raw
+  cryptography error (`Unable to load PEM file … MalformedFraming`); the
+  loader now finds the single base64 line that decodes to 32 bytes in
+  the full output (ambiguity is refused, never guessed) and pins it,
+  still printing the fingerprint. Unparseable files now get a plain
+  message listing the accepted forms (PEM `.pub`, `did.json`, a file
+  with the base64 key line, hex `.pub`, signed `.epi`) with no library
+  error text. `epi keys export --out <path>` is no longer silently
+  ignored: it writes the PEM public key (mode 0644).
+- **`epi verify`’s summary guidance now matches the actual trust state.**
+  The short summary’s next step no longer says “pin the sender’s key
+  (`epi keys trust <file.epi>`)” for an untrusted signer — it says to
+  confirm the sender’s current key out of band and pin a rotated key
+  obtained from them directly; on your own machine (`LOCAL`) it uses the
+  reason’s own `epi keys trust <your-key>` command. The full report’s
+  one-sentence summary is derived from the actual WARN cause (name-based
+  completeness, undeclared/unmet capture scope, pending approval, or
+  identity) instead of always blaming the signer. An unsigned file under
+  `--policy strict` now reads “Unsigned — strict requires a signature
+  from a key you pinned” (decision stays FAIL). A signer pinned via
+  `did.json` shows its pin name instead of the key-id hex. The short
+  summary also shows `Witness:`/`Approval:` lines whenever those checks
+  were requested or the file carries approvals, and the `Result:` line
+  wraps instead of being truncated with `…` on narrow terminals.
+- **Two state files now honour `EPI_HOME` like everything else.** The
+  witness outbox (`epi_core/webhook.py`) resolved to
+  `~/.epi/witness_outbox.jsonl` with only a raw, unexpanded `EPI_HOME`
+  string honoured, and the file-association flag
+  (`epi_core/platform/associate.py`) was frozen under `~/.epi` at import
+  time. Both now resolve through `epi_core/paths.py`
+  (`witness_outbox_path()` / `state_file(".filetype_registered")`, the
+  latter resolved live so an `EPI_HOME` set after import counts). A
+  package-wide grep for `Path.home()` was audited in the PR: the
+  remaining hits are the resolver itself, the legacy-home notice/cleanup
+  paths, OS launcher/MIME/`~/Library` integration targets, the AWS
+  credentials lookup, and temp-workspace candidates — all deliberate.
+- **The empty-`$EPI_HOME/keys` notice no longer prints as a raw Python
+  warning.** With `EPI_HOME` set, an empty `$EPI_HOME/keys` and keys in
+  `~/.epi/keys`, every CLI command printed
+  `…/epi_core/keys.py:325: UserWarning: EPI_HOME is set …` — a source path
+  and line as customer noise. The notice now prints once per process as
+  one clean line on stderr during CLI use (same wording and copy command);
+  library callers still get `warnings.warn`, now under the dedicated
+  `EpiHomeKeyNotice` category pointed at their own code.
+
+- **The MCP desktop bundle’s sealed-file folder is now yours to choose, and
+  the default no longer depends on where the client starts the server.**
+  The `.mcpb` bundle ran via `uv run --directory ${__dirname}` with no
+  environment, and the server confined operator `output_path` values to
+  its start-up working directory — the extension’s own folder in Claude
+  Desktop (so `~/Documents/claim.epi` was refused with no setting to
+  change), or `/` for pip/uvx users launched there (no confinement at
+  all). The bundle now declares a `Folder for sealed files` user setting
+  (default `~/Documents/EPI`) passed as `EPI_MCP_OUTPUT_DIR`, and the
+  server’s default root when that is unset is `$EPI_HOME/output` if
+  `EPI_HOME` is set, else the fixed `~/Documents/EPI` (created on first
+  use) — never the start-up working directory. Escape errors name the
+  folder in use and `EPI_MCP_OUTPUT_DIR`.
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
@@ -126,6 +219,18 @@ All notable changes to EPI Recorder are documented here.
   sequence, chain); completeness is reported separately as
   `summary.completeness` (`COMPLETE`/`GAPS`) with
   `summary.completeness_issues`. Decisions are unchanged.
+
+- **The docs now match what `epi verify` does.** A doc audit against 4.12.8
+  found exit codes stated wrongly in ten places (under `--policy strict`
+  WARN exits 2, not 0); `docs/VERIFICATION_CONTRACT.md` gains "What a
+  strict PASS needs" (a pinned key, operation identity and a declared
+  `capture_scope`), linked from the auditor, onboarding, user, pilot and
+  integration guides; samples describe the default five-line output and
+  mark the full report as `-v`; the spec lists the signed sidecar members
+  and the manifest counters; about 30 commands and flags missing from
+  `docs/CLI.md` are listed; stale version headers, test paths and links are
+  corrected. `scripts/bump_doc_versions.py` now also catches the mid-line
+  "Product version X" header form it used to miss.
 
 ### Changed
 

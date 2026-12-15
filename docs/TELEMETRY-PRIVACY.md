@@ -86,7 +86,8 @@ Usage-linked outreach is allowed only when the user explicitly passes `--link-te
 
 ## Local Storage
 
-EPI stores local telemetry consent under `~/.epi/` by default:
+EPI stores local telemetry consent under `~/.epi/` by default (under
+`$EPI_HOME` when it is set):
 
 - `telemetry.json`
 - `pilot_signup.json`

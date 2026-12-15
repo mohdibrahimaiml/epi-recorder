@@ -29,9 +29,12 @@ def _log(kind: str, **content):
 
 
 def _lookup(ref: str) -> int:
-    _log("tool.call", tool="lookup_ledger", id=ref)
+    session = get_current_session()
+    if session is None:
+        raise RuntimeError("agent.py must run inside record()")
+    session.tool_call("lookup_ledger", {"id": ref})
     balance = 250
-    _log("tool.response", tool="lookup_ledger", ok=True, balance=balance)
+    session.tool_result("lookup_ledger", {"ok": True, "balance": balance})
     return balance
 
 
@@ -122,12 +125,20 @@ def main(argv: list[str] | None = None) -> int:
         if not os.environ.get("OPENAI_API_KEY"):
             print("--openai needs OPENAI_API_KEY; run without it for the offline demo.", file=sys.stderr)
             return 2
-        with record(args.out, goal="Refund decision with two human approvals"):
+        with record(
+            args.out,
+            goal="Refund decision with two human approvals",
+            capture_scope=["agent framework"],
+        ):
             _request_approvals()
             _run_openai()
         return 0
 
-    with record(args.out, goal="Refund decision with two human approvals"):
+    with record(
+        args.out,
+        goal="Refund decision with two human approvals",
+        capture_scope=["agent framework"],
+    ):
         if _run_langgraph():
             print("[agent] ran as a LangGraph graph")
         else:

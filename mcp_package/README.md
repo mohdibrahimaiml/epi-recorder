@@ -35,10 +35,15 @@ Five tools:
 Every check is offline. No account, no licence, no server, no network.
 
 Environment: `EPI_MCP_OUTPUT_DIR` sets the directory the local operator's
-`epi_seal_record` `output_path` must stay inside (default: the server's
-working directory at start-up). Paths outside it, non-`.epi` names, and
-symlinked components are refused. Network callers cannot choose an output
-path at all.
+`epi_seal_record` `output_path` must stay inside. When it is unset the
+server uses `$EPI_HOME/output` if `EPI_HOME` is set, otherwise the fixed
+`~/Documents/EPI` (created on first use) — never the start-up working
+directory, which MCP clients choose arbitrarily (the `.mcpb` bundle
+folder, `/`, your home). The one-click Claude Desktop bundle asks for
+this folder at install time (“Folder for sealed files”, default
+`~/Documents/EPI`) and passes it as `EPI_MCP_OUTPUT_DIR`. Paths outside
+the folder, non-`.epi` names, and symlinked components are refused.
+Network callers cannot choose an output path at all.
 
 ## Why this package exists
 

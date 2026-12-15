@@ -100,6 +100,12 @@ _ID_VALUE_PATTERNS = re.compile(
 )
 
 _ENTITY_ID_EXEMPT_KEYS = {
+    # epi-operation/v1 pairing metadata (correlation.operation_id/group_id):
+    # per-step identity tokens, never domain entities — without this,
+    # identity-recorded runs false-positive CONTEXT_DROP on every pair.
+    "operation_id",
+    "group_id",
+    "external_id",
     "policy_number",
     "policy_clause",
     "policy_ref",

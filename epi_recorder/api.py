@@ -644,13 +644,16 @@ class AgentRun:
         if call_id is not None:
             content["call_id"] = call_id
         key = operation_id or call_id
-        if key:
-            content["correlation"] = self._begin_operation(
-                key,
-                external_id=call_id,
-                group_id=group_id,
-                operation_id=operation_id,
-            )
+        if key is None:
+            # Mirror tool_call(): manual pairs pair by identity without
+            # the caller having to invent an id.
+            key = f"__epi_auto_tool__:{tool}"
+        content["correlation"] = self._begin_operation(
+            key,
+            external_id=call_id,
+            group_id=group_id,
+            operation_id=operation_id,
+        )
         await self._alog("tool.call", content)
         return content.get("correlation")
 
@@ -704,13 +707,14 @@ class AgentRun:
         if call_id is not None:
             content["call_id"] = call_id
         key = operation_id or call_id
-        if key:
-            content["correlation"] = self._end_operation(
-                key,
-                external_id=call_id,
-                group_id=group_id,
-                operation_id=operation_id,
-            )
+        if key is None:
+            key = f"__epi_auto_tool__:{tool}"
+        content["correlation"] = self._end_operation(
+            key,
+            external_id=call_id,
+            group_id=group_id,
+            operation_id=operation_id,
+        )
         await self._alog("tool.response", content)
 
     def decision(
@@ -1240,7 +1244,16 @@ class EpiRecorderSession:
         # Declared capture scope (P1): the surfaces the application owner says
         # should be inside the boundary. Sealed beside the artifact; assessed
         # by the verifier against what this run actually observed. Absent means
-        # "unknown", never an invented boundary.
+        # "unknown", never an invented boundary. An explicit argument wins;
+        # otherwise EPI_CAPTURE_SCOPE (comma-separated) supplies it, so CLI
+        # and CI entry points (epi run/record, pytest plugin) can declare a
+        # scope without code changes.
+        if capture_scope is None:
+            _env_scope = os.environ.get("EPI_CAPTURE_SCOPE")
+            if _env_scope:
+                capture_scope = [
+                    s.strip() for s in _env_scope.split(",") if s.strip()
+                ]
         self.declared_capture_scope = normalize_declaration(capture_scope)
         
         # DID:WEB identity binding (zero-cost, issuer-independent).
