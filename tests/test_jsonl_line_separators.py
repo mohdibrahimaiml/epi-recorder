@@ -189,7 +189,24 @@ def test_old_file_with_raw_separator_still_verifies(tmp_path):
     )
     assert ch.encode("utf-8") in steps_bytes
 
-    source_dir = tmp_path / "source"
+    # The old writer computed total_steps with splitlines(), so the raw
+    # U+2028 inside step 0 inflated the signed count by one. Simulate that
+    # faithfully: the manifest carries the legacy recount, not len(steps).
+    legacy_total = sum(1 for line in steps_bytes.decode("utf-8").splitlines() if line.strip())
+    assert legacy_total == len(steps) + 1
+    epi_file = _build_old_epi(tmp_path, steps_bytes, legacy_total, "old.epi")
+
+    result, report = _verify_json(epi_file)
+    assert result.exit_code == 0, result.output
+    assert report["facts"]["integrity_ok"] is True
+    assert report["facts"]["chain_ok"] is True
+    assert report["facts"]["step_count_legacy_miscount"] is True
+    assert report["metadata"]["steps_count"] == legacy_total
+
+
+def _build_old_epi(tmp_path: Path, steps_bytes: bytes, total_steps: int, name: str) -> Path:
+    """Pack steps_bytes under a signed manifest claiming total_steps."""
+    source_dir = tmp_path / f"source-{name}"
     source_dir.mkdir()
     (source_dir / "steps.jsonl").write_bytes(steps_bytes)
     signing_key = Ed25519PrivateKey.generate()
@@ -198,25 +215,131 @@ def test_old_file_with_raw_separator_still_verifies(tmp_path):
             workflow_id=uuid4(),
             created_at=utc_now(),
             cli_command="python test.py",
-            total_steps=len(steps),
+            total_steps=total_steps,
             file_manifest={"steps.jsonl": hashlib.sha256(steps_bytes).hexdigest()},
         ),
         signing_key,
         key_name="test",
     )
-    epi_file = tmp_path / "old.epi"
+    epi_file = tmp_path / name
     EPIContainer.pack(
         source_dir,
         manifest,
         epi_file,
         signer_function=lambda m: sign_manifest(m, signing_key, "test"),
     )
+    # pack() recounts total_steps with the current (correct) reader before
+    # signing, overwriting the legacy total. Rewrite manifest.json with the
+    # requested total and re-sign so the file looks exactly like one sealed
+    # by a pre-QA-009 writer (whose recount used splitlines()).
+    from epi_core.manifest_members import manifest_storage_json
+
+    with zipfile.ZipFile(epi_file) as zf:
+        entries = [(item, zf.read(item.filename)) for item in zf.infolist()]
+    manifest_dict = next(data for item, data in entries if item.filename == "manifest.json")
+    model = ManifestModel(**json.loads(manifest_dict))
+    model.total_steps = total_steps
+    signed = sign_manifest(model, signing_key, key_name="test")
+    new_manifest = manifest_storage_json(signed).encode("utf-8")
+    with zipfile.ZipFile(epi_file, "w") as zf:
+        for item, data in entries:
+            zf.writestr(item, new_manifest if item.filename == "manifest.json" else data)
+    return epi_file
+
+
+def _old_steps_bytes() -> bytes:
+    ch = "\u2028"
+    first = {
+        "index": 0,
+        "timestamp": "2026-01-01T00:00:00Z",
+        "kind": "tool.call",
+        "content": {"tool": "lookup", "input": {"q": f"a{ch}b"}},
+        "prev_hash": "CHAIN_START",
+    }
+    second = {
+        "index": 1,
+        "timestamp": "2026-01-01T00:00:01Z",
+        "kind": "tool.response",
+        "content": {"tool": "lookup", "output": {"ok": True}},
+        "prev_hash": get_canonical_hash(StepModel(**first), format="json"),
+    }
+    return ("\n".join(json.dumps(s, ensure_ascii=False) for s in (first, second)) + "\n").encode(
+        "utf-8"
+    )
+
+
+def _legacy_count(steps_bytes: bytes) -> int:
+    return sum(1 for line in steps_bytes.decode("utf-8").splitlines() if line.strip())
+
+
+def test_legacy_file_with_step_deleted_still_fails(tmp_path):
+    """Deleting a step line breaks the steps hash: the legacy-count
+    acceptance is gated on steps_hash_ok, so this must FAIL."""
+    steps_bytes = _old_steps_bytes()
+    epi_file = _build_old_epi(tmp_path, steps_bytes, _legacy_count(steps_bytes), "victim.epi")
+
+    lines = [
+        line for line in steps_bytes.decode("utf-8").split("\n") if line.strip()
+    ]
+    tampered_bytes = ("\n".join(lines[:-1]) + "\n").encode("utf-8")
+    tampered = tmp_path / "tampered.epi"
+    with zipfile.ZipFile(epi_file) as src, zipfile.ZipFile(tampered, "w") as dst:
+        for item in src.infolist():
+            data = tampered_bytes if item.filename == "steps.jsonl" else src.read(item.filename)
+            dst.writestr(item, data)
+
+    result, report = _verify_json(tampered)
+    assert result.exit_code != 0, result.output
+    assert report["facts"]["integrity_ok"] is False
+    assert report["facts"]["step_count_legacy_miscount"] is False
+
+
+def test_total_steps_matching_neither_count_fails(tmp_path):
+    """A signed total matching neither the real count nor the legacy
+    splitlines recount must FAIL even though the steps hash is intact."""
+    steps_bytes = _old_steps_bytes()
+    real_count = sum(1 for line in steps_bytes.decode("utf-8").split("\n") if line.strip())
+    wrong_total = max(real_count, _legacy_count(steps_bytes)) + 5
+    epi_file = _build_old_epi(tmp_path, steps_bytes, wrong_total, "wrong.epi")
 
     result, report = _verify_json(epi_file)
+    assert result.exit_code != 0, result.output
+    assert report["facts"]["integrity_ok"] is False
+    assert report["facts"]["step_count_legacy_miscount"] is False
+
+
+LEGACY_FIXTURE = Path(__file__).parent / "fixtures" / "legacy_u2028_4127.epi"
+
+
+def test_real_legacy_4127_fixture_verifies():
+    """A .epi sealed by released 4.12.7 (raw U+2028/U+2029 in tool input,
+    splitlines-counted total_steps) verifies on current code."""
+    assert LEGACY_FIXTURE.exists()
+    manifest_total = _manifest_total_steps(LEGACY_FIXTURE)
+    with zipfile.ZipFile(LEGACY_FIXTURE) as zf:
+        raw = zf.read("steps.jsonl")
+    real_count = sum(1 for line in raw.decode("utf-8").split("\n") if line.strip())
+    assert manifest_total > real_count  # the fixture really is miscounted
+
+    result, report = _verify_json(LEGACY_FIXTURE)
     assert result.exit_code == 0, result.output
     assert report["facts"]["integrity_ok"] is True
     assert report["facts"]["chain_ok"] is True
-    assert report["metadata"]["steps_count"] == len(steps)
+    assert report["facts"]["step_count_legacy_miscount"] is True
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not available")
+def test_website_verifier_reads_real_legacy_fixture_as_intact():
+    helper = Path(__file__).parent / "helpers" / "verify_epi_node.mjs"
+    proc = subprocess.run(
+        [shutil.which("node"), str(helper), str(LEGACY_FIXTURE)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(proc.stdout)
+    assert report["integrity"] is True, report
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not available")

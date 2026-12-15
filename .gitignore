@@ -111,6 +111,7 @@ installer/windows/Output/
 !site/assets/demo/demo-lending-affordability.epi
 !site/assets/demo/demo-finance-loan-underwriter.epi
 !examples/*.epi
+!tests/fixtures/legacy_u2028_4127.epi
 # The published "Break the seal" challenge artifact (public keys only, no private
 # material — see CHALLENGE.md and tests/test_challenge_artifacts.py)
 !challenge/challenge-original.epi

@@ -697,6 +697,7 @@ def create_verification_report(
     forensic_reason: str | None = None,
     event_audit: dict | None = None,
     capture_scope: dict | None = None,
+    step_count_legacy_miscount: bool = False,
 ) -> dict:
     """
     Create a structured verification report separating Facts and Identity.
@@ -815,6 +816,10 @@ def create_verification_report(
             # check passed *vacuously* and nothing in the file proves the
             # recorded order. Distinct from chain_ok=False (a broken chain).
             "chain_present": chain_present,
+            # True when the signed total_steps was the old splitlines()
+            # miscount (U+2028/U+2029/U+0085 counted as line breaks) and the
+            # hash-verified steps text explains the difference exactly.
+            "step_count_legacy_miscount": bool(step_count_legacy_miscount),
             "transparency_ok": transparency_ok,
             "has_signature": manifest.signature is not None,
             "mismatches": mismatches,

@@ -172,6 +172,15 @@ verify. `strict` therefore FAILs such a file, and `standard` WARNs instead of
 printing a clean PASS. Legacy pre-chain artifacts (spec < 4.4.x) are affected;
 every current release seals a chained timeline.
 
+**Legacy step-count miscounts are explained, not forgiven silently.**
+`facts.step_count_legacy_miscount` is `true` when the signed `total_steps`
+disagrees with the parsed step count but the hash-verified `steps.jsonl`
+text, recounted the old way (`splitlines()`, which also breaks on
+U+2028/U+2029/U+0085 inside step text), reproduces the signed total exactly.
+Because `steps.jsonl` is hash-covered, that legacy count is a fixed function
+of signed bytes: an exact match cannot hide added or removed steps, and any
+other mismatch still fails the step-count check.
+
 Sprint rule: external/claim use requires `--policy strict` (unknown sealer FAILs).
 `epi verify` exit codes are:
 
