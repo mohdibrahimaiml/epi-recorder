@@ -59,8 +59,10 @@ once, for free.
    - Pins exist but the file's key is not among them: red
      `NOT A KEY YOU TRUST (you have pinned: vendor). This file was not
      sealed by a key you trust.`
-   - Add `--offline` to skip all network (DID shows as declared but
-     unresolved; local pins still decide).
+   - Verify makes no network requests by default: the DID shows as
+     declared but not resolved, and local pins decide. Under the default
+     (`standard`) policy, `--online` resolves the DID; strict never does,
+     so pin the key.
 
 ## Recommended verify command for customers
 

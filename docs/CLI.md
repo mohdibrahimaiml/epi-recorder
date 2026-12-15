@@ -427,7 +427,7 @@ Options (from `epi verify --help`):
 | `--require-timestamp` | FAIL unless at least one seal-time RFC 3161 token validates. |
 | `--web` | Open verification results in browser at verify.epilabs.org after CLI check. |
 | `--qr` | Print a QR code that opens the artifact on verify.epilabs.org. |
-| `--offline` | No network (the default since this release): skip DID resolution and remote fetches (local pins and a synced registry copy still apply). Accepted as a no-op for compatibility. |
+| `--offline` | No network. This is the default: verify skips DID resolution and remote fetches (local pins and a synced registry copy still apply). Still accepted, and it wins over `--online`. |
 | `--online` | Allow network identity checks: DID:WEB resolution and the public trust-registry fetch. Off by default; `EPI_VERIFY_ONLINE=1` is equivalent. `--offline` wins if both are given; strict policy never goes online. To use registry listings/revocations offline, run `epi keys registry sync` once and verify uses the local copy (with its date). |
 | `--witness-log <path>` | Customer witness log (`received.jsonl`) to check this file against. |
 | `--witness-pubkey <hex>` | Witness Ed25519 public key for signed receipts. Overrides `EPI_WITNESS_PUBKEY` and package-pinned keys. A key shipped inside the log file itself is never trusted. |

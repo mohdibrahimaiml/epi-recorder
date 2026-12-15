@@ -196,7 +196,7 @@ Please follow responsible disclosure practices.
 - **Pack-time viewer carries VERIFY.txt; prohibition guards see original case (#145).**
 
 ### v4.6.1
-- **Remote trust registry is informational only.** A key listed only at `epilabs.org/.well-known/epi-trust-registry.json` is not a pin. `--policy strict` never fetches the list.
+- **Remote trust registry is informational only.** A key listed only at `epilabs.org/.well-known/epi-trust-registry.json` is not a pin. `epi verify` fetches it only with `--online` (or uses a copy saved by `epi keys registry sync`), and `--policy strict` never fetches it.
 
 ### v4.6.0
 - **RFC 3161 timestamps validated offline** by `epi verify` (imprint, CMS signature, timeStamping EKU, chain to pinned roots). Legacy tokens remain presence-only.

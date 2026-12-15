@@ -32,7 +32,7 @@ What each part does:
 | `--policy strict` | FAILs unless the file was sealed by a key **you** pinned, and FAILs on incomplete evidence (e.g. a tool call with no recorded result). The default (`standard`) only WARNs on both, and anyone can make a valid-looking seal with a fresh key. Strict is local-only: it never fetches the public registry list, so the identity check needs no network. |
 | `--witness-log received.jsonl` | Checks the file against the seal reports the vendor's system sent to **your** server at seal time. Run the receiver with `epi witness serve --out received.jsonl` (installed with the package); see [WITNESS.md](./WITNESS.md). Leave the flag out if you do not run a witness receiver. |
 | `--require-timestamp` | FAILs unless an independent timestamp (RFC 3161) in the file validates offline. |
-| `--offline` | Optional: no network at all (skips DID resolution and remote fetches; your local pins still apply). |
+| (no network) | Nothing to add: `epi verify` makes no network requests by default (no DID resolution, no public-registry fetch; your local pins decide). `--offline` is still accepted. Network identity checks are opt-in with `--online`, and strict ignores them. |
 
 Exit code: `1` on FAIL, `0` on PASS **and on WARN**. Scripts must rely on
 the exit code **with `--policy strict`**: under the default policy an
