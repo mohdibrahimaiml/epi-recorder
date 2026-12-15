@@ -17,7 +17,9 @@ from typing import Dict, Any
 
 
 def _state_dir() -> Path:
-    p = Path.home() / ".epi"
+    from epi_core.paths import state_dir
+
+    p = state_dir()
     p.mkdir(parents=True, exist_ok=True)
     return p
 

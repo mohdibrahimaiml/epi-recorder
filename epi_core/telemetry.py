@@ -19,6 +19,7 @@ from uuid import uuid4
 
 from epi_core import __version__
 from epi_core import identity_signals
+from epi_core.jsonl import dumps_jsonl_line, iter_jsonl_lines
 from epi_core.time_utils import utc_now_iso
 
 # Opt-in only (EPI_TELEMETRY_OPT_IN or `epi telemetry enable`). EPI Cloud keeps
@@ -87,11 +88,9 @@ def _truthy(value: Any) -> bool:
 
 def state_dir() -> Path:
     """Return the local EPI state directory without creating it."""
+    from epi_core.paths import state_dir as _state_dir
 
-    override = os.getenv("EPI_HOME")
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".epi"
+    return _state_dir()
 
 
 def telemetry_config_path() -> Path:
@@ -143,12 +142,14 @@ def save_config(config: dict[str, Any]) -> None:
 def _append_jsonl(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(payload, separators=(",", ":"), sort_keys=True) + "\n")
+        handle.write(
+            dumps_jsonl_line(json.dumps(payload, separators=(",", ":"), sort_keys=True)) + "\n"
+        )
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = list(iter_jsonl_lines(path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return []
     records: list[dict[str, Any]] = []
@@ -172,7 +173,9 @@ def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
             pass
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    content = "\n".join(json.dumps(record, separators=(",", ":"), sort_keys=True) for record in records)
+    content = "\n".join(
+        dumps_jsonl_line(json.dumps(record, separators=(",", ":"), sort_keys=True)) for record in records
+    )
     path.write_text(content + "\n", encoding="utf-8")
     _restrict_permissions(path)
 

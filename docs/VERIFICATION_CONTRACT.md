@@ -1,6 +1,6 @@
 # EPI Verification Contract
 
-**Product version:** 4.12.7. Product map: [README.md](./README.md).
+**Product version:** 4.12.8. Product map: [README.md](./README.md).
 
 ## What This Document Is
 
@@ -43,8 +43,14 @@ Cryptographically intact means **both** `integrity_ok` and `signature_valid` are
 
 ---
 
-### Tier 2 — Identity (Optional, Requires Network)
-**What it needs:** The `.epi` file + a trust registry or DID:WEB resolver.
+### Tier 2 — Identity (Optional; offline by default)
+**What it needs:** The `.epi` file. Network checks are opt-in only:
+`epi verify --online` (or `EPI_VERIFY_ONLINE=1`) allows DID:WEB resolution
+and the public trust-registry fetch; without it, verify makes no network
+request at all — local pins apply, a DID that could have been resolved is
+reported as not checked (offline), and a registry copy synced with
+`epi keys registry sync` is honoured with its date shown. Strict policy
+never goes online, even with `--online`.
 
 **What it proves:**
 - The public key that signed the artifact is associated with a known identity (e.g., `did:web:example.com`).
@@ -172,6 +178,15 @@ verify. `strict` therefore FAILs such a file, and `standard` WARNs instead of
 printing a clean PASS. Legacy pre-chain artifacts (spec < 4.4.x) are affected;
 every current release seals a chained timeline.
 
+**Legacy step-count miscounts are explained, not forgiven silently.**
+`facts.step_count_legacy_miscount` is `true` when the signed `total_steps`
+disagrees with the parsed step count but the hash-verified `steps.jsonl`
+text, recounted the old way (`splitlines()`, which also breaks on
+U+2028/U+2029/U+0085 inside step text), reproduces the signed total exactly.
+Because `steps.jsonl` is hash-covered, that legacy count is a fixed function
+of signed bytes: an exact match cannot hide added or removed steps, and any
+other mismatch still fails the step-count check.
+
 Sprint rule: external/claim use requires `--policy strict` (unknown sealer FAILs).
 `epi verify` exit codes are:
 
@@ -232,6 +247,16 @@ Identity pinning (`KNOWN`) requires CLI key pin / trust bundle.
 ## Guarantees vs. Non-Guarantees
 
 ### Guaranteed
+0. **Summary labels:** `summary.integrity` is `VALID` exactly when the
+   sealed bytes check out (`integrity_ok && sequence_ok && chain_ok`);
+   evidence completeness is reported separately as `summary.completeness`
+   (`COMPLETE`/`GAPS`) with `summary.completeness_issues`. A file with
+   record gaps is intact but incomplete — it never reads `FAILED` for
+   integrity. Archive bytes: member contents are covered by the signed
+   `file_manifest`; member order (beyond `mimetype` first) and entry
+   timestamps are not covered and do not affect the verdict; duplicate
+   or colliding member names, archive comments, extra fields, and bytes
+   before or after the ZIP payload are rejected outright.
 1. **Integrity:** If `integrity_ok=true`, no file inside the `.epi` archive has been modified.
 2. **Authenticity:** If `signature_valid=true`, the manifest was signed by the holder of the corresponding private key.
 3. **Offline verification:** Tier 1 works without network, without trust registries, and without the original signing machine.
@@ -240,7 +265,7 @@ Identity pinning (`KNOWN`) requires CLI key pin / trust bundle.
 ### NOT Guaranteed
 1. **Signer honesty:** EPI verifies that Alice signed it. It does not verify that Alice is telling the truth.
 2. **Key security:** EPI does not know if the private key was stolen.
-3. **Server availability:** DID:WEB resolution requires the server to be online. If the server is down, identity falls back to `UNKNOWN` — but the signature still verifies.
+3. **Server availability:** DID:WEB resolution (only with `--online`) requires the server to be online. If it is unreachable, identity falls back to `UNKNOWN` — but the signature still verifies. By default verify makes no network requests at all.
 4. **Future-proofing:** EPI uses Ed25519 and SHA-256. If these algorithms are broken in the future, old artifacts cannot be re-verified.
 
 ---
@@ -280,7 +305,7 @@ These additive fields make a weak result visible. None of them changes the decis
 |-------|-------|---------|
 | `signer_not_confirmed` | `true` / `false` | `true` when the signature is valid but `identity.status` is `UNKNOWN` or `LOCAL`. The bytes are intact; the signer is not confirmed by a pin. The CLI prints `! Signer not confirmed`. |
 | `scitt_self_issued` | `true` / `false` | `true` when `governance.scitt.service_url` is `"local"` (a receipt from `epi-register` without `--service`). It shows a receipt exists, not that an independent transparency service recorded it. The CLI prints `! Receipt is self-issued (local)`. |
-| `scitt_service_trusted` | `true` / `false` | `true` only when the receipt's service is pinned locally (`epi scitt trust`) and the receipt verified under that pinned key. Verify never fetches a service key from a URL found in the file: an unpinned service reports `transparency_ok: null` (NOT CHECKED) and never upgrades trust. `scitt_service_name` carries the pin's label when trusted. |
+| `scitt_service_trusted` | `true` / `false` | `true` only when the receipt's service is pinned locally (`epi scitt trust`) and the receipt verified under that pinned key. Verify never fetches a service key from a URL found in the file: an unpinned service reports `transparency_ok: null` (NOT CHECKED) and never upgrades trust. `scitt_service_name` carries the pin's label when trusted. If the named service **is** pinned but the receipt was not signed by that pinned key (`transparency_ok: false`), the decision is FAIL under `standard` and `strict` with failure code `SCITT_RECEIPT_INVALID` — a forged receipt for a trusted service is an attack signal, not a warning. `--policy permissive` is integrity-only and does not fail on transparency. |
 | `timestamp_key_bound` | `true` / `false` / `null` | `true` when a validated RFC 3161 token binds the signing key; `false` when it covers only the contents (older seal format, no `imprinted_public_key`); `null` when no token was validated. |
 
 The browser viewer shows the same caveats next to the identity and timestamp

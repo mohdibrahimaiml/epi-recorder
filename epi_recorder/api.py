@@ -36,6 +36,7 @@ from epi_core.operation_identity import (
     new_group_id,
     new_operation_id,
 )
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.policy import EPIPolicy
 from epi_core.schemas import ManifestModel
 from epi_core.time_utils import utc_now, utc_now_iso
@@ -1487,9 +1488,9 @@ class EpiRecorderSession:
                 created_at=self.start_time,
                 goal=self._redact_text(self.goal),
                 notes=self._redact_text(self.notes),
-                metrics=self.metrics,
+                metrics=self._redact_value(self.metrics),
                 approved_by=self.approved_by,
-                tags=self.metadata_tags,
+                tags=self._redact_value(self.metadata_tags),
                 case_id=self.case_id,
                 governance={"org_root": self.org_root} if self.org_root else None,
                 release_ref=_release_ref,
@@ -1625,9 +1626,9 @@ class EpiRecorderSession:
                 created_at=self.start_time,
                 goal=self._redact_text(self.goal),
                 notes=self._redact_text(self.notes),
-                metrics=self.metrics,
+                metrics=self._redact_value(self.metrics),
                 approved_by=self.approved_by,
-                tags=self.metadata_tags,
+                tags=self._redact_value(self.metadata_tags),
                 case_id=self.case_id,
                 governance={"org_root": self.org_root} if self.org_root else None,
                 release_ref=_release_ref,
@@ -2520,7 +2521,7 @@ class EpiRecorderSession:
         steps_path = Path(self.temp_dir) / "steps.jsonl"
         found: dict[str, dict[str, Any]] = {}
         try:
-            lines = steps_path.read_text(encoding="utf-8").splitlines()
+            lines = list(iter_jsonl_lines(steps_path.read_text(encoding="utf-8")))
         except Exception:
             return []
         for line in lines:
@@ -2671,8 +2672,9 @@ class EpiRecorderSession:
             import os as _os
             from pathlib import Path as _Path
 
-            _home = _os.getenv("EPI_HOME")
-            _cfg = (_Path(_home).expanduser() if _home else _Path.home() / ".epi") / "cloud.json"
+            from epi_core.paths import cloud_config_path as _cloud_config_path
+
+            _cfg = _cloud_config_path()
             if _cfg.exists():
                 _saved = _json.loads(_cfg.read_text(encoding="utf-8"))
                 if isinstance(_saved, dict):
@@ -2774,6 +2776,27 @@ class EpiRecorderSession:
         except Exception:
             # Fail closed for anything leaving the machine.
             return "[goal withheld: redaction failed]" if force else text
+
+    def _redact_value(self, value):
+        """Redact structured manifest metadata (tags, metrics) like steps.
+
+        Caller-written strings reach the signed manifest, so they get the
+        same pattern + field-name redaction as captured steps. Respects
+        ``redact=False`` (returns the value unchanged, as _redact_text does
+        without ``force``).
+        """
+        if value is None or not getattr(self, "redact", True):
+            return value
+        try:
+            redactor = getattr(self.recording_context, "redactor", None)
+            if redactor is None or not getattr(redactor, "enabled", False):
+                from epi_core.redactor import get_default_redactor
+
+                redactor = get_default_redactor(literal_secrets=self.redact_secrets)
+            redacted, _count = redactor.redact(value)
+            return redacted
+        except Exception:
+            return value
 
     def _resolve_audiences(self) -> None:
         """Decide which witnesses this run is sealed for (before signing)."""
@@ -3048,8 +3071,9 @@ def _print_witness_outcome(entry) -> None:
             import json as _json
             from pathlib import Path as _Path
 
-            _home = _os.getenv("EPI_HOME")
-            _cfg = (_Path(_home).expanduser() if _home else _Path.home() / ".epi") / "cloud.json"
+            from epi_core.paths import cloud_config_path as _cloud_config_path
+
+            _cfg = _cloud_config_path()
             if _cfg.exists():
                 _saved = _json.loads(_cfg.read_text(encoding="utf-8"))
                 if isinstance(_saved, dict):

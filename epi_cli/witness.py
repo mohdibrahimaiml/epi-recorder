@@ -22,6 +22,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from epi_core.jsonl import iter_jsonl_lines
+
 app = typer.Typer(help="Customer witness: run the receiver, retry and inspect seal reports.")
 console = Console()
 
@@ -297,7 +299,7 @@ def _load_witness_entries(
     if isinstance(doc, dict) and isinstance(doc.get("lines"), list):
         items = [item for item in doc["lines"] if isinstance(item, dict)]
     else:
-        for line in raw.splitlines():
+        for line in iter_jsonl_lines(raw):
             line = line.strip()
             if not line:
                 continue
@@ -784,7 +786,7 @@ def _fetch_text_lines(url: str, timeout: int) -> list[str]:
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.read().decode("utf-8").splitlines()
+            return list(iter_jsonl_lines(res.read().decode("utf-8")))
     except Exception as exc:
         raise CheckError(f"GET {url} failed: {exc}") from exc
 
@@ -978,7 +980,7 @@ def check(
         cps = cp_doc.get("checkpoints", [])
 
         if chain is not None:
-            lines = chain.read_text(encoding="utf-8").splitlines()
+            lines = list(iter_jsonl_lines(chain.read_text(encoding="utf-8")))
         elif offline:
             raise CheckError("offline mode needs --chain FILE")
         else:
@@ -989,7 +991,7 @@ def check(
 
         if export is not None:
             raw_lines = [
-                line for line in export.read_text(encoding="utf-8").splitlines() if line.strip()
+                line for line in iter_jsonl_lines(export.read_text(encoding="utf-8"))
             ]
             payloads = [str(e.get("payload_raw")) for e in envelopes]
             if raw_lines != payloads:

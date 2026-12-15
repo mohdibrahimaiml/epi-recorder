@@ -13,8 +13,10 @@ import hashlib
 import html
 import json
 import os
+import posixpath
 import shutil
 import struct
+import unicodedata
 import tempfile
 import threading
 import uuid
@@ -32,6 +34,7 @@ from epi_core.manifest_members import (
     member_path,
     write_manifest_members,
 )
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.schemas import ManifestModel
 from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
 
@@ -150,6 +153,7 @@ def _html_safe_json_dumps(data: object, *, indent: int | None = None) -> str:
         .replace(">", "\\u003e")
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
+        .replace("\u0085", "\\u0085")
     )
 
 
@@ -196,7 +200,7 @@ def _read_steps_if_exists(path: Path) -> list[dict]:
 
     steps: list[dict] = []
     try:
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(path.read_text(encoding="utf-8")):
             if not line.strip():
                 continue
             try:
@@ -540,9 +544,17 @@ class EPIContainer:
         if prefix == EPI_ENVELOPE_MAGIC:
             EPIContainer._read_envelope_header(epi_path)
             return EPI_CONTAINER_FORMAT_ENVELOPE
-        if zipfile.is_zipfile(epi_path):
+        if prefix == b"PK\x03\x04":
+            # Plain legacy ZIP: the archive must start at offset 0. Anything
+            # accepted by is_zipfile with bytes before the first local header
+            # is a polyglot, not a sealed .epi (QA-004).
             EPIContainer._validate_zip_payload(epi_path)
             return EPI_CONTAINER_FORMAT_LEGACY
+        if zipfile.is_zipfile(epi_path):
+            raise ValueError(
+                "Not an EPI file (unexpected bytes before the archive): "
+                "a plain legacy .epi ZIP must start at offset 0"
+            )
         raise ValueError("Not a valid .epi file: expected an EPI envelope or legacy ZIP payload")
 
     @staticmethod
@@ -724,9 +736,105 @@ class EPIContainer:
         return True, None
 
     @staticmethod
+    def _normalized_member_key(name: str) -> str:
+        """Key under which two member names collide when extracted.
+
+        Backslashes become slashes, the path is normalised (``./x`` and
+        ``x/`` both collapse), Unicode is NFC-folded and case is folded, so
+        names that would land on the same file on Windows/macOS compare
+        equal here.
+        """
+        unified = name.replace("\\", "/")
+        folded = unicodedata.normalize("NFC", unified)
+        return posixpath.normpath(folded).casefold()
+
+    @staticmethod
+    def _extra_field_tags(extra: bytes) -> list[int]:
+        tags: list[int] = []
+        offset = 0
+        while offset + 4 <= len(extra):
+            tag, size = struct.unpack_from("<HH", extra, offset)
+            tags.append(tag)
+            offset += 4 + size
+        if offset != len(extra):
+            return [-1]
+        return tags
+
+    @staticmethod
+    def _check_exact_zip_bounds(zip_path: Path) -> None:
+        """Require the ZIP to end exactly at its End-of-Central-Directory.
+
+        Bounds-checked: every offset/size read is validated against the
+        actual file size. Handles a ZIP64 locator/record pair when the
+        classic EOCD fields carry the 0xFFFF/0xFFFFFFFF sentinels.
+        """
+
+        def fail(reason: str) -> ValueError:
+            return ValueError(f"Forensic Violation: {reason}")
+
+        size = zip_path.stat().st_size
+        if size < 22:
+            raise fail("ZIP payload is truncated (no end-of-central-directory record)")
+        window_size = min(size, 22 + 65535 + 20 + 56)
+        base = size - window_size
+        with open(zip_path, "rb") as handle:
+            handle.seek(base)
+            tail = handle.read(window_size)
+            rel = tail.rfind(b"PK\x05\x06")
+            if rel < 0:
+                raise fail("ZIP payload has no end-of-central-directory record")
+            eocd = base + rel
+            if eocd + 22 > size:
+                raise fail("ZIP end-of-central-directory record is truncated")
+            try:
+                _disk, _cd_disk, _n_disk, n_total, cd_size, cd_offset, comment_len = (
+                    struct.unpack_from("<HHHHIIH", tail, rel + 4)
+                )
+            except struct.error as exc:
+                raise fail("ZIP end-of-central-directory record is truncated") from exc
+            if comment_len:
+                raise fail("archive comment present — possible injection")
+            if eocd + 22 != size:
+                raise fail(
+                    f"{size - (eocd + 22)} trailing bytes after archive — possible injection"
+                )
+            if (
+                cd_size == 0xFFFFFFFF
+                or cd_offset == 0xFFFFFFFF
+                or n_total == 0xFFFF
+            ):
+                locator_at = eocd - 20
+                if locator_at < 0:
+                    raise fail("ZIP64 locator missing before end-of-central-directory")
+                handle.seek(locator_at)
+                locator = handle.read(20)
+                if len(locator) < 20 or locator[:4] != b"PK\x06\x07":
+                    raise fail("ZIP64 locator not found before end-of-central-directory")
+                (zip64_offset,) = struct.unpack_from("<Q", locator, 8)
+                if zip64_offset + 56 > size:
+                    raise fail("ZIP64 end-of-central-directory record is out of bounds")
+                handle.seek(zip64_offset)
+                record = handle.read(56)
+                if len(record) < 56 or record[:4] != b"PK\x06\x06":
+                    raise fail("ZIP64 end-of-central-directory record not found")
+                (record_size,) = struct.unpack_from("<Q", record, 4)
+                cd_size64, cd_offset64 = struct.unpack_from("<QQ", record, 40)
+                if zip64_offset + 12 + record_size != locator_at:
+                    raise fail("ZIP64 record does not end at its locator")
+                if cd_offset64 + cd_size64 != zip64_offset:
+                    raise fail("ZIP64 central directory does not end at the ZIP64 record")
+                return
+            if cd_offset + cd_size != eocd:
+                raise fail(
+                    "central directory does not end where the "
+                    "end-of-central-directory record begins"
+                )
+
+    @staticmethod
     def _validate_zip_payload(zip_path: Path) -> None:
         if not zipfile.is_zipfile(zip_path):
             raise ValueError(f"Not a valid ZIP payload: {zip_path}")
+        EPIContainer._check_exact_zip_bounds(zip_path)
 
         with zipfile.ZipFile(zip_path, "r") as zf:
             infolist = zf.infolist()
@@ -749,6 +857,47 @@ class EPIContainer:
                 raise ValueError("Forensic Violation: 'mimetype' MUST have no comment")
             if any(info.filename == "mimetype" for info in infolist[1:]):
                 raise ValueError("Forensic Violation: duplicate 'mimetype' entry")
+            if zf.comment:
+                raise ValueError("Forensic Violation: archive comment present — possible injection")
+
+            # No member may repeat under exact or normalised comparison, and
+            # none may use an absolute/traversing path or carry free-form
+            # extra fields. Different ZIP readers resolve duplicates
+            # differently (first vs last entry), so a duplicate member is a
+            # way to show one timeline here and another elsewhere (QA-001).
+            seen: dict[str, str] = {}
+            counts: dict[str, int] = {}
+            for info in infolist:
+                name = info.filename
+                if not name or "\x00" in name:
+                    raise ValueError("Forensic Violation: archive member with an empty or NUL name")
+                unified = name.replace("\\", "/")
+                parts = unified.split("/")
+                if unified.startswith("/") or (len(unified) >= 2 and unified[1] == ":"):
+                    raise ValueError(
+                        f"Forensic Violation: archive member {name!r} has an absolute path"
+                    )
+                if ".." in parts:
+                    raise ValueError(
+                        f"Path traversal detected in .epi archive: {name}"
+                    )
+                if info.extra:
+                    tags = EPIContainer._extra_field_tags(info.extra)
+                    # A lone ZIP64 size extra (tag 0x0001) is structural, not
+                    # free-form metadata; anything else is rejected.
+                    if tags == [-1] or any(tag != 0x0001 for tag in tags):
+                        raise ValueError(
+                            f"Forensic Violation: '{name}' MUST have no extra field"
+                        )
+                key = EPIContainer._normalized_member_key(name)
+                counts[key] = counts.get(key, 0) + 1
+                seen.setdefault(key, name)
+            for key, count in counts.items():
+                if count > 1:
+                    raise ValueError(
+                        f"Forensic Violation: Archive contains {count} entries named "
+                        f"{seen[key]!r} — possible injection"
+                    )
 
             try:
                 mimetype_data = zf.read("mimetype").decode("utf-8").strip()
@@ -881,6 +1030,20 @@ class EPIContainer:
             yield payload_path
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
+
+    @staticmethod
+    @contextmanager
+    def open_validated_zip(epi_path: Path | str) -> Iterator[zipfile.ZipFile]:
+        """Open an ``.epi`` payload ZIP after full container validation.
+
+        Every member read that consumes evidence content should go through
+        here (or the ``read_member_*`` helpers, which do), so duplicate
+        members, comments, extra fields and prefix/trailing bytes are
+        rejected on every path, not only in ``epi verify``.
+        """
+        with EPIContainer._payload_zip_path(Path(epi_path)) as payload_zip:
+            with zipfile.ZipFile(payload_zip, "r") as zf:
+                yield zf
 
     @staticmethod
     def _write_envelope_from_payload(
@@ -1211,7 +1374,7 @@ class EPIContainer:
                                         pass
                                 # Check if a review.handoff step was at least logged for this rule
                                 has_handoff = False
-                                for line in steps_content.splitlines():
+                                for line in iter_jsonl_lines(steps_content):
                                     if not line.strip(): continue
                                     try: s = json.loads(line.strip())
                                     except: continue
@@ -1281,7 +1444,7 @@ class EPIContainer:
                     # AUD-CO-02: Attest the step count in the manifest so that
                     # verify can detect if steps were added or removed after signing.
                     manifest.total_steps = sum(
-                        1 for line in steps_content.splitlines() if line.strip()
+                        1 for _line in iter_jsonl_lines(steps_content)
                     )
             except Exception as _fa_err:
                 # Fail-closed policy errors must not be swallowed as analysis errors
@@ -1699,7 +1862,7 @@ class EPIContainer:
         import json as _json
         rules = []
         seen_ids = set()
-        for line in steps_content.splitlines():
+        for line in iter_jsonl_lines(steps_content):
             if not line.strip():
                 continue
             try:
@@ -2283,7 +2446,7 @@ class EPIContainer:
             return []
 
         steps: list[dict[str, Any]] = []
-        for line in raw_steps.splitlines():
+        for line in iter_jsonl_lines(raw_steps):
             line = line.strip()
             if not line:
                 continue
@@ -2358,7 +2521,14 @@ class EPIContainer:
         if not epi_path.exists():
             raise FileNotFoundError(f"EPI file not found: {epi_path}")
 
-        manifest = EPIContainer.read_manifest(epi_path)
+        try:
+            manifest = EPIContainer.read_manifest(epi_path)
+        except ValueError as exc:
+            # Container-level violations (duplicate members, bad bounds,
+            # comments/extras) are integrity failures, not exceptions:
+            # callers keying on the (ok, mismatches) contract must see
+            # (False, {"__container__": reason}), never a raise.
+            return False, {"__container__": str(exc)}
         mismatches: dict[str, str] = {}
         # Envelope header vs manifest cross-check (UUID/timestamp transplant detection)
         try:
@@ -2379,7 +2549,11 @@ class EPIContainer:
             mismatches["__envelope_header__"] = f"envelope header unreadable, transplant check skipped: {exc}"
         temp_path = EPIContainer._make_temp_dir("epi_verify_")
         try:
-            EPIContainer.unpack(epi_path, temp_path)
+            try:
+                EPIContainer.unpack(epi_path, temp_path)
+            except ValueError as exc:
+                mismatches["__container__"] = str(exc)
+                return False, mismatches
             for filename, expected_hash in manifest.file_manifest.items():
                 file_path = temp_path / filename
 

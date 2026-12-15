@@ -257,7 +257,10 @@ def _unzip_conversations(data: bytes) -> list[str]:
 
 def _from_labelled_text(text: str) -> list[dict[str, Any]] | None:
     turns: list[tuple[str, list[str]]] = []
-    for line in text.splitlines():
+    # Split on "\n" only (not splitlines()): a message containing U+2028
+    # must stay one line of its turn, and blank lines separate paragraphs.
+    for raw_line in text.split("\n"):
+        line = raw_line[:-1] if raw_line.endswith("\r") else raw_line
         m = _LABEL_RE.match(line)
         if m:
             who = (m.group("who") or m.group("who2") or "").strip()

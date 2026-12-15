@@ -112,7 +112,9 @@ def _remove_epi_block(content: str) -> str:
 
 def _ensure_recordings_dir() -> Path:
     """Ensure the default recordings directory exists."""
-    recordings_dir = Path.home() / ".epi" / "recordings"
+    from epi_core.paths import recordings_state_dir
+
+    recordings_dir = recordings_state_dir()
     recordings_dir.mkdir(parents=True, exist_ok=True)
     return recordings_dir
 

@@ -8,6 +8,13 @@ from epi_mcp import export_summary, seal_record, verify_artifact
 
 pytestmark = pytest.mark.experimental
 
+
+@pytest.fixture(autouse=True)
+def _mcp_output_root(tmp_path, monkeypatch):
+    # QA-013: operator output_path values must stay inside the server's
+    # output root; point it at this test's tmp dir.
+    monkeypatch.setenv("EPI_MCP_OUTPUT_DIR", str(tmp_path))
+
 @pytest.fixture
 def isolated_keys(tmp_path, monkeypatch):
     monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
@@ -1176,7 +1183,11 @@ def test_verify_export_and_compare_accept_artifact_id(isolated_keys):
         assert srv.epi_verify(epi_path=a["artifact_id"])["integrity_ok"] is True
         assert srv.epi_export_summary(artifact_id=a["artifact_id"])
         assert srv.epi_compare_runs(artifact_id_a=a["artifact_id"], artifact_id_b=b["artifact_id"])
-        with pytest.raises(ValueError):
+        # QA-014: caller errors surface as ToolError (isError at the wire)
+        # carrying the specific message, not a bare ValueError.
+        from mcp.server.mcpserver.exceptions import ToolError
+
+        with pytest.raises(ToolError, match="Pass the artifact_id"):
             srv.epi_verify()
     finally:
         _current_subject.reset(tok)

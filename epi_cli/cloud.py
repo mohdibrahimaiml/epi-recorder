@@ -30,6 +30,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from epi_core.jsonl import dumps_jsonl_line, iter_jsonl_lines
+
 app = typer.Typer(help="EPI Cloud: connect this computer, push runs to your workspace, check status.")
 console = Console()
 
@@ -38,10 +40,9 @@ CONFIG_NAME = "cloud.json"
 
 
 def _state_dir() -> Path:
-    override = os.getenv("EPI_HOME")
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".epi"
+    from epi_core.paths import state_dir
+
+    return state_dir()
 
 
 def _config_path() -> Path:
@@ -89,7 +90,7 @@ def read_cloud_outbox(path: Path | None = None) -> list[dict[str, Any]]:
         if not target.is_file():
             return []
         entries: list[dict[str, Any]] = []
-        for line in target.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(target.read_text(encoding="utf-8")):
             line = line.strip()
             if not line:
                 continue
@@ -108,7 +109,7 @@ def _write_cloud_outbox_unlocked(entries: list[dict[str, Any]], path: Path) -> N
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
     tmp.write_text(
-        "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries),
+        "".join(dumps_jsonl_line(e) + "\n" for e in entries),
         encoding="utf-8",
     )
     os.replace(tmp, path)
@@ -118,7 +119,7 @@ def _append_cloud_outbox(entry: dict[str, Any], path: Path) -> None:
     from epi_core.filelock import FileLock
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
+    data = (dumps_jsonl_line(entry) + "\n").encode("utf-8")
     with _APPEND_LOCK, FileLock(path, timeout=10.0, raise_on_timeout=False):
         # O_APPEND keeps separate processes from overwriting each other's
         # entries; the lock covers Windows' emulated append.
@@ -239,11 +240,10 @@ def file_hashes(path: Path) -> tuple[str, int, int]:
 def read_manifest(path: Path) -> str:
     """Raw manifest.json text from the .epi container (client-extracted; the
     server never unzips, so a bad container fails here, not there)."""
-    import zipfile
+    from epi_core.container import EPIContainer
 
     try:
-        with zipfile.ZipFile(path) as zf:
-            return zf.read("manifest.json").decode("utf-8")
+        return EPIContainer.read_member_text(path, "manifest.json")
     except Exception as exc:
         raise ValueError(f"{path} is not a readable .epi container: {exc}") from exc
 

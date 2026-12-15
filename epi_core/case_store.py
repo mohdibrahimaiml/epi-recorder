@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from epi_core.auth_local import build_session_token, hash_session_token, verify_password
 from epi_core.capture import CaptureBatchModel, CaptureEventModel, coerce_capture_event
 from epi_core.container import EPIContainer
+from epi_core.jsonl import dumps_jsonl_line, iter_jsonl_lines
 from epi_core.schemas import ManifestModel
 from epi_core.time_utils import utc_now_iso
 
@@ -2573,7 +2574,7 @@ class CaseStore:
             manifest.total_steps = len(steps)
             if steps:
                 steps_path = temp_dir / "steps.jsonl"
-                lines = [json.dumps(step, ensure_ascii=False) for step in steps]
+                lines = [dumps_jsonl_line(step) for step in steps]
                 steps_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
             if case_payload.get("analysis") is not None:
@@ -2655,7 +2656,7 @@ class CaseStore:
                     capture_dir.mkdir(parents=True, exist_ok=True)
                     (capture_dir / "events.jsonl").write_text(
                         "\n".join(
-                            json.dumps(event, ensure_ascii=False) for event in capture_events
+                            dumps_jsonl_line(event) for event in capture_events
                         )
                         + "\n",
                         encoding="utf-8",
@@ -2722,7 +2723,7 @@ def verify_capture_checkpoints(
         return True, [], []
     events: list[dict[str, Any]] = []
     try:
-        for line in events_text.splitlines():
+        for line in iter_jsonl_lines(events_text):
             line = line.strip()
             if line:
                 event = json.loads(line)
