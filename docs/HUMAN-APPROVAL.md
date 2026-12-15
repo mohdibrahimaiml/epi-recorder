@@ -169,7 +169,12 @@ An approval whose `approval_id` is not a sealed request is listed in
 
 The short (non-`-v`) summary shows the same state as one line whenever
 the file carries approvals or `--require-human-approval` was given,
-e.g. `Approval: VERIFIED — 2 of 2 requests`.
+e.g. `Approval: VERIFIED — 2 of 2 requests`. When the only reason a
+request is unmet is that the approver’s signature is by a key this
+machine has not pinned, the line instead reads `Approval: SIGNED,
+APPROVER NOT PINNED — pin with: epi approvers add` (pin the approver key
+you confirmed out of band, then re-verify); `INCOMPLETE` is reserved
+for a request nobody has signed.
 
 `--require-human-approval` passes only when:
 

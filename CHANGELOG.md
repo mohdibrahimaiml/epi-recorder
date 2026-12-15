@@ -6,6 +6,20 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Three leftover review nits.** (1) The library-mode empty-`$EPI_HOME/keys`
+  notice now points at the caller’s code (first frame outside
+  `epi_core`/`epi_recorder`/`epi_cli`) instead of inside
+  `epi_recorder/api.py` when reached via `record()`. (2) The short
+  summary’s `Approval:` line now reads `SIGNED, APPROVER NOT PINNED — pin
+  with: epi approvers add` when the only reason a request is unmet is an
+  approver key this machine hasn’t pinned, instead of a misleading
+  `INCOMPLETE — 0 of N`. (3) An unsigned file’s next step under the
+  standard policy now says “without a signature anyone could have
+  produced it” (the strict wording is unchanged under strict). A
+  follow-up doc audit (every `epi …` command/flag in the docs, every
+  relative link, every Python block) found no broken links and one
+  non-compiling RFC signature block, fixed; `epi annex`/`connect`/
+  `gateway`/`integrate` remain enterprise-package stubs by design.
 - **Two small text fixes:** `epi cloud push --help` no longer prints a
   literal `Push ~N%% of runs` (the skipped-by-sample message had the
   same doubled percent), and the website README’s link to
