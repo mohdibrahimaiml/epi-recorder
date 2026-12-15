@@ -547,6 +547,11 @@ def run(
     metric: list[str] | None = typer.Option(None, "--metric", help="Key=value metrics (can be used multiple times)"),
     approved_by: str | None = typer.Option(None, "--approved-by", help="Person who approved this workflow"),
     tag: list[str] | None = typer.Option(None, "--tag", help="Tags for categorizing this workflow (can be used multiple times)"),
+    capture_scope: list[str] | None = typer.Option(
+        None,
+        "--capture-scope",
+        help="Declared capture surface (can be used multiple times; or set EPI_CAPTURE_SCOPE).",
+    ),
     with_viewer: bool = typer.Option(
         False,
         "--with-viewer",
@@ -565,6 +570,7 @@ def run(
         metric=metric,
         approved_by=approved_by,
         tag=tag,
+        capture_scope=capture_scope,
         with_viewer=with_viewer,
     )
 
@@ -766,6 +772,11 @@ def record(
         help="Embed the self-opening HTML viewer (envelope-v2, larger file). "
         "Default seals a small data-only .epi that still opens via `epi view`.",
     ),
+    capture_scope: list[str] | None = typer.Option(
+        None,
+        "--capture-scope",
+        help="Declared capture surface (can be used multiple times; or set EPI_CAPTURE_SCOPE).",
+    ),
     command: list[str] = typer.Argument(..., help="Command to execute after --"),
 ):
     from epi_cli.record import record as record_command
@@ -779,6 +790,7 @@ def record(
         no_redact=no_redact,
         include_all_env=include_all_env,
         with_viewer=with_viewer,
+        capture_scope=capture_scope,
         command=command,
     )
 

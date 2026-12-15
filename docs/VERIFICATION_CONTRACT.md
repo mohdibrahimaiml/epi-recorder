@@ -198,6 +198,20 @@ Sprint rule: external/claim use requires `--policy strict` (unknown sealer FAILs
 
 Strict is the pass/fail gate: a WARN exits non-zero so a CI script cannot pass a
 run that captured nothing. Code 2 distinguishes "not proven" from "failed".
+
+**What a strict PASS needs.** Beyond integrity, a provable step chain and a
+pinned signer, strict requires *proven completeness*: every recorded
+request/response pair must carry `epi-operation/v1` identity, and a capture
+scope must be declared **and observed**. A scope can be declared from every
+entry point: `record(..., capture_scope=[...])`, the `EPI_CAPTURE_SCOPE`
+environment variable (comma-separated, read by `record()` when no argument
+is given — an explicit argument wins), `epi run` / `epi record
+--capture-scope <surface>` (repeatable), or `pytest --epi-capture-scope
+<surface>`. Unknown surface names are rejected with the valid names listed,
+exactly as in the SDK. The bundled demo declares `agent framework` and
+records its pairs with identity helpers, so after `epi keys trust default`
+the demo file passes `--policy strict` (exit 0) — see
+`tests/test_capture_scope_cli.py`.
 The recommended
 customer/bank/auditor command is:
 

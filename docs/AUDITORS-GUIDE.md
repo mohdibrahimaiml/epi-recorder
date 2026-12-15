@@ -41,6 +41,13 @@ evidence is only a WARN and exits `0`. For a written
 record, add `--report verification_report.txt`. For machine-readable output,
 add `--json`.
 
+The bundled demo is a strict PASS you can reproduce yourself: it records
+its tool/LLM/approval pairs with operation identity and declares
+`capture_scope=["agent framework"]`, so after `epi keys trust default`
+on the sealing machine, `epi verify <demo>.epi --policy strict` exits 0.
+(Files recorded with bare `log_step` pairs can never pass strict — their
+completeness is name-based — whatever scope they declare.)
+
 Before this command can PASS, you must pin the vendor's key once
 (next section).
 

@@ -64,7 +64,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 
 | Command | Purpose |
 | --- | --- |
-| `epi demo` | Start the sample refund workflow and open the case-first investigation flow in the browser. Recommended first run. Seals data-only by default; `--with-viewer` embeds the self-opening HTML viewer. When logged into EPI Cloud, also pushes and reports witness status honestly. |
+| `epi demo` | Start the sample refund workflow and open the case-first investigation flow in the browser. Recommended first run. Seals data-only by default; `--with-viewer` embeds the self-opening HTML viewer. Records with operation identity and declares `capture_scope=["agent framework"]`, so after `epi keys trust default` the demo file passes `--policy strict` (exit 0). When logged into EPI Cloud, also pushes and reports witness status honestly. |
 | `epi cloud login` | Connect this computer to EPI Cloud (device code at `/auth/device`). Alias: `epi auth login`. |
 | `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to the Evidence Room (an altered or badly signed file is refused); retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). |
 | `epi cloud keys push\|list\|revoke\|unrevoke` | Register and list **public** keys only (`*.pub`). Informational registry — not a pin. Revoke/unrevoke need a workspace owner. |
@@ -72,8 +72,8 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi enterprise setup` / `pack` / `capabilities` | EPI Enterprise: evidence kit (org trust scaffold + auditor pack). |
 | `epi import steps <input> --out <file.epi>` | Seal a step log you already have — `.jsonl`/`.ndjson`, a JSON array, or `.csv`/`.tsv`. Each record needs `kind`; `timestamp` is optional (import time is used and declared if missing). Rebuilds the hash chain at import. |
 | `epi import agt <input> --out <file.epi>` | Convert exported AGT evidence into a portable `.epi` Decision Record from a bundle JSON, evidence directory, or AGT import manifest. |
-| `epi run [script.py]` | Record a Python workflow that already emits EPI steps (prompts for a script if omitted). Data-only by default; `--with-viewer` embeds the HTML viewer. |
-| `epi record --out <file.epi> -- <cmd...>` | Record an arbitrary command with an explicit output path. Data-only by default; `--with-viewer` embeds the HTML viewer. |
+| `epi run [script.py]` | Record a Python workflow that already emits EPI steps (prompts for a script if omitted). Data-only by default; `--with-viewer` embeds the HTML viewer. `--capture-scope <surface>` (repeatable, or `EPI_CAPTURE_SCOPE`) declares the capture scope for a strict PASS. |
+| `epi record --out <file.epi> -- <cmd...>` | Record an arbitrary command with an explicit output path. Data-only by default; `--with-viewer` embeds the HTML viewer. `--capture-scope <surface>` (repeatable, or `EPI_CAPTURE_SCOPE`) declares the capture scope. |
 | `epi view <file.epi>` | Open a Decision Record in the browser review view. |
 | `epi verify <file.epi>` | Verify Decision Record integrity, signature, identity pin and policy. Auditors: `--policy strict --witness-log received.jsonl`. |
 | `epi share <file.epi>` | Upload a hosted browser link for a portable Decision Record. |
@@ -342,6 +342,7 @@ Important:
 - for guaranteed evidence capture, use `from epi_recorder import record` or a supported integration
 - for a middle ground inside `epi run`, use `get_current_session().log_step(...)`
 - for agent-shaped evidence inside `epi run`, use `get_current_session().agent_run(...)`
+- to make the sealed file strict-PASS-capable, record pairs with the identity helpers (`tool_call()`/`tool_result()`, `log_llm_request()`/`log_llm_response()`, `approval_request()`/`approval_response()`) and declare the scope: `epi run my_agent.py --capture-scope "agent framework"` (or set `EPI_CAPTURE_SCOPE=agent framework`); unknown surfaces are rejected with the valid names listed
 - if no execution steps are captured, `epi run` now exits non-zero and tells you how to fix the script
 
 Think of the evidence quality like this:

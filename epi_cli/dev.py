@@ -138,6 +138,10 @@ def run_refund_agent():
         notes=DEMO_NOTES,
         metrics=DEMO_METRICS,
         metadata_tags=DEMO_TAGS,
+        # Declared capture scope: this run's pairs are recorded with
+        # operation identity (tool_call/tool_result, log_llm_*), so after
+        # `epi keys trust default` the demo file passes --policy strict.
+        capture_scope=["agent framework"],
         # Seal the case number into the signed manifest so a reviewer can find
         # the record by order id without opening the steps.
         case_id="ORD-9001",
@@ -158,10 +162,8 @@ def run_refund_agent():
             result="review_required",
             evidence={"order_id": "ORD-9001", "amount_usd": 900, "threshold_usd": 500},
         )
-        session.log("tool.call", tool="lookup_order", input={"order_id": "ORD-9001"})
-        session.log("tool.response",
-            tool="lookup_order",
-            status="success",
+        session.tool_call("lookup_order", {"order_id": "ORD-9001"})
+        session.tool_result("lookup_order",
             output={
                 "order_id": "ORD-9001",
                 "customer_id": "CUST-9001",
@@ -174,12 +176,10 @@ def run_refund_agent():
         )
 
         # A careful refund agent verifies the customer before deciding.
-        session.log("tool.call", tool="verify_customer",
-            input={"order_id": "ORD-9001", "customer_id": "CUST-9001"})
-        session.log("tool.response",
-            tool="verify_customer",
-            status="success",
-            output={"customer_id": "CUST-9001", "verified": True},
+        session.tool_call("verify_customer",
+            {"order_id": "ORD-9001", "customer_id": "CUST-9001"})
+        session.tool_result("verify_customer",
+            {"customer_id": "CUST-9001", "verified": True},
         )
 
         # Intentional secret in content — redacted by default before seal
@@ -201,7 +201,7 @@ def run_refund_agent():
             {"role": "system", "content": "You are a refund decision agent. Be concise."},
             {"role": "user", "content": "Order ORD-9001: $900, gold customer, 12 days old. Approve?"},
         ]
-        session.log("llm.request", provider="openai", model=model, messages=msgs)
+        session.log_llm_request(model, {"provider": "openai", "messages": msgs})
 
         import time as _time
         _t0 = _time.time()
@@ -225,17 +225,17 @@ def run_refund_agent():
               "(refunds above $500 need a manager).")
         print(f"Model: {short}")
 
-        session.log("llm.response",
-            provider="openai",
-            model=model,
-            choices=[{"message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}],
-            usage={
+        session.log_llm_response({
+            "provider": "openai",
+            "model": model,
+            "choices": [{"message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}],
+            "usage": {
                 "prompt_tokens": getattr(getattr(response, "usage", None), "prompt_tokens", 38),
                 "completion_tokens": getattr(getattr(response, "usage", None), "completion_tokens", 28),
                 "total_tokens": getattr(getattr(response, "usage", None), "total_tokens", 66),
             },
-            latency_seconds=_latency,
-        )
+            "latency_seconds": _latency,
+        })
         if os.environ.get("EPI_DEMO_WITH_APPROVAL"):
             # Recorded before the decision, so approval-before-action rules
             # can grade it. The reviewer is the pinned demo approver
@@ -248,17 +248,15 @@ def run_refund_agent():
                     from epi_cli.dev import DEMO_APPROVER_NAME as _approver_name
                 except Exception:
                     _approver_name = ""
-            session.log("agent.approval.request",
+            session.approval_request("approve_refund",
                 approval_id=DEMO_APPROVAL_ID,
-                action="approve_refund",
+                reason="Refund exceeds the auto-approval threshold.",
                 customer_id="CUST-9001",
-                amount_usd=900,
-                reason="Refund exceeds the auto-approval threshold.")
-            session.log("agent.approval.response",
-                approval_id=DEMO_APPROVAL_ID,
-                action="approve_refund",
+                amount_usd=900)
+            session.approval_response("approve_refund",
                 approved=True,
                 reviewer=_approver_name,
+                approval_id=DEMO_APPROVAL_ID,
                 amount_usd=900)
         session.log("agent.decision",
             decision="approve_refund",

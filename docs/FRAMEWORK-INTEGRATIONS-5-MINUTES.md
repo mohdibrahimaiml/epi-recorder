@@ -233,7 +233,7 @@ pytest --epi --epi-dir=evidence
 pytest --epi --epi-on-pass
 ```
 
-Use this when you want artifacts from failing tests with almost no application code changes. Files go to `./test-evidence/` by default, one per failing test (`--epi-on-pass` keeps passing tests too); a re-run replaces the file for the same test.
+Use this when you want artifacts from failing tests with almost no application code changes. Files go to `./test-evidence/` by default, one per failing test (`--epi-on-pass` keeps passing tests too); a re-run replaces the file for the same test. Add `--epi-capture-scope "agent framework"` (repeatable, or set `EPI_CAPTURE_SCOPE`) when the test body records identity-carrying pairs (`tool_call()`/`tool_result()` via `get_current_session()`) — with a pinned sealer that is what lets the sealed test evidence pass `--policy strict`.
 
 ## After capture
 

@@ -22,6 +22,40 @@ from epi_core.workspace import create_recording_workspace
 console = Console()
 
 
+def resolve_capture_scope(flag_values) -> list[str] | None:
+    """Effective capture-scope declaration for CLI entry points.
+
+    Explicit `--capture-scope` values win; otherwise `EPI_CAPTURE_SCOPE`
+    (comma-separated) supplies them — the same fallback `record()` uses,
+    so a child process recording through the SDK declares the same scope.
+    Validates with the SDK's own rules (unknown names raise ValueError
+    listing the valid surfaces). Returns None when nothing is declared.
+    """
+    if flag_values:
+        declared = [str(v).strip() for v in flag_values if str(v).strip()]
+    elif os.environ.get("EPI_CAPTURE_SCOPE"):
+        declared = [
+            s.strip() for s in os.environ["EPI_CAPTURE_SCOPE"].split(",") if s.strip()
+        ]
+    else:
+        return None
+    if not declared:
+        return None
+    from epi_core.capture_scope import normalize_declaration
+
+    normalize_declaration(declared)  # validate; raises with the valid names
+    return declared
+
+
+def seal_capture_scope_declaration(workspace: Path, declared: list[str] | None) -> None:
+    """Write the declaration sidecar into a recording workspace for pack()."""
+    if not declared:
+        return
+    from epi_core.capture_scope import normalize_declaration, write_declaration
+
+    write_declaration(Path(workspace), normalize_declaration(declared))
+
+
 def http_url_only(url: str) -> str:
     """Return the URL if its scheme is http(s), else raise.
 
