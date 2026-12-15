@@ -28,6 +28,7 @@ NOT_CAPTURED = [
 
 REDACTED_MARKER = "[REDACTED]"
 
+
 # Step kinds counted as tool activity in seal summaries.
 def _trust_command(sealed: dict) -> str | None:
     """`epi keys trust` for this signer. Pinning from a .epi needs the
@@ -41,7 +42,7 @@ def _trust_command(sealed: dict) -> str | None:
         pk = EPIContainer.read_manifest(Path(sealed["epi_path"])).public_key
         if pk:
             return (
-                f'epi keys trust {sealed["filename"]} --name <label> '
+                f"epi keys trust {sealed['filename']} --name <label> "
                 f'--fingerprint "{key_fingerprint(pk)}"'
             )
     except Exception:
@@ -66,6 +67,7 @@ def _count_occurrences(value: Any, marker: str) -> int:
     if isinstance(value, (list, tuple)):
         return sum(_count_occurrences(v, marker) for v in value)
     return 0
+
 
 # A seal must never be held hostage by a free public time-stamp service: wait a few seconds, then
 # seal without the token and say so. (The local CLI keeps its own longer default.)
@@ -94,6 +96,52 @@ MAX_LIVE_ARTIFACTS_PER_CALLER = 50
 MAX_LIVE_BYTES_PER_CALLER = 200 * 1024 * 1024
 MAX_LIVE_BYTES_TOTAL = 1024 * 1024 * 1024
 _SEAL_DIR_PREFIX = "epi_mcp_seal_"
+
+# Root for operator-chosen output_path values (QA-013): EPI_MCP_OUTPUT_DIR
+# when set, else the working directory captured at server start-up.
+_OUTPUT_ROOT = Path(os.environ.get("EPI_MCP_OUTPUT_DIR") or Path.cwd()).resolve()
+
+
+def _output_root() -> Path:
+    env = os.environ.get("EPI_MCP_OUTPUT_DIR")
+    if env:
+        return Path(env).expanduser().resolve()
+    return _OUTPUT_ROOT
+
+
+def _validate_output_path(output_path: str) -> Path:
+    """Resolve an operator output_path inside the output root, or refuse.
+
+    Refuses traversal outside the root, non-.epi suffixes, symlink
+    components, and existing non-regular/non-.epi targets. Existing regular
+    .epi files are overwritten only by seal_record's own no-overwrite
+    renaming downstream.
+    """
+    root = _output_root()
+    raw = Path(output_path)
+    lexical = (
+        Path(os.path.normpath(root / raw)) if not raw.is_absolute() else Path(os.path.normpath(raw))
+    )
+    if not lexical.is_relative_to(root):
+        raise ValueError(
+            f"output_path {output_path!r} escapes the server's output directory; "
+            "choose a path inside it (EPI_MCP_OUTPUT_DIR)."
+        )
+    if lexical.suffix != ".epi":
+        raise ValueError("output_path must end in .epi")
+    current = root
+    for part in lexical.relative_to(root).parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError(
+                f"output_path {output_path!r} contains a symbolic link; refusing to write through it."
+            )
+    resolved = lexical.resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError(f"output_path {output_path!r} escapes the server's output directory.")
+    if resolved.exists() and (resolved.is_symlink() or not resolved.is_file()):
+        raise ValueError(f"output_path {output_path!r} exists and is not a regular file.")
+    return resolved
 
 
 def purge_expired_artifacts(now: float | None = None) -> int:
@@ -166,7 +214,7 @@ def _no_trusted_timestamp(epi_path: str) -> bool:
 
     from epi_core.container import EPIContainer
 
-    if (os.environ.get("EPI_NOTARIZE", "1").strip().lower() in ("0", "false", "no", "off")):
+    if os.environ.get("EPI_NOTARIZE", "1").strip().lower() in ("0", "false", "no", "off"):
         return False
     try:
         name = "artifacts/notarization/notarization.json"
@@ -248,7 +296,15 @@ def epi_delete_artifact_tool(artifact_id: str) -> dict[str, Any]:
     path = ARTIFACTS.get(aid)
     if path is None and record is None:
         raise ValueError("That sealed file is no longer on the server.")
-    if subject != "operator" and (record is None or record[0] != owner):
+    if record is not None:
+        # Ownership is checked for everyone, operator included (QA-012):
+        # the operator's owner hash is sha256("operator")[:16], the same
+        # formula used at seal time, so it can still delete its own files.
+        if record[0] != owner:
+            raise ValueError("That sealed file is no longer on the server.")
+    elif subject != "operator":
+        # No owner record: a file the operator wrote with its own
+        # output_path. Only the operator may delete those.
         raise ValueError("That sealed file is no longer on the server.")
 
     target = Path(path) if path else None
@@ -264,8 +320,7 @@ def epi_delete_artifact_tool(artifact_id: str) -> dict[str, Any]:
         "deleted": True,
         "artifact_id": aid,
         "note": (
-            "The server's copy is gone. A copy you already downloaded is yours and "
-            "is unaffected."
+            "The server's copy is gone. A copy you already downloaded is yours and is unaffected."
         ),
     }
 
@@ -291,8 +346,13 @@ def _resolve_epi_path(epi_path: str) -> str:
     if get_current_subject() in (None, "operator"):
         return epi_path
     if re.fullmatch(r"[0-9a-f]{16}", key):
-        raise ValueError("That sealed file is no longer on the server (files are kept for 24 hours).")
-    raise ValueError("Pass the artifact_id returned by epi_seal_record. File paths are not accepted over the network.")
+        raise ValueError(
+            "That sealed file is no longer on the server (files are kept for 24 hours)."
+        )
+    raise ValueError(
+        "Pass the artifact_id returned by epi_seal_record. File paths are not accepted over the network."
+    )
+
 
 # Caller identity for the current seal operation. The HTTP layer sets
 # this from the verified credential; stdio runs are the server operator.
@@ -370,6 +430,8 @@ def epi_seal_record_tool(
         # Choosing where the server writes is for the local operator. A caller over the network
         # gets a server-managed file (which is also what the quota and retention apply to).
         output_path = None
+    if output_path is not None:
+        output_path = str(_validate_output_path(output_path))
     owner = hashlib.sha256(subject.encode("utf-8")).hexdigest()[:16]
     purge_expired_artifacts()
     if output_path is None:
@@ -386,11 +448,14 @@ def epi_seal_record_tool(
 
     _who = _describe(_current_identity.get())
     sealed["sealer_identity"] = (
-        {"verified": True,
-         "who": _who.get("email")
-         or (f"@{_who['username']}" if _who.get("username") else "")
-         or f"account {_who.get('account_id', '')[:8]}",
-         "via": _who.get("verified_by"), "note": _who["statement"]}
+        {
+            "verified": True,
+            "who": _who.get("email")
+            or (f"@{_who['username']}" if _who.get("username") else "")
+            or f"account {_who.get('account_id', '')[:8]}",
+            "via": _who.get("verified_by"),
+            "note": _who["statement"],
+        }
         if _who.get("verified")
         else {"verified": False, "note": _who["statement"]}
     )
