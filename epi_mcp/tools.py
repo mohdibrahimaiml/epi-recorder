@@ -163,16 +163,18 @@ def sweep_orphaned_seals(max_age_seconds: float = DOWNLOAD_TTL_SECONDS) -> int:
 def _no_trusted_timestamp(epi_path: str) -> bool:
     """True when notarization was attempted but produced no RFC 3161 token (service down or slow)."""
     import json as _json
-    import zipfile as _zip
+
+    from epi_core.container import EPIContainer
 
     if (os.environ.get("EPI_NOTARIZE", "1").strip().lower() in ("0", "false", "no", "off")):
         return False
     try:
-        with _zip.ZipFile(epi_path) as zf:
-            name = "artifacts/notarization/notarization.json"
-            if name not in zf.namelist():
-                return True
-            return not _json.loads(zf.read(name)).get("tsa_token_available")
+        name = "artifacts/notarization/notarization.json"
+        try:
+            data = EPIContainer.read_member_bytes(epi_path, name)
+        except Exception:
+            return True
+        return not _json.loads(data).get("tsa_token_available")
     except Exception:
         return False
 

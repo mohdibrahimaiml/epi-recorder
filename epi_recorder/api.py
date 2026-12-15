@@ -1488,9 +1488,9 @@ class EpiRecorderSession:
                 created_at=self.start_time,
                 goal=self._redact_text(self.goal),
                 notes=self._redact_text(self.notes),
-                metrics=self.metrics,
+                metrics=self._redact_value(self.metrics),
                 approved_by=self.approved_by,
-                tags=self.metadata_tags,
+                tags=self._redact_value(self.metadata_tags),
                 case_id=self.case_id,
                 governance={"org_root": self.org_root} if self.org_root else None,
                 release_ref=_release_ref,
@@ -1626,9 +1626,9 @@ class EpiRecorderSession:
                 created_at=self.start_time,
                 goal=self._redact_text(self.goal),
                 notes=self._redact_text(self.notes),
-                metrics=self.metrics,
+                metrics=self._redact_value(self.metrics),
                 approved_by=self.approved_by,
-                tags=self.metadata_tags,
+                tags=self._redact_value(self.metadata_tags),
                 case_id=self.case_id,
                 governance={"org_root": self.org_root} if self.org_root else None,
                 release_ref=_release_ref,
@@ -2775,6 +2775,27 @@ class EpiRecorderSession:
         except Exception:
             # Fail closed for anything leaving the machine.
             return "[goal withheld: redaction failed]" if force else text
+
+    def _redact_value(self, value):
+        """Redact structured manifest metadata (tags, metrics) like steps.
+
+        Caller-written strings reach the signed manifest, so they get the
+        same pattern + field-name redaction as captured steps. Respects
+        ``redact=False`` (returns the value unchanged, as _redact_text does
+        without ``force``).
+        """
+        if value is None or not getattr(self, "redact", True):
+            return value
+        try:
+            redactor = getattr(self.recording_context, "redactor", None)
+            if redactor is None or not getattr(redactor, "enabled", False):
+                from epi_core.redactor import get_default_redactor
+
+                redactor = get_default_redactor(literal_secrets=self.redact_secrets)
+            redacted, _count = redactor.redact(value)
+            return redacted
+        except Exception:
+            return value
 
     def _resolve_audiences(self) -> None:
         """Decide which witnesses this run is sealed for (before signing)."""
