@@ -2,7 +2,7 @@
 
 This folder is the **only** place to edit the public marketing site and account pages.
 
-Canonical rules (same content, longer form): [docs/WEBSITE.md](../docs/WEBSITE.md).
+Canonical rules (same content, longer form): [docs/WEBSITE.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/WEBSITE.md).
 
 | Consumer | How it uses `website/` |
 |----------|-------------------------|

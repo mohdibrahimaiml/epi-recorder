@@ -6,6 +6,12 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Two small text fixes:** `epi cloud push --help` no longer prints a
+  literal `Push ~N%% of runs` (the skipped-by-sample message had the
+  same doubled percent), and the website README’s link to
+  `docs/WEBSITE.md` is now an absolute GitHub URL so it works from every
+  generated mirror (`verify_portal/static/`, `epi-official/`, `site/`)
+  instead of resolving to a nonexistent `../docs/` in the copies.
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
