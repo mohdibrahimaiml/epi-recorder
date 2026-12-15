@@ -16,6 +16,26 @@ All notable changes to EPI Recorder are documented here.
   moved to `scripts/api_integration_smoke.py` behind a `__main__` guard.
   The other module-level generator (`tests/_gen_test_vector.py`) is
   guarded the same way.
+
+- **`epi demo --with-approval` now records the approval before the action.**
+  The demo recorded the refund decision, sealed, and only then signed a
+  case-level review — so no approval-before-action rule could ever be
+  satisfied by the demo, and docs said so. Now the demo records the
+  manager's approval request and response (reviewer `refund-manager`, the
+  pinned demo approver) before the `approve_refund` decision, under the
+  fixed `approval_id` `demo-refund-ORD-9001`, ships an `approval_guard`
+  rule for that action (grading `passed` with the flag), and signs a
+  per-request approval for that same id after sealing, which
+  `verify_human_approvals` matches to the sealed request by `approval_id`.
+  The viewer again shows the named signer (`APPROVED by refund-manager`).
+  Without `--with-approval` the demo is unchanged: no approval steps, no
+  demo rulebook (#437).
+
+- **Documentation corrections (QA-017):** the duplicate-JSON-key limitation
+  is recorded as fixed in 4.12.0 (it shipped then, not “unreleased”); the
+  release rule now states the real strict exit codes (WARN exits 2, FAIL
+  exits 1); and the README quickstart says its `s.log()` shape cannot pass
+  `--policy strict` and points to the strict-ready path.
 - **MCP: only the caller who sealed a file can delete it — operator included.**
   The local-operator subject could delete any caller's sealed file;
   ownership is now checked for every subject (the operator's own files

@@ -55,7 +55,7 @@ per decision** that leaves your platform and is checkable by the party who does 
 No API key, no account:
 
 ```python
-# demo.py
+# demo.py  (s.log() is for reading; --policy strict needs agent.tool_call(), see docs/POLICY.md)
 from epi_recorder import record, get_current_session
 
 with record("demo.epi", goal="show the golden path"):

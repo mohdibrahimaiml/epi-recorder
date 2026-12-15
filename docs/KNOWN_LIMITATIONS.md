@@ -56,7 +56,7 @@ approver key.
 
 ---
 
-## A manifest with a duplicate JSON key is refused (red-team F-07; fixed on main, unreleased)
+## A manifest with a duplicate JSON key is refused (red-team F-07; fixed in 4.12.0)
 
 **What you saw (4.11.2 and earlier):** `epi verify` passed a `manifest.json`
 that contained a duplicate JSON key.
@@ -68,7 +68,7 @@ the signature valid, while a consumer that resolves duplicates first-wins could
 read a different `goal` or `decision` than the verifier did. It was a
 display-layer divergence risk, not a signature bypass.
 
-**What is true now (main, ships in the next release):** EPI never writes a
+**What is true now (since 4.12.0):** EPI never writes a
 duplicate key, so every verifier refuses one, at any depth, before anything
 else is checked: `epi verify` (`EPIContainer.read_manifest`, exit code 1), the
 browser viewer (`epi_viewer_static/crypto.js`) and epilabs.org/verify
@@ -502,7 +502,8 @@ epi verify run.epi --policy strict --witness-log received.jsonl
 `--policy strict` FAILs unknown/unpinned sealers, unsigned artifacts, integrity
 failure, truncated payloads, and incomplete evidence (e.g. a `tool.call` with
 no `tool.response`). Scripts must rely on the exit code with
-`--policy strict`: WARN exits `0`. `standard` WARNs on unknown sealers by design
+`--policy strict`: a strict WARN exits `2` (not proven), a strict FAIL
+exits `1`. `standard` WARNs on unknown sealers by design
 (valid seal · not org pin) — never claim-ready. The `--policy` help text and
 `docs/VERIFICATION_CONTRACT.md` list every verdict; the browser verifier never
 ranks above the CLI for the same bytes.
@@ -580,6 +581,17 @@ What it does **not** prove:
   `auto (not a person)` and never satisfies human verification.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
+- **The demo is the worked example, with one honest seam.**
+  `epi demo --with-approval` records the manager's approval request and
+  response *before* the refund decision (same `approval_id`,
+  `demo-refund-ORD-9001`) and ships an `approval_guard` rule requiring that
+  approval before `approve_refund`; with the flag the rule grades `passed`.
+  The signature itself is necessarily made after sealing — that is how a
+  real approver's per-request signature works too (they sign the sealed
+  record) — and the demo's approver key is a throwaway pinned only inside
+  the demo directory, so it proves the mechanics, not a real person's
+  sign-off. Without `--with-approval` the demo is unchanged: no approval
+  steps, no demo rulebook.
 
 ## Signed release limits
 
