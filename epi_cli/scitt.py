@@ -360,21 +360,19 @@ def scitt_verify(
     stmt_path = scitt_gov.get("statement_path", "artifacts/scitt/statement.cbor")
     rcpt_path = scitt_gov.get("receipt_path", "artifacts/scitt/receipt.cbor")
 
-    # Extract artifacts from ZIP
-    import zipfile
+    # Extract artifacts through the validated container reader.
     statement_bytes: bytes | None = None
     receipt_bytes: bytes | None = None
-    with zipfile.ZipFile(epi_path, "r") as zf:
-        try:
-            statement_bytes = zf.read(stmt_path)
-        except KeyError:
-            console.print(f"[red][FAIL][/red] Statement not found in archive: {stmt_path}")
-            raise typer.Exit(1)
-        try:
-            receipt_bytes = zf.read(rcpt_path)
-        except KeyError:
-            console.print(f"[red][FAIL][/red] Receipt not found in archive: {rcpt_path}")
-            raise typer.Exit(1)
+    try:
+        statement_bytes = EPIContainer.read_member_bytes(epi_path, stmt_path)
+    except Exception:
+        console.print(f"[red][FAIL][/red] Statement not found in archive: {stmt_path}")
+        raise typer.Exit(1)
+    try:
+        receipt_bytes = EPIContainer.read_member_bytes(epi_path, rcpt_path)
+    except Exception:
+        console.print(f"[red][FAIL][/red] Receipt not found in archive: {rcpt_path}")
+        raise typer.Exit(1)
 
     # Verify statement against manifest
     try:

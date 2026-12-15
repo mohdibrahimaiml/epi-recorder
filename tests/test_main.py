@@ -562,13 +562,45 @@ class TestInitCommand:
         assert code == 1
 
 
-def _write_analyzed_artifact(path: Path, steps_recorded: int) -> None:
-    steps = "".join(f'{{"index":{i},"kind":"test","content":{{}}}}\n' for i in range(steps_recorded)).encode("utf-8")
+def _write_sealed_artifact(path: Path, analysis: dict, steps_recorded: int = 3) -> None:
+    """Seal a real (integrity-valid) artifact carrying a chosen analysis.json.
+
+    `epi analyze` now refuses files changed after sealing (QA-008), so
+    display-logic tests must use properly sealed files, not hand-built zips
+    with placeholder hashes.
+    """
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from epi_core.container import EPIContainer
+    from epi_core.trust import sign_manifest
+
+    src = path.parent / (path.stem + "-src")
+    src.mkdir(parents=True, exist_ok=True)
+    steps = "".join(
+        f'{{"index":{i},"kind":"test","content":{{}}}}\n' for i in range(steps_recorded)
+    )
+    (src / "steps.jsonl").write_text(steps, encoding="utf-8")
+    (src / "analysis.json").write_text(json.dumps(analysis), encoding="utf-8")
+    key = Ed25519PrivateKey.generate()
     manifest = ManifestModel(
         workflow_id=uuid4(),
         created_at=utc_now(),
-        file_manifest={"steps.jsonl": "placeholder"},
+        cli_command="test",
+        total_steps=steps_recorded,
     )
+    EPIContainer.pack(
+        src,
+        manifest,
+        path,
+        signer_function=lambda m: sign_manifest(m, key, "test"),
+        preserve_generated=True,
+        generate_analysis=False,
+        embed_viewer=False,
+        notarize=False,
+    )
+
+
+def _write_analyzed_artifact(path: Path, steps_recorded: int) -> None:
     analysis = {
         "fault_detected": False,
         "mode": "policy_grounded",
@@ -577,12 +609,7 @@ def _write_analyzed_artifact(path: Path, steps_recorded: int) -> None:
             "coverage_percentage": 0 if steps_recorded == 0 else 100,
         },
     }
-    with zipfile.ZipFile(path, "w") as zf:
-        zf.writestr("mimetype", "application/vnd.epi+zip")
-        zf.writestr("manifest.json", manifest.model_dump_json())
-        zf.writestr("steps.jsonl", steps)
-        zf.writestr("analysis.json", json.dumps(analysis))
-        zf.writestr("viewer.html", "<html></html>")
+    _write_sealed_artifact(path, analysis, steps_recorded=steps_recorded)
 
 
 class TestAnalyzeCommand:
@@ -612,11 +639,6 @@ class TestAnalyzeCommand:
     def test_primary_fault_overrides_false_fault_detected_flag(self, tmp_path):
         from epi_cli.main import analyze
         artifact = tmp_path / "contradictory.epi"
-        manifest = ManifestModel(
-            workflow_id=uuid4(),
-            created_at=utc_now(),
-            file_manifest={"steps.jsonl": "placeholder"},
-        )
         analysis = {
             "fault_detected": False,
             "mode": "policy_grounded",
@@ -630,12 +652,7 @@ class TestAnalyzeCommand:
                 "plain_english": "A prohibited secret-like token was found in output.",
             },
         }
-        with zipfile.ZipFile(artifact, "w") as zf:
-            zf.writestr("mimetype", "application/vnd.epi+zip")
-            zf.writestr("manifest.json", manifest.model_dump_json())
-            zf.writestr("steps.jsonl", '{"index":0,"kind":"test","content":{}}\n')
-            zf.writestr("analysis.json", json.dumps(analysis))
-            zf.writestr("viewer.html", "<html></html>")
+        _write_sealed_artifact(artifact, analysis, steps_recorded=3)
 
         mock_console = _mock_console()
         with patch("epi_cli.main.console", mock_console):
@@ -649,11 +666,6 @@ class TestAnalyzeCommand:
         from epi_cli.main import analyze
 
         artifact = tmp_path / "secondary_only.epi"
-        manifest = ManifestModel(
-            workflow_id=uuid4(),
-            created_at=utc_now(),
-            file_manifest={"steps.jsonl": "placeholder"},
-        )
         analysis = {
             "fault_detected": True,
             "mode": "policy_grounded",
@@ -667,12 +679,7 @@ class TestAnalyzeCommand:
                 }
             ],
         }
-        with zipfile.ZipFile(artifact, "w") as zf:
-            zf.writestr("mimetype", "application/vnd.epi+zip")
-            zf.writestr("manifest.json", manifest.model_dump_json())
-            zf.writestr("steps.jsonl", '{"index":0,"kind":"test","content":{}}\n')
-            zf.writestr("analysis.json", json.dumps(analysis))
-            zf.writestr("viewer.html", "<html></html>")
+        _write_sealed_artifact(artifact, analysis, steps_recorded=3)
 
         mock_console = _mock_console()
         with patch("epi_cli.main.console", mock_console):

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from epi_core.container import EPIContainer
+from epi_core.jsonl import iter_jsonl_lines
 
 
 def _resolve_agent_identity_from_manifest(manifest: Any) -> Optional[Dict[str, Any]]:
@@ -267,7 +268,7 @@ def _read_steps_jsonl(path: Path) -> List[Dict[str, Any]]:
         text = Path(path).read_text(encoding="utf-8")
     except Exception:
         return steps
-    for line in text.splitlines():
+    for line in iter_jsonl_lines(text):
         line = line.strip()
         if not line:
             continue

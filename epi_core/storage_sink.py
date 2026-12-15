@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from epi_core.jsonl import dumps_jsonl_line, iter_jsonl_lines
+
 STORAGE_URL_ENV = "EPI_STORAGE_URL"
 STORAGE_ENDPOINT_ENV = "EPI_STORAGE_ENDPOINT"
 STORAGE_REGION_ENV = "EPI_STORAGE_REGION"
@@ -271,7 +273,7 @@ def _read_outbox(path: Path) -> list[dict]:
         if not path.is_file():
             return []
         entries = []
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(path.read_text(encoding="utf-8")):
             line = line.strip()
             if not line:
                 continue
@@ -293,7 +295,7 @@ def _rewrite_outbox(entries: list[dict], path: Path) -> None:
     with _OutboxFileLock(path, timeout=30.0):
         tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
         tmp.write_text(
-            "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries),
+            "".join(dumps_jsonl_line(e) + "\n" for e in entries),
             encoding="utf-8",
         )
         os.replace(tmp, path)
