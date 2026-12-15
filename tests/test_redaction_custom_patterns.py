@@ -145,3 +145,50 @@ def test_env_patterns_are_applied_inside_nested_structures(
     assert count == 1
     assert "acme_abcdefghijkl" not in str(out)
     assert "HMAC-SHA256" in out["messages"][0]["content"]
+
+
+# ---------------------------------------------------------------------------
+# Whole-value windowed scanning: a user pattern must be applied past the
+# first 1 MiB too, not just to a bounded head with the tail appended raw.
+# ---------------------------------------------------------------------------
+
+_ONE_MIB = 1024 * 1024
+_SECRET = "acme_abcdefghijkl"
+
+
+def test_custom_pattern_secret_past_one_mib_is_redacted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        REDACT_PATTERNS_ENV_VAR,
+        '[{"pattern": "acme_[a-z]{12}", "description": "Acme key"}]',
+    )
+    value = "a" * (_ONE_MIB + 10) + _SECRET + "b" * 100
+    out, count = _redact(value)
+    assert count >= 1
+    assert _SECRET not in out
+    assert "Acme key" in out
+
+
+def test_custom_pattern_secret_straddling_window_boundary_is_redacted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        REDACT_PATTERNS_ENV_VAR,
+        '[{"pattern": "acme_[a-z]{12}", "description": "Acme key"}]',
+    )
+    # Starts 5 chars before the 1 MiB boundary, ends after it.
+    value = "a" * (_ONE_MIB - 5) + _SECRET + "b" * 100
+    out, count = _redact(value)
+    assert count >= 1
+    assert _SECRET not in out
+
+
+def test_custom_pattern_long_value_without_secret_is_unchanged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(REDACT_PATTERNS_ENV_VAR, '["acme_[a-z]{12}"]')
+    value = "a" * (_ONE_MIB + 5000)
+    out, count = _redact(value)
+    assert count == 0
+    assert out == "a" * (_ONE_MIB + 5000)

@@ -1,8 +1,8 @@
-# EPI File Format Specification v4.12.7
+# EPI File Format Specification v4.12.8
 
 **Status:** Active  
 **Date:** 2026-11-08  
-**Version:** 4.12.7  
+**Version:** 4.12.8  
 **Category:** Standards Track
 
 ---
@@ -161,6 +161,25 @@ from byte 0.
 `mimetype` MUST be the first entry in the ZIP and MUST be stored (Method 0,
 uncompressed). This convention follows the Open Document Format and EPUB
 standards.
+
+### 3.1c Container byte coverage
+
+Which archive bytes the seal covers, and which are rejected outright:
+
+- **Covered:** every member's *contents*, by SHA-256 in the signed
+  `file_manifest`. Reordering members (with `mimetype` still first) does
+  not change any member's contents, so it does not change the verdict.
+- **Not covered:** member order (beyond `mimetype` first) and entry
+  timestamps. They carry no evidence meaning.
+- **Rejected outright** (verification fails): duplicate member names —
+  including names that collide after path normalisation, Unicode NFC
+  folding or case folding, and directory entries that shadow a file name;
+  absolute paths, `..` components and drive letters; an archive comment;
+  per-member extra fields (other than a structural ZIP64 size extra);
+  bytes before the ZIP payload (a bare ZIP must start with `PK\x03\x04`
+  at offset 0) and bytes after the end-of-central-directory record. The
+  central directory must end exactly where the end-of-central-directory
+  record begins (for ZIP64 archives, where the ZIP64 record begins).
 
 ### 3.2 Optional Files
 
@@ -618,6 +637,13 @@ A `KNOWN` identity resolved only from the signer's own `did:web` document is
 still `KNOWN` for policy purposes but is described as
 `SIGNER SELF-ASSERTED (DID)`, never as `IDENTITY PINNED`. See
 [`docs/VERIFICATION_CONTRACT.md`](../VERIFICATION_CONTRACT.md).
+
+Identity resolution order is: revoked → local pin → `did:web` → public
+registry listing/revocation. Verification is **offline by default**: the
+`did:web` and registry steps run only when the verifier explicitly opts in
+(`epi verify --online` or `EPI_VERIFY_ONLINE=1`); strict policy never goes
+online. Offline, a synced local registry copy (downloaded once with
+`epi keys registry sync`) is honoured instead, with its sync date shown.
 
 ---
 

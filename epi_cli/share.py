@@ -68,7 +68,9 @@ def _offline_share_dir(*, local_mode: bool = False) -> Path | None:
         raw = os.getenv("EPI_SHARE_OFFLINE")
         if raw:
             return Path(raw).expanduser().resolve()
-        default = Path.home() / ".epi" / "shares"
+        from epi_core.paths import shares_dir
+
+        default = shares_dir()
         default.mkdir(parents=True, exist_ok=True)
         return default
     raw = os.getenv("EPI_SHARE_OFFLINE")

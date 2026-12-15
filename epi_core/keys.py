@@ -216,17 +216,41 @@ def _dir_has_keys(path: Path) -> bool:
         return False
 
 
+_EMPTY_EPI_HOME_NOTICE_SHOWN = False
+
+
+def _warn_empty_epi_home(base: Path, chosen: Path) -> None:
+    """One-time notice when EPI_HOME keys are empty but ~/.epi/keys has keys."""
+    global _EMPTY_EPI_HOME_NOTICE_SHOWN
+    if _EMPTY_EPI_HOME_NOTICE_SHOWN:
+        return
+    real_home_keys = Path.home() / ".epi" / "keys"
+    if chosen.resolve() == real_home_keys.resolve():
+        return
+    if _dir_has_keys(chosen) or not _dir_has_keys(real_home_keys):
+        return
+    _EMPTY_EPI_HOME_NOTICE_SHOWN = True
+    import warnings
+
+    warnings.warn(
+        f"EPI_HOME is set ({base}), so keys are read from {chosen} (empty). "
+        f"Your keys in {real_home_keys} are not used. Copy them if you meant "
+        f"to: cp {real_home_keys}/* {chosen}/  — or set EPI_KEYS_DIR explicitly.",
+        UserWarning,
+        stacklevel=3,
+    )
+
+
 def _resolve_default_keys_dir() -> Path:
     """Resolve a writable default keys directory with fallbacks.
 
-    Precedence: ``EPI_KEYS_DIR`` > ``EPI_HOME`` > ``~/.epi/keys`` > ``cwd``.
-    ``EPI_HOME`` names the state dir (same convention as telemetry), so keys
-    live at ``$EPI_HOME/keys`` (with legacy ``$EPI_HOME/.epi/keys`` honoured).
-
-    Anti-confusion rule: when ``EPI_HOME`` is set but holds no keys while the
-    real-home keystore does, we keep using the real-home keystore *and* warn
-    loudly instead of silently switching to a fresh empty keystore (which
-    would surface as a baffling "key not found").
+    Precedence: ``EPI_KEYS_DIR`` > ``$EPI_HOME/keys`` > ``~/.epi/keys`` >
+    ``cwd`` (see ``epi_core.paths``). When ``EPI_HOME`` is set, keys live
+    in ``$EPI_HOME/keys`` whether or not keys exist there yet — there is
+    never a fallback to ``~/.epi/keys`` (the legacy ``$EPI_HOME/.epi/keys``
+    layout is still honoured when it already holds keys). An empty
+    ``$EPI_HOME/keys`` next to a populated ``~/.epi/keys`` prints a
+    one-time notice instead of silently switching keystores.
 
     The tmpdir fallback is now fail-closed: it will only be used if
     EPI_ALLOW_TMP_KEYS=1 is set, or if the caller explicitly passes a
@@ -234,7 +258,7 @@ def _resolve_default_keys_dir() -> Path:
     because keys in tmpdir may be lost on reboot and make artifacts
     permanently unverifiable.
     """
-    import warnings
+    from epi_core import paths as _paths
 
     env_dir = os.environ.get("EPI_KEYS_DIR")
     if env_dir:
@@ -244,30 +268,18 @@ def _resolve_default_keys_dir() -> Path:
     else:
         epi_home = os.environ.get("EPI_HOME")
         if epi_home:
-            base = Path(epi_home).expanduser()
-            home_style = base / "keys"
+            base = _paths.state_dir()
+            home_style = _paths.keys_dir()
             nested_style = base / ".epi" / "keys"
             for epi_candidate in (home_style, nested_style):
                 if _dir_has_keys(epi_candidate):
                     if _is_writable_dir(epi_candidate):
                         return epi_candidate
-            real_home_keys = Path.home() / ".epi" / "keys"
-            if _dir_has_keys(real_home_keys):
-                warnings.warn(
-                    f"EPI_HOME is set ({base}) but holds no keys; using existing "
-                    f"keystore at {real_home_keys}. Set EPI_KEYS_DIR explicitly "
-                    "to choose, or generate keys under EPI_HOME.",
-                    UserWarning,
-                    stacklevel=2,
-                )
-                if _is_writable_dir(real_home_keys):
-                    return real_home_keys
-            # Newcomer path: no keys anywhere — create under EPI_HOME so a
-            # user setting only EPI_HOME finds their keys where they look.
             if _is_writable_dir(home_style):
+                _warn_empty_epi_home(base, home_style)
                 return home_style
     candidates = [
-        Path(env_dir).expanduser() if env_dir else Path.home() / ".epi" / "keys",
+        _paths.keys_dir(),
         Path.cwd() / ".epi" / "keys",
     ]
     # Check primary candidates first

@@ -1813,7 +1813,12 @@ def verify_command(
     offline: bool = typer.Option(
         False,
         "--offline",
-        help="No network: skip DID resolution and remote fetches (local pins still apply).",
+        help="No network (the default): skip DID resolution and remote fetches (local pins still apply).",
+    ),
+    online: bool = typer.Option(
+        False,
+        "--online",
+        help="Allow network identity checks (DID:WEB resolution and trust-registry fetch). Off by default; EPI_VERIFY_ONLINE=1 is equivalent. Strict policy never goes online.",
     ),
     witness_log: Path | None = None,
     witness_pubkey: str | None = None,
@@ -1851,6 +1856,7 @@ def verify_command(
     web = _option_flag(web)
     qr = _option_flag(qr)
     offline = _option_flag(offline)
+    online = _option_flag(online)
     from typer.models import OptionInfo as _OptionInfo
 
     if isinstance(expect_policy, _OptionInfo):
@@ -1977,10 +1983,19 @@ def verify_command(
     # needs it (a signed approval answers the request it names) and so does the
     # human-approval report further down.
     _human_cached = None
-    registry = TrustRegistry()
+    # QA-011: offline by default. Network identity checks (DID:WEB, remote
+    # registry) happen only with --online / EPI_VERIFY_ONLINE=1, and never
+    # under strict. --offline wins over --online when both are given.
+    _online_effective = (
+        (online or os.environ.get("EPI_VERIFY_ONLINE", "").strip().lower() in ("1", "true", "yes", "on"))
+        and not offline
+    )
+    registry = TrustRegistry(online=_online_effective)
     # WP-SEC-4: strict is always local-only — no network at all. A remote
     # listing can never satisfy a strict identity requirement.
-    registry.offline = bool(offline) or bool(strict) or policy == VerificationPolicy.STRICT
+    registry.offline = (
+        not _online_effective or bool(strict) or policy == VerificationPolicy.STRICT
+    )
 
     try:
         # ========== STEP 1: STRUCTURAL VALIDATION ==========
@@ -2009,10 +2024,9 @@ def verify_command(
         except Exception as e:
             _has_sig = False
             try:
-                import zipfile as _zf
-
-                with _zf.ZipFile(epi_file) as _z:
-                    _has_sig = bool(json.loads(_z.read("manifest.json")).get("signature"))
+                _has_sig = bool(
+                    json.loads(EPIContainer.read_member_bytes(epi_file, "manifest.json")).get("signature")
+                )
             except Exception:
                 pass
             _handle_verification_error(
@@ -3720,20 +3734,21 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _notar_present = False
         try:
             epi_path = Path(epi_file) if isinstance(epi_file, str) else epi_file
-            from zipfile import ZipFile
-            with ZipFile(epi_path, "r") as zf:
-                if "artifacts/notarization/notarization.json" in zf.namelist():
-                    notar_data = json.loads(zf.read("artifacts/notarization/notarization.json"))
-                    _notar_present = True
-                    provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
-                    tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
-                    gen_time = notar_data.get("tsa_genTime") or ""
-                    notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
-                    if tsa_url:
-                        notarization_status += f" via {_rich_escape(tsa_url)}"
-                    if gen_time:
-                        notarization_status += f" · genTime {_rich_escape(gen_time)}"
-                    notarization_status += "; signature not validated)"
+            notar_data = json.loads(
+                EPIContainer.read_member_bytes(
+                    epi_path, "artifacts/notarization/notarization.json"
+                )
+            )
+            _notar_present = True
+            provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
+            tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
+            gen_time = notar_data.get("tsa_genTime") or ""
+            notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
+            if tsa_url:
+                notarization_status += f" via {_rich_escape(tsa_url)}"
+            if gen_time:
+                notarization_status += f" · genTime {_rich_escape(gen_time)}"
+            notarization_status += "; signature not validated)"
         except Exception:
             pass
         content_lines.append(f"  - Notarized:    [{notarization_status}")

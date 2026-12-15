@@ -34,6 +34,12 @@ Five tools:
 
 Every check is offline. No account, no licence, no server, no network.
 
+Environment: `EPI_MCP_OUTPUT_DIR` sets the directory the local operator's
+`epi_seal_record` `output_path` must stay inside (default: the server's
+working directory at start-up). Paths outside it, non-`.epi` names, and
+symlinked components are refused. Network callers cannot choose an output
+path at all.
+
 ## Why this package exists
 
 The Official MCP Registry runs a PyPI server by installing the package and

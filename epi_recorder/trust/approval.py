@@ -122,13 +122,9 @@ class PreActionApprovalBlocked(Exception):
 
 
 def _inbox_dir() -> Path:
-    override = os.environ.get("EPI_APPROVAL_INBOX_DIR")
-    if override:
-        return Path(override).expanduser()
-    base = os.environ.get("EPI_HOME")
-    if base:
-        return Path(base).expanduser() / "approvals" / "inbox"
-    return Path.home() / ".epi" / "approvals" / "inbox"
+    from epi_core.paths import approvals_inbox_dir
+
+    return approvals_inbox_dir()
 
 
 def _used_nonce_path() -> Path:

@@ -1,6 +1,6 @@
 # EPI Policy Guide
 
-**Version:** 4.12.7  
+**Version:** 4.12.8  
 **Docs map:** [README.md](./README.md) · **Verifier contract:** [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md)
 
 `epi_policy.json` is the rulebook for an AI workflow.
@@ -396,6 +396,13 @@ Compatibility note:
 
 - EPI accepts both `prohibited_pattern` and `pattern`
 - prefer `prohibited_pattern` in new files
+- patterns are user-supplied, so they run with a **1-second timeout** on at
+  most the first **1 MiB** of each step's content. A pattern that times out
+  never hangs sealing: that rule is reported `not_checked` with the reason
+  “pattern timed out after 1s on step N — simplify the pattern” (never
+  passed), and after 3 timeouts the rule stops being evaluated for the rest
+  of the run. `epi policy lint` warns about nested quantifiers and about
+  patterns that are slow on a short adversarial input.
 
 ### `approval_guard`
 

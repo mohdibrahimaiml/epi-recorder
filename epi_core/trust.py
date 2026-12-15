@@ -348,6 +348,80 @@ def get_signer_name(signature: str | None) -> str | None:
     return parts[1]
 
 
+DEFAULT_REGISTRY_URL = "https://epilabs.org/.well-known/epi-trust-registry.json"
+
+
+def _env_wants_online() -> bool:
+    import os
+
+    return os.environ.get("EPI_VERIFY_ONLINE", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
+
+def synced_registry_path(trusted_keys_dir: Path) -> Path:
+    """Local copy of the public trust registry (``epi keys registry sync``)."""
+    import os
+
+    override = os.environ.get("EPI_SYNCED_REGISTRY_FILE")
+    if override:
+        return Path(override).expanduser()
+    return Path(trusted_keys_dir).parent / "trusted_registry.json"
+
+
+def load_synced_registry(trusted_keys_dir: Path) -> tuple[dict | None, str | None]:
+    """Return ``(registry_data, synced_date)`` from the local copy, if any."""
+    import json
+
+    path = synced_registry_path(trusted_keys_dir)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None, None
+    if not isinstance(data, dict):
+        return None, None
+    if isinstance(data.get("registry"), dict):
+        synced_at = str(data.get("synced_at") or "")[:10] or None
+        return data["registry"], synced_at
+    return data, None
+
+
+def sync_trust_registry(trusted_keys_dir: Path, registry_url: str | None = None) -> Path:
+    """Download the public trust registry once into the local synced copy."""
+    import json
+    import os
+    import urllib.request
+    from datetime import datetime, timezone
+
+    url = (
+        registry_url
+        or os.environ.get("EPI_TRUSTED_REGISTRY_URL")
+        or DEFAULT_REGISTRY_URL
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": "epi-recorder"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        status = getattr(resp, "status", 200)
+        if status != 200:
+            raise ValueError(f"registry fetch failed: HTTP {status} from {url}")
+        data = json.loads(resp.read().decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("registry response is not a JSON object")
+    path = synced_registry_path(trusted_keys_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    wrapped = {
+        "synced_at": datetime.now(timezone.utc).isoformat(),
+        "registry_url": url,
+        "registry": data,
+    }
+    tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
+    tmp.write_text(json.dumps(wrapped, indent=2, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, path)
+    return path
+
+
 class TrustRegistry:
     """
     Registry of trusted public keys for independent verification.
@@ -359,21 +433,30 @@ class TrustRegistry:
     4. Remote Anchoring (via registry_url fetching)
     """
 
-    def __init__(self, trusted_keys_dir: Path | None = None, registry_url: str | None = None):
+    def __init__(
+        self,
+        trusted_keys_dir: Path | None = None,
+        registry_url: str | None = None,
+        online: bool | None = None,
+    ):
         import os
         import warnings
 
-        env_dir = os.environ.get("EPI_TRUSTED_KEYS_DIR")
-        self.trusted_keys_dir = trusted_keys_dir or (
-            Path(env_dir) if env_dir else (Path.home() / ".epi" / "trusted_keys")
-        )
-        # Offline mode (epi verify --offline): no network at all — no DID
-        # resolution, no remote registry fetch. Local pins still apply.
-        self.offline = False
+        from epi_core import paths as _paths
+
+        self.trusted_keys_dir = trusted_keys_dir or _paths.trusted_keys_dir()
+        # Offline by default (QA-011): no network at all — no DID
+        # resolution, no remote registry fetch — unless the caller opts in
+        # with online=True or EPI_VERIFY_ONLINE=1. Local pins and a synced
+        # local registry copy still apply. (`epi verify --online` sets this;
+        # strict policy forces offline again in the CLI.)
+        if online is None:
+            online = _env_wants_online()
+        self.offline = not online
         # Default to EPI Labs public trust registry if no URL provided
         self.registry_url = registry_url or os.environ.get(
             "EPI_TRUSTED_REGISTRY_URL",
-            "https://epilabs.org/.well-known/epi-trust-registry.json",
+            DEFAULT_REGISTRY_URL,
         )
 
         # AUD-IA-04: Warn when the trust registry is stored in the same directory as the signing key
@@ -442,12 +525,14 @@ class TrustRegistry:
             if self._is_locally_pinned(public_key_hex):
                 return True, None, (
                     f"DID declared ({did}), not resolved offline; "
-                    "pinned key matches"
+                    "pinned key matches. Re-run with --online to resolve it."
                 )
             return False, None, (
                 f"DID declared ({did}), not resolved offline; "
-                "pinned key does not match" if pinned else
-                f"DID declared ({did}), not resolved offline"
+                "pinned key does not match. Re-run with --online to resolve it."
+                if pinned else
+                f"DID declared ({did}), not resolved offline. "
+                "Re-run with --online to resolve it."
             )
         try:
             from epi_core.did_web import (
@@ -580,35 +665,59 @@ class TrustRegistry:
                 # controls — that is self-assertion, not a verifier-chosen pin.
                 return trusted, name, detail, "did_web"
 
-        # 4. Remote Registry (Bootstrap / Anchor). Skipped offline.
+        # 4. Remote Registry (Bootstrap / Anchor). Fetched only when online
+        # (QA-011); offline, a synced local copy (`epi keys registry sync`)
+        # is honoured instead, with its date shown.
         # WP-SEC-4: this file is unsigned static JSON, so it can NEVER grant
         # trust — anyone who controls it could otherwise make every verifier
         # accept their key. A listing is information only (status stays
         # UNKNOWN, so standard WARNs and strict FAILs). Revocation is safe to
         # honour and is checked first so it always wins over a listing.
+        def _registry_lookup(data: dict, date_note: str):
+            if public_key_hex in (data.get("revoked_keys") or []):
+                return (
+                    False,
+                    "Unknown",
+                    f"REVOKED via remote anchor{date_note}",
+                    "remote_registry",
+                )
+            trusted = data.get("trusted_keys") or {}
+            if public_key_hex in trusted:
+                return (
+                    False,
+                    trusted[public_key_hex],
+                    "LISTED: in EPI Labs public registry "
+                    f"(informational; not a pin{date_note})",
+                    "remote_registry",
+                )
+            return None
+
+        _fetched_ok = False
         if self.registry_url and not self.offline:
             try:
-                # In a real implementation, this would use a secure fetch + cache
-                # For now, we simulate the 'Independent Verifiability' path
                 import requests
 
                 resp = requests.get(self.registry_url, timeout=5)
                 if resp.status_code == 200:
-                    remote_data = resp.json()
-                    if public_key_hex in remote_data.get("revoked_keys", []):
-                        return False, "Unknown", "REVOKED via remote anchor", "remote_registry"
-                    if public_key_hex in remote_data.get("trusted_keys", {}):
-                        return (
-                            False,
-                            remote_data["trusted_keys"][public_key_hex],
-                            "LISTED: in EPI Labs public registry (informational; not a pin)",
-                            "remote_registry",
-                        )
+                    _fetched_ok = True
+                    _hit = _registry_lookup(resp.json(), "")
+                    if _hit is not None:
+                        return _hit
             except Exception:
                 # Network or parsing failure — don't block verification.
-                # Fall through to built-in roots and UNKNOWN so offline
-                # verification remains possible.
+                # Fall through to the synced copy / UNKNOWN below.
                 pass
+        if not _fetched_ok:
+            _synced, _synced_date = load_synced_registry(self.trusted_keys_dir)
+            if _synced is not None:
+                _note = (
+                    f"; registry copy from {_synced_date}"
+                    if _synced_date
+                    else "; registry copy (undated)"
+                )
+                _hit = _registry_lookup(_synced, _note)
+                if _hit is not None:
+                    return _hit
 
         return False, None, "UNKNOWN: Identity not found in any trusted registry", "none"
 
@@ -903,10 +1012,18 @@ def create_verification_report(
     }
 
     # 3. Summary Layer (Unified state for quick lookup)
+    _completeness_issues = list(gaps)
+    if not completeness_ok and not _completeness_issues and forensic_reason:
+        _completeness_issues = [forensic_reason]
     report["summary"] = {
+        # Integrity is about the sealed bytes (hashes, sequence, chain).
+        # Completeness — gaps in the recorded evidence — is reported
+        # separately below and never makes an intact file read FAILED.
         "integrity": (
-            "VALID" if (integrity_ok and sequence_ok and completeness_ok and chain_ok) else "FAILED"
+            "VALID" if (integrity_ok and sequence_ok and chain_ok) else "FAILED"
         ),
+        "completeness": "COMPLETE" if completeness_ok else "GAPS",
+        "completeness_issues": _completeness_issues if not completeness_ok else [],
         "trust": (
             identity_status
             if signature_valid is True

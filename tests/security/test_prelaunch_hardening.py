@@ -228,19 +228,29 @@ def test_another_caller_cannot_delete_it(tmp_path):
 
 
 def test_the_operator_can_delete_any_artifact(tmp_path):
-    """12.4. Local stdio runs are the operator and may clean up anything."""
+    """12.4 (QA-012): ownership applies to the operator too — it may delete
+    its own artifacts, but another caller's file reads as a miss."""
     from epi_mcp import tools
 
     artifact_id = "3" * 16
     seal_dir = _seed_artifact(tmp_path, artifact_id, "bob")
     token = tools._current_subject.set("operator")
     try:
-        out = tools.epi_delete_artifact_tool(artifact_id)
+        with pytest.raises(ValueError, match="no longer on the server"):
+            tools.epi_delete_artifact_tool(artifact_id)
     finally:
         tools._current_subject.reset(token)
+    assert seal_dir.exists()
 
+    own_id = "4" * 16
+    own_dir = _seed_artifact(tmp_path, own_id, "operator")
+    token = tools._current_subject.set("operator")
+    try:
+        out = tools.epi_delete_artifact_tool(own_id)
+    finally:
+        tools._current_subject.reset(token)
     assert out["deleted"] is True
-    assert not seal_dir.exists()
+    assert not own_dir.exists()
 
 
 def test_deleting_an_unknown_artifact_raises():

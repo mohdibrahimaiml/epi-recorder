@@ -190,8 +190,9 @@ class TestDidWebOptionalContract:
         mock_resp.status_code = 200
         mock_resp.json.return_value = did_doc
 
+        # QA-011: DID resolution is opt-in — pass --online to resolve.
         with patch("epi_core.did_web.requests.get", return_value=mock_resp):
-            result = runner.invoke(cli_app, ["verify", "--json", str(artifact_path)])
+            result = runner.invoke(cli_app, ["verify", "--json", "--online", str(artifact_path)])
 
         assert result.exit_code == 0, f"CLI exited {result.exit_code}: {result.output}"
         report = json.loads(result.stdout)
@@ -316,7 +317,11 @@ class TestReportStructureStability:
             "steps_count",
             "verifier_version",
         }
-        assert set(report["summary"].keys()) == {"integrity", "trust", "transparency"}
+        # completeness/completeness_issues added when integrity was split
+        # from completeness (QA-003): gaps no longer read as FAILED integrity.
+        assert set(report["summary"].keys()) == {
+            "integrity", "trust", "transparency", "completeness", "completeness_issues",
+        }
         assert set(report["decision"].keys()) == {
             "policy", "status", "reason", "failure_codes",
         }
