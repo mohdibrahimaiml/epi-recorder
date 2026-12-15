@@ -1,14 +1,23 @@
 # Releasing epi-recorder
 
-**4.12.8 status (14 Dec 2026): prepared.** Security: `epi verify` trusts a
+**4.12.8 status (15 Dec 2026): published.** Security: `epi verify` trusts a
 SCITT receipt only against a service key pinned locally (`epi scitt trust`)
-and makes no SCITT network call; the viewer's Content-Security-Policy now
-applies when a `.epi` is opened directly; browser signing keys are no longer
-stored in `localStorage`. Added: policy format 1.1 with a glossary,
+and makes no SCITT network call, and a receipt for a pinned service signed
+by the wrong key now FAILs (`SCITT_RECEIPT_INVALID`); the viewer's
+Content-Security-Policy now applies when a `.epi` is opened directly; browser
+signing keys are no longer stored in `localStorage`. Fixed: recordings whose
+text contains U+2028/U+2029/U+0085 verify again (including files sealed by
+older versions). Added: policy format 1.1 with a glossary,
 `epi policy init --from RUN.epi`, rulebook fingerprints
 (`epi verify --expect-policy`), `not_checked` rules and `epi policy test`.
-Tag `v4.12.8` on the release commit; the GitHub Release publishes
-`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+Tag `v4.12.8` on `05dba6dc`, created by **Cut release** (not signed with the
+maintainer key); `epi-recorder` 4.12.8 and `epi-recorder-mcp` 4.12.8 are on
+PyPI through Trusted Publishing (both recorder files return provenance 200).
+The Windows installer, `SHA256SUMS.txt`, their Sigstore bundles, the SBOM
+and `epi-recorder-mcp-4.12.8.mcpb` are attached. The MCP Registry lists
+4.12.8 as latest with the PyPI package and the bundle (its SHA-256 matches
+the release asset), and the published bundle passed
+`scripts/smoke_mcpb.py --seal`. The user journey passed against PyPI 4.12.8.
 
 **4.12.7 status (11 Dec 2026): published.** One-click Claude Desktop install:
 each release now carries an MCP Bundle (`epi-recorder-mcp-<version>.mcpb`).
