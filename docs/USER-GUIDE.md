@@ -117,7 +117,9 @@ LangChain, Anthropic, LiteLLM, LangGraph, OpenTelemetry, pytest: [FRAMEWORK-INTE
 If the receiver will verify with `--policy strict`, add `capture_scope=[...]`
 to `record()` naming what you captured (here `["openai.chat.completions"]`).
 Without it, strict reports WARN (exit 2) even with your key pinned.
-`epi record`, `epi run` and the pytest plugin cannot declare a scope yet.
+`epi record` and `epi run` take `--capture-scope <surface>` (repeatable),
+the pytest plugin takes `--epi-capture-scope <surface>`, and `record()`
+also reads `EPI_CAPTURE_SCOPE` when no argument is given.
 Details: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
 
 **C. Wrap a script from the CLI:**
@@ -183,7 +185,7 @@ Customers and auditors should use:
 epi verify file.epi --policy strict
 ```
 
-Add `--witness-log received.jsonl` only if a witness log was actually produced. Rely on the exit code only with `--policy strict` (WARN exits 0 under the default policy).
+Add `--witness-log received.jsonl` only if a witness log was actually produced. Rely on the exit code only with `--policy strict` (WARN exits 0 under the default policy, 2 under strict). For a strict PASS the run must also use operation-identity recording (`tool_call()`/`tool_result()` and friends) with a declared capture scope — declare it via `record(..., capture_scope=[...])`, `EPI_CAPTURE_SCOPE`, `epi run`/`epi record --capture-scope`, or `pytest --epi-capture-scope`.
 
 Exact meaning of PASS / WARN / FAIL: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md).
 

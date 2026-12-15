@@ -198,6 +198,7 @@ Sprint rule: external/claim use requires `--policy strict` (unknown sealer FAILs
 
 Strict is the pass/fail gate: a WARN exits non-zero so a CI script cannot pass a
 run that captured nothing. Code 2 distinguishes "not proven" from "failed".
+
 The recommended
 customer/bank/auditor command is:
 
@@ -238,9 +239,14 @@ Use the canonical surface names (`agent framework`, `openai.chat.completions`,
 `wrap_openai` / `wrap_anthropic` wrappers and `log_llm_request()` /
 `log_llm_response()` record operation identity too. Bare `session.log()` /
 `log_step` pairs are matched by name only, so they never reach a strict PASS.
-Today only `record(..., capture_scope=...)` declares a scope: `epi run`, the
-pytest plugin and `epi demo` do not, so their files WARN (exit 2) under strict
-even with a pinned key. `epi verify -v` and `--json`
+A scope can be declared four ways: `record(..., capture_scope=...)`, the
+`EPI_CAPTURE_SCOPE` environment variable (read by `record()` when no
+argument is given; an explicit argument wins), `epi run` / `epi record
+--capture-scope <surface>` (repeatable), or `pytest --epi-capture-scope
+<surface>`. Unknown surface names are rejected with the valid names listed,
+exactly as in the SDK. The demo declares `agent framework` and records with
+operation identity, so its file passes strict after `epi keys trust default`.
+`epi verify -v` and `--json`
 (`facts.capture_scope`, `facts.event_audit`) show which requirement is
 missing.
 

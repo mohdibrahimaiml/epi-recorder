@@ -59,10 +59,17 @@ Before this command can PASS:
      `agent.tool_result()`, `log_llm_request()` / `log_llm_response()`, or
      the `wrap_openai` / `wrap_anthropic` wrappers. Bare `session.log()`
      pairs are matched by name only.
+   - `epi run` / `epi record` declare a scope with `--capture-scope <surface>`
+     (or `EPI_CAPTURE_SCOPE`); the pytest plugin with `--epi-capture-scope`.
+     Files whose pairs were logged with bare `session.log()` can never pass
+     strict, whatever scope they declare: their completeness is name-based.
 
    Details: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
-   The sample files from `epi demo` and the README quickstart use
-   `session.log()`, so they WARN (exit 2) under strict by design.
+
+The bundled demo is a strict PASS you can reproduce yourself: it records with
+operation identity and declares `capture_scope=["agent framework"]`, so after
+`epi keys trust default` on the sealing machine,
+`epi verify <demo>.epi --policy strict` exits 0.
 
 ---
 

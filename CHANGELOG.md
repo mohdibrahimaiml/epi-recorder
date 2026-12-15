@@ -6,6 +6,19 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **A strict PASS is now reachable from the CLI, pytest and the demo, not
+  just the SDK.** `epi run` and `epi record` accept repeatable
+  `--capture-scope <surface>`, the pytest plugin accepts
+  `--epi-capture-scope <surface>`, and `record()` reads
+  `EPI_CAPTURE_SCOPE` (comma-separated) when no argument is given —
+  explicit values win, and unknown surfaces are rejected with the valid
+  names listed, exactly as in the SDK. The demo now records its
+  tool/LLM/approval pairs with operation identity and declares
+  `agent framework`, so after `epi keys trust default` it passes
+  `--policy strict` (exit 0); the pilot kit and starter kits do the
+  same. Identity steps also no longer false-positive the analyzer’s
+  CONTEXT_DROP heuristic: `correlation.operation_id`/`group_id` are
+  pairing metadata, now exempt from entity extraction.
 - **`epi keys trust` accepts the whole output of `epi keys export`, and
   `epi keys export --out` writes the key file.** Saving
   `epi keys export > vendor.pub` and pinning it used to fail with a raw
