@@ -476,7 +476,7 @@ epi verify case.epi --policy strict --witness-log received.jsonl
 # add --require-timestamp only if the vendor seals with a reachable timestamp service
 ```
 
-By default the output is a five-line summary; the first line is the verdict:
+By default the output is a short summary; the first line is the verdict:
 
 ```text
 $ epi verify case-002.epi --policy strict --witness-log received.jsonl
@@ -510,9 +510,15 @@ $ epi verify case-002.epi --policy strict --witness-log received.jsonl -v
 
 All verdict headlines and what they mean: [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md#reading-the-verdict).
 
+Without `-v`, the short summary shows the verdict, signer (pin name when
+pinned), the full `Result:` reason (wrapped, never truncated), timestamp,
+and — when `--witness-log` was given or the file carries approvals —
+`Witness:` / `Approval:` lines, plus one next step that never points at
+pinning a key from the file itself.
+
 ### Caveat lines
 
-When a result is weaker than it looks, `epi verify -v` prints a yellow `!` line in the report to make it explicit (the default five-line summary does not). These lines are additive — they never change the verdict.
+When a result is weaker than it looks, `epi verify -v` prints a yellow `!` line in the report to make it explicit (the default summary does not). These lines are additive — they never change the verdict.
 
 | Caveat line | When it appears |
 | --- | --- |

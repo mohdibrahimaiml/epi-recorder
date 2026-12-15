@@ -146,8 +146,10 @@ epi verify run.epi -v                           # the report shows a "Human appr
 epi verify run.epi --require-human-approval     # exit non-zero unless satisfied
 ```
 
-The default five-line summary does not mention approvals; use `-v` to see the
-`Human approval:` line, `--json` for the details, and
+The default summary shows an `Approval:` line when the file carries a
+human approval (or you require one), e.g. `Approval: VERIFIED — 1 of 1
+requests` or `Approval: INCOMPLETE — 0 of 1 requests`; use `-v` to see
+which request is missing and why, `--json` for the details, and
 `--require-human-approval` when a script must enforce them.
 
 The report gains `human_approval`: `status` (`verified` / `incomplete` / `denied`
@@ -164,6 +166,10 @@ Human approval: DENIED — refund-7 denied by alice@bank.com
 
 An approval whose `approval_id` is not a sealed request is listed in
 `approvals_not_in_run` and never makes the status `verified`.
+
+The short (non-`-v`) summary shows the same state as one line whenever
+the file carries approvals or `--require-human-approval` was given,
+e.g. `Approval: VERIFIED — 2 of 2 requests`.
 
 `--require-human-approval` passes only when:
 

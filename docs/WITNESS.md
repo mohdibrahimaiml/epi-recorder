@@ -310,8 +310,9 @@ only `0`: under the default policy `epi verify` exits `0` on WARN, and a seal
 missing from your log is only a WARN. Under strict, a seal missing from your
 log FAILs (exit `1`), and WARN exits `2`.
 
-With `-v`, the SEAL block shows one `Witness:` line (the default five-line
-summary does not show it; the verdict and exit code still reflect it):
+The SEAL block (`-v`) shows one `Witness:` line. The short default summary
+shows the same result as its own line whenever `--witness-log` was given —
+`Witness: WITNESSED (received …)` or `Witness: NOT IN YOUR LOG`:
 
 - `WITNESSED (received <time>)` — the sealed contents of this file match what
   the vendor reported (`content_digest`) at seal time. It does **not** mean

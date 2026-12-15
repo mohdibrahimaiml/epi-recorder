@@ -6,6 +6,21 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`epi verify`’s summary guidance now matches the actual trust state.**
+  The short summary’s next step no longer says “pin the sender’s key
+  (`epi keys trust <file.epi>`)” for an untrusted signer — it says to
+  confirm the sender’s current key out of band and pin a rotated key
+  obtained from them directly; on your own machine (`LOCAL`) it uses the
+  reason’s own `epi keys trust <your-key>` command. The full report’s
+  one-sentence summary is derived from the actual WARN cause (name-based
+  completeness, undeclared/unmet capture scope, pending approval, or
+  identity) instead of always blaming the signer. An unsigned file under
+  `--policy strict` now reads “Unsigned — strict requires a signature
+  from a key you pinned” (decision stays FAIL). A signer pinned via
+  `did.json` shows its pin name instead of the key-id hex. The short
+  summary also shows `Witness:`/`Approval:` lines whenever those checks
+  were requested or the file carries approvals, and the `Result:` line
+  wraps instead of being truncated with `…` on narrow terminals.
 - **Two state files now honour `EPI_HOME` like everything else.** The
   witness outbox (`epi_core/webhook.py`) resolved to
   `~/.epi/witness_outbox.jsonl` with only a raw, unexpanded `EPI_HOME`

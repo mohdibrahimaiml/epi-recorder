@@ -246,7 +246,7 @@ missing.
 
 ### CLI output
 
-By default `epi verify` prints a five-line summary. Its first line is the
+By default `epi verify` prints a short summary. Its first line is the
 decision:
 
 | First line | Decision |
@@ -256,9 +256,10 @@ decision:
 | `✘ Intact, but the requirement was not met` | FAIL: seal intact, a requirement failed |
 | `✘ Changed after sealing — do not rely on it` | FAIL: integrity or signature |
 
-`Signer:`, `Result:` (the decision and reason, cut at the terminal width),
-`Timestamp:` and `Next step:` follow. Witness and human-approval results are
-shown only with `-v` and in `--json`.
+`Signer:`, `Result:` (the decision and reason; long lines wrap),
+`Timestamp:` and `Next step:` follow. A `Witness:` line appears when
+`--witness-log` was given, and an `Approval:` line when the file carries
+or the policy requires a human approval.
 
 ### CLI headlines (`-v`)
 
@@ -279,6 +280,18 @@ identity:
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` | FAIL | Seal fine; another requirement failed (unpinned sealer under `strict`, revoked key (`Status: REVOKED`), incomplete evidence under `strict` (`Reason: Evidence incomplete (Strict Policy requires full telemetry coverage)`), `--require-timestamp` without a valid token, ...). `Reason:` names it. |
 
 Real samples of each: [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md#real-samples).
+
+Without `-v`, the short summary prints the verdict, signer (pin name when
+pinned), `Result:` reason **wrapped in full** (never ellipsized), a
+`Timestamp:` line, `Witness:`/`Approval:` lines when those checks were
+requested or the file carries approvals, and one next step. That next
+step never directs pinning from the file itself: an untrusted signer
+points out-of-band confirmation (or pinning a rotated key obtained from
+the sender), and a `LOCAL` sealer points at pinning your own key with
+the reason’s own command. In the full report, the one-sentence summary
+is derived from the actual WARN cause — identity, name-based
+completeness, undeclared/unmet capture scope, or pending approval —
+not a fixed identity sentence.
 
 ### Browser verifier parity
 

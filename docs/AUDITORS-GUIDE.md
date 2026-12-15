@@ -160,7 +160,7 @@ it sealed FAIL with `Status: REVOKED` under the default and strict policies. `ep
 
 ## Reading the verdict
 
-By default `epi verify` prints a five-line summary (epi-recorder 4.12.8, a
+By default `epi verify` prints a short summary (epi-recorder 4.12.8, a
 pinned vendor, `--policy strict`):
 
 ```text
@@ -180,9 +180,9 @@ Full detail: add -v
 | `✘ Changed after sealing — do not rely on it` | FAIL: the file was altered |
 
 The `Signer:` line says `— pinned`, `— key on this computer, not pinned`, or
-`— not pinned`. The `Result:` line is cut at the terminal width; add `-v` for
-the full reason. Witness and human-approval results are shown only with `-v`
-(or in `--json`), so check them there or rely on the exit code.
+`— not pinned`. Long lines wrap. When you pass `--witness-log`, a `Witness:`
+line is added; when the file carries a human approval (or you require one),
+an `Approval:` line is added. `-v` gives the full report.
 
 With `-v` you get the full report. Its first line (the panel title) is the
 headline. These are all of them, with real samples below.
@@ -203,6 +203,21 @@ headline. These are all of them, with real samples below.
 | `✘ FAIL — NOT A KEY YOU TRUST` | FAIL | The seal is valid but was made by a key other than the one(s) you pinned. | Reject unless the vendor explains (e.g. key rotation) **and** you pin the new key after confirming it. |
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` | FAIL | Contents and signature are fine, but a requirement you asked for is not met: an unpinned sealer under `--policy strict`, no valid timestamp under `--require-timestamp`, incomplete evidence under `--policy strict`, or a seal that is not in your witness log under `--policy strict`. The `Reason:` line says which. | Pin the key (out of band), ask the vendor why the file carries no valid timestamp, or see "Evidence incomplete" below. |
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` with IDENTITY `Status: REVOKED` | FAIL | Contents and signature are fine, but the sealing key is one you revoked (`epi keys revoke`). | Reject unless you revoked by mistake; undo with `epi keys unrevoke <name>`. |
+
+Without `-v`, `epi verify` prints a short summary instead of the full
+report: the verdict line, `Signer:` (the **pin name** when the key is
+pinned — including pins made from a `did.json` — otherwise the key id),
+`Result:` (the full reason, wrapped — never truncated with `…`), a
+`Timestamp:` line, `Witness:` / `Approval:` lines whenever a witness log
+was checked or the file carries approvals, and one `Next step:` line.
+That next step never tells you to pin a key from the file itself: for an
+untrusted signer it says to confirm the sender’s current key out of band
+(or pin a rotated key obtained from them directly), and on the sealing
+machine itself (`LOCAL`) it gives your own key’s pin command. In the
+full (`-v`) report, the “In one sentence” line names the actual reason a
+WARN was issued (name-based completeness, undeclared or unmet capture
+scope, pending approval, or identity) rather than always blaming the
+signer.
 
 Below the headline, read three blocks:
 
@@ -255,7 +270,7 @@ whose vendor key was pinned as `vendor.pub`. Output trimmed to the header and
 relevant lines; fingerprints and timestamps shown as placeholders. The PASS
 sample was regenerated with epi-recorder 4.12.8; the others come from earlier
 4.x releases and still match the 4.12.8 wording. Exact spacing can change
-without changing a verdict. Without `-v` each case prints the five-line
+without changing a verdict. Without `-v` each case prints the short
 summary described in "Reading the verdict".
 
 **Pinned vendor, strict policy** (`exit 0`). The run declared its capture
