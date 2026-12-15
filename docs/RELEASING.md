@@ -409,9 +409,9 @@ once PyPI shows the version and its attestations.
 6. **Run the user journey against PyPI**: **Actions → User journey → Run
    workflow**, *What to install* = `pypi`, *Version* = the new version. This is
    what a new user gets from `pip install epi-recorder`; it fails if PyPI serves
-   any other version. Then re-run **User journey** in PRIVATE-EPI: its `release`
-   leg installs the newest epi-recorder from PyPI with epi-enterprise, so a
-   public change that breaks paying customers shows up the same day.
+   any other version. Then re-run the enterprise user journey: it installs the
+   newest epi-recorder from PyPI with epi-enterprise, so a public change that
+   breaks paying customers shows up the same day.
 
 Leaving step 1 undone is the failure this list exists to prevent: the site would
 advertise a version that pip cannot install.

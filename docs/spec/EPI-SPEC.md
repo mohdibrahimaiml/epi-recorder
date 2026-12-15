@@ -199,6 +199,25 @@ Which archive bytes the seal covers, and which are rejected outright:
 | `artifacts/sbom/` | CycloneDX SBOM artifacts |
 | `artifacts/agt_export.json` | AGT compliance export |
 
+### 3.2b Signed sidecar members
+
+Signed data added after spec 4.9.0 is stored as ordinary ZIP members, listed
+in `file_manifest` (so covered by the signature through their hashes), rather
+than as new top-level manifest fields: a new top-level field would change the
+signature preimage for verifiers that drop unknown fields. A verifier reads
+them as members; their absence never changes the verdict of an older file.
+
+| Member | Content |
+|------|---------|
+| `artifacts/manifest.json` | Capture manifest: capture path, instrumented, activated and active surfaces, declared surfaces, known gaps, recorder version |
+| `artifacts/capture_scope.json` | Caller's capture-scope declaration (`scheme: "epi-capture-scope/v1"`, `declared`, `exclusions`, `declaration_source`, `enforcement`). From spec 4.12.0, `--policy strict` WARNs when no declaration is present (see VERIFICATION_CONTRACT, "What a strict PASS needs") |
+| `artifacts/seal_chain.json` | `{"seal_chain": {...}}`: audience, ledger id, key fingerprint, `seq`, `prev_seq`, `prev_content_digest` (see WITNESS.md) |
+| `artifacts/seal_chains.json` | Salted per-audience commitments when one seal reports to several audiences |
+| `artifacts/case_id.json` | `{"case_id": "..."}` |
+| `artifacts/record_kind.json` | `{"record_kind": "release"}` for release records |
+| `artifacts/release_ref.json` | `{"release_ref": {...}, "runtime_components": [...]}` |
+| `release.json` | Release document written by `epi release create` |
+
 ### 3.3 Reserved Root Names
 
 The names `mimetype`, `manifest.json`, `viewer.html`, and `VERIFY.txt` are
@@ -243,6 +262,15 @@ canonical hash of the manifest object itself.
 | `metrics` | object | Key-value metrics (values: number or string) |
 | `source` | object | Integration metadata: `integration`, `framework`, `agent` |
 | `total_steps` | integer | Total number of steps recorded |
+| `total_llm_calls` | integer or null | Number of LLM calls recorded |
+| `total_validators` | integer or null | Number of validator results recorded |
+| `passed` | integer or null | Validator results with `result: "pass"` |
+| `failed` | integer or null | Validator results with `result: "fail"` |
+| `corrected` | integer or null | Validator results with `result: "corrected"` (output auto-fixed) |
+
+The five counters above are present in every manifest the reference recorder
+writes and are `null` unless an integration fills them; a verifier MUST NOT
+treat `null` as zero.
 | `approved_by` | string | Identity of approving reviewer |
 | `tags` | array of string | Categorization tags |
 | `viewer_version` | string | Preferred viewer shell version |

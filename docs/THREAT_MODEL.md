@@ -208,7 +208,7 @@ strict` FAILs such a file, and `standard` WARNs rather than printing a clean
 PASS. Current releases always seal a chained timeline.
 
 **Test:** `tests/adversarial/test_chain_policy.py`,
-`tests/adversarial/test_completeness.py`, `tests/adversarial/test_integrity.py`.
+`tests/test_run_verify.py` (chain breaks), `tests/test_viewer_sections.py` (re-signed reordered steps).
 
 ---
 
@@ -238,9 +238,10 @@ replaces the public key — or simply publishes their own DID document.
 
 **Why EPI cannot fully prevent this:** DID:WEB resolves to a web server. The
 server is chosen by the *file's author*, not by the verifier. Under the
-default (`standard`) policy a DID-resolved key makes `identity.status = KNOWN`,
-and a file that is entirely attacker-authored therefore verifies as
-**PASS / KNOWN**.
+`standard` policy with `--online`, a DID-resolved key makes
+`identity.status = KNOWN`, and a file that is entirely attacker-authored
+therefore verifies as **PASS / KNOWN**. Verify is offline by default, so a
+plain `epi verify` no longer resolves the DID: the verifier has to opt in.
 
 The red team measured this end to end: an artifact signed with an
 attacker-generated key, declaring `did:web:attacker.example`, whose DID
@@ -269,8 +270,8 @@ tell a real pin from self-assertion.
 **Residual:** `--policy strict` remains the defence, and it never resolves a
 DID at all (strict is local-only). Two further notes:
 
-- Under `standard`, resolving a DID makes an **outbound request to a host the
-  file chose**. There is no host allowlist, so a malicious artifact can point
+- Under `standard` with `--online`, resolving a DID makes an **outbound
+  request to a host the file chose** (without `--online`, no request is made). There is no host allowlist, so a malicious artifact can point
   the verifier at an arbitrary destination (verifier IP/UA disclosure, and an
   SSRF pivot towards internal ranges).
 - `strict` forces `registry.offline`. SCITT is covered separately: verify
