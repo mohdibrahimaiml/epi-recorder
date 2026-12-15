@@ -65,7 +65,7 @@ def test_did_resolution_failure_falls_back_gracefully():
         public_key="a" * 64,
         governance={"did": "did:web:example.com"},
     )
-    registry = TrustRegistry()
+    registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
 
     with patch(
         "epi_core.did_web.resolve_did_web",
@@ -105,7 +105,7 @@ def test_trust_registry_did_match():
         }],
     }
 
-    registry = TrustRegistry()
+    registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
     with patch("epi_core.did_web.resolve_did_web", return_value=did_doc):
         with patch("epi_core.did_web.extract_ed25519_key", return_value=public_key_hex):
             is_trusted, name, detail = registry.verify_key_trust(
@@ -127,7 +127,7 @@ def test_trust_registry_did_mismatch():
         }],
     }
 
-    registry = TrustRegistry()
+    registry = TrustRegistry(online=True)  # QA-011: resolution is opt-in
     with patch("epi_core.did_web.resolve_did_web", return_value=did_doc):
         with patch("epi_core.did_web.extract_ed25519_key", return_value="b" * 64):
             is_trusted, name, detail = registry.verify_key_trust(

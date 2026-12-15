@@ -27,6 +27,7 @@ from epi_core.container import (
     EPI_CONTAINER_FORMAT_ENVELOPE,
     EPI_CONTAINER_FORMAT_LEGACY,
 )
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.schemas import ManifestModel
 from epi_core.trust import verify_embedded_manifest_signature
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
@@ -111,7 +112,7 @@ def _count_recorded_steps(workspace: Path) -> int:
 
     if not content:
         return 0
-    return len([line for line in content.splitlines() if line.strip()])
+    return len(list(iter_jsonl_lines(content)))
 
 
 def _summarize_recording_steps(workspace: Path) -> tuple[int, set[str]]:
@@ -121,7 +122,7 @@ def _summarize_recording_steps(workspace: Path) -> tuple[int, set[str]]:
         return 0, set()
 
     try:
-        lines = timeline_path.read_text(encoding="utf-8").splitlines()
+        lines = list(iter_jsonl_lines(timeline_path.read_text(encoding="utf-8")))
     except Exception:
         return 0, set()
 

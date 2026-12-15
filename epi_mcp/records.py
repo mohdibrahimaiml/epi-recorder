@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from epi_core.container import EPIContainer
+from epi_core.jsonl import dumps_jsonl_line
 from epi_core.keys import KeyManager
 from epi_core.schemas import ManifestModel
 from epi_core.trust import (
@@ -375,7 +376,7 @@ def seal_record(
 
     workdir = Path(tempfile.mkdtemp(prefix="epi_mcp_seal_"))
     (workdir / "steps.jsonl").write_text(
-        "\n".join(json.dumps(s, ensure_ascii=False) for s in steps) + "\n",
+        "\n".join(dumps_jsonl_line(s) for s in steps) + "\n",
         encoding="utf-8",
     )
     (workdir / "environment.json").write_text(

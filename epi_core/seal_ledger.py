@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from epi_core.filelock import FileLock
+from epi_core.jsonl import dumps_jsonl_line
 
 STATE_VERSION = 1
 GENESIS = "genesis"
@@ -58,13 +59,9 @@ _LOCAL_LOCK = threading.Lock()
 
 def ledger_dir() -> Path:
     """Directory holding one state file per signing key."""
-    override = os.environ.get("EPI_SEAL_LEDGER_DIR")
-    if override:
-        return Path(override).expanduser()
-    base = os.environ.get("EPI_HOME")
-    if base:
-        return Path(base).expanduser() / "seal_ledger"
-    return Path.home() / ".epi" / "seal_ledger"
+    from epi_core.paths import seal_ledger_dir
+
+    return seal_ledger_dir()
 
 
 def _safe_fingerprint(key_fingerprint: str) -> str:
@@ -226,7 +223,7 @@ def _write_state(path: Path, state: dict[str, Any]) -> None:
 def _append_log(path: Path, record: dict[str, Any]) -> None:
     """Append one committed/burned record to the key's local history."""
     try:
-        data = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
+        data = (dumps_jsonl_line(record) + "\n").encode("utf-8")
         fd = os.open(str(path), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
         try:
             view = memoryview(data)

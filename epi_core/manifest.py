@@ -26,6 +26,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from epi_core.jsonl import iter_jsonl_lines
+
 MANIFEST_SCHEMA_VERSION = "1.0"
 
 # Static, versioned list of what this recorder version cannot see.
@@ -156,7 +158,7 @@ def _read_steps(source_dir: Path) -> list[dict[str, Any]]:
         return []
     steps: list[dict[str, Any]] = []
     try:
-        for line in steps_path.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(steps_path.read_text(encoding="utf-8")):
             if line.strip():
                 try:
                     steps.append(json.loads(line))
@@ -174,7 +176,7 @@ def _read_gateway_sidecar(source_dir: Path) -> list[dict[str, Any]]:
         p = source_dir / name
         if p.exists():
             try:
-                for line in p.read_text(encoding="utf-8").splitlines():
+                for line in iter_jsonl_lines(p.read_text(encoding="utf-8")):
                     if line.strip():
                         try:
                             out.append(json.loads(line))

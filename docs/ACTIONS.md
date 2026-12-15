@@ -1,6 +1,6 @@
 # GitHub Actions shipped in this repo
 
-**Product version:** 4.12.7.
+**Product version:** 4.12.8.
 
 Two kinds live here: composite actions under `.github/actions/`, used by path
 (`owner/repo/.github/actions/<name>@ref`), and the repository-root `action.yml`,

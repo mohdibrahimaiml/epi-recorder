@@ -575,18 +575,30 @@ async function auditStepChain(steps,specVersion){
   return true;
 }
 
-function auditStepCount(steps,manifest){
+function auditStepCount(steps,manifest,rawText,stepsHashOk){
   var total=unwrapNum(manifest.total_steps);
-  if(total===undefined||total===null)return true;
-  return steps.length===total;
+  if(total===undefined||total===null)return{ok:true,legacy:false};
+  if(steps.length===total)return{ok:true,legacy:false};
+  // Legacy miscount (pre-QA-009 writers): total_steps was computed with
+  // splitlines(), which also breaks on U+2028/U+2029/U+0085 inside step
+  // text. Accept only when steps.jsonl is hash-verified (stepsHashOk) and
+  // the legacy count over the raw text explains total exactly — the count
+  // is then a fixed function of signed bytes.
+  if(stepsHashOk&&typeof rawText==='string'){
+    var parts=rawText.split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/);
+    var legacy=0;
+    for(var i=0;i<parts.length;i++){if(parts[i].trim())legacy++;}
+    if(legacy===total)return{ok:true,legacy:true};
+  }
+  return{ok:false,legacy:false};
 }
 
-async function auditSteps(steps,manifest){
+async function auditSteps(steps,manifest,rawText,stepsHashOk){
   var seq=auditStepSequence(steps);
   var comp=auditStepCompleteness(steps);
   var chain=await auditStepChain(steps,manifest&&manifest.spec_version);
-  var count=auditStepCount(steps,manifest);
-  return{sequence_ok:seq,completeness_ok:comp,chain_ok:chain,step_count_ok:count};
+  var count=auditStepCount(steps,manifest,rawText,stepsHashOk);
+  return{sequence_ok:seq,completeness_ok:comp,chain_ok:chain,step_count_ok:count.ok,step_count_legacy_miscount:count.legacy};
 }
 
 // ── Signed approvals (review ledger, 1.2.0) ─────────────────────────────────
@@ -729,9 +741,10 @@ async function processFile(f){
     report.metadata.created_at=manifest.created_at||'?';
 
     // Check 3: steps.jsonl — parse and count steps
-    var steps=[],stepsFile=zip.file('steps.jsonl');
+    var steps=[],stepsFile=zip.file('steps.jsonl'),stepsRawText=null;
     if(stepsFile){
       var st=await stepsFile.async('string');
+      stepsRawText=st;
       var lines=st.split('\n');
       for(var si=0;si<lines.length;si++){
         var line=lines[si].trim();
@@ -774,11 +787,13 @@ async function processFile(f){
     if(viewerNote)report.facts.viewer_note=viewerNote;
 
     // Check 5: forensic audits on the step timeline
-    var forensic=await auditSteps(steps,manifest);
+    var stepsHashOk=!mismatches['steps.jsonl'];
+    var forensic=await auditSteps(steps,manifest,stepsRawText,stepsHashOk);
     report.facts.sequence_ok=forensic.sequence_ok;
     report.facts.completeness_ok=forensic.completeness_ok;
     report.facts.chain_ok=forensic.chain_ok;
     report.facts.step_count_ok=forensic.step_count_ok;
+    report.facts.step_count_legacy_miscount=!!forensic.step_count_legacy_miscount;
     // File-hash integrity only (matches Python). Completeness gaps are not a broken seal.
     // Zero files checked is not a pass: an empty file_manifest proves nothing.
     var hashesOk=Object.keys(mismatches).length===0&&checked>0;

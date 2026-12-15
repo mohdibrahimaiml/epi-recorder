@@ -31,6 +31,7 @@ import typer
 from rich.console import Console
 
 from epi_core.container import EPIContainer, _html_safe_json_dumps
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
 from epi_core.trust import create_verification_report, verify_embedded_manifest_signature
 from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
@@ -134,7 +135,9 @@ def _get_persistent_viewer_dir(epi_path: Path) -> Path:
     cache_key = hashlib.md5(  # nosec B324
         f"{epi_path.absolute()}|{mtime}".encode(), usedforsecurity=False
     ).hexdigest()[:10]
-    cache_dir = Path.home() / ".epi" / "view-cache" / f"{epi_path.stem}_{cache_key}"
+    from epi_core.paths import view_cache_dir
+
+    cache_dir = view_cache_dir() / f"{epi_path.stem}_{cache_key}"
     cache_dir.mkdir(parents=True, exist_ok=True)
     return cache_dir
 
@@ -617,7 +620,7 @@ def _read_steps_if_exists(path: Path) -> list[dict]:
         return []
     steps: list[dict] = []
     try:
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(path.read_text(encoding="utf-8")):
             if not line.strip():
                 continue
             try:
