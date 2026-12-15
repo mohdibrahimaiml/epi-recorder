@@ -1,107 +1,107 @@
-"""
-Standalone integration smoke for the Python API.
+"""Integration tests for the Python API (`epi_recorder.api.record`).
 
-This file is intentionally executable as a script for manual verification.
-It is not part of the regular pytest suite.
+These used to be a script with module-level code: pytest collected it
+(because the name matches `test_*.py`), so every xdist worker ran four
+`record(...)` blocks at import time, writing fixed file names into the
+shared current working directory — racing each other and polluting the
+repo root. They are real tests now: each scenario writes under `tmp_path`
+and asserts what the script only printed (file exists, `epi verify`
+integrity OK, expected step kinds). The manual script lives on, guarded,
+at `scripts/api_integration_smoke.py`.
 """
 
-from pathlib import Path
+from __future__ import annotations
+
 import json
 import zipfile
+from pathlib import Path
 
+import pytest
+from typer.testing import CliRunner
+
+from epi_cli.main import app as cli_app
 from epi_recorder.api import record
 
-
-ARTIFACT_DIR = Path("epi-recordings")
-ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+runner = CliRunner()
 
 
-def _print_header(title: str) -> None:
-    print(title)
-    print("=" * 60)
+@pytest.fixture(autouse=True)
+def _isolated_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    monkeypatch.setenv("EPI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("EPI_KEYS_DIR", str(tmp_path / "home" / "keys"))
 
 
-_print_header("Testing EPI Recorder Python API Integration")
+def _steps(epi_path: Path) -> list[dict]:
+    with zipfile.ZipFile(epi_path) as zf:
+        raw = zf.read("steps.jsonl").decode("utf-8")
+    return [json.loads(line) for line in raw.split("\n") if line.strip()]
 
-# Test 1: Basic recording
-print("\n1. Test: Basic Recording")
-with record(str(ARTIFACT_DIR / "test_integration_basic.epi"), workflow_name="Integration Test"):
-    print("   OK Recording context entered")
-    result = 42 * 2
-    print(f"   OK Calculation: {result}")
 
-print("   OK .epi file created: epi-recordings/test_integration_basic.epi")
+def _assert_verifies(epi_path: Path) -> None:
+    assert epi_path.exists(), f"recording did not create {epi_path}"
+    result = runner.invoke(cli_app, ["verify", str(epi_path), "--json"])
+    text = result.output or ""
+    report = json.loads(text[text.find("{") : text.rfind("}") + 1])
+    assert result.exit_code == 0, result.output
+    assert report["facts"]["integrity_ok"] is True, report["facts"]
 
-# Test 2: With manual logging
-print("\n2. Test: Manual Logging")
-with record(str(ARTIFACT_DIR / "test_integration_manual.epi"), workflow_name="Manual Log Test") as epi:
-    print("   OK Recording started")
-    epi.log_step("data.load", {"rows": 1000, "columns": 10})
-    print("   OK Logged data loading")
-    epi.log_step("processing.complete", {"status": "success", "duration": 1.5})
-    print("   OK Logged processing")
 
-print("   OK .epi file created: epi-recordings/test_integration_manual.epi")
+def test_basic_recording(tmp_path: Path):
+    epi_path = tmp_path / "epi-recordings" / "test_integration_basic.epi"
+    with record(str(epi_path), workflow_name="Integration Test"):
+        result = 42 * 2
+        assert result == 84
 
-# Test 3: With artifact
-print("\n3. Test: Artifact Capture")
-test_file = Path("test_artifact.txt")
-test_file.write_text("This is a test artifact", encoding="utf-8")
+    _assert_verifies(epi_path)
+    kinds = [s.get("kind") for s in _steps(epi_path)]
+    assert kinds == ["session.start", "environment.captured", "session.end"]
 
-with record(str(ARTIFACT_DIR / "test_integration_artifact.epi"), workflow_name="Artifact Test") as epi:
-    print("   OK Recording started")
-    epi.log_artifact(test_file)
-    print("   OK Artifact captured")
 
-test_file.unlink()
-print("   OK .epi file created: epi-recordings/test_integration_artifact.epi")
+def test_manual_logging(tmp_path: Path):
+    epi_path = tmp_path / "epi-recordings" / "test_integration_manual.epi"
+    with record(str(epi_path), workflow_name="Manual Log Test") as epi:
+        epi.log_step("data.load", {"rows": 1000, "columns": 10})
+        epi.log_step("processing.complete", {"status": "success", "duration": 1.5})
 
-# Test 4: Error handling
-print("\n4. Test: Error Handling")
-try:
-    with record(str(ARTIFACT_DIR / "test_integration_error.epi"), workflow_name="Error Test") as epi:
-        print("   OK Recording started")
-        epi.log_step("before.error", {"status": "ok"})
-        raise ValueError("Test error")
-except ValueError:
-    print("   OK Error caught and logged")
+    _assert_verifies(epi_path)
+    kinds = [s.get("kind") for s in _steps(epi_path)]
+    assert kinds == [
+        "session.start",
+        "data.load",
+        "processing.complete",
+        "environment.captured",
+        "session.end",
+    ]
+    load = next(s for s in _steps(epi_path) if s.get("kind") == "data.load")
+    assert load["content"]["rows"] == 1000
 
-print("   OK .epi file created: epi-recordings/test_integration_error.epi")
 
-# Verification
-print("\nVerification")
-print("=" * 60)
+def test_artifact_capture(tmp_path: Path):
+    epi_path = tmp_path / "epi-recordings" / "test_integration_artifact.epi"
+    test_file = tmp_path / "test_artifact.txt"
+    test_file.write_text("This is a test artifact", encoding="utf-8")
 
-for filename in [
-    "test_integration_basic.epi",
-    "test_integration_manual.epi",
-    "test_integration_artifact.epi",
-    "test_integration_error.epi",
-]:
-    path = ARTIFACT_DIR / filename
-    if not path.exists():
-        continue
+    with record(str(epi_path), workflow_name="Artifact Test") as epi:
+        epi.log_artifact(test_file)
 
-    with zipfile.ZipFile(path, "r") as zf:
-        files = zf.namelist()
-        has_manifest = "manifest.json" in files
-        has_steps = "steps.jsonl" in files
-        has_env = "environment.json" in files
+    _assert_verifies(epi_path)
+    kinds = [s.get("kind") for s in _steps(epi_path)]
+    assert "artifact.captured" in kinds
+    with zipfile.ZipFile(epi_path) as zf:
+        assert "artifacts/test_artifact.txt" in zf.namelist()
+        captured = zf.read("artifacts/test_artifact.txt").decode("utf-8")
+    assert captured == "This is a test artifact"
 
-        manifest = json.loads(zf.read("manifest.json"))
-        is_signed = manifest.get("signature") is not None
 
-        print(f"OK {filename}")
-        print(f"   - Structure: {'yes' if all([has_manifest, has_steps, has_env]) else 'no'}")
-        print(f"   - Signed: {'yes' if is_signed else 'no'}")
+def test_error_handling_records_the_error(tmp_path: Path):
+    epi_path = tmp_path / "epi-recordings" / "test_integration_error.epi"
+    with pytest.raises(ValueError, match="Test error"):
+        with record(str(epi_path), workflow_name="Error Test") as epi:
+            epi.log_step("before.error", {"status": "ok"})
+            raise ValueError("Test error")
 
-        steps_data = zf.read("steps.jsonl").decode("utf-8").strip()
-        step_count = len(steps_data.splitlines()) if steps_data else 0
-        print(f"   - Steps: {step_count}")
-
-print("\nAll integration checks completed.")
-print("=" * 60)
-print("\nGenerated files can be verified with:")
-print("  python -m epi_cli.main verify test_integration_basic.epi")
-print("\nView them with:")
-print("  python -m epi_cli.main view test_integration_basic.epi")
+    _assert_verifies(epi_path)
+    kinds = [s.get("kind") for s in _steps(epi_path)]
+    assert "before.error" in kinds
+    assert "session.error" in kinds

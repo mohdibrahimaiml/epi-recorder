@@ -6,6 +6,67 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The documented strict path for manual runs is now proven by tests, and
+  the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
+  all three documented outcomes against the real CLI: bare `log_step`
+  pairs never pass `--policy strict` (exit 2, name-based completeness —
+  even with `capture_scope=["agent framework"]` declared and the sealer
+  pinned); `agent.tool_call()`/`agent.tool_result()` +
+  `capture_scope=["agent framework"]` + a pinned sealer passes strict
+  (exit 0, PASS); an invented surface (`agent.my-agent`) is declaration
+  unmet (exit 2). No code change was needed — the behaviour was already
+  as documented in substance. `docs/KNOWN_LIMITATIONS.md` states the
+  manual-run rule with the test reference, and `docs/POLICY.md` gained a
+  “Capture Scope and Strict Records” section stating the proved path.
+- **`tests/test_api_integration.py` is a real test file now, and no longer
+  races itself.** It was a script with module-level recordings into fixed
+  file names in the working directory: pytest collected it anyway, so
+  under `pytest -n auto` every xdist worker sealed the same files at
+  import time (collection errors, `epi-recordings/` litter at the repo
+  root). It is now four `tmp_path` tests asserting file creation,
+  `epi verify` integrity and the expected step kinds; the manual script
+  moved to `scripts/api_integration_smoke.py` behind a `__main__` guard.
+  The other module-level generator (`tests/_gen_test_vector.py`) is
+  guarded the same way.
+
+- **`epi demo --with-approval` now records the approval before the action.**
+  The demo recorded the refund decision, sealed, and only then signed a
+  case-level review — so no approval-before-action rule could ever be
+  satisfied by the demo, and docs said so. Now the demo records the
+  manager's approval request and response (reviewer `refund-manager`, the
+  pinned demo approver) before the `approve_refund` decision, under the
+  fixed `approval_id` `demo-refund-ORD-9001`, ships an `approval_guard`
+  rule for that action (grading `passed` with the flag), and signs a
+  per-request approval for that same id after sealing, which
+  `verify_human_approvals` matches to the sealed request by `approval_id`.
+  The viewer again shows the named signer (`APPROVED by refund-manager`).
+  Without `--with-approval` the demo is unchanged: no approval steps, no
+  demo rulebook (#437).
+
+- **Documentation corrections (QA-017):** the duplicate-JSON-key limitation
+  is recorded as fixed in 4.12.0 (it shipped then, not “unreleased”); the
+  release rule now states the real strict exit codes (WARN exits 2, FAIL
+  exits 1); and the README quickstart says its `s.log()` shape cannot pass
+  `--policy strict` and points to the strict-ready path.
+- **MCP: only the caller who sealed a file can delete it — operator included.**
+  The local-operator subject could delete any caller's sealed file;
+  ownership is now checked for every subject (the operator's own files
+  remain deletable by the operator, and files it wrote via its own
+  `output_path` stay operator-only). Refusals still read exactly like a
+  miss. An authenticated subject literally named `operator` is remapped so
+  it cannot gain local-operator privileges.
+- **MCP: operator `output_path` is confined to the server's output
+  directory** (`EPI_MCP_OUTPUT_DIR`, default the server's working
+  directory). Traversal, absolute escapes, non-`.epi` names and symlinked
+  components are refused; network callers' `output_path` stays ignored.
+- **MCP: tool errors are specific again.** Caller mistakes (bad values,
+  missing/sealed-elsewhere ids, quota, size) return isError results with
+  the actionable message instead of a generic “Error executing tool …”;
+  unexpected faults stay generic internal errors with details logged
+  server-side only, and server paths are scrubbed from messages to
+  network callers. Note: the MCP package (`mcp_package/`) and its bundle
+  need a release with the recorder for these server fixes to ship.
+
 - **`EPI_HOME` now isolates all EPI state, with no fallback to `~/.epi`.**
   With `EPI_HOME` set, `epi keys generate` writes to `$EPI_HOME/keys`
   (previously it failed with “already exists” whenever `~/.epi/keys`

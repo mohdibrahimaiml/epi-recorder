@@ -213,7 +213,14 @@ never counts as an approval: only an `agent.approval.response` with
 `approved: true` (or a signed pre-action `approval.response`) for the gated
 action counts, the latest response for an approval id wins, and a response
 must carry the same `approval_id`/correlation id as its request when the
-request has one.
+request has one. The demo shows the shape end to end: `epi demo
+--with-approval` records the request and response (same `approval_id`,
+reviewer `refund-manager`) before the `approve_refund` decision, ships an
+`approval_guard` rule for that action, and signs a per-request approval
+for the same id after sealing — the rule grades `passed`, and
+`verify_human_approvals` reports the requirement met. Without the flag
+the demo records no approval steps and no demo rulebook, so the run looks
+exactly as it always has.
 
 Field names match the same way: a threshold on `amount` reads a field whose
 leaf name is exactly `amount` (numeric strings like `"900"` and `"1,000"`
@@ -238,6 +245,25 @@ result (`epi analyze`, `epi review`, the viewer, export summaries), counted
 in `controls_not_checked`, and excluded from `pass_rate_percentage` (which
 is computed over checked rules only). Run `epi analyze --fail-on-not-checked`
 to make it exit 1 in CI.
+
+## Capture Scope and Strict Records
+
+`record(..., capture_scope=[...])` declares which surfaces the run claims
+to have captured; `epi verify` reports how that declaration compares with
+what was observed (`facts.capture_scope`). Surface names are the canonical
+ones (`agent framework`, `openai.chat.completions`, `anthropic.messages`,
+`gateway./v1/chat/completions`, …); invented names such as `agent.<name>`
+are not observable for a manual `agent_run()` and never match — the
+declaration reports unmet and `--policy strict` WARNs (exit 2).
+
+A manual run recorded only with bare `log_step` pairs has name-based
+completeness only, so `--policy strict` cannot pass it (exit 2) under any
+declaration. To make a manual run strict-ready: record pairs with
+`agent.tool_call()` / `agent.tool_result()` (operation identity), declare
+`capture_scope=["agent framework"]`, and verify with a pinned sealer.
+`tests/test_strict_manual_runs.py` proves each leg of this paragraph
+against the real CLI. Wrapper/gateway records carry their surface
+automatically.
 
 ## Checking a Rulebook Against Real Runs: `epi policy test`
 
