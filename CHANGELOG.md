@@ -109,6 +109,19 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The documented strict path for manual runs is now proven by tests, and
+  the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
+  all three documented outcomes against the real CLI: bare `log_step`
+  pairs never pass `--policy strict` (exit 2, name-based completeness —
+  even with `capture_scope=["agent framework"]` declared and the sealer
+  pinned); `agent.tool_call()`/`agent.tool_result()` +
+  `capture_scope=["agent framework"]` + a pinned sealer passes strict
+  (exit 0, PASS); an invented surface (`agent.my-agent`) is declaration
+  unmet (exit 2). No code change was needed — the behaviour was already
+  as documented in substance. `docs/KNOWN_LIMITATIONS.md` also no longer
+  says a strict WARN exits `0` (it exits 2; `docs/VERIFICATION_CONTRACT.md`
+  already said so), and `docs/POLICY.md` gained a “Capture Scope and
+  Strict Records” section stating the proved path.
 - **A recording whose text contains U+2028, U+2029 or U+0085 now verifies.**
   JSON-lines readers split steps on those characters as well as on the line
   break, so a genuine file (tool text copied from a PDF, Word or a web page
