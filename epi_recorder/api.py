@@ -2671,8 +2671,9 @@ class EpiRecorderSession:
             import os as _os
             from pathlib import Path as _Path
 
-            _home = _os.getenv("EPI_HOME")
-            _cfg = (_Path(_home).expanduser() if _home else _Path.home() / ".epi") / "cloud.json"
+            from epi_core.paths import cloud_config_path as _cloud_config_path
+
+            _cfg = _cloud_config_path()
             if _cfg.exists():
                 _saved = _json.loads(_cfg.read_text(encoding="utf-8"))
                 if isinstance(_saved, dict):
@@ -3048,8 +3049,9 @@ def _print_witness_outcome(entry) -> None:
             import json as _json
             from pathlib import Path as _Path
 
-            _home = _os.getenv("EPI_HOME")
-            _cfg = (_Path(_home).expanduser() if _home else _Path.home() / ".epi") / "cloud.json"
+            from epi_core.paths import cloud_config_path as _cloud_config_path
+
+            _cfg = _cloud_config_path()
             if _cfg.exists():
                 _saved = _json.loads(_cfg.read_text(encoding="utf-8"))
                 if isinstance(_saved, dict):

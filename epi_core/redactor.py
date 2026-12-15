@@ -481,12 +481,18 @@ def _load_or_generate_redaction_secret() -> bytes:
     Returns:
         32-byte secret for HMAC-SHA256 redaction.
     """
-    epi_dir = Path.home() / ".epi"
-    secret_path = epi_dir / ".redaction_secret"
+    from epi_core.paths import legacy_home_state_dir, redaction_secret_path
 
-    # Load existing secret
+    epi_dir = redaction_secret_path().parent
+    secret_path = redaction_secret_path()
+
+    # Load existing secret (state dir first, legacy ~/.epi as read fallback
+    # so an existing secret keeps producing the same placeholders).
     if secret_path.exists():
         return secret_path.read_bytes()
+    legacy_secret = legacy_home_state_dir() / ".redaction_secret"
+    if legacy_secret != secret_path and legacy_secret.exists():
+        return legacy_secret.read_bytes()
 
     # Ensure directory exists
     epi_dir.mkdir(parents=True, exist_ok=True)
@@ -929,7 +935,9 @@ def get_default_redactor(literal_secrets: List[str] | None = None) -> Redactor:
     Returns:
         Redactor: Configured redactor instance
     """
-    config_path = Path.home() / ".epi" / "config.toml"
+    from epi_core.paths import config_path as _config_path
+
+    config_path = _config_path()
     
     # Create default config if it doesn't exist
     if not config_path.exists():

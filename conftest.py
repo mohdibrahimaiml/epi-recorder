@@ -332,6 +332,21 @@ def _no_real_browser_launch(request, monkeypatch):  # type: ignore[no-untyped-de
 
 
 @pytest.fixture(autouse=True)
+def _isolated_epi_home(monkeypatch):  # type: ignore[no-untyped-def]
+    """Each test gets its own EPI_HOME state dir (QA-006).
+
+    Tests that set EPI_HOME/EPI_KEYS_DIR/EPI_TRUSTED_KEYS_DIR themselves
+    override this. The session-finish guard below fails the run if anything
+    is written under the real ~/.epi anyway.
+    """
+    import tempfile
+
+    monkeypatch.setenv("EPI_HOME", tempfile.mkdtemp(prefix="epi_home_"))
+    monkeypatch.delenv("EPI_KEYS_DIR", raising=False)
+    monkeypatch.delenv("EPI_TRUSTED_KEYS_DIR", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _isolated_trusted_keys(monkeypatch):  # type: ignore[no-untyped-def]
     """Each test gets its own trust registry dir.
 
@@ -437,14 +452,67 @@ def _changed_paths(
     return changed
 
 
+def _home_epi_snapshot() -> dict[str, tuple[int, int]]:
+    """{relative path: (size, mtime_ns)} for the real ~/.epi, capped."""
+    root = Path.home() / ".epi"
+    snapshot: dict[str, tuple[int, int]] = {}
+    if not root.is_dir():
+        return snapshot
+    count = 0
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        count += 1
+        if count > 20000:
+            break
+        try:
+            st = path.stat()
+        except OSError:
+            continue
+        snapshot[str(path.relative_to(root))] = (st.st_size, st.st_mtime_ns)
+    return snapshot
+
+
+_HOME_EPI_BASELINE: dict[str, tuple[int, int]] = {}
+
+
 def pytest_sessionstart(session):  # type: ignore[no-untyped-def]
     _require_browser_if_asked()
     snapshot = _tree_snapshot()
     if snapshot is not None:
         _TRACKED_DIFF_BASELINE["snapshot"] = snapshot
+    _HOME_EPI_BASELINE.clear()
+    _HOME_EPI_BASELINE.update(_home_epi_snapshot())
+
+
+def pytest_collection_finish(session):  # type: ignore[no-untyped-def]
+    # Snapshot after collection: import-time writes by test modules are
+    # setup, not run behaviour; the guard covers writes during the run.
+    _HOME_EPI_BASELINE.clear()
+    _HOME_EPI_BASELINE.update(_home_epi_snapshot())
 
 
 def pytest_sessionfinish(session, exitstatus):  # type: ignore[no-untyped-def]
+    # QA-006 guard: nothing may be written under the real ~/.epi during the
+    # run (tests isolate with EPI_HOME above; a write here means some state
+    # resolution still bypasses epi_core.paths).
+    try:
+        _after_home = _home_epi_snapshot()
+        _changed_home = sorted(
+            rel
+            for rel in set(_HOME_EPI_BASELINE) | set(_after_home)
+            if _HOME_EPI_BASELINE.get(rel) != _after_home.get(rel)
+        )
+        if _changed_home:
+            session.exitstatus = 1
+            print(
+                "\n[pytest-guard] Test run wrote under the real ~/.epi — "
+                f"{len(_changed_home)} path(s) (isolate with EPI_HOME):"
+            )
+            for _rel in _changed_home[:50]:
+                print(f"[pytest-guard]   {_rel}")
+    except Exception:
+        pass
     before = _TRACKED_DIFF_BASELINE.get("snapshot")
     after = _tree_snapshot()
     if before is None or after is None:

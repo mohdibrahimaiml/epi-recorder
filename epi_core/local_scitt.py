@@ -41,9 +41,9 @@ LOCAL_SCITT_SERVICE_URL = "local"
 
 
 def _state_dir() -> Path:
-    override = os.getenv("EPI_HOME")
-    base = Path(override).expanduser() if override else Path.home() / ".epi"
-    return base / "local-scitt"
+    from epi_core.paths import state_dir
+
+    return state_dir() / "local-scitt"
 
 
 def _service_private_key_path() -> Path:

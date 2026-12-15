@@ -134,7 +134,9 @@ def _get_persistent_viewer_dir(epi_path: Path) -> Path:
     cache_key = hashlib.md5(  # nosec B324
         f"{epi_path.absolute()}|{mtime}".encode(), usedforsecurity=False
     ).hexdigest()[:10]
-    cache_dir = Path.home() / ".epi" / "view-cache" / f"{epi_path.stem}_{cache_key}"
+    from epi_core.paths import view_cache_dir
+
+    cache_dir = view_cache_dir() / f"{epi_path.stem}_{cache_key}"
     cache_dir.mkdir(parents=True, exist_ok=True)
     return cache_dir
 

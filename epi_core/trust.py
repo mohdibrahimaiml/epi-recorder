@@ -363,10 +363,9 @@ class TrustRegistry:
         import os
         import warnings
 
-        env_dir = os.environ.get("EPI_TRUSTED_KEYS_DIR")
-        self.trusted_keys_dir = trusted_keys_dir or (
-            Path(env_dir) if env_dir else (Path.home() / ".epi" / "trusted_keys")
-        )
+        from epi_core import paths as _paths
+
+        self.trusted_keys_dir = trusted_keys_dir or _paths.trusted_keys_dir()
         # Offline mode (epi verify --offline): no network at all — no DID
         # resolution, no remote registry fetch. Local pins still apply.
         self.offline = False

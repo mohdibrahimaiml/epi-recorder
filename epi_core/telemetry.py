@@ -87,11 +87,9 @@ def _truthy(value: Any) -> bool:
 
 def state_dir() -> Path:
     """Return the local EPI state directory without creating it."""
+    from epi_core.paths import state_dir as _state_dir
 
-    override = os.getenv("EPI_HOME")
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".epi"
+    return _state_dir()
 
 
 def telemetry_config_path() -> Path:

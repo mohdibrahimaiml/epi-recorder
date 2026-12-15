@@ -261,10 +261,9 @@ def put_object(
 
 
 def storage_outbox_path() -> Path:
-    base = os.environ.get("EPI_HOME")
-    if base:
-        return Path(base) / "storage_outbox.jsonl"
-    return Path.home() / ".epi" / "storage_outbox.jsonl"
+    from epi_core.paths import storage_outbox_path as _storage_outbox_path
+
+    return _storage_outbox_path()
 
 
 def _read_outbox(path: Path) -> list[dict]:

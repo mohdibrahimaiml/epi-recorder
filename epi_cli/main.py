@@ -113,8 +113,10 @@ def _analyze_reviewer_guidance(has_fault: bool, steps_recorded: int) -> tuple[st
 
 def _resolve_cli_state_dir() -> Path:
     """Resolve a writable state dir for lightweight CLI probe markers."""
+    from epi_core.paths import state_dir as _state_dir
+
     candidates = [
-        Path.home() / ".epi" / "state",
+        _state_dir() / "state",
         Path(tempfile.gettempdir()) / "epi" / "state",
         Path.cwd() / ".epi" / "state",
     ]
@@ -1670,8 +1672,9 @@ def keys(
     Other actions: generate, list, export, revoke, unrevoke, bundle-export,
     bundle-import, did, remove-data.
 
-    Where data lives: private keys and trust pins are under ~/.epi/ (override
-    with EPI_KEYS_DIR or EPI_HOME); recordings are in ./epi-recordings/ and
+    Where data lives: private keys live in EPI_KEYS_DIR or $EPI_HOME/keys
+    (else ~/.epi/keys), trust pins in EPI_TRUSTED_KEYS_DIR or
+    $EPI_HOME/trusted_keys (else ~/.epi/trusted_keys); recordings are in ./epi-recordings/ and
     gateway evidence in ./evidence_vault/. `epi keys remove-data` deletes only
     rebuildable caches (the view cache) by default; add
     --include-recordings to delete recordings too. It lists every file first,
@@ -1710,33 +1713,29 @@ def keys(
         # integrity state and are never deleted, in any mode.
         import shutil as _shutil
 
-        from epi_core.telemetry import state_dir as _state_dir
+        from epi_core.paths import approver_keys_dir as _approver_keys_dir
+        from epi_core.paths import keys_dir as _keys_dir
+        from epi_core.paths import legacy_home_state_dir as _legacy_home_state_dir
+        from epi_core.paths import state_dir as _state_dir
+        from epi_core.paths import trusted_approvers_dir as _trusted_approvers_dir
+        from epi_core.paths import trusted_keys_dir as _trusted_keys_dir
 
         state = _state_dir()
-        real_epi = Path.home() / ".epi"
+        real_epi = _legacy_home_state_dir()
+        # Only the resolved state dir is a cache target: with EPI_HOME set,
+        # nothing under the real ~/.epi is listed or deleted here.
         allowed_cache_paths: list[Path] = [
-            root / "view-cache" for root in (state, real_epi)
-        ] + [
+            state / "view-cache",
             # Legacy fetched SCITT keys: verify no longer reads or writes
             # this cache (keys must be pinned), so it is safe to delete.
-            real_epi / "scitt_service_keys",
+            state / "scitt_service_keys",
         ]
 
         protected = {
-            Path(os.getenv("EPI_KEYS_DIR") or (real_epi / "keys")),
-            Path(os.getenv("EPI_TRUSTED_KEYS_DIR") or (real_epi / "trusted_keys")),
-            Path(
-                os.getenv("EPI_TRUSTED_APPROVERS_DIR")
-                or (real_epi / "trusted_approvers")
-            ),
-            Path(
-                os.getenv("EPI_APPROVER_KEYS_DIR")
-                or (real_epi / "approver_keys")
-            ),
-            state / "keys",
-            state / "trusted_keys",
-            state / "trusted_approvers",
-            state / "approver_keys",
+            _keys_dir(),
+            _trusted_keys_dir(),
+            _trusted_approvers_dir(),
+            _approver_keys_dir(),
             key_manager.keys_dir,
             trusted_keys_dir,
         }
