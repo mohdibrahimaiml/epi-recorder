@@ -17,6 +17,55 @@ All notable changes to EPI Recorder are documented here.
   with the base64 key line, hex `.pub`, signed `.epi`) with no library
   error text. `epi keys export --out <path>` is no longer silently
   ignored: it writes the PEM public key (mode 0644).
+- **`epi verify`’s summary guidance now matches the actual trust state.**
+  The short summary’s next step no longer says “pin the sender’s key
+  (`epi keys trust <file.epi>`)” for an untrusted signer — it says to
+  confirm the sender’s current key out of band and pin a rotated key
+  obtained from them directly; on your own machine (`LOCAL`) it uses the
+  reason’s own `epi keys trust <your-key>` command. The full report’s
+  one-sentence summary is derived from the actual WARN cause (name-based
+  completeness, undeclared/unmet capture scope, pending approval, or
+  identity) instead of always blaming the signer. An unsigned file under
+  `--policy strict` now reads “Unsigned — strict requires a signature
+  from a key you pinned” (decision stays FAIL). A signer pinned via
+  `did.json` shows its pin name instead of the key-id hex. The short
+  summary also shows `Witness:`/`Approval:` lines whenever those checks
+  were requested or the file carries approvals, and the `Result:` line
+  wraps instead of being truncated with `…` on narrow terminals.
+- **Two state files now honour `EPI_HOME` like everything else.** The
+  witness outbox (`epi_core/webhook.py`) resolved to
+  `~/.epi/witness_outbox.jsonl` with only a raw, unexpanded `EPI_HOME`
+  string honoured, and the file-association flag
+  (`epi_core/platform/associate.py`) was frozen under `~/.epi` at import
+  time. Both now resolve through `epi_core/paths.py`
+  (`witness_outbox_path()` / `state_file(".filetype_registered")`, the
+  latter resolved live so an `EPI_HOME` set after import counts). A
+  package-wide grep for `Path.home()` was audited in the PR: the
+  remaining hits are the resolver itself, the legacy-home notice/cleanup
+  paths, OS launcher/MIME/`~/Library` integration targets, the AWS
+  credentials lookup, and temp-workspace candidates — all deliberate.
+- **The empty-`$EPI_HOME/keys` notice no longer prints as a raw Python
+  warning.** With `EPI_HOME` set, an empty `$EPI_HOME/keys` and keys in
+  `~/.epi/keys`, every CLI command printed
+  `…/epi_core/keys.py:325: UserWarning: EPI_HOME is set …` — a source path
+  and line as customer noise. The notice now prints once per process as
+  one clean line on stderr during CLI use (same wording and copy command);
+  library callers still get `warnings.warn`, now under the dedicated
+  `EpiHomeKeyNotice` category pointed at their own code.
+
+- **The MCP desktop bundle’s sealed-file folder is now yours to choose, and
+  the default no longer depends on where the client starts the server.**
+  The `.mcpb` bundle ran via `uv run --directory ${__dirname}` with no
+  environment, and the server confined operator `output_path` values to
+  its start-up working directory — the extension’s own folder in Claude
+  Desktop (so `~/Documents/claim.epi` was refused with no setting to
+  change), or `/` for pip/uvx users launched there (no confinement at
+  all). The bundle now declares a `Folder for sealed files` user setting
+  (default `~/Documents/EPI`) passed as `EPI_MCP_OUTPUT_DIR`, and the
+  server’s default root when that is unset is `$EPI_HOME/output` if
+  `EPI_HOME` is set, else the fixed `~/Documents/EPI` (created on first
+  use) — never the start-up working directory. Escape errors name the
+  folder in use and `EPI_MCP_OUTPUT_DIR`.
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
@@ -131,6 +180,18 @@ All notable changes to EPI Recorder are documented here.
   sequence, chain); completeness is reported separately as
   `summary.completeness` (`COMPLETE`/`GAPS`) with
   `summary.completeness_issues`. Decisions are unchanged.
+
+- **The docs now match what `epi verify` does.** A doc audit against 4.12.8
+  found exit codes stated wrongly in ten places (under `--policy strict`
+  WARN exits 2, not 0); `docs/VERIFICATION_CONTRACT.md` gains "What a
+  strict PASS needs" (a pinned key, operation identity and a declared
+  `capture_scope`), linked from the auditor, onboarding, user, pilot and
+  integration guides; samples describe the default five-line output and
+  mark the full report as `-v`; the spec lists the signed sidecar members
+  and the manifest counters; about 30 commands and flags missing from
+  `docs/CLI.md` are listed; stale version headers, test paths and links are
+  corrected. `scripts/bump_doc_versions.py` now also catches the mid-line
+  "Product version X" header form it used to miss.
 
 ### Changed
 

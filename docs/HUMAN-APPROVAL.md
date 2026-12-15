@@ -50,10 +50,12 @@ The person keeps their own key. The verifier pins its public half.
 ```bash
 # 1. The person creates their own key (in the approver keys dir, never the agent keys dir)
 epi approvers keygen --name alice@bank.com
-#    prints: Fingerprint 3f78 7c9e 1a2b 4c5d
+#    prints the public key path (~/.epi/approver_keys/alice@bank.com.pub)
+#    and: Fingerprint: 3f78 7c9e 1a2b 4c5d
 
-# 2. The person reads that fingerprint to the verifier's admin by phone
-#    (never paste the key from a file the same channel sent)
+# 2. The person sends that .pub file to the verifier's admin (saved here as
+#    alice.pub) and reads the fingerprint to them by phone
+#    (never accept the fingerprint over the same channel as the file)
 
 # 3. The admin pins it, and must supply the fingerprint that was read aloud
 epi approvers add alice.pub --name alice@bank.com --fingerprint "3f78 7c9e 1a2b 4c5d"
@@ -140,9 +142,15 @@ alarm. It simply shows a signed review and never "human approved".
 ## Verification
 
 ```bash
-epi verify run.epi                              # one plain line when the run has approvals
+epi verify run.epi -v                           # the report shows a "Human approval:" line
 epi verify run.epi --require-human-approval     # exit non-zero unless satisfied
 ```
+
+The default summary shows an `Approval:` line when the file carries a
+human approval (or you require one), e.g. `Approval: VERIFIED — 1 of 1
+requests` or `Approval: INCOMPLETE — 0 of 1 requests`; use `-v` to see
+which request is missing and why, `--json` for the details, and
+`--require-human-approval` when a script must enforce them.
 
 The report gains `human_approval`: `status` (`verified` / `incomplete` / `denied`
 / `unverified` / `none` / `failed`), one entry per approval with its
@@ -158,6 +166,10 @@ Human approval: DENIED — refund-7 denied by alice@bank.com
 
 An approval whose `approval_id` is not a sealed request is listed in
 `approvals_not_in_run` and never makes the status `verified`.
+
+The short (non-`-v`) summary shows the same state as one line whenever
+the file carries approvals or `--require-human-approval` was given,
+e.g. `Approval: VERIFIED — 2 of 2 requests`.
 
 `--require-human-approval` passes only when:
 

@@ -51,8 +51,10 @@ Valid signature **does not** mean “our company” until the key is pinned.
 
 ```bash
 # Public key from the sealer machine, handed over out of band
-# (on the sealer: epi keys export > prod-sealer.txt; keep only the base64 key line)
-epi keys trust prod-sealer.b64 --name prod-sealer
+# (on the sealer: epi keys export > prod-sealer.txt — the whole saved
+# output can be pinned; trust finds the base64 key line automatically.
+# Or: epi keys export --out prod-sealer.pem writes the PEM file.)
+epi keys trust prod-sealer.txt --name prod-sealer
 # or the sealer's did.json / PEM .pub file, or --from-did did:web:vendor.com
 
 # Or export/import a bundle of public keys only

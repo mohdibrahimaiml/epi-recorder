@@ -3396,28 +3396,69 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
 
     if not integrity_ok or signature_valid is False:
         next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
+    elif signature_valid is None:
+        next_step = (
+            "Next step: ask the sender for a signed file — strict requires "
+            "a signature from a key you pinned"
+        )
+    elif id_status == "LOCAL":
+        # The reason already carries the exact command for the user's own
+        # key; the next step must use it, not the pin-the-sender line.
+        _own = identity.get("local_key_name") or identity.get("name") or "default"
+        next_step = f"Next step: pin your own key (epi keys trust {_own})"
     elif id_status not in ("KNOWN",) or pin_source == "did_web":
-        next_step = "Next step: pin the sender's key (epi keys trust <file.epi> --help)"
+        # Never point at pinning from the file itself.
+        next_step = (
+            "Next step: confirm the sender's current key out of band; if they "
+            "rotated keys, pin the new key from them "
+            "(epi keys trust <their .pub or did.json>)"
+        )
     elif status == "PASS":
         next_step = f'Next step: epi view "{epi_file}" to review the decision'
     else:
         next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
 
-    console.print(verdict, markup=False, no_wrap=True, overflow="ellipsis")
-    console.print(
-        signer_line, markup=False, no_wrap=True, overflow="ellipsis"
-    )
+    # Wrap rather than ellipsize: on a narrow terminal the reason/next step
+    # must stay readable whole (the -v panel is unchanged).
+    console.print(verdict, markup=False)
+    console.print(signer_line, markup=False)
     console.print(
         f"Result: {status} - {reason}" if reason else f"Result: {status}",
         markup=False,
-        no_wrap=True,
-        overflow="ellipsis",
     )
     console.print(
         "Timestamp: verified" if timestamp_ok else "Timestamp: none",
         markup=False,
     )
-    console.print(next_step, markup=False, no_wrap=True, overflow="ellipsis")
+    _wit = report.get("witness") if isinstance(report.get("witness"), dict) else {}
+    _wit_status = str(_wit.get("status") or "")
+    if _wit_status and _wit_status != "NOT CHECKED":
+        if _wit_status == "WITNESSED":
+            _received = _wit.get("received_at") or "unknown time"
+            console.print(f"Witness: WITNESSED (received {_received})", markup=False)
+        elif _wit_status == "NOT IN WITNESS LOG":
+            console.print("Witness: NOT IN YOUR LOG", markup=False)
+        elif _wit_status == "MISMATCH":
+            console.print("Witness: DIFFERENT VERSION", markup=False)
+        elif _wit_status == "NOT CONFIRMED":
+            console.print("Witness: STAMP NOT CONFIRMED", markup=False)
+        else:
+            console.print(f"Witness: {_wit_status}", markup=False)
+    _human = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else None
+    if _human and (_human.get("present") or _human.get("required")):
+        _h_status = str(_human.get("status") or "none").upper()
+        _reqs = _human.get("requests") or []
+        if _reqs:
+            _approved = sum(1 for r in _reqs if r.get("status") == "approved")
+            console.print(
+                f"Approval: {_h_status} — {_approved} of {len(_reqs)} requests",
+                markup=False,
+            )
+        elif _human.get("detail"):
+            console.print(f"Approval: {_h_status} — {_human['detail']}", markup=False)
+        else:
+            console.print(f"Approval: {_h_status}", markup=False)
+    console.print(next_step, markup=False)
     console.print("[dim]Full detail: add -v[/dim]", markup=True)
 
 
@@ -4076,16 +4117,59 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         one_line = "This file was changed after it was sealed - do not rely on it."
     elif signature_valid is False:
         one_line = "The signature on this file is invalid - do not rely on it."
+    elif signature_valid is None:
+        one_line = (
+            "This file is unsigned — strict requires a signature from a key "
+            "you pinned; do not rely on it."
+        )
     elif decision_status == "FAIL":
         one_line = (
             "The file is intact, but nobody you trust has vouched for who sealed it - "
             "confirm the sender's key before relying on it."
         )
     elif decision_status == "WARN":
-        one_line = (
-            "The file is intact since sealing; what is not yet proven is who sealed it. "
-            "Pin the sender's key before relying on it."
-        )
+        # Name the actual gap from the decision's failure codes / facts,
+        # not a canned identity sentence: a pinned signer WARNing on
+        # completeness or scope must not read as "who sealed it" again.
+        _codes = set(decision.get("failure_codes") or [])
+        _ea = facts.get("event_audit") if isinstance(facts.get("event_audit"), dict) else {}
+        _scope = facts.get("capture_scope") if isinstance(facts.get("capture_scope"), dict) else {}
+        _human = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else {}
+        if id_upper in ("UNKNOWN", "LOCAL", "") or self_asserted:
+            one_line = (
+                "The file is intact since sealing; what is not yet proven is who sealed it. "
+                "Pin the sender's key before relying on it."
+            )
+        elif "EVIDENCE_NOT_EVALUATED" in _codes or _ea.get("basis") == "name_based":
+            one_line = (
+                "The file is intact since sealing; what is not yet proven is that every "
+                "recorded request/response pair is complete (completeness is name-based, "
+                "with no operation identity)."
+            )
+        elif _codes & {"EVIDENCE_DECLARATION_UNMET", "INSTRUMENTATION_NOT_ACTIVATED"} or str(
+            _scope.get("verdict") or ""
+        ) in ("declaration_unmet", "declaration_not_instrumented"):
+            one_line = (
+                "The file is intact since sealing; what is not yet proven is that everything "
+                "was captured — the declared capture scope was not fully observed."
+            )
+        elif "EVIDENCE_SCOPE_UNKNOWN" in _codes or _scope.get("status") == "unknown":
+            one_line = (
+                "The file is intact since sealing; what is not yet proven is that everything "
+                "was captured (no capture scope was declared)."
+            )
+        elif (_human.get("required") and not _human.get("requirement_met")) or str(
+            decision_reason or ""
+        ).lower().startswith("awaiting human approval"):
+            one_line = (
+                "The file is intact since sealing; what is not yet proven is final because "
+                "a human approval is still pending."
+            )
+        else:
+            one_line = (
+                "The file is intact since sealing, but not everything required is "
+                "proven yet — see the Reason line above."
+            )
     else:
         one_line = (
             f"The file is intact and was sealed by {identity_name or 'a key you trust'}; "

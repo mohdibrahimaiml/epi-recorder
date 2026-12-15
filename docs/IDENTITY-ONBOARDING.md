@@ -33,6 +33,13 @@ once, for free.
    `--did did:web:vendor.com` to `epi gateway serve` (browser/API exports)
    and to `epi gateway export`, or set `EPI_DID` for both. The DID lands
    in `manifest.governance["did"]` before signing.
+   For your customer's `--policy strict` to PASS (exit 0, not 2), also
+   declare what the run captured and record calls with operation identity:
+   `record(..., did="did:web:vendor.com", capture_scope=["agent framework"])`
+   with `agent.tool_call()` / `agent.tool_result()` (or the `wrap_openai` /
+   `wrap_anthropic` wrappers, declaring `openai.chat.completions` /
+   `anthropic.messages`). See
+   [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
 5. Rotating keys: add the new key as another `verificationMethod` entry in
    `did.json` (keep the old one until customers have pinned the new one).
    Verifiers accept any listed Ed25519 key.
@@ -59,8 +66,10 @@ once, for free.
    - Pins exist but the file's key is not among them: red
      `NOT A KEY YOU TRUST (you have pinned: vendor). This file was not
      sealed by a key you trust.`
-   - Add `--offline` to skip all network (DID shows as declared but
-     unresolved; local pins still decide).
+   - Verify makes no network requests by default: the DID shows as
+     declared but not resolved, and local pins decide. Under the default
+     (`standard`) policy, `--online` resolves the DID; strict never does,
+     so pin the key.
 
 ## Recommended verify command for customers
 
@@ -73,10 +82,11 @@ RFC 3161 timestamp service. Without it, a file with no timestamp still
 passes, so a vendor could re-seal without one; with it, such a file FAILs.
 If the vendor has no timestamp service, every file would fail it.
 
-Scripts must rely on the exit code **with `--policy strict`**: `epi verify`
-exits `1` on FAIL and `0` on PASS **and on WARN**, and under the default
-policy an unpinned sealer, a missing witness entry or incomplete evidence is
-only a WARN. Leave out `--witness-log` if you do not run a witness receiver
+Scripts must rely on the exit code **with `--policy strict`** and accept only
+`0`. Strict exits `0` on PASS, `2` on WARN (seal intact and signer pinned, but
+the record is not proven complete) and `1` on FAIL. Under the default policy
+WARN exits `0`, and an unpinned sealer, a missing witness entry or incomplete
+evidence is only a WARN. Leave out `--witness-log` if you do not run a witness receiver
 (see [WITNESS.md](./WITNESS.md)).
 
 ## What this does not do

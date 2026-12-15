@@ -523,7 +523,7 @@ class TrustRegistry:
         if self.offline:
             pinned = self.pinned_names()
             if self._is_locally_pinned(public_key_hex):
-                return True, None, (
+                return True, self._local_pin_name(public_key_hex), (
                     f"DID declared ({did}), not resolved offline; "
                     "pinned key matches. Re-run with --online to resolve it."
                 )
@@ -552,10 +552,34 @@ class TrustRegistry:
             return False, None, f"DID verification error: {exc}"
 
         if public_key_hex.lower() in [k.lower() for k in resolved_keys]:
-            did_name = did_document.get("id", did)
+            # A local pin name beats the DID document's own id: the pin is
+            # the name the verifier chose.
+            did_name = self._local_pin_name(public_key_hex) or did_document.get("id", did)
             return True, did_name, f"Verified via DID:WEB ({did})"
 
         return False, None, "DID resolved but public key mismatch — possible impersonation"
+
+    def _local_pin_name(self, public_key_hex: str) -> str | None:
+        """The local pin file stem for this key, or None (revoked excluded)."""
+        try:
+            if not self.trusted_keys_dir.exists():
+                return None
+            revoked = set()
+            for rev_file in self.trusted_keys_dir.glob("*.revoked"):
+                try:
+                    revoked.add(rev_file.read_text().strip().lower())
+                except Exception:
+                    return None  # fail closed, like _is_locally_pinned
+            want = public_key_hex.strip().lower()
+            for pub_file in sorted(self.trusted_keys_dir.glob("*.pub")):
+                try:
+                    if pub_file.read_text().strip().lower() == want and want not in revoked:
+                        return pub_file.stem
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        return None
 
     def _is_locally_pinned(self, public_key_hex: str) -> bool:
         """True when the key matches a local .pub pin (revoked pins excluded)."""
@@ -1500,7 +1524,14 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
             if isinstance(_did, str) and _did.startswith("did:web:")
             else ""
         )
-        if identity["status"] == "REVOKED":
+        if facts["signature_valid"] is None:
+            # No signer at all — say so, instead of the generic identity
+            # wording (or the "not a key you trust" branch, which would
+            # misleadingly imply a signature exists).
+            decision["reason"] = (
+                "Unsigned — strict requires a signature from a key you pinned"
+            )
+        elif identity["status"] == "REVOKED":
             decision["reason"] = (
                 "Identity revoked — this key was revoked in your trust registry "
                 f"({identity.get('name') or 'revoked key'}). Undo only if that was a mistake: "

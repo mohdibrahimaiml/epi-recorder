@@ -43,6 +43,14 @@ with record("run.epi", goal="Refund decision") as session:
     )
 ```
 
+If the customer will check the files with `epi verify --policy strict`, also
+pass `capture_scope=[...]` to `record()`, naming the surfaces you instrumented
+(for example `"agent framework"`, `"openai.chat.completions"`,
+`"integration.langgraph"`), and record tool calls with
+`agent.tool_call()` / `agent.tool_result()` or a wrapper. Without them strict
+reports WARN (exit 2) even with the key pinned:
+[VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
+
 Framework integrations (`wrap_openai`, `wrap_anthropic`, LangGraph) are listed in
 [README.md](../README.md). The pilot kit's
 [`agent.py`](../examples/pilot_kit/agent.py) is a complete example.

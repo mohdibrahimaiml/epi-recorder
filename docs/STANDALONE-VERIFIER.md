@@ -18,8 +18,8 @@ Then hand over one file:
 
 ```bash
 ./epi-verify verify case.epi                    # human-readable report
-./epi-verify verify case.epi --policy strict    # exit 1 = do not rely
-./epi-verify --version                          # EPI version 4.12.5
+./epi-verify verify case.epi --policy strict    # rely only on exit 0 (1 = FAIL, 2 = not proven)
+./epi-verify --version                          # EPI version 4.12.8
 ```
 
 The binary is self-contained: Python, `cryptography`, `typer`, `rich` and the

@@ -97,16 +97,30 @@ MAX_LIVE_BYTES_PER_CALLER = 200 * 1024 * 1024
 MAX_LIVE_BYTES_TOTAL = 1024 * 1024 * 1024
 _SEAL_DIR_PREFIX = "epi_mcp_seal_"
 
-# Root for operator-chosen output_path values (QA-013): EPI_MCP_OUTPUT_DIR
-# when set, else the working directory captured at server start-up.
-_OUTPUT_ROOT = Path(os.environ.get("EPI_MCP_OUTPUT_DIR") or Path.cwd()).resolve()
+# Root for operator-chosen output_path values (QA-013). Precedence:
+# EPI_MCP_OUTPUT_DIR, then an embedding/test override (_OUTPUT_ROOT, set by
+# tests), then $EPI_HOME/output when EPI_HOME is set, else the fixed
+# ~/Documents/EPI. The start-up working directory is deliberately NOT used:
+# MCP clients start servers in arbitrary folders (the .mcpb bundle folder
+# via `uv run --directory`, `/`, $HOME), which would confine writes to the
+# wrong place — or, from `/`, not confine them at all. The .mcpb bundle
+# passes the user's chosen folder in as EPI_MCP_OUTPUT_DIR (see
+# mcp_package/bundle/manifest.json user_config).
+_OUTPUT_ROOT: Path | None = None
 
 
 def _output_root() -> Path:
     env = os.environ.get("EPI_MCP_OUTPUT_DIR")
     if env:
-        return Path(env).expanduser().resolve()
-    return _OUTPUT_ROOT
+        root = Path(env).expanduser().resolve()
+    elif _OUTPUT_ROOT is not None:
+        root = Path(_OUTPUT_ROOT).expanduser().resolve()
+    elif os.environ.get("EPI_HOME"):
+        root = (Path(os.environ["EPI_HOME"]).expanduser() / "output").resolve()
+    else:
+        root = (Path.home() / "Documents" / "EPI").resolve()
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return root
 
 
 def _validate_output_path(output_path: str) -> Path:
@@ -124,8 +138,8 @@ def _validate_output_path(output_path: str) -> Path:
     )
     if not lexical.is_relative_to(root):
         raise ValueError(
-            f"output_path {output_path!r} escapes the server's output directory; "
-            "choose a path inside it (EPI_MCP_OUTPUT_DIR)."
+            f"output_path {output_path!r} escapes the server's output directory ({root}); "
+            "choose a path inside it, or set EPI_MCP_OUTPUT_DIR to a different folder."
         )
     if lexical.suffix != ".epi":
         raise ValueError("output_path must end in .epi")
@@ -138,7 +152,10 @@ def _validate_output_path(output_path: str) -> Path:
             )
     resolved = lexical.resolve()
     if not resolved.is_relative_to(root):
-        raise ValueError(f"output_path {output_path!r} escapes the server's output directory.")
+        raise ValueError(
+            f"output_path {output_path!r} escapes the server's output directory ({root}); "
+            "set EPI_MCP_OUTPUT_DIR to change it."
+        )
     if resolved.exists() and (resolved.is_symlink() or not resolved.is_file()):
         raise ValueError(f"output_path {output_path!r} exists and is not a regular file.")
     return resolved

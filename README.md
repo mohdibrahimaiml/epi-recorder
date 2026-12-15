@@ -217,7 +217,7 @@ Cedar bundle. Details: [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](https://github.com/
 ## Use it from an MCP client
 
 Five tools (`epi_seal_record`, `epi_verify`, `epi_export_summary`, `epi_compare_runs`, `epi_delete_artifact`), listed in the Official MCP Registry as `io.github.mohdibrahimaiml/epi-recorder-mcp`.
-Claude Desktop: open the `epi-recorder-mcp-<version>.mcpb` bundle from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7) and it installs itself. Other clients start it with [`uv`](https://docs.astral.sh/uv/getting-started/installation/) from the line below. The `epi-setup-*.exe` on Releases installs the `epi` CLI, not this server. Already have the recorder? `uvx --from "epi-recorder[mcp]" epi-mcp` is the same server.
+Claude Desktop: open the `epi-recorder-mcp-<version>.mcpb` bundle from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7) and it installs itself; at install time it asks for the **Folder for sealed files** (default `~/Documents/EPI`) — the only folder a local `output_path` may write to, changeable later in the extension’s settings. Other clients start it with [`uv`](https://docs.astral.sh/uv/getting-started/installation/) from the line below, and set that folder with `EPI_MCP_OUTPUT_DIR` (default when unset: `$EPI_HOME/output`, else `~/Documents/EPI`). The `epi-setup-*.exe` on Releases installs the `epi` CLI, not this server. Already have the recorder? `uvx --from "epi-recorder[mcp]" epi-mcp` is the same server.
 `epi-mcp-http` serves remote hosts: [EPI-MCP-CONTRACT.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EPI-MCP-CONTRACT.md).
 
 ```json
