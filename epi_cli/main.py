@@ -2110,7 +2110,7 @@ def keys(
                 console.print(f"[red][FAIL] Unknown export format:[/red] {export_format}")
                 console.print("[dim]Valid formats: base64, hex[/dim]")
                 raise typer.Exit(1)
-            if out:
+            if isinstance(out, Path):
                 # --out (export only; bundle-export has its own): write the
                 # PEM public key to the path instead of printing key
                 # material. The fingerprint below still prints for phones.

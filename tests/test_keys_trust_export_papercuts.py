@@ -77,7 +77,8 @@ def test_export_out_writes_pem_file(homes, tmp_path: Path):
     result = runner.invoke(app, ["keys", "export", "default", "--out", str(out_path)])
     assert result.exit_code == 0, result.output
     assert out_path.is_file()
-    assert str(out_path) in result.output
+    # Rich may wrap the long path across lines; the file name stays intact.
+    assert out_path.name in result.output
 
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
