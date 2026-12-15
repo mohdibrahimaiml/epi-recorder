@@ -1,6 +1,6 @@
 # EPI Evidence Sealer: MCP contract
 
-**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.12.5.
+**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.12.8.
 
 For anyone building a plugin, app or skill on top of `https://epi-mcp.onrender.com/mcp`. Every statement here is taken from the server code (`epi_mcp/`, `epi_core/`). Where something is not built, it says so. This is **not** the EPI Cloud Worker at `cloud.epilabs.org`.
 
@@ -32,7 +32,7 @@ Annotations: `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=fals
 | `events` | array of objects, required | See section 3. At most 5000 events and 8 MiB. |
 | `goal` | string, optional | Free text title of the record. |
 | `include_bytes` | boolean, default true | Ignored for network callers when links exist; the file is not returned as text. |
-| `output_path` | string or null | Local operator only. Ignored over the network. Must resolve inside the server's output directory (`EPI_MCP_OUTPUT_DIR`, default the server's working directory at start-up), end in `.epi`, and contain no symlinked component; anything else is refused. |
+| `output_path` | string or null | Local operator only. Ignored over the network. Must resolve inside the server's output directory (`EPI_MCP_OUTPUT_DIR`; when unset, `$EPI_HOME/output` if `EPI_HOME` is set, else the fixed `~/Documents/EPI` — never the start-up working directory), end in `.epi`, and contain no symlinked component; anything else is refused. The `.mcpb` bundle asks for this folder at install time (“Folder for sealed files”) and overrides the default. |
 
 Result (fields that matter): `sha256`, `artifact_id`, `steps_sealed`, `scope` (`caller-provided`), `scope_note`, `fidelity` (`events`, `by_fidelity`, `caller_timestamps`, `server_assigned_timestamps`, `distinct_timestamps`, `warnings`), `seal_check` (`integrity_ok`, `signature_valid`, `trust_level`), `sealer_identity`, `view_url`, `download_url`, `share_text`, `download_expires_in_seconds`, `retention`, `warnings`, `summary_counts`, `signer_stability`, `how_to_verify`, `not_captured`, `sealed_at`.
 

@@ -72,5 +72,6 @@ Today that path accepts a neutral AGT bundle, a raw AGT evidence directory, or a
 
 ## Related docs
 
-- [AGT + .EPI docs](../../docs/agt-epi/README.md)
-- [Artifact RFC](../../docs/agt-epi/artifact-rfc.md)
+- [AGT import quickstart](../../docs/AGT-IMPORT-QUICKSTART.md)
+- [AGT export](../../docs/AGT-EXPORT.md)
+- [`.epi` file format specification](../../docs/spec/EPI-SPEC.md)

@@ -31,7 +31,13 @@ from epi_core.container import (
 from epi_core.schemas import ManifestModel
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
 from epi_cli.keys import KeyManager
-from epi_cli._shared import ensure_python_command, build_env_for_child, report_witness_for_cli
+from epi_cli._shared import (
+    ensure_python_command,
+    build_env_for_child,
+    report_witness_for_cli,
+    resolve_capture_scope,
+    seal_capture_scope_declaration,
+)
 from epi_recorder.environment import save_environment_snapshot
 
 console = Console()
@@ -61,6 +67,12 @@ def record(
         help="Embed the self-opening HTML viewer (envelope-v2, larger file). "
         "Default seals a small data-only .epi that still opens via `epi view`.",
     ),
+    capture_scope: Optional[List[str]] = typer.Option(
+        None,
+        "--capture-scope",
+        help="Declared capture surface (can be used multiple times; or set EPI_CAPTURE_SCOPE). "
+        "With operation-identity recording this is what lets --policy strict pass.",
+    ),
     command: List[str] = typer.Argument(..., help="Command to execute after --"),
 ):
     """
@@ -71,6 +83,13 @@ def record(
     """
     if not command:
         console.print("[red][FAIL] No command provided[/red]")
+        raise typer.Exit(1)
+
+    # Declared capture scope (flag wins over EPI_CAPTURE_SCOPE env).
+    try:
+        declared_scope = resolve_capture_scope(capture_scope)
+    except ValueError as exc:
+        console.print(f"[red][FAIL] {exc}[/red]")
         raise typer.Exit(1)
     
     # Show deprecation notice
@@ -91,6 +110,9 @@ def record(
 
         # Build child environment and run
         child_env = build_env_for_child(steps_dir, enable_redaction=(not no_redact))
+        if declared_scope:
+            seal_capture_scope_declaration(temp_workspace, declared_scope)
+            child_env["EPI_CAPTURE_SCOPE"] = ",".join(declared_scope)
     except (RecordingWorkspaceError, OSError, PermissionError) as exc:
         _print_workspace_failure(exc)
         raise typer.Exit(1)

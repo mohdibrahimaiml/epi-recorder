@@ -21,6 +21,6 @@ Marketing copy briefs are not engineering material and no longer live in this
 repository; they are kept off GitHub entirely.
 
 Sales qualification questions and the kill test are no longer in this repo. They
-live in `PRIVATE-EPI/SALES-QUESTIONS.md`, which is git-ignored: everything under
+live outside this repository: everything under
 `internal/` is still world-readable on GitHub, so private material goes outside
 the tree entirely.

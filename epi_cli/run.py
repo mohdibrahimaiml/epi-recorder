@@ -33,7 +33,13 @@ from epi_core.trust import verify_embedded_manifest_signature
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
 
 from epi_cli.keys import KeyManager
-from epi_cli._shared import ensure_python_command, build_env_for_child, report_witness_for_cli
+from epi_cli._shared import (
+    ensure_python_command,
+    build_env_for_child,
+    report_witness_for_cli,
+    resolve_capture_scope,
+    seal_capture_scope_declaration,
+)
 from epi_cli.view import (
     _build_viewer_context,
     _create_decision_ops_viewer,
@@ -297,6 +303,12 @@ def run(
     metric: Optional[List[str]] = typer.Option(None, "--metric", help="Key=value metrics (can be used multiple times)"),
     approved_by: Optional[str] = typer.Option(None, "--approved-by", help="Person who approved this workflow"),
     tag: Optional[List[str]] = typer.Option(None, "--tag", help="Tags for categorizing this workflow (can be used multiple times)"),
+    capture_scope: Optional[List[str]] = typer.Option(
+        None,
+        "--capture-scope",
+        help="Declared capture surface (can be used multiple times; or set EPI_CAPTURE_SCOPE). "
+        "With operation-identity recording this is what lets --policy strict pass.",
+    ),
     with_viewer: bool = typer.Option(
         False,
         "--with-viewer",
@@ -372,6 +384,13 @@ def run(
             console.print(f"[red][FAIL] Error:[/red] Script not found: {script}")
             raise typer.Exit(1)
     
+    # Declared capture scope (flag wins over EPI_CAPTURE_SCOPE env).
+    try:
+        declared_scope = resolve_capture_scope(capture_scope)
+    except ValueError as exc:
+        console.print(f"[red][FAIL] {exc}[/red]")
+        raise typer.Exit(1)
+
     # Parse metrics if provided
     metrics_dict = None
     if metric:
@@ -404,6 +423,9 @@ def run(
 
         # Build child environment and run
         child_env = build_env_for_child(steps_dir, enable_redaction=True)
+        if declared_scope:
+            seal_capture_scope_declaration(temp_workspace, declared_scope)
+            child_env["EPI_CAPTURE_SCOPE"] = ",".join(declared_scope)
     except (RecordingWorkspaceError, OSError, PermissionError) as exc:
         _print_workspace_failure(exc)
         raise typer.Exit(1)

@@ -63,16 +63,16 @@ never goes online, even with `--online`.
 
 | JSON status | CLI `Status:` line | Meaning |
 |-------------|--------------------|---------|
-| `KNOWN` | `KNOWN` | The signing key matches a key you pinned (`epi keys trust`, `--from-did`, trust bundle) or, under the standard policy only, a resolved DID:WEB. Strict never resolves DID:WEB: it needs a pin. |
+| `KNOWN` | `KNOWN` | The signing key matches a key you pinned (`epi keys trust`, `--from-did`, trust bundle) or, under the standard policy with `--online`, a resolved DID:WEB. Without `--online` the DID is not resolved; strict never resolves it: it needs a pin. |
 | `LOCAL` | `LOCAL` | The key is on this computer, but not pinned. |
 | `UNKNOWN` | `NOT_PINNED` | You have pinned no keys, and nothing else identifies the signer. The crypto is still valid; you just don't know who signed. |
 | `UNKNOWN` | `NOT A KEY YOU TRUST (you have pinned: …)` | You have pinned at least one key and this file was sealed by a different one. The decision is FAIL under `standard` and `strict`. |
 | `MISMATCH` | `MISMATCH` | Claimed identity does not match the signing key. |
-| `REVOKED` | `REVOKED` | The key has been explicitly revoked (`epi keys revoke`). Revocation applies to the key, so every pin holding it shows `revoked` in `epi keys list`. Decision FAIL under `standard` and `strict`. Undo with `epi keys unrevoke <name>`. A *remote* revocation entry (public registry list) applies only to keys you have NOT pinned, and only under `standard` — strict never fetches the list. |
+| `REVOKED` | `REVOKED` | The key has been explicitly revoked (`epi keys revoke`). Revocation applies to the key, so every pin holding it shows `revoked` in `epi keys list`. Decision FAIL under `standard` and `strict`. Undo with `epi keys unrevoke <name>`. A *remote* revocation entry (public registry list, fetched with `--online` or read from a copy saved by `epi keys registry sync`) applies only to keys you have NOT pinned — strict never fetches the list. |
 
 **Important:** `NOT_PINNED` is **not** a failure under the default policy. It means "I can verify the math, but I don't recognize the key." In a fresh environment with no pinned keys, every artifact shows it, and that's correct. Under `--policy strict` it is a FAIL. `NOT A KEY YOU TRUST` is different: you told EPI whose keys to expect, and this file is not one of them.
 
-**Public registry listings are not pins.** EPI Labs publishes a public list of keys at `https://epilabs.org/.well-known/epi-trust-registry.json`, but that file is unsigned: anyone able to change it could add their own key. So a key that appears **only** there is reported as `LISTED … (informational; not a pin)`, its status stays `UNKNOWN` (WARN under `standard`, FAIL under `strict`), and `epi verify` prints `Registry: listed as "<name>" by epilabs.org (not a pin)`. Only keys you pinned yourself (or, under standard only, a resolved DID:WEB) count as `KNOWN`. A remote revocation entry is honoured only for keys you have NOT pinned, and only under `standard` (strict never fetches). `--policy strict` never fetches the list at all: strict is local-only and needs no network.
+**Public registry listings are not pins.** EPI Labs publishes a public list of keys at `https://epilabs.org/.well-known/epi-trust-registry.json`, but that file is unsigned: anyone able to change it could add their own key. So a key that appears **only** there is reported as `LISTED … (informational; not a pin)`, its status stays `UNKNOWN` (WARN under `standard`, FAIL under `strict`), and `epi verify` prints `Registry: listed as "<name>" by epilabs.org (not a pin)`. Only keys you pinned yourself (or, under standard with `--online`, a resolved DID:WEB) count as `KNOWN`. The list is fetched only under `standard` with `--online`; otherwise verify uses the local copy saved by `epi keys registry sync`, if there is one, and shows its date. A revocation entry is honoured only for keys you have NOT pinned. `--policy strict` never fetches the list at all: strict is local-only and needs no network.
 
 **`identity.pin_source` says where the trust came from.** `KNOWN` alone does not
 tell you *how much* the verifier knows:
@@ -198,6 +198,7 @@ Sprint rule: external/claim use requires `--policy strict` (unknown sealer FAILs
 
 Strict is the pass/fail gate: a WARN exits non-zero so a CI script cannot pass a
 run that captured nothing. Code 2 distinguishes "not proven" from "failed".
+
 The recommended
 customer/bank/auditor command is:
 
@@ -206,9 +207,70 @@ epi verify FILE --policy strict --witness-log received.jsonl
 # add --require-timestamp only if the vendor seals with a reachable timestamp service
 ```
 
-### CLI headlines
+### What a strict PASS needs
 
-The first line of the CLI report maps onto the decision and identity:
+`--policy strict` exits `0` only when all of these hold. Each row says what
+you get when it does not.
+
+| Requirement | Who provides it | When missing |
+|---|---|---|
+| Integrity, signature and step hash chain verify | the file | FAIL (1) |
+| Signer is a key **you** pinned (`epi keys trust`); not `LOCAL`, not revoked, not unsigned | the verifier | FAIL (1) |
+| Every recorded call has its result (no `tool.call` without `tool.response`) | the sealer | FAIL (1) |
+| `--require-timestamp` / `--witness-log`, when given, are satisfied | the verifier asks, the sealer provides | FAIL (1) |
+| Calls carry operation identity, so pairing is proven rather than matched by name | the sealer | WARN (2) |
+| The run declares its capture scope, and every declared surface was instrumented and observed (spec 4.12.0+) | the sealer | WARN (2) |
+| No approval request is still waiting for its signed decision | the approver | WARN (2) |
+
+What the sealer does, in Python:
+
+```python
+from epi_recorder import record
+
+with record("case.epi", capture_scope=["agent framework"]) as session:
+    with session.agent_run("refund-agent") as agent:
+        agent.tool_call("lookup_order", {"order_id": "A-1"})
+        agent.tool_result("lookup_order", {"status": "shipped"})
+```
+
+Use the canonical surface names (`agent framework`, `openai.chat.completions`,
+`anthropic.messages`, `gateway./v1/chat/completions`, …;
+[POLICY.md](./POLICY.md#capture-scope-and-strict-records)). The
+`wrap_openai` / `wrap_anthropic` wrappers and `log_llm_request()` /
+`log_llm_response()` record operation identity too. Bare `session.log()` /
+`log_step` pairs are matched by name only, so they never reach a strict PASS.
+A scope can be declared four ways: `record(..., capture_scope=...)`, the
+`EPI_CAPTURE_SCOPE` environment variable (read by `record()` when no
+argument is given; an explicit argument wins), `epi run` / `epi record
+--capture-scope <surface>` (repeatable), or `pytest --epi-capture-scope
+<surface>`. Unknown surface names are rejected with the valid names listed,
+exactly as in the SDK. The demo declares `agent framework` and records with
+operation identity, so its file passes strict after `epi keys trust default`.
+`epi verify -v` and `--json`
+(`facts.capture_scope`, `facts.event_audit`) show which requirement is
+missing.
+
+### CLI output
+
+By default `epi verify` prints a short summary. Its first line is the
+decision:
+
+| First line | Decision |
+|---|---|
+| `✔ Intact — not changed since it was sealed` | PASS |
+| `! Intact — but not fully proven` | WARN |
+| `✘ Intact, but the requirement was not met` | FAIL: seal intact, a requirement failed |
+| `✘ Changed after sealing — do not rely on it` | FAIL: integrity or signature |
+
+`Signer:`, `Result:` (the decision and reason; long lines wrap),
+`Timestamp:` and `Next step:` follow. A `Witness:` line appears when
+`--witness-log` was given, and an `Approval:` line when the file carries
+or the policy requires a human approval.
+
+### CLI headlines (`-v`)
+
+With `-v`, the first line of the full report maps onto the decision and
+identity:
 
 | Headline | Decision | When |
 |----------|----------|------|
@@ -217,13 +279,25 @@ The first line of the CLI report maps onto the decision and identity:
 | `⚠ LOCAL SEALER · NOT ORG-PINNED` | WARN | Identity `LOCAL`. |
 | `⚠ UNVERIFIED IDENTITY` | WARN | Identity `UNKNOWN` (`NOT_PINNED`) under `standard`. |
 | `⚠ NOT IN YOUR WITNESS LOG · SIGNER PINNED` | WARN | Identity `KNOWN`; `--witness-log` given and this seal is not in it. |
-| `⚠ SIGNER PINNED · SEE WARNING` | WARN | Identity `KNOWN`; another warning (e.g. clock) downgraded PASS. |
+| `⚠ SIGNER PINNED · SEE WARNING` | WARN | Identity `KNOWN`; another warning downgraded PASS: a clock warning, or under `strict` a record not proven complete (see [What a strict PASS needs](#what-a-strict-pass-needs)). |
 | `✘ SEAL FAIL — FILE ALTERED` | FAIL | `integrity_ok`, `chain_ok` or `sequence_ok` false. |
 | `✘ SEAL FAIL — SIGNATURE INVALID` | FAIL | `signature_valid=false`. |
 | `✘ FAIL — NOT A KEY YOU TRUST` | FAIL | Valid signature, identity `UNKNOWN`, other keys pinned. |
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` | FAIL | Seal fine; another requirement failed (unpinned sealer under `strict`, revoked key (`Status: REVOKED`), incomplete evidence under `strict` (`Reason: Evidence incomplete (Strict Policy requires full telemetry coverage)`), `--require-timestamp` without a valid token, ...). `Reason:` names it. |
 
 Real samples of each: [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md#real-samples).
+
+Without `-v`, the short summary prints the verdict, signer (pin name when
+pinned), `Result:` reason **wrapped in full** (never ellipsized), a
+`Timestamp:` line, `Witness:`/`Approval:` lines when those checks were
+requested or the file carries approvals, and one next step. That next
+step never directs pinning from the file itself: an untrusted signer
+points out-of-band confirmation (or pinning a rotated key obtained from
+the sender), and a `LOCAL` sealer points at pinning your own key with
+the reason’s own command. In the full report, the one-sentence summary
+is derived from the actual WARN cause — identity, name-based
+completeness, undeclared/unmet capture scope, or pending approval —
+not a fixed identity sentence.
 
 ### Browser verifier parity
 
@@ -288,7 +362,7 @@ This is a **trust judgment**, separate from the cryptographic proof.
 
 | Value | Meaning | Action |
 |-------|---------|--------|
-| `KNOWN` | The key is recognized by a trust registry or DID resolution. | Accept if you trust the registry. |
+| `KNOWN` | The key matches a key you pinned (`epi keys trust`, `--from-did`, trust bundle), or, under `standard` with `--online`, a key in the sealer's resolved `did:web` document (`pin_source: did_web`). A listing in the public registry never makes a key `KNOWN`. | Accept a `local_pin`; for `did_web`, pin the key before relying on it. |
 | `LOCAL` | The key matches a key on this machine, not an org pin. CLI `trust_level=MEDIUM`. | Internal use; pin for claims. |
 | `UNKNOWN` (no pins; CLI prints `NOT_PINNED`) | The key is not recognized. The math is valid, but the signer is anonymous to this verifier. | Accept for internal use. Pin the sealer and use `--policy strict` for legal/regulatory use. |
 | `UNKNOWN` (other keys pinned; CLI prints `NOT A KEY YOU TRUST`) | Valid signature by a key other than the one(s) you pinned. Decision FAIL under `standard` and `strict`. | Reject unless the vendor confirms a new key out of band and you pin it. |
@@ -303,8 +377,8 @@ These additive fields make a weak result visible. None of them changes the decis
 
 | Field | Value | Meaning |
 |-------|-------|---------|
-| `signer_not_confirmed` | `true` / `false` | `true` when the signature is valid but `identity.status` is `UNKNOWN` or `LOCAL`. The bytes are intact; the signer is not confirmed by a pin. The CLI prints `! Signer not confirmed`. |
-| `scitt_self_issued` | `true` / `false` | `true` when `governance.scitt.service_url` is `"local"` (a receipt from `epi-register` without `--service`). It shows a receipt exists, not that an independent transparency service recorded it. The CLI prints `! Receipt is self-issued (local)`. |
+| `signer_not_confirmed` | `true` / `false` | `true` when the signature is valid but `identity.status` is `UNKNOWN` or `LOCAL`. The bytes are intact; the signer is not confirmed by a pin. `epi verify -v` prints `! Signer not confirmed`. |
+| `scitt_self_issued` | `true` / `false` | `true` when `governance.scitt.service_url` is `"local"` (a receipt from `epi-register` without `--service`). It shows a receipt exists, not that an independent transparency service recorded it. `epi verify -v` prints `! Receipt is self-issued (local)`. |
 | `scitt_service_trusted` | `true` / `false` | `true` only when the receipt's service is pinned locally (`epi scitt trust`) and the receipt verified under that pinned key. Verify never fetches a service key from a URL found in the file: an unpinned service reports `transparency_ok: null` (NOT CHECKED) and never upgrades trust. `scitt_service_name` carries the pin's label when trusted. If the named service **is** pinned but the receipt was not signed by that pinned key (`transparency_ok: false`), the decision is FAIL under `standard` and `strict` with failure code `SCITT_RECEIPT_INVALID` — a forged receipt for a trusted service is an attack signal, not a warning. `--policy permissive` is integrity-only and does not fail on transparency. |
 | `timestamp_key_bound` | `true` / `false` / `null` | `true` when a validated RFC 3161 token binds the signing key; `false` when it covers only the contents (older seal format, no `imprinted_public_key`); `null` when no token was validated. |
 

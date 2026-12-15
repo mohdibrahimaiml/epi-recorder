@@ -1,6 +1,6 @@
 # Key custody: signing with an HSM or cloud KMS
 
-By default `epi` signs with an Ed25519 key file in `~/.epi/keys/`. That is fine for a laptop. In production it means anyone who takes over the machine running the agent can also sign records.
+By default `epi` signs with an Ed25519 key file in `~/.epi/keys/` (`$EPI_HOME/keys/` when `EPI_HOME` is set). That is fine for a laptop. In production it means anyone who takes over the machine running the agent can also sign records.
 
 This guide moves the signing key into a **hardware security module (HSM) or cloud key vault**. The private key never leaves the vault: EPI asks the vault to sign, and the vault returns only the signature.
 

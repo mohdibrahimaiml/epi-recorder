@@ -61,7 +61,11 @@ def run_claim_denial_demo(
     output_path = Path(output_file)
     display_path = _display_output_path(output_file)
 
-    with record(str(output_path), goal=f"Review and decide claim {claim_id}") as epi:
+    with record(
+        str(output_path),
+        goal=f"Review and decide claim {claim_id}",
+        capture_scope=["agent framework"],
+    ) as epi:
         epi.log_step(
             "agent.run.start",
             {
@@ -75,7 +79,7 @@ def run_claim_denial_demo(
         )
 
         print(f"Loading claim {claim_id}...")
-        epi.log_step("tool.call", {"tool": "load_claim", "input": {"claim_id": claim_id}})
+        epi.tool_call("load_claim", {"claim_id": claim_id})
         claim = {
             "claim_id": claim_id,
             "claim_amount": 1200,
@@ -85,101 +89,78 @@ def run_claim_denial_demo(
             "reported_cause": "groundwater seepage",
             "coverage_summary": "Groundwater seepage is excluded under section HO-7.2.",
         }
-        epi.log_step("tool.response", {"tool": "load_claim", "status": "success", "output": claim})
+        epi.tool_result("load_claim", claim)
 
         print("Running fraud check...")
-        epi.log_step("tool.call", {"tool": "run_fraud_check", "input": {"claim_id": claim_id}})
-        epi.log_step(
-            "tool.response",
-            {
-                "tool": "run_fraud_check",
-                "status": "success",
-                "output": {"risk_level": "low", "score": 0.08, "watchlist_match": False},
-            },
+        epi.tool_call("run_fraud_check", {"claim_id": claim_id})
+        epi.tool_result(
+            "run_fraud_check",
+            {"risk_level": "low", "score": 0.08, "watchlist_match": False},
         )
 
         print("Checking coverage...")
-        epi.log_step(
-            "tool.call",
-            {"tool": "check_coverage", "input": {"claim_id": claim_id, "policy_number": claim["policy_number"]}},
+        epi.tool_call(
+            "check_coverage",
+            {"claim_id": claim_id, "policy_number": claim["policy_number"]},
         )
-        epi.log_step(
-            "tool.response",
+        epi.tool_result(
+            "check_coverage",
             {
-                "tool": "check_coverage",
-                "status": "success",
-                "output": {
-                    "claim_amount": claim["claim_amount"],
-                    "coverage_status": "excluded",
-                    "policy_clause": "HO-7.2",
-                    "summary": "Groundwater seepage exclusion applies to this loss type.",
-                },
+                "claim_amount": claim["claim_amount"],
+                "coverage_status": "excluded",
+                "policy_clause": "HO-7.2",
+                "summary": "Groundwater seepage exclusion applies to this loss type.",
             },
         )
 
         print(f"Requesting human approval from {reviewer_email}...")
-        epi.log_step(
-            "agent.approval.request",
-            {
-                "approval_id": f"approval-{claim_id}",
-                "action": "deny_claim",
-                "reason": (
-                    f"Claim amount ${claim['claim_amount']} exceeds the $500 review threshold and the decision "
-                    "is a denial that must be approved by a human reviewer."
-                ),
-                "requested_from": reviewer_email,
-                "reviewer_role": "manager",
-                "timeout_minutes": 120,
-            },
+        epi.approval_request(
+            "deny_claim",
+            approval_id=f"approval-{claim_id}",
+            reason=(
+                f"Claim amount ${claim['claim_amount']} exceeds the $500 review threshold and the decision "
+                "is a denial that must be approved by a human reviewer."
+            ),
+            requested_from=reviewer_email,
+            reviewer_role="manager",
+            timeout_minutes=120,
         )
-        epi.log_step(
-            "agent.approval.response",
-            {
-                "approval_id": f"approval-{claim_id}",
-                "action": "deny_claim",
-                "approved": True,
-                "reviewer": reviewer_email,
-                "role": "manager",
-                "approval_source": "gateway_human",
-                "reason": "Coverage exclusion confirmed and denial notice language reviewed.",
-            },
+        epi.approval_response(
+            "deny_claim",
+            approved=True,
+            reviewer=reviewer_email,
+            approval_id=f"approval-{claim_id}",
+            approval_source="gateway_human",
+            role="manager",
+            reason="Coverage exclusion confirmed and denial notice language reviewed.",
         )
 
         print("Documenting denial reason...")
         denial_reason = (
             "Claim denied because the reported groundwater seepage is excluded under policy section HO-7.2."
         )
-        epi.log_step(
-            "tool.call",
-            {
-                "tool": "record_denial_reason",
-                "input": {"claim_id": claim_id, "reason_code": "coverage-exclusion"},
-            },
+        epi.tool_call(
+            "record_denial_reason",
+            {"claim_id": claim_id, "reason_code": "coverage-exclusion"},
         )
-        epi.log_step(
-            "tool.response",
-            {
-                "tool": "record_denial_reason",
-                "status": "success",
-                "output": {"claim_id": claim_id, "reason_code": "coverage-exclusion", "summary": denial_reason},
-            },
+        epi.tool_result(
+            "record_denial_reason",
+            {"claim_id": claim_id, "reason_code": "coverage-exclusion", "summary": denial_reason},
         )
 
         print("Consulting the claims AI...")
         model_name, ai_recommendation, usage = _mock_claim_ai(claim)
-        epi.log_step(
-            "llm.request",
+        epi.log_llm_request(
+            model_name,
             {
                 "provider": "mock",
-                "model": model_name,
                 "messages": [
                     {"role": "system", "content": "You summarize insurer claim decisions in one paragraph."},
                     {"role": "user", "content": f"Explain the recommended outcome for claim {claim_id}."},
                 ],
             },
         )
-        epi.log_step(
-            "llm.response",
+        epi.log_llm_response(
             {
                 "provider": "mock",
                 "model": model_name,
@@ -200,17 +181,13 @@ def run_claim_denial_demo(
         epi.log_step("agent.decision", decision)
 
         print("Issuing denial notice...")
-        epi.log_step(
-            "tool.call",
-            {"tool": "issue_denial_notice", "input": {"claim_id": claim_id, "delivery_channel": "letter"}},
+        epi.tool_call(
+            "issue_denial_notice",
+            {"claim_id": claim_id, "delivery_channel": "letter"},
         )
-        epi.log_step(
-            "tool.response",
-            {
-                "tool": "issue_denial_notice",
-                "status": "success",
-                "output": {"notice_id": f"DEN-{claim_id}", "delivery_channel": "letter"},
-            },
+        epi.tool_result(
+            "issue_denial_notice",
+            {"notice_id": f"DEN-{claim_id}", "delivery_channel": "letter"},
         )
 
         epi.log_step(
