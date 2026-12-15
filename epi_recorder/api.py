@@ -36,6 +36,7 @@ from epi_core.operation_identity import (
     new_group_id,
     new_operation_id,
 )
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.policy import EPIPolicy
 from epi_core.schemas import ManifestModel
 from epi_core.time_utils import utc_now, utc_now_iso
@@ -2520,7 +2521,7 @@ class EpiRecorderSession:
         steps_path = Path(self.temp_dir) / "steps.jsonl"
         found: dict[str, dict[str, Any]] = {}
         try:
-            lines = steps_path.read_text(encoding="utf-8").splitlines()
+            lines = list(iter_jsonl_lines(steps_path.read_text(encoding="utf-8")))
         except Exception:
             return []
         for line in lines:

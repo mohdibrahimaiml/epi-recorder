@@ -1,6 +1,6 @@
-# EPI CLI Reference (v4.12.7)
+# EPI CLI Reference (v4.12.8)
 
-**Version:** 4.12.7  
+**Version:** 4.12.8  
 **Primary entrypoint:** `epi`  
 **Docs map:** [README.md](./README.md)
 
@@ -81,7 +81,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi init --github-action` | Create a starter demo and optional CI evidence workflow. |
 | `epi integrate <target>` | EPI Enterprise: generate safe examples for pytest, LangChain, LiteLLM, OpenTelemetry, AGT, or guardrails. |
 | `epi telemetry status|enable|disable|test` | Manage privacy-first opt-in telemetry and pilot signup. |
-| `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. `--fail-on-not-checked` exits 1 when a rule never applied to the run. |
+| `epi analyze <file.epi>` | Show fault-analysis output without opening the case view. A file changed after sealing is refused with exit 1 (use `--allow-tampered` for forensics; still exit 1). `--fail-on-not-checked` exits 1 when a rule never applied to the run; `--fail-on-fault` exits 2 when faults are found; `--json` prints a JSON object including `integrity_ok`. |
 | `epi ls` | List local recordings. |
 | `epi status` | Project health from the project root: policy, recordings, signing key and the last fault verdict. |
 | `epi export-html <file.epi> [-o out.html]` | Write a standalone HTML copy of a `.epi` that opens in any browser with nothing installed. |
@@ -538,7 +538,7 @@ epi doctor
 
 Creates and validates `epi_policy.json` files that define acceptable agent behavior.
 
-In the current **v4.12.7** line, `epi policy init` is the guided front door for
+In the current **v4.12.8** line, `epi policy init` is the guided front door for
 policy. It asks a small number of business-language questions and writes the
 machine-readable rulebook for you.
 It now shares the same starter rule shapes as the browser Rules editor, and the custom starter path can be pinned with repeated `--starter-rule` options.
