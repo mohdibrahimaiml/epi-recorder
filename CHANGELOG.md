@@ -109,6 +109,15 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **A recording whose text contains U+2028, U+2029 or U+0085 now verifies.**
+  JSON-lines readers split steps on those characters as well as on the line
+  break, so a genuine file (tool text copied from a PDF, Word or a web page
+  often contains them) reported a broken chain and a wrong step count and
+  was branded as changed after sealing. Readers now split JSONL on the line
+  break only, and writers escape those characters, so new files contain no
+  raw separators and old files sealed with them verify again. Step hashes
+  are computed over parsed values, so no sealed file's hash or signature
+  changes meaning.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
 - **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
 

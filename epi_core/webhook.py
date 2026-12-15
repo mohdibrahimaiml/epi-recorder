@@ -45,6 +45,7 @@ def _user_agent() -> str:
 
 
 from epi_core.filelock import FileLock as _OutboxFileLock  # noqa: E402  (same lock)
+from epi_core.jsonl import dumps_jsonl_line, iter_jsonl_lines
 
 
 WITNESS_SCHEMA = "epi-witness/v1"
@@ -197,7 +198,7 @@ def read_outbox(path: Path | None = None) -> list[dict[str, Any]]:
         if not target.is_file():
             return []
         entries = []
-        for line in target.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(target.read_text(encoding="utf-8")):
             line = line.strip()
             if not line:
                 continue
@@ -216,7 +217,7 @@ def _write_outbox_unlocked(entries: list[dict[str, Any]], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
     tmp.write_text(
-        "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries),
+        "".join(dumps_jsonl_line(e) + "\n" for e in entries),
         encoding="utf-8",
     )
     os.replace(tmp, path)
@@ -296,7 +297,7 @@ def append_outbox_entry(
         entry["payloads"] = dict(payloads)
     if headers_by_url:
         entry["headers_by_url"] = {k: dict(v) for k, v in headers_by_url.items()}
-    data = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
+    data = (dumps_jsonl_line(entry) + "\n").encode("utf-8")
     target.parent.mkdir(parents=True, exist_ok=True)
     with _APPEND_LOCK, _OutboxFileLock(target, timeout=10.0, raise_on_timeout=False):
         fd = os.open(str(target), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)

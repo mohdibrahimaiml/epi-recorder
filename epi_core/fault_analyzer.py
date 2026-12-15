@@ -43,6 +43,7 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.policy import EPIPolicy
 
 
@@ -2105,7 +2106,7 @@ class FaultAnalyzer:
 
     def _parse_steps(self, steps_jsonl: str) -> list[dict]:
         steps = []
-        for i, line in enumerate(steps_jsonl.strip().splitlines()):
+        for i, line in enumerate(iter_jsonl_lines(steps_jsonl)):
             line = line.strip()
             if not line:
                 continue
