@@ -179,21 +179,9 @@ class AutoSCITTAnchor:
             extract_dir = Path(tmpdir) / "extract"
             extract_dir.mkdir()
 
-            with zipfile.ZipFile(epi_path, "r") as zf_in:
-                # Guard against zip-slip: no member name may escape the
-                # extraction directory. This path bypassed EPIContainer.unpack
-                # (which has the same guard) by opening the artifact as a bare
-                # ZIP, so the check has to be applied here too.
-                resolved_dest = extract_dir.resolve()
-                for member in zf_in.infolist():
-                    member_path = (extract_dir / member.filename).resolve()
-                    try:
-                        member_path.relative_to(resolved_dest)
-                    except ValueError:
-                        raise ValueError(
-                            f"Path traversal detected in .epi archive: {member.filename}"
-                        )
-                zf_in.extractall(extract_dir)
+            # Validated unpack: container checks plus the zip-slip and
+            # decompression-bomb guards live in EPIContainer.unpack.
+            EPIContainer.unpack(epi_path, extract_dir)
 
             scitt_dir = extract_dir / "artifacts" / "scitt"
             scitt_dir.mkdir(parents=True, exist_ok=True)
@@ -217,7 +205,7 @@ class AutoSCITTAnchor:
             import shutil
 
             tmp_output = epi_path.parent / (epi_path.name + ".tmp")
-            with zipfile.ZipFile(epi_path, "r") as zf_in:
+            with EPIContainer.open_validated_zip(epi_path) as zf_in:
                 with zipfile.ZipFile(tmp_output, "w", zipfile.ZIP_DEFLATED) as zf_out:
                     seen_manifest = False
                     seen_stmt = False

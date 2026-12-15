@@ -2009,10 +2009,9 @@ def verify_command(
         except Exception as e:
             _has_sig = False
             try:
-                import zipfile as _zf
-
-                with _zf.ZipFile(epi_file) as _z:
-                    _has_sig = bool(json.loads(_z.read("manifest.json")).get("signature"))
+                _has_sig = bool(
+                    json.loads(EPIContainer.read_member_bytes(epi_file, "manifest.json")).get("signature")
+                )
             except Exception:
                 pass
             _handle_verification_error(
@@ -3720,20 +3719,21 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         _notar_present = False
         try:
             epi_path = Path(epi_file) if isinstance(epi_file, str) else epi_file
-            from zipfile import ZipFile
-            with ZipFile(epi_path, "r") as zf:
-                if "artifacts/notarization/notarization.json" in zf.namelist():
-                    notar_data = json.loads(zf.read("artifacts/notarization/notarization.json"))
-                    _notar_present = True
-                    provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
-                    tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
-                    gen_time = notar_data.get("tsa_genTime") or ""
-                    notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
-                    if tsa_url:
-                        notarization_status += f" via {_rich_escape(tsa_url)}"
-                    if gen_time:
-                        notarization_status += f" · genTime {_rich_escape(gen_time)}"
-                    notarization_status += "; signature not validated)"
+            notar_data = json.loads(
+                EPIContainer.read_member_bytes(
+                    epi_path, "artifacts/notarization/notarization.json"
+                )
+            )
+            _notar_present = True
+            provider = (notar_data.get("notarized_at") or {}).get("provider", "unknown")
+            tsa_url = (notar_data.get("notarized_at") or {}).get("url", "")
+            gen_time = notar_data.get("tsa_genTime") or ""
+            notarization_status = f"yellow]RFC 3161 token present ({_rich_escape(provider)}"
+            if tsa_url:
+                notarization_status += f" via {_rich_escape(tsa_url)}"
+            if gen_time:
+                notarization_status += f" · genTime {_rich_escape(gen_time)}"
+            notarization_status += "; signature not validated)"
         except Exception:
             pass
         content_lines.append(f"  - Notarized:    [{notarization_status}")

@@ -903,10 +903,18 @@ def create_verification_report(
     }
 
     # 3. Summary Layer (Unified state for quick lookup)
+    _completeness_issues = list(gaps)
+    if not completeness_ok and not _completeness_issues and forensic_reason:
+        _completeness_issues = [forensic_reason]
     report["summary"] = {
+        # Integrity is about the sealed bytes (hashes, sequence, chain).
+        # Completeness — gaps in the recorded evidence — is reported
+        # separately below and never makes an intact file read FAILED.
         "integrity": (
-            "VALID" if (integrity_ok and sequence_ok and completeness_ok and chain_ok) else "FAILED"
+            "VALID" if (integrity_ok and sequence_ok and chain_ok) else "FAILED"
         ),
+        "completeness": "COMPLETE" if completeness_ok else "GAPS",
+        "completeness_issues": _completeness_issues if not completeness_ok else [],
         "trust": (
             identity_status
             if signature_valid is True
