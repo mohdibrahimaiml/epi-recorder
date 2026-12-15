@@ -430,18 +430,6 @@ TRACE specifies `policy.bundle_hash` as the SHA-256 of the Cedar policy bundle t
 
 The seal proves that a `.epi` file was not altered **after** it was sealed. It does not prove that every LLM call, tool call, or subprocess was recorded. In-process `record()` is self-attestation. Prefer the gateway proxy (fail-closed) when that distinction matters.
 
-**Manual runs and `--policy strict`:** a run recorded only with bare
-`session.log("tool.call", …)` / `session.log("tool.response", …)` pairs
-carries no operation identity, so event completeness is only name-based
-and `--policy strict` can never pass it (exit 2), whatever
-`capture_scope=` declares — including invented surface names such as
-`agent.<name>`, which are not observable for a manual run. A manual run
-*can* satisfy strict: record pairs with the `agent.tool_call()` /
-`agent.tool_result()` helpers (which mint `epi-operation/v1` identity),
-declare `capture_scope=["agent framework"]`, and verify with a pinned
-sealer key. The quickstart's `s.log()` shape is for reading demos, not
-for claim-ready strict records.
-
 The gateway complements `record()` — it does not prove artifact completeness:
 
 - It only witnesses **LLM traffic routed through the proxy** (`/v1/chat/completions`, `/v1/messages`). Tool calls, approvals, and decisions are still recorded in-process and are exactly what the completeness check audits.
@@ -593,12 +581,6 @@ What it does **not** prove:
   `auto (not a person)` and never satisfies human verification.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
-- **`epi demo --with-approval` is not pre-action approval.** The demo records
-  the refund action first, seals the run, and only then signs the manager's
-  case-level review of the sealed file. That approval is recorded after the
-  action, so it does not satisfy approval-before-action rules — it
-  demonstrates the signed-review verdict, not a gate that approved before
-  the action ran.
 
 ## Signed release limits
 

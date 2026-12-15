@@ -213,10 +213,7 @@ never counts as an approval: only an `agent.approval.response` with
 `approved: true` (or a signed pre-action `approval.response`) for the gated
 action counts, the latest response for an approval id wins, and a response
 must carry the same `approval_id`/correlation id as its request when the
-request has one. Note: the approval shown by `epi demo --with-approval` is
-a signed review appended after sealing — it is recorded after the action
-and does not satisfy approval-before-action rules (see
-`docs/KNOWN_LIMITATIONS.md`, "Pre-action approval limits").
+request has one.
 
 Field names match the same way: a threshold on `amount` reads a field whose
 leaf name is exactly `amount` (numeric strings like `"900"` and `"1,000"`
@@ -241,22 +238,6 @@ result (`epi analyze`, `epi review`, the viewer, export summaries), counted
 in `controls_not_checked`, and excluded from `pass_rate_percentage` (which
 is computed over checked rules only). Run `epi analyze --fail-on-not-checked`
 to make it exit 1 in CI.
-
-## Capture Scope and Strict Records
-
-`record(..., capture_scope=[...])` declares which surfaces the run claims
-to have captured; `epi verify` reports how that declaration compares with
-what was observed (`facts.capture_scope`). Surface names are the canonical
-ones (`agent framework`, `openai.chat.completions`, `anthropic.messages`,
-`gateway./v1/chat/completions`, …); invented names such as `agent.<name>`
-are not observable for a manual `agent_run()` and never match.
-
-A run recorded only with bare `session.log("tool.call", …)` pairs has
-name-based completeness only, so `--policy strict` cannot pass it (exit 2)
-under any declaration. To make a manual run strict-ready: record pairs
-with `agent.tool_call()` / `agent.tool_result()` (operation identity),
-declare `capture_scope=["agent framework"]`, and verify with a pinned
-sealer. Wrapper/gateway records carry their surface automatically.
 
 ## Checking a Rulebook Against Real Runs: `epi policy test`
 

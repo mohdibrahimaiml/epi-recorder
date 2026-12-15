@@ -6,22 +6,11 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
-- **`epi demo --with-approval` now records the approval before the decision.**
-  The demo recorded the refund decision first and appended the manager's
-  signed review afterwards, so rules requiring approval *before* the action
-  could not be satisfied by the demo. With `--with-approval` the demo now
-  logs the approval request/response (with amount and customer subject)
-  ahead of the decision, and still appends the signed case-level review
-  after sealing. Default demo output is unchanged.
 - **Documentation corrections (QA-017):** the duplicate-JSON-key limitation
   is recorded as fixed in 4.12.0 (it shipped then, not “unreleased”); the
   release rule now states the real strict exit codes (WARN exits 2, FAIL
-  exits 1); and the manual-recording limitation is spelled out — bare
-  `s.log()` pairs can never pass `--policy strict`, while
-  `agent.tool_call()`/`agent.tool_result()` pairs with
-  `capture_scope=["agent framework"]` and a pinned sealer can. README
-  quickstart notes the same.
-
+  exits 1); and the README quickstart says its `s.log()` shape cannot pass
+  `--policy strict` and points to the strict-ready path.
 - **MCP: only the caller who sealed a file can delete it — operator included.**
   The local-operator subject could delete any caller's sealed file;
   ownership is now checked for every subject (the operator's own files
