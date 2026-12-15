@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.12.7**.
-Published on PyPI: **4.12.7** (11 Dec 2026, UTC).
+Current release line: **4.12.8**.
+Published on PyPI: **4.12.8** (15 Dec 2026, UTC).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -56,7 +56,7 @@ approver key.
 
 ---
 
-## A manifest with a duplicate JSON key is refused (red-team F-07; fixed on main, unreleased)
+## A manifest with a duplicate JSON key is refused (red-team F-07; fixed in 4.12.0)
 
 **What you saw (4.11.2 and earlier):** `epi verify` passed a `manifest.json`
 that contained a duplicate JSON key.
@@ -68,7 +68,7 @@ the signature valid, while a consumer that resolves duplicates first-wins could
 read a different `goal` or `decision` than the verifier did. It was a
 display-layer divergence risk, not a signature bypass.
 
-**What is true now (main, ships in the next release):** EPI never writes a
+**What is true now (since 4.12.0):** EPI never writes a
 duplicate key, so every verifier refuses one, at any depth, before anything
 else is checked: `epi verify` (`EPIContainer.read_manifest`, exit code 1), the
 browser viewer (`epi_viewer_static/crypto.js`) and epilabs.org/verify
@@ -363,7 +363,7 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.12.7**, published on PyPI: **4.12.7** (11 Dec
+Current release line: **4.12.8**, published on PyPI: **4.12.8** (15 Dec
 2026, UTC), through **Trusted Publishing**. Both files carry **PEP 740
 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
@@ -593,6 +593,17 @@ What it does **not** prove:
   `auto (not a person)` and never satisfies human verification.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
+- **The demo is the worked example, with one honest seam.**
+  `epi demo --with-approval` records the manager's approval request and
+  response *before* the refund decision (same `approval_id`,
+  `demo-refund-ORD-9001`) and ships an `approval_guard` rule requiring that
+  approval before `approve_refund`; with the flag the rule grades `passed`.
+  The signature itself is necessarily made after sealing — that is how a
+  real approver's per-request signature works too (they sign the sealed
+  record) — and the demo's approver key is a throwaway pinned only inside
+  the demo directory, so it proves the mechanics, not a real person's
+  sign-off. Without `--with-approval` the demo is unchanged: no approval
+  steps, no demo rulebook.
 
 ## Signed release limits
 

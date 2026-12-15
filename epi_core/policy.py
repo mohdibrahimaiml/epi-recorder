@@ -19,6 +19,9 @@ from typing import Any, Optional, Literal
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 
+from epi_core.safe_regex import PatternTimeout, compile_user_pattern
+from epi_core.safe_regex import search as _regex_search
+
 
 PolicySeverity = Literal["critical", "high", "medium", "low"]
 PolicyMode = Literal["detect", "warn", "block", "require_approval", "redact", "quarantine", "escalate"]
@@ -984,8 +987,8 @@ def lint_policy(policy: "EPIPolicy") -> list[dict]:
         # ── Invalid regex in prohibition_guard ──────────────────────────────
         if rule.type == "prohibition_guard" and rule.prohibited_pattern:
             try:
-                re.compile(rule.prohibited_pattern)
-            except re.error as exc:
+                _compiled = compile_user_pattern(rule.prohibited_pattern)
+            except Exception as exc:
                 warnings.append({
                     "rule_id": rule_id,
                     "severity": "error",
@@ -1010,6 +1013,22 @@ def lint_policy(policy: "EPIPolicy") -> list[dict]:
                             "be very slow on long text. Simplify the pattern if you can."
                         ),
                     })
+                # Timing probe: a short adversarial input must not take
+                # anywhere near the 1s grading timeout.
+                for _probe in ("a" * 40 + "!", "a" * 40, "abcabcabcabcabcabcabcabcabcab!"):
+                    try:
+                        _regex_search(_compiled, _probe, timeout=0.05)
+                    except PatternTimeout:
+                        warnings.append({
+                            "rule_id": rule_id,
+                            "severity": "warning",
+                            "message": (
+                                "prohibited_pattern is very slow (>50 ms on a short "
+                                "adversarial input) and may time out during grading, "
+                                "where it will be reported not_checked. Simplify the pattern."
+                            ),
+                        })
+                        break
 
         # ── threshold_guard used as an approval rule ────────────────────────
         if rule.type == "threshold_guard" and rule.required_action:

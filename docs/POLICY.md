@@ -1,6 +1,6 @@
 # EPI Policy Guide
 
-**Version:** 4.12.7  
+**Version:** 4.12.8  
 **Docs map:** [README.md](./README.md) · **Verifier contract:** [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md)
 
 `epi_policy.json` is the rulebook for an AI workflow.
@@ -213,7 +213,14 @@ never counts as an approval: only an `agent.approval.response` with
 `approved: true` (or a signed pre-action `approval.response`) for the gated
 action counts, the latest response for an approval id wins, and a response
 must carry the same `approval_id`/correlation id as its request when the
-request has one.
+request has one. The demo shows the shape end to end: `epi demo
+--with-approval` records the request and response (same `approval_id`,
+reviewer `refund-manager`) before the `approve_refund` decision, ships an
+`approval_guard` rule for that action, and signs a per-request approval
+for the same id after sealing — the rule grades `passed`, and
+`verify_human_approvals` reports the requirement met. Without the flag
+the demo records no approval steps and no demo rulebook, so the run looks
+exactly as it always has.
 
 Field names match the same way: a threshold on `amount` reads a field whose
 leaf name is exactly `amount` (numeric strings like `"900"` and `"1,000"`
@@ -408,6 +415,13 @@ Compatibility note:
 
 - EPI accepts both `prohibited_pattern` and `pattern`
 - prefer `prohibited_pattern` in new files
+- patterns are user-supplied, so they run with a **1-second timeout** on at
+  most the first **1 MiB** of each step's content. A pattern that times out
+  never hangs sealing: that rule is reported `not_checked` with the reason
+  “pattern timed out after 1s on step N — simplify the pattern” (never
+  passed), and after 3 timeouts the rule stops being evaluated for the rest
+  of the run. `epi policy lint` warns about nested quantifiers and about
+  patterns that are slow on a short adversarial input.
 
 ### `approval_guard`
 

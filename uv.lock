@@ -1108,7 +1108,7 @@ wheels = [
 
 [[package]]
 name = "epi-recorder"
-version = "4.12.7"
+version = "4.12.8"
 source = { editable = "." }
 dependencies = [
     { name = "asn1crypto" },
@@ -1117,6 +1117,7 @@ dependencies = [
     { name = "cryptography" },
     { name = "httpx" },
     { name = "pydantic" },
+    { name = "regex" },
     { name = "rfc8785" },
     { name = "rich" },
     { name = "typer" },
@@ -1217,9 +1218,9 @@ requires-dist = [
     { name = "boto3", marker = "extra == 'test'", specifier = ">=1.34.0" },
     { name = "cbor2", specifier = ">=5.6.0,<7.0.0" },
     { name = "click", specifier = ">=8.1.0,<9.0.0" },
-    { name = "cryptography", specifier = ">=41.0.0,<51" },
-    { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.111.0,<1" },
-    { name = "fastapi", marker = "extra == 'test'", specifier = ">=0.111.0,<1" },
+    { name = "cryptography", specifier = ">=41.0.0,<52" },
+    { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.167.0,<1" },
+    { name = "fastapi", marker = "extra == 'test'", specifier = ">=0.167.0,<1" },
     { name = "fpdf2", marker = "extra == 'pdf'", specifier = ">=2.8.0" },
     { name = "google-cloud-kms", marker = "extra == 'gcp-kms'", specifier = ">=3.0.0" },
     { name = "google-generativeai", marker = "extra == 'ai'", specifier = ">=0.4.0" },
@@ -1238,10 +1239,10 @@ requires-dist = [
     { name = "mcp", marker = "extra == 'test'", specifier = ">=2.0" },
     { name = "openai", marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=1.0.0" },
-    { name = "opentelemetry-api", marker = "extra == 'dev'", specifier = ">=1.25.0,<1.46" },
-    { name = "opentelemetry-api", marker = "extra == 'test'", specifier = ">=1.25.0,<1.46" },
-    { name = "opentelemetry-sdk", marker = "extra == 'dev'", specifier = ">=1.25.0,<1.46" },
-    { name = "opentelemetry-sdk", marker = "extra == 'test'", specifier = ">=1.25.0,<1.46" },
+    { name = "opentelemetry-api", marker = "extra == 'dev'", specifier = ">=1.25.0,<1.47" },
+    { name = "opentelemetry-api", marker = "extra == 'test'", specifier = ">=1.25.0,<1.47" },
+    { name = "opentelemetry-sdk", marker = "extra == 'dev'", specifier = ">=1.25.0,<1.47" },
+    { name = "opentelemetry-sdk", marker = "extra == 'test'", specifier = ">=1.25.0,<1.47" },
     { name = "pandas", marker = "extra == 'all'", specifier = ">=1.5.0" },
     { name = "pandas", marker = "extra == 'analytics'", specifier = ">=1.5.0" },
     { name = "pandas", marker = "extra == 'dev'", specifier = ">=1.5.0" },
@@ -1259,6 +1260,7 @@ requires-dist = [
     { name = "python-multipart", marker = "extra == 'dev'", specifier = ">=0.0.20" },
     { name = "python-multipart", marker = "extra == 'test'", specifier = ">=0.0.20" },
     { name = "python-pkcs11", marker = "extra == 'pkcs11'", specifier = ">=0.7.0" },
+    { name = "regex", specifier = ">=2024.11.6" },
     { name = "rfc8785", specifier = ">=0.1.4,<1.0" },
     { name = "rich", specifier = ">=13.0.0,<16" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.3.0" },
@@ -1272,7 +1274,7 @@ provides-extras = ["ai", "openai", "anthropic", "langchain", "analytics", "pdf",
 
 [[package]]
 name = "fastapi"
-version = "0.165.0"
+version = "0.168.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -1283,9 +1285,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/27/f9/e7820ef181026fea100bde02d811445bf8e883362d7092b6928767147056/fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab", size = 557984, upload-time = "2026-11-18T19:15:37.076Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/dd/09a609d780b34e6d4350036f00422574139c3f242bba8436affae96d3f87/fastapi-0.168.1.tar.gz", hash = "sha256:d1fb01eb0cd91bb28f9363dd7b5f836e51d38df9d03361fe936d968354cb3d28", size = 567140, upload-time = "2026-12-14T18:08:47.448Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b", size = 159475, upload-time = "2026-11-18T19:15:35.345Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/3a/6a75da06cb28e7e59588d6b856e5456b08a7cebf0e6009a7283b52e8e04d/fastapi-0.168.1-py3-none-any.whl", hash = "sha256:8d1c9698383b146ec270dbe27d117371d899e0976f703e2b4c404eadc0308e3e", size = 164335, upload-time = "2026-12-14T18:08:46.096Z" },
 ]
 
 [[package]]

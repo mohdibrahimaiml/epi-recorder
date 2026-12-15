@@ -21,7 +21,7 @@ epi demo --no-browser    # record → seal → verify, no API key
 
 **Here for the MCP server?** Claude Desktop: open `epi-recorder-mcp-<version>.mcpb` from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7). Any MCP client: paste `{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}` into its settings (Claude Desktop, Cursor, VS Code) and it fetches EPI from PyPI itself ([details](#use-it-from-an-mcp-client)).
 
-Release **v4.12.7** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
+Release **v4.12.8** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
 **[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
 **[Interactive demo: Forge a log in 3s vs `.epi`](https://epilabs.org/forge-a-log/)** ·
@@ -55,7 +55,7 @@ per decision** that leaves your platform and is checkable by the party who does 
 No API key, no account:
 
 ```python
-# demo.py
+# demo.py  (s.log() is for reading; --policy strict needs agent.tool_call(), see docs/POLICY.md)
 from epi_recorder import record, get_current_session
 
 with record("demo.epi", goal="show the golden path"):

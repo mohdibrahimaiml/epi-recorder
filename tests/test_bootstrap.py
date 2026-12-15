@@ -154,6 +154,7 @@ class TestBootstrapSessionProxy:
             assert "agent.run.end" in kinds
 
             start = next(step for step in steps if step["kind"] == "agent.run.start")
+            # Redaction is disabled in this context, so ids stay readable.
             assert start["content"]["session_id"] == "bootstrap-session"
             assert start["content"]["task_id"] == "bootstrap-task"
             assert start["content"]["attempt"] == 3
