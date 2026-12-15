@@ -55,7 +55,7 @@ per decision** that leaves your platform and is checkable by the party who does 
 No API key, no account:
 
 ```python
-# demo.py
+# demo.py  (s.log() is for reading; --policy strict needs agent.tool_call(), see docs/POLICY.md)
 from epi_recorder import record, get_current_session
 
 with record("demo.epi", goal="show the golden path"):
@@ -77,10 +77,6 @@ epi view demo.epi
 | **Verify** | `epi verify demo.epi` | SHA-256 integrity, Ed25519 signature, step chain — offline |
 | **View** | `epi view demo.epi` | Local browser viewer (screenshot below) |
 | **Explain** | `epi analyze demo.epi` | Fault and policy summary, without opening the viewer |
-
-The `s.log()` shape above is for reading the demo: it is name-based, so `--policy strict` cannot
-pass it. For strict-ready manual records use `agent.tool_call()`/`agent.tool_result()`, declare
-`capture_scope=["agent framework"]`, and pin the sealer (see `docs/POLICY.md`).
 
 **First-run identity is `LOCAL` / `UNKNOWN`, and that is normal.** Seal integrity and identity are
 separate facts. A reviewer pins your key, obtained out of band — never from the file being checked:
