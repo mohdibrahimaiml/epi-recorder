@@ -6,6 +6,17 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`tests/test_api_integration.py` is a real test file now, and no longer
+  races itself.** It was a script with module-level recordings into fixed
+  file names in the working directory: pytest collected it anyway, so
+  under `pytest -n auto` every xdist worker sealed the same files at
+  import time (collection errors, `epi-recordings/` litter at the repo
+  root). It is now four `tmp_path` tests asserting file creation,
+  `epi verify` integrity and the expected step kinds; the manual script
+  moved to `scripts/api_integration_smoke.py` behind a `__main__` guard.
+  The other module-level generator (`tests/_gen_test_vector.py`) is
+  guarded the same way.
+
 - **`epi demo --with-approval` now records the approval before the action.**
   The demo recorded the refund decision, sealed, and only then signed a
   case-level review — so no approval-before-action rule could ever be
