@@ -6,6 +6,19 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The MCP desktop bundle’s sealed-file folder is now yours to choose, and
+  the default no longer depends on where the client starts the server.**
+  The `.mcpb` bundle ran via `uv run --directory ${__dirname}` with no
+  environment, and the server confined operator `output_path` values to
+  its start-up working directory — the extension’s own folder in Claude
+  Desktop (so `~/Documents/claim.epi` was refused with no setting to
+  change), or `/` for pip/uvx users launched there (no confinement at
+  all). The bundle now declares a `Folder for sealed files` user setting
+  (default `~/Documents/EPI`) passed as `EPI_MCP_OUTPUT_DIR`, and the
+  server’s default root when that is unset is `$EPI_HOME/output` if
+  `EPI_HOME` is set, else the fixed `~/Documents/EPI` (created on first
+  use) — never the start-up working directory. Escape errors name the
+  folder in use and `EPI_MCP_OUTPUT_DIR`.
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
