@@ -469,6 +469,12 @@ $ epi verify case-002.epi --policy strict --witness-log received.jsonl
 
 All verdict headlines and what they mean: [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md#reading-the-verdict).
 
+Without `-v`, the short summary shows the verdict, signer (pin name when
+pinned), the full `Result:` reason (wrapped, never truncated), timestamp,
+and — when `--witness-log` was given or the file carries approvals —
+`Witness:` / `Approval:` lines, plus one next step that never points at
+pinning a key from the file itself.
+
 ### Caveat lines
 
 When a result is weaker than it looks, `epi verify` prints a yellow `!` line to make it explicit. These lines are additive — they never change the verdict.

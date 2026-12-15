@@ -303,10 +303,12 @@ epi verify run.epi --policy strict --witness-log received.jsonl
 Add `--require-timestamp` **only if** the vendor seals with a reachable RFC
 3161 timestamp service; without it, a file with no valid timestamp still
 passes. Scripts must rely on the exit code with `--policy strict`:
-`epi verify` exits `0` on WARN, and under the default policy a seal missing
+a strict WARN exits `2`, and under the default policy a seal missing
 from your log is only a WARN.
 
-The SEAL block shows one `Witness:` line:
+The SEAL block shows one `Witness:` line. The short (non-`-v`) summary
+shows the same result as its own line whenever `--witness-log` was
+given — `Witness: WITNESSED (received …)` or `Witness: NOT IN YOUR LOG`:
 
 - `WITNESSED (received <time>)` — the sealed contents of this file match what
   the vendor reported (`content_digest`) at seal time. It does **not** mean

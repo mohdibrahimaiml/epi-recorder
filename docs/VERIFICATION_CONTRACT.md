@@ -225,6 +225,18 @@ The first line of the CLI report maps onto the decision and identity:
 
 Real samples of each: [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md#real-samples).
 
+Without `-v`, the short summary prints the verdict, signer (pin name when
+pinned), `Result:` reason **wrapped in full** (never ellipsized), a
+`Timestamp:` line, `Witness:`/`Approval:` lines when those checks were
+requested or the file carries approvals, and one next step. That next
+step never directs pinning from the file itself: an untrusted signer
+points out-of-band confirmation (or pinning a rotated key obtained from
+the sender), and a `LOCAL` sealer points at pinning your own key with
+the reason’s own command. In the full report, the one-sentence summary
+is derived from the actual WARN cause — identity, name-based
+completeness, undeclared/unmet capture scope, or pending approval —
+not a fixed identity sentence.
+
 ### Browser verifier parity
 
 Authoritative verify is `epi verify` (CLI). The browser verifier

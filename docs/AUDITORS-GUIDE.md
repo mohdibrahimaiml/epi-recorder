@@ -159,6 +159,21 @@ all of them, with real samples below.
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` | FAIL | Contents and signature are fine, but a requirement you asked for is not met: an unpinned sealer under `--policy strict`, no valid timestamp under `--require-timestamp`, incomplete evidence under `--policy strict`, or a seal that is not in your witness log under `--policy strict`. The `Reason:` line says which. | Pin the key (out of band), ask the vendor why the file carries no valid timestamp, or see "Evidence incomplete" below. |
 | `✘ FAIL — SEAL INTACT, REQUIREMENT NOT MET` with IDENTITY `Status: REVOKED` | FAIL | Contents and signature are fine, but the sealing key is one you revoked (`epi keys revoke`). | Reject unless you revoked by mistake; undo with `epi keys unrevoke <name>`. |
 
+Without `-v`, `epi verify` prints a short summary instead of the full
+report: the verdict line, `Signer:` (the **pin name** when the key is
+pinned — including pins made from a `did.json` — otherwise the key id),
+`Result:` (the full reason, wrapped — never truncated with `…`), a
+`Timestamp:` line, `Witness:` / `Approval:` lines whenever a witness log
+was checked or the file carries approvals, and one `Next step:` line.
+That next step never tells you to pin a key from the file itself: for an
+untrusted signer it says to confirm the sender’s current key out of band
+(or pin a rotated key obtained from them directly), and on the sealing
+machine itself (`LOCAL`) it gives your own key’s pin command. In the
+full (`-v`) report, the “In one sentence” line names the actual reason a
+WARN was issued (name-based completeness, undeclared or unmet capture
+scope, pending approval, or identity) rather than always blaming the
+signer.
+
 Below the headline, read three blocks:
 
 - **DECISION** — `PASS`, `WARN` or `FAIL`, the policy used, and a one-line `Reason:`.

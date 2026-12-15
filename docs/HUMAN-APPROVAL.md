@@ -159,6 +159,10 @@ Human approval: DENIED — refund-7 denied by alice@bank.com
 An approval whose `approval_id` is not a sealed request is listed in
 `approvals_not_in_run` and never makes the status `verified`.
 
+The short (non-`-v`) summary shows the same state as one line whenever
+the file carries approvals or `--require-human-approval` was given,
+e.g. `Approval: VERIFIED — 2 of 2 requests`.
+
 `--require-human-approval` passes only when:
 
 - **every** sealed `agent.approval.request` has a human-signed approval whose

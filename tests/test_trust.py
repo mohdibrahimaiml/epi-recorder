@@ -420,10 +420,12 @@ class TestVerificationReport:
         assert report["decision"]["status"] == "WARN"
         assert "unsigned" in report["decision"]["reason"].lower()
         
-        # Strict policy should fail unsigned/unknown
+        # Strict policy should fail unsigned/unknown. An unsigned file has
+        # no signer, so the reason says so instead of the generic
+        # identity-unknown wording (addendum D4).
         apply_policy(report, VerificationPolicy.STRICT)
         assert report["decision"]["status"] == "FAIL"
-        assert "unknown" in report["decision"]["reason"].lower()
+        assert "unsigned" in report["decision"]["reason"].lower()
     
     def test_create_report_integrity_fail(self):
         """Test creating report for compromised package."""
