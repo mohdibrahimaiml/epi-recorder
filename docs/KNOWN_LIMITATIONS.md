@@ -56,7 +56,7 @@ approver key.
 
 ---
 
-## A manifest with a duplicate JSON key is refused (red-team F-07; fixed on main, unreleased)
+## A manifest with a duplicate JSON key is refused (red-team F-07; fixed in 4.12.0)
 
 **What you saw (4.11.2 and earlier):** `epi verify` passed a `manifest.json`
 that contained a duplicate JSON key.
@@ -68,7 +68,7 @@ the signature valid, while a consumer that resolves duplicates first-wins could
 read a different `goal` or `decision` than the verifier did. It was a
 display-layer divergence risk, not a signature bypass.
 
-**What is true now (main, ships in the next release):** EPI never writes a
+**What is true now (since 4.12.0):** EPI never writes a
 duplicate key, so every verifier refuses one, at any depth, before anything
 else is checked: `epi verify` (`EPIContainer.read_manifest`, exit code 1), the
 browser viewer (`epi_viewer_static/crypto.js`) and epilabs.org/verify
@@ -430,6 +430,18 @@ TRACE specifies `policy.bundle_hash` as the SHA-256 of the Cedar policy bundle t
 
 The seal proves that a `.epi` file was not altered **after** it was sealed. It does not prove that every LLM call, tool call, or subprocess was recorded. In-process `record()` is self-attestation. Prefer the gateway proxy (fail-closed) when that distinction matters.
 
+**Manual runs and `--policy strict`:** a run recorded only with bare
+`session.log("tool.call", …)` / `session.log("tool.response", …)` pairs
+carries no operation identity, so event completeness is only name-based
+and `--policy strict` can never pass it (exit 2), whatever
+`capture_scope=` declares — including invented surface names such as
+`agent.<name>`, which are not observable for a manual run. A manual run
+*can* satisfy strict: record pairs with the `agent.tool_call()` /
+`agent.tool_result()` helpers (which mint `epi-operation/v1` identity),
+declare `capture_scope=["agent framework"]`, and verify with a pinned
+sealer key. The quickstart's `s.log()` shape is for reading demos, not
+for claim-ready strict records.
+
 The gateway complements `record()` — it does not prove artifact completeness:
 
 - It only witnesses **LLM traffic routed through the proxy** (`/v1/chat/completions`, `/v1/messages`). Tool calls, approvals, and decisions are still recorded in-process and are exactly what the completeness check audits.
@@ -502,7 +514,8 @@ epi verify run.epi --policy strict --witness-log received.jsonl
 `--policy strict` FAILs unknown/unpinned sealers, unsigned artifacts, integrity
 failure, truncated payloads, and incomplete evidence (e.g. a `tool.call` with
 no `tool.response`). Scripts must rely on the exit code with
-`--policy strict`: WARN exits `0`. `standard` WARNs on unknown sealers by design
+`--policy strict`: a strict WARN exits `2` (not proven), a strict FAIL
+exits `1`. `standard` WARNs on unknown sealers by design
 (valid seal · not org pin) — never claim-ready. The `--policy` help text and
 `docs/VERIFICATION_CONTRACT.md` list every verdict; the browser verifier never
 ranks above the CLI for the same bytes.

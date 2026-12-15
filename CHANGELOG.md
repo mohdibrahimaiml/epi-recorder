@@ -109,6 +109,21 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`epi demo --with-approval` now records the approval before the decision.**
+  The demo recorded the refund decision first and appended the manager's
+  signed review afterwards, so rules requiring approval *before* the action
+  could not be satisfied by the demo. With `--with-approval` the demo now
+  logs the approval request/response (with amount and customer subject)
+  ahead of the decision, and still appends the signed case-level review
+  after sealing. Default demo output is unchanged.
+- **Documentation corrections (QA-017):** the duplicate-JSON-key limitation
+  is recorded as fixed in 4.12.0 (it shipped then, not “unreleased”); the
+  release rule now states the real strict exit codes (WARN exits 2, FAIL
+  exits 1); and the manual-recording limitation is spelled out — bare
+  `s.log()` pairs can never pass `--policy strict`, while
+  `agent.tool_call()`/`agent.tool_result()` pairs with
+  `capture_scope=["agent framework"]` and a pinned sealer can. README
+  quickstart notes the same.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
 - **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
 

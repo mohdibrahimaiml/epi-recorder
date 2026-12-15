@@ -78,6 +78,13 @@ epi view demo.epi
 | **View** | `epi view demo.epi` | Local browser viewer (screenshot below) |
 | **Explain** | `epi analyze demo.epi` | Fault and policy summary, without opening the viewer |
 
+The `s.log()` shape above is for a readable first run: its tool pairs are
+name-based, so `--policy strict` cannot pass it. For a strict-ready manual
+record, use the `agent.tool_call()` / `agent.tool_result()` helpers,
+declare `capture_scope=["agent framework"]`, and verify with a pinned
+sealer key (see `docs/KNOWN_LIMITATIONS.md`, "Manual runs and
+`--policy strict`").
+
 **First-run identity is `LOCAL` / `UNKNOWN`, and that is normal.** Seal integrity and identity are
 separate facts. A reviewer pins your key, obtained out of band — never from the file being checked:
 
