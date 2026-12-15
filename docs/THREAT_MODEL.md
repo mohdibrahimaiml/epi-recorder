@@ -208,7 +208,7 @@ strict` FAILs such a file, and `standard` WARNs rather than printing a clean
 PASS. Current releases always seal a chained timeline.
 
 **Test:** `tests/adversarial/test_chain_policy.py`,
-`tests/adversarial/test_completeness.py`, `tests/adversarial/test_integrity.py`.
+`tests/test_run_verify.py` (chain breaks), `tests/test_viewer_sections.py` (re-signed reordered steps).
 
 ---
 

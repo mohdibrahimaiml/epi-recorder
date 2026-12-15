@@ -121,6 +121,18 @@ All notable changes to EPI Recorder are documented here.
   `summary.completeness` (`COMPLETE`/`GAPS`) with
   `summary.completeness_issues`. Decisions are unchanged.
 
+- **The docs now match what `epi verify` does.** A doc audit against 4.12.8
+  found exit codes stated wrongly in ten places (under `--policy strict`
+  WARN exits 2, not 0); `docs/VERIFICATION_CONTRACT.md` gains "What a
+  strict PASS needs" (a pinned key, operation identity and a declared
+  `capture_scope`), linked from the auditor, onboarding, user, pilot and
+  integration guides; samples describe the default five-line output and
+  mark the full report as `-v`; the spec lists the signed sidecar members
+  and the manifest counters; about 30 commands and flags missing from
+  `docs/CLI.md` are listed; stale version headers, test paths and links are
+  corrected. `scripts/bump_doc_versions.py` now also catches the mid-line
+  "Product version X" header form it used to miss.
+
 ### Changed
 
 - **`epi verify` is offline by default.** It no longer contacts the
