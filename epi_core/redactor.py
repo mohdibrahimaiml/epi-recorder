@@ -13,9 +13,13 @@ import secrets
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-import regex as _regex
-
-from epi_core.safe_regex import bound_text, compile_user_pattern
+from epi_core.safe_regex import (
+    PatternTimeout,
+    bound_text,
+    compile_user_pattern,
+    is_timed_pattern,
+    sub_with_timeout,
+)
 
 
 # Default redaction patterns (security-first — always on unless explicitly disabled)
@@ -835,13 +839,13 @@ class Redactor:
                     secret_val = groups[0] if (groups and groups[0] is not None) else match_obj.group(0)
                     return self._get_placeholder(description, secret_val)
                 
-                if isinstance(pattern, _regex.Pattern):
+                if is_timed_pattern(pattern):
                     # User-supplied pattern: bounded input + 1s timeout.
                     # On timeout, redact the whole value (fail closed).
                     head, truncated = bound_text(redacted_str)
                     try:
-                        new_head = pattern.sub(repl, head, timeout=1.0)
-                    except TimeoutError:
+                        new_head = sub_with_timeout(pattern, repl, head, timeout=1.0)
+                    except PatternTimeout:
                         return (
                             self._get_placeholder(description, redacted_str),
                             redaction_count + 1,
