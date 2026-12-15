@@ -47,12 +47,15 @@ def verify_bearer_token(token: str | None) -> str | None:
         return "token-holder"
     oidc_subject = _verify_oidc(presented)
     if oidc_subject:
-        return oidc_subject
+        # An authenticated subject literally named "operator" must not gain
+        # local-operator privileges (QA-012): remap it like any other user.
+        return "operator-oidc" if oidc_subject == "operator" else oidc_subject
     try:
         from epi_mcp.oauth import verify_own_token
     except ImportError:
         return None
-    return verify_own_token(presented)
+    own_subject = verify_own_token(presented)
+    return "operator-oidc" if own_subject == "operator" else own_subject
 
 
 def _verify_oidc(token: str) -> str | None:

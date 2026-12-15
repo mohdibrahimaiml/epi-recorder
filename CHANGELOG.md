@@ -109,6 +109,24 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **MCP: only the caller who sealed a file can delete it — operator included.**
+  The local-operator subject could delete any caller's sealed file;
+  ownership is now checked for every subject (the operator's own files
+  remain deletable by the operator, and files it wrote via its own
+  `output_path` stay operator-only). Refusals still read exactly like a
+  miss. An authenticated subject literally named `operator` is remapped so
+  it cannot gain local-operator privileges.
+- **MCP: operator `output_path` is confined to the server's output
+  directory** (`EPI_MCP_OUTPUT_DIR`, default the server's working
+  directory). Traversal, absolute escapes, non-`.epi` names and symlinked
+  components are refused; network callers' `output_path` stays ignored.
+- **MCP: tool errors are specific again.** Caller mistakes (bad values,
+  missing/sealed-elsewhere ids, quota, size) return isError results with
+  the actionable message instead of a generic “Error executing tool …”;
+  unexpected faults stay generic internal errors with details logged
+  server-side only, and server paths are scrubbed from messages to
+  network callers. Note: the MCP package (`mcp_package/`) and its bundle
+  need a release with the recorder for these server fixes to ship.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
 - **`epi verify --expect-policy` on a file sealed with only EPI's automatic rulebook now fails cleanly.** It prints a plain explanation and removes the raw validation dump; a genuinely invalid sealed user rulebook likewise fails with at most the first validation error, escaped.
 

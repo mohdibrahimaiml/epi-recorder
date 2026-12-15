@@ -24,8 +24,7 @@ try:
     from mcp.server.mcpserver import MCPServer
 except ModuleNotFoundError as exc:
     raise SystemExit(
-        "The EPI MCP server needs the 'mcp' package: "
-        "pip install epi-recorder[mcp]"
+        "The EPI MCP server needs the 'mcp' package: pip install epi-recorder[mcp]"
     ) from exc
 
 try:
@@ -48,7 +47,17 @@ def _server_icons():
         )
     ]
 
+
 from mcp.types import ToolAnnotations
+
+try:
+    from mcp.server.mcpserver.exceptions import ToolError
+except ImportError:  # pragma: no cover - older SDK layout
+    from mcp.server.fastmcp.exceptions import ToolError  # type: ignore[no-redef]
+
+import logging as _logging
+import tempfile as _tempfile
+from pathlib import Path as _Path
 
 from epi_mcp.records import SCOPE_NOTE
 from epi_mcp.tools import (
@@ -86,10 +95,7 @@ server = MCPServer(
     instructions=(
         "Use epi_seal_record when someone asks to seal, save, export or certify "
         "a conversation or run. A Markdown or text file is not a signed record; "
-        "only this server produces a signed .epi file.\n\n"
-        + SCOPE_NOTE
-        + "\n\n"
-        + SEAL_GUIDE
+        "only this server produces a signed .epi file.\n\n" + SCOPE_NOTE + "\n\n" + SEAL_GUIDE
     ),
 )
 
@@ -101,6 +107,33 @@ def _oauth_meta(scope: str) -> dict[str, Any]:
     refuses unauthenticated calls with a 401 challenge, which is what actually starts sign-in.
     """
     return {"securitySchemes": [{"type": "oauth2", "scopes": [scope]}]}
+
+
+def _run_tool(fn, *args, **kwargs):
+    """Map tool errors per the MCP spec (QA-014).
+
+    Caller mistakes (ValueError / PermissionError from the tool layer)
+    become isError tool results carrying the specific, actionable message.
+    Unexpected exceptions propagate untouched: the SDK turns them into a
+    generic internal error, and the details are logged server-side only.
+    Server filesystem paths are scrubbed from messages sent to network
+    subjects; the local operator may see paths.
+    """
+    try:
+        return fn(*args, **kwargs)
+    except (ValueError, PermissionError) as exc:
+        from epi_mcp.tools import _current_subject, _output_root
+
+        message = str(exc)
+        if _current_subject.get() not in (None, "operator"):
+            for _root in (_output_root(), _Path.cwd(), _Path(_tempfile.gettempdir())):
+                message = message.replace(str(_root), "<server-path>")
+        raise ToolError(message) from exc
+    except ToolError:
+        raise
+    except Exception:
+        _logging.getLogger(__name__).exception("Unexpected error in MCP tool %s", fn.__name__)
+        raise
 
 
 def _one_ref(epi_path: str | None, artifact_id: str | None) -> str:
@@ -123,8 +156,7 @@ def _one_ref(epi_path: str | None, artifact_id: str | None) -> str:
         "filename, sha256), or redaction.omitted (content: text naming what was "
         "left out and why). fidelity is verbatim, summary or hash_only. "
         "timestamp is ISO-8601 when the chat shows one. Returns view_url, "
-        "download_url, the SHA-256, a seal self-check, and warnings. "
-        + SCOPE_NOTE
+        "download_url, the SHA-256, a seal self-check, and warnings. " + SCOPE_NOTE
     ),
     title="Seal a conversation or run",
     # Writes one new file on our own server and deletes nothing. The only outside call is a hash
@@ -153,8 +185,12 @@ def epi_seal_record(
     # stdio run, where nobody has been identified, is the server operator.
     token = _subject_var.set("operator") if _subject_var.get() is None else None
     try:
-        return epi_seal_record_tool(
-            events, goal=goal, output_path=output_path, include_bytes=include_bytes
+        return _run_tool(
+            epi_seal_record_tool,
+            events,
+            goal=goal,
+            output_path=output_path,
+            include_bytes=include_bytes,
         )
     finally:
         if token is not None:
@@ -170,12 +206,16 @@ def epi_seal_record(
     ),
     title="Verify a sealed file",
     annotations=ToolAnnotations(
-        title="Verify a sealed file", read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        title="Verify a sealed file",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
     ),
     meta=_oauth_meta("verify"),
 )
 def epi_verify(epi_path: str | None = None, artifact_id: str | None = None) -> dict[str, Any]:
-    return epi_verify_tool(_one_ref(epi_path, artifact_id))
+    return _run_tool(lambda: epi_verify_tool(_one_ref(epi_path, artifact_id)))
 
 
 @server.tool(
@@ -185,14 +225,20 @@ def epi_verify(epi_path: str | None = None, artifact_id: str | None = None) -> d
     ),
     title="Read back a sealed timeline",
     annotations=ToolAnnotations(
-        title="Read back a sealed timeline", read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        title="Read back a sealed timeline",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
     ),
     meta=_oauth_meta("export"),
 )
 def epi_export_summary(
     epi_path: str | None = None, max_steps: int = 50, artifact_id: str | None = None
 ) -> dict[str, Any]:
-    return epi_export_summary_tool(_one_ref(epi_path, artifact_id), max_steps=max_steps)
+    return _run_tool(
+        lambda: epi_export_summary_tool(_one_ref(epi_path, artifact_id), max_steps=max_steps)
+    )
 
 
 @server.tool(
@@ -203,15 +249,25 @@ def epi_export_summary(
     ),
     title="Compare two sealed timelines",
     annotations=ToolAnnotations(
-        title="Compare two sealed timelines", read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+        title="Compare two sealed timelines",
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
     ),
     meta=_oauth_meta("export"),
 )
-def epi_compare_runs(epi_path_a: str | None = None, epi_path_b: str | None = None,
-                     artifact_id_a: str | None = None, artifact_id_b: str | None = None) -> dict[str, Any]:
-    epi_path_a = _one_ref(epi_path_a, artifact_id_a)
-    epi_path_b = _one_ref(epi_path_b, artifact_id_b)
-    return compare_runs(epi_path_a, epi_path_b)
+def epi_compare_runs(
+    epi_path_a: str | None = None,
+    epi_path_b: str | None = None,
+    artifact_id_a: str | None = None,
+    artifact_id_b: str | None = None,
+) -> dict[str, Any]:
+    return _run_tool(
+        lambda: compare_runs(
+            _one_ref(epi_path_a, artifact_id_a), _one_ref(epi_path_b, artifact_id_b)
+        )
+    )
 
 
 @server.tool(
@@ -238,7 +294,7 @@ def epi_delete_artifact(artifact_id: str) -> dict[str, Any]:
 
     token = _subject_var.set("operator") if _subject_var.get() is None else None
     try:
-        return epi_delete_artifact_tool(artifact_id)
+        return _run_tool(epi_delete_artifact_tool, artifact_id)
     finally:
         if token is not None:
             _subject_var.reset(token)
