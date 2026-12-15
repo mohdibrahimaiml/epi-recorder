@@ -20,11 +20,11 @@ the caller's project.
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt   # pytest must already be installed
-      - uses: mohdibrahimaiml/epi-recorder@v4.12.1
+      - uses: mohdibrahimaiml/epi-recorder@v4.12.8
         with:
           epi-dir: './evidence'
           epi-on-pass: 'false'
-          epi-version: '4.12.1'   # default; keep it equal to the tag you pin
+          epi-version: '4.12.8'   # the default at this tag; keep it equal to the tag you pin
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mohdibrahimaiml/epi-recorder/.github/actions/verify-epi@main
+      - uses: mohdibrahimaiml/epi-recorder/.github/actions/verify-epi@v4.12.8
         with:
           path: './epi-recordings'
           fail-on-tampered: true
@@ -63,7 +63,7 @@ jobs:
           trusted-keys-dir: './trusted-keys'
 ```
 
-Inputs that exist today: `path`, `fail-on-tampered`, `fail-on-unsigned`, `trusted-keys-dir`, `python-version`, `generate-summary`.
+Inputs that exist today: `path`, `fail-on-tampered`, `fail-on-unsigned`, `trusted-keys-dir`, `python-version`, `generate-summary`. Outputs: `total`, `verified`, `tampered`, `unsigned` (counts) and `result` (`pass` or `fail`). Pin a release tag rather than `@main`, so the checks you rely on do not change under you.
 
 A green job means those files still match their sealed hashes, their step chain and step count are intact, and (when signed) the signature verifies. It does not mean the agent captured every call, and it does not mean a reviewer trusts the sealer key unless `trusted-keys-dir` is set.
 
@@ -83,4 +83,4 @@ pip install epi-recorder
 epi verify path/to/file.epi
 ```
 
-`--policy strict` fails on WARN (unpinned sealer). Default `epi verify` treats WARN as exit 0. See [CLI.md](./CLI.md) and [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md).
+With `--policy strict`, an unpinned sealer FAILs (exit 1) and a record that is not proven complete WARNs (exit 2); only exit 0 is a pass. Default `epi verify` exits 0 on WARN. See [CLI.md](./CLI.md) and [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).

@@ -108,7 +108,11 @@ def run_refund_agent(
     output_path = Path(output_file)
     display_path = _display_output_path(output_file)
 
-    with record(str(output_path), goal=f"Process refund for {order_id}") as epi:
+    with record(
+        str(output_path),
+        goal=f"Process refund for {order_id}",
+        capture_scope=["agent framework"],
+    ) as epi:
 
         # Step 1: Agent starts
         epi.log_step("agent.run.start", {
@@ -121,10 +125,7 @@ def run_refund_agent(
 
         # Step 2: Look up the order
         print(f"Looking up order {order_id}...")
-        epi.log_step("tool.call", {
-            "tool": "lookup_order",
-            "input": {"order_id": order_id},
-        })
+        epi.tool_call("lookup_order", {"order_id": order_id})
 
         # Simulate order lookup (replace with real DB/API call)
         order = {
@@ -137,26 +138,21 @@ def run_refund_agent(
             "return_reason": "Defective - no sound from left ear",
         }
 
-        epi.log_step("tool.response", {
-            "tool": "lookup_order",
-            "status": "success",
-            "output": order,
-        })
+        epi.tool_result("lookup_order", order)
 
         # Step 3: LLM decision
         print("Consulting AI decision engine...")
         model_name, decision_text, usage = _get_llm_decision(order)
 
-        epi.log_step("llm.request", {
+        epi.log_llm_request(model_name, {
             "provider": "openai",
-            "model": model_name,
             "messages": [
                 {"role": "system", "content": "You are a refund decision agent."},
                 {"role": "user", "content": f"Evaluate refund for {order_id}"},
             ],
         })
 
-        epi.log_step("llm.response", {
+        epi.log_llm_response({
             "provider": "openai",
             "model": model_name,
             "choices": [{"message": {"role": "assistant", "content": decision_text}, "finish_reason": "stop"}],
@@ -165,20 +161,22 @@ def run_refund_agent(
 
         # Step 4: Human approval (required by policy rule refund-001 for amounts > $500)
         print(f"Requesting human approval from {reviewer_email}...")
-        epi.log_step("agent.approval.request", {
-            "approval_id": f"approval-{order_id}",
-            "reason": f"Amount ${order['amount_usd']} exceeds $500 auto-approval threshold (policy: refund-001)",
-            "requested_from": reviewer_email,
-            "timeout_minutes": 60,
-        })
+        epi.approval_request(
+            "approve_refund",
+            approval_id=f"approval-{order_id}",
+            reason=f"Amount ${order['amount_usd']} exceeds $500 auto-approval threshold (policy: refund-001)",
+            requested_from=reviewer_email,
+            timeout_minutes=60,
+        )
 
         # Simulate approval response (in production: real workflow/webhook)
-        epi.log_step("agent.approval.response", {
-            "approval_id": f"approval-{order_id}",
-            "approved": True,
-            "reviewer": reviewer_email,
-            "reviewer_note": "Verified: defective product confirmed by support ticket #SUP-4421.",
-        })
+        epi.approval_response(
+            "approve_refund",
+            approved=True,
+            reviewer=reviewer_email,
+            approval_id=f"approval-{order_id}",
+            reviewer_note="Verified: defective product confirmed by support ticket #SUP-4421.",
+        )
 
         # Step 5: Final decision
         approved = "APPROVE" in decision_text.upper()
@@ -198,19 +196,15 @@ def run_refund_agent(
 
         # Step 6: Execute the refund
         print(f"Executing refund: ${order['amount_usd']} to {order['payment_method']}...")
-        epi.log_step("tool.call", {
-            "tool": "execute_refund",
-            "input": {"order_id": order_id, "amount_usd": order["amount_usd"], "method": order["payment_method"]},
-        })
+        epi.tool_call(
+            "execute_refund",
+            {"order_id": order_id, "amount_usd": order["amount_usd"], "method": order["payment_method"]},
+        )
 
-        epi.log_step("tool.response", {
-            "tool": "execute_refund",
-            "status": "success",
-            "output": {
-                "refund_id": f"REF-{order_id}-001",
-                "amount_usd": order["amount_usd"],
-                "estimated_days": 3,
-            },
+        epi.tool_result("execute_refund", {
+            "refund_id": f"REF-{order_id}-001",
+            "amount_usd": order["amount_usd"],
+            "estimated_days": 3,
         })
 
         epi.log_step("agent.run.end", {

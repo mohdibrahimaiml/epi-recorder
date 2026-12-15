@@ -75,6 +75,14 @@ def pytest_addoption(parser):
         default=False,
         help="Keep .epi files for passing tests too (default: keep failures only)",
     )
+    group.addoption(
+        "--epi-capture-scope",
+        action="append",
+        default=None,
+        help="Declared capture surface for sealed test evidence (repeatable; "
+        "or set EPI_CAPTURE_SCOPE). With operation-identity recording this "
+        "is what lets --policy strict pass.",
+    )
 
 
 def pytest_configure(config):
@@ -93,6 +101,18 @@ def pytest_configure(config):
         config._epi_enabled = True
     else:
         config._epi_enabled = False
+
+    # Validate --epi-capture-scope up front (same rules as record()):
+    # an unknown surface can never be observed, so fail the run fast
+    # instead of sealing a guaranteed-unmet declaration.
+    _scopes = config.getoption("--epi-capture-scope", default=None)
+    if _scopes:
+        from epi_core.capture_scope import normalize_declaration
+
+        try:
+            normalize_declaration(list(_scopes))
+        except ValueError as exc:
+            raise pytest.UsageError(str(exc)) from exc
 
 
 def pytest_collection_modifyitems(config, items):
@@ -134,13 +154,16 @@ def pytest_runtest_setup(item):
         # Determine signing preference
         auto_sign = not item.config.getoption("--epi-no-sign", default=False)
 
-        # Create and enter session
+        # Create and enter session (explicit --epi-capture-scope values win;
+        # EpiRecorderSession falls back to EPI_CAPTURE_SCOPE env itself)
+        _declared_scope = item.config.getoption("--epi-capture-scope", default=None)
         session = EpiRecorderSession(
             output_path=str(output_path),
             workflow_name=f"pytest:{item.nodeid}",
             tags=["pytest", "test"],
             auto_sign=auto_sign,
             goal=f"Test execution: {item.nodeid}",
+            capture_scope=list(_declared_scope) if _declared_scope else None,
         )
 
         session.__enter__()

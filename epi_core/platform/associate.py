@@ -28,6 +28,8 @@ from importlib import resources
 from pathlib import Path
 from typing import Optional
 
+from epi_core.paths import state_file
+
 
 # ============================================================
 # Windows
@@ -998,7 +1000,19 @@ def unregister_linux() -> None:
 
 import json
 
-_FLAG_PATH = Path.home() / ".epi" / ".filetype_registered"
+# Registration flag under the EPI state dir ($EPI_HOME, else ~/.epi) via
+# epi_core.paths. `_FLAG_PATH` stays as the patch point existing tests use;
+# unpatched, `_flag_path()` resolves live so an EPI_HOME set after import
+# (embeddings, tests) is honoured instead of the import-time home.
+_FLAG_PATH = state_file(".filetype_registered")
+_FLAG_PATH_AT_IMPORT = _FLAG_PATH
+
+
+def _flag_path() -> Path:
+    current = globals().get("_FLAG_PATH")
+    if current is not None and str(current) != str(_FLAG_PATH_AT_IMPORT):
+        return Path(current)
+    return state_file(".filetype_registered")
 
 # Bump when the Windows launcher format changes (e.g. Python-based -> standalone VBS).
 # Ensures all users re-register and get the new launcher without needing --force.
@@ -1006,7 +1020,7 @@ _LAUNCHER_VERSION_WIN = 3
 
 def _get_registration_state() -> dict:
     try:
-        return json.loads(_FLAG_PATH.read_text(encoding="utf-8"))
+        return json.loads(_flag_path().read_text(encoding="utf-8"))
     except Exception:
         return {}
 
@@ -1017,7 +1031,7 @@ def _set_registration_state():
     command so that any change (upgrade, venv switch, launcher format) is detected.
     """
     try:
-        _FLAG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _flag_path().parent.mkdir(parents=True, exist_ok=True)
         state = {
             "version": _get_epi_version(),
             "executable": sys.executable,
@@ -1025,7 +1039,7 @@ def _set_registration_state():
             "open_command": _get_user_open_command() if sys.platform == "win32" else None,
             "launcher_version": _LAUNCHER_VERSION_WIN if sys.platform == "win32" else None,
         }
-        _FLAG_PATH.write_text(json.dumps(state), encoding="utf-8")
+        _flag_path().write_text(json.dumps(state), encoding="utf-8")
     except Exception:
         pass  # Harmless — just means we re-register next run
 
@@ -1220,9 +1234,9 @@ def _get_epi_version() -> str:
 
 def _clear_registered() -> None:
     """Remove the registration flag."""
-    if _FLAG_PATH.exists():
+    if _flag_path().exists():
         try:
-            _FLAG_PATH.unlink()
+            _flag_path().unlink()
         except PermissionError:
             # Flag cleanup should never be fatal for diagnostics or tests.
             pass

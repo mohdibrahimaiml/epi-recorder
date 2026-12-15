@@ -15,7 +15,7 @@ and the standing rule for everything else.
   the dashboard, `/plans`, `CLOUD.md` and `DATA-RETENTION.md`. Legacy
   workspace ids are mapped on read, never migrated in place.
 - **One deploy path per surface.** `website/` -> `site/` -> Cloudflare Pages;
-  `PRIVATE-EPI/cloud/` -> Cloudflare Worker. The duplicate `wrangler.jsonc`
+  the private Cloud repository -> Cloudflare Worker. The duplicate `wrangler.jsonc`
   docs Worker is retired.
 
 ## Shipped in 4.12.0
