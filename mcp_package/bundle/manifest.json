@@ -24,7 +24,19 @@
     "entry_point": "src/server.py",
     "mcp_config": {
       "command": "uv",
-      "args": ["run", "--directory", "${__dirname}", "src/server.py"]
+      "args": ["run", "--directory", "${__dirname}", "src/server.py"],
+      "env": {
+        "EPI_MCP_OUTPUT_DIR": "${user_config.output_dir}"
+      }
+    }
+  },
+  "user_config": {
+    "output_dir": {
+      "type": "directory",
+      "title": "Folder for sealed files",
+      "description": "Folder the server may write sealed .epi files to when you ask it to save to a specific path. Created if it does not exist.",
+      "required": false,
+      "default": "${HOME}/Documents/EPI"
     }
   },
   "tools": [
