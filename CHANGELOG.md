@@ -6,6 +6,17 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **The capture manifest lists canonical surfaces, not Python class
+  names.** `get_instrumented_surfaces()` turned every name in
+  `epi_recorder.integrations.__all__` into `integration.<name>`, so new
+  seals (and `epi verify -v`) listed `integration.EPICheckpointSaver`,
+  `integration.AGTInputError`, `integration.record_langgraph`, etc. Each
+  integration export now maps to its canonical surface
+  (`integration.langgraph`, `integration.openai_agents`,
+  `integration.litellm`, `integration.langchain`,
+  `integration.opentelemetry`, `integration.guardrails`), de-duplicated;
+  AGT bundle utilities have no capture surface and emit none. Old files
+  keep their sealed lists; only new seals change.
 - **The documented strict path for manual runs is now proven by tests, and
   the exit-code docs match it.** `tests/test_strict_manual_runs.py` pins
   all three documented outcomes against the real CLI: bare `log_step`
