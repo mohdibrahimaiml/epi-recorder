@@ -31,6 +31,7 @@ import typer
 from rich.console import Console
 
 from epi_core.container import EPIContainer, _html_safe_json_dumps
+from epi_core.jsonl import iter_jsonl_lines
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
 from epi_core.trust import create_verification_report, verify_embedded_manifest_signature
 from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
@@ -617,7 +618,7 @@ def _read_steps_if_exists(path: Path) -> list[dict]:
         return []
     steps: list[dict] = []
     try:
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in iter_jsonl_lines(path.read_text(encoding="utf-8")):
             if not line.strip():
                 continue
             try:
