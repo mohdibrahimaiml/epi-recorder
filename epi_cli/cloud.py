@@ -838,7 +838,7 @@ def push(
     ),
     reason: str = typer.Option("other", "--reason", help="dispute|sample|audit_request|other."),
     sample: float | None = typer.Option(
-        None, "--sample", help="Push ~N%% of runs (deterministic per file hash), e.g. --sample 1."
+        None, "--sample", help="Push ~N% of runs (deterministic per file hash), e.g. --sample 1."
     ),
     url: str | None = typer.Option(None, "--url"),
     org: str | None = typer.Option(None, "--org"),
@@ -870,7 +870,7 @@ def push(
             console.print("[red][FAIL][/red] --sample must be between 0 (exclusive) and 100.")
             raise typer.Exit(2)
         if int(digest[:8], 16) % 100 >= sample:
-            console.print(f"[dim]Skipped by --sample {sample}%% for this file.[/dim]")
+            console.print(f"[dim]Skipped by --sample {sample}% for this file.[/dim]")
             return
     creds = resolve_creds(url, org, api_key)
     effective_agent = agent or load_config().get("customer")

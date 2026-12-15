@@ -6,6 +6,12 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Two small text fixes:** `epi cloud push --help` no longer prints a
+  literal `Push ~N%% of runs` (the skipped-by-sample message had the
+  same doubled percent), and the website README’s link to
+  `docs/WEBSITE.md` is now an absolute GitHub URL so it works from every
+  generated mirror (`verify_portal/static/`, `epi-official/`, `site/`)
+  instead of resolving to a nonexistent `../docs/` in the copies.
 - **The capture manifest lists canonical surfaces, not Python class
   names.** `get_instrumented_surfaces()` turned every name in
   `epi_recorder.integrations.__all__` into `integration.<name>`, so new
