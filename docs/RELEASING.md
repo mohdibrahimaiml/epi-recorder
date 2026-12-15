@@ -1,5 +1,16 @@
 # Releasing epi-recorder
 
+**4.12.9 status (16 Dec 2026): prepared, publish pending.** Ships the QA
+fixes merged after the 4.12.8 tag (#431–#440), the doc pass (#442), #443–#451
+and the post-review nits (#452). Security: duplicate-member archives are
+rejected outright, MCP output paths are confined, and redaction covers
+hyphenated/field-named secrets with bounded whole-value scanning. Behaviour:
+`epi verify` is offline by default (`--online` opt-in), capture scope is
+declarable from `epi run`/`epi record`/`pytest`/`EPI_CAPTURE_SCOPE`, and the
+demo passes `--policy strict` after `epi keys trust default`. Tag `v4.12.9`
+on the release commit will create the GitHub Release and publish
+`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.8 status (15 Dec 2026): published.** Security: `epi verify` trusts a
 SCITT receipt only against a service key pinned locally (`epi scitt trust`)
 and makes no SCITT network call, and a receipt for a pinned service signed

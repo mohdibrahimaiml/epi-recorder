@@ -1,6 +1,6 @@
 # EPI Threat Model
 
-**Product version:** 4.12.8. Product map: [README.md](./README.md).
+**Product version:** 4.12.9. Product map: [README.md](./README.md).
 
 ## What This Document Is
 
