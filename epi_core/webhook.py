@@ -180,11 +180,10 @@ def seal_signature_header(
 
 
 def outbox_path() -> Path:
-    """`~/.epi/witness_outbox.jsonl`, honouring `EPI_HOME` as the state dir."""
-    base = os.environ.get("EPI_HOME")
-    if base:
-        return Path(base) / "witness_outbox.jsonl"
-    return Path.home() / ".epi" / "witness_outbox.jsonl"
+    """`$EPI_HOME/witness_outbox.jsonl` (else `~/.epi/…`), via `epi_core.paths`."""
+    from epi_core.paths import witness_outbox_path
+
+    return witness_outbox_path()
 
 
 def _utc_now_iso() -> str:

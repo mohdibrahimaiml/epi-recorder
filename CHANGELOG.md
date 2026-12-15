@@ -6,6 +6,18 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Two state files now honour `EPI_HOME` like everything else.** The
+  witness outbox (`epi_core/webhook.py`) resolved to
+  `~/.epi/witness_outbox.jsonl` with only a raw, unexpanded `EPI_HOME`
+  string honoured, and the file-association flag
+  (`epi_core/platform/associate.py`) was frozen under `~/.epi` at import
+  time. Both now resolve through `epi_core/paths.py`
+  (`witness_outbox_path()` / `state_file(".filetype_registered")`, the
+  latter resolved live so an `EPI_HOME` set after import counts). A
+  package-wide grep for `Path.home()` was audited in the PR: the
+  remaining hits are the resolver itself, the legacy-home notice/cleanup
+  paths, OS launcher/MIME/`~/Library` integration targets, the AWS
+  credentials lookup, and temp-workspace candidates — all deliberate.
 - **The empty-`$EPI_HOME/keys` notice no longer prints as a raw Python
   warning.** With `EPI_HOME` set, an empty `$EPI_HOME/keys` and keys in
   `~/.epi/keys`, every CLI command printed
