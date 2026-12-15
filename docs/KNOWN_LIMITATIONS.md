@@ -515,7 +515,7 @@ operation identity, so event completeness is only name-based and
 declares — including invented surface names such as `agent.<name>`, which
 are not observable for a manual run (`tests/test_strict_manual_runs.py`
 proves all three: bare pairs → exit 2 name-based; an invented surface →
-exit 2 declaration unmet). A manual run *can* satisfy strict: record pairs
+exit 2, declaration unmet/not instrumented). A manual run *can* satisfy strict: record pairs
 with the `agent.tool_call()` / `agent.tool_result()` helpers (which mint
 `epi-operation/v1` identity), declare `capture_scope=["agent framework"]`,
 and verify with a pinned sealer — that path passes strict with exit 0.

@@ -130,6 +130,11 @@ def test_invented_surface_name_is_unmet_and_warns(pinned_home: Path):
         "EVIDENCE_DECLARATION_UNMET",
         "INSTRUMENTATION_NOT_ACTIVATED",
     }
-    assert report["facts"]["capture_scope"]["verdict"] == "declaration_unmet"
+    # Verdict follows the same branch: declaration_unmet (Windows) or
+    # declaration_not_instrumented (Ubuntu) — both exit 2 + WARN.
+    assert report["facts"]["capture_scope"]["verdict"] in {
+        "declaration_unmet",
+        "declaration_not_instrumented",
+    }
     # Everything else about the run is in order.
     assert report["facts"]["event_audit"]["basis"] == "operation_identity"
