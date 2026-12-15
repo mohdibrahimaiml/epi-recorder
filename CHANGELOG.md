@@ -4,6 +4,8 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.8] - 2026-12-14
+
 ### Security
 
 - **`epi verify` no longer trusts (or contacts) a SCITT service chosen by the
@@ -18,7 +20,9 @@ All notable changes to EPI Recorder are documented here.
   with fingerprint confirmation — the only remaining key fetch);
   unpinned services report NOT CHECKED (`transparency_ok: null`,
   `scitt_service_trusted: false`, no trust upgrade, no failure), pinned-but-
-  wrong-key receipts FAIL, and verify — including `--policy strict` and
+  wrong-key receipts FAIL the decision under `standard` and `strict` (exit 1,
+  failure code `SCITT_RECEIPT_INVALID`; `--policy permissive` stays
+  integrity-only), and verify — including `--policy strict` and
   `epi scitt verify` — makes no SCITT network call at all. Verify output
   escapes file-supplied text so a crafted file cannot inject fake report lines.
   Old files still
@@ -115,7 +119,9 @@ All notable changes to EPI Recorder are documented here.
   often contains them) reported a broken chain and a wrong step count and
   was branded as changed after sealing. Readers now split JSONL on the line
   break only, and writers escape those characters, so new files contain no
-  raw separators and old files sealed with them verify again. Step hashes
+  raw separators and old files sealed with them verify again (their signed
+  step count, inflated by the old line splitting, is accepted only when the
+  steps file's hash checks out). Step hashes
   are computed over parsed values, so no sealed file's hash or signature
   changes meaning.
 - **`epi policy init --from` no longer drafts an approval rule gated on a tool reply.** The gated action is now picked from calls/decisions that carry the approval field (`--approve-action`, else `--before`, else the most frequent such call/decision), and if the field only appears in tool replies it exits 1 with a plain explanation instead of writing a rule that can never apply.
@@ -172,6 +178,14 @@ All notable changes to EPI Recorder are documented here.
 - **`epi review` no longer calls a signed file "Unsigned".** A file with a valid
   signature from a key that is not pinned now shows "Signed, signer not
   pinned", matching `epi verify`.
+
+### Documentation
+
+- **The file format spec matches the SCITT fix.** `EPI-SPEC.md` (§11 trust
+  levels and Pass 7) and the spec page now say a SCITT receipt raises trust
+  only when it verifies against a service key pinned locally with
+  `epi scitt trust`; an unpinned service is reported as not checked and verify
+  makes no network call for it.
 
 ## [4.12.7] - 2026-12-11
 
