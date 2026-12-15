@@ -165,22 +165,6 @@ def run_refund_agent():
             },
             latency_seconds=_latency,
         )
-        if os.environ.get("EPI_DEMO_WITH_APPROVAL"):
-            # Recorded before the decision, so approval-before-action rules
-            # can grade it. (`epi demo --with-approval` sets this and also
-            # appends the manager's signed case-level review after sealing.)
-            session.log("agent.approval.request",
-                action="approve_refund",
-                customer_id="CUST-9001",
-                amount_usd=900,
-                reason="Refund exceeds the auto-approval threshold.")
-            session.log("agent.approval.response",
-                action="approve_refund",
-                approved=True,
-                reviewer="Demo Manager",
-                customer_id="CUST-9001",
-                amount_usd=900,
-                approval_source="demo_manager")
         session.log("agent.decision",
             decision="approve_refund",
             output={"order_id": "ORD-9001", "customer_id": "CUST-9001", "amount_usd": 900, "action": "APPROVE"},

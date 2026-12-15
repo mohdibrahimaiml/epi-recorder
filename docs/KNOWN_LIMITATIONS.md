@@ -593,6 +593,12 @@ What it does **not** prove:
   `auto (not a person)` and never satisfies human verification.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
+- **`epi demo --with-approval` is not pre-action approval.** The demo records
+  the refund action first, seals the run, and only then signs the manager's
+  case-level review of the sealed file. That approval is recorded after the
+  action, so it does not satisfy approval-before-action rules — it
+  demonstrates the signed-review verdict, not a gate that approved before
+  the action ran.
 
 ## Signed release limits
 

@@ -213,7 +213,10 @@ never counts as an approval: only an `agent.approval.response` with
 `approved: true` (or a signed pre-action `approval.response`) for the gated
 action counts, the latest response for an approval id wins, and a response
 must carry the same `approval_id`/correlation id as its request when the
-request has one.
+request has one. Note: the approval shown by `epi demo --with-approval` is
+a signed review appended after sealing — it is recorded after the action
+and does not satisfy approval-before-action rules (see
+`docs/KNOWN_LIMITATIONS.md`, "Pre-action approval limits").
 
 Field names match the same way: a threshold on `amount` reads a field whose
 leaf name is exactly `amount` (numeric strings like `"900"` and `"1,000"`
