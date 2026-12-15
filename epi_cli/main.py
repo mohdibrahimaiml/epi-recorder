@@ -1722,13 +1722,16 @@ def keys(
 
         state = _state_dir()
         real_epi = _legacy_home_state_dir()
-        # Only the resolved state dir is a cache target: with EPI_HOME set,
-        # nothing under the real ~/.epi is listed or deleted here.
+        # Cache targets: the resolved state dir, plus the legacy real-home
+        # locations EPI wrote before EPI_HOME was honoured everywhere
+        # (view cache, fetched SCITT keys). Integrity state under either
+        # root is protected below and never deleted.
+        _roots = [state] if state.resolve() == real_epi.resolve() else [state, real_epi]
         allowed_cache_paths: list[Path] = [
-            state / "view-cache",
+            *(root / "view-cache" for root in _roots),
             # Legacy fetched SCITT keys: verify no longer reads or writes
             # this cache (keys must be pinned), so it is safe to delete.
-            state / "scitt_service_keys",
+            *(root / "scitt_service_keys" for root in _roots),
         ]
 
         protected = {
@@ -1736,6 +1739,10 @@ def keys(
             _trusted_keys_dir(),
             _trusted_approvers_dir(),
             _approver_keys_dir(),
+            real_epi / "keys",
+            real_epi / "trusted_keys",
+            real_epi / "trusted_approvers",
+            real_epi / "approver_keys",
             key_manager.keys_dir,
             trusted_keys_dir,
         }

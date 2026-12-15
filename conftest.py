@@ -498,10 +498,15 @@ def pytest_sessionfinish(session, exitstatus):  # type: ignore[no-untyped-def]
     # resolution still bypasses epi_core.paths).
     try:
         _after_home = _home_epi_snapshot()
+        # .filetype_registered is the Windows file-association probe marker:
+        # machine-level OS integration that deliberately lives in the real
+        # home (epi_core.platform.associate), not EPI state.
+        _allowlisted = {".filetype_registered"}
         _changed_home = sorted(
             rel
             for rel in set(_HOME_EPI_BASELINE) | set(_after_home)
-            if _HOME_EPI_BASELINE.get(rel) != _after_home.get(rel)
+            if rel not in _allowlisted
+            and _HOME_EPI_BASELINE.get(rel) != _after_home.get(rel)
         )
         if _changed_home:
             session.exitstatus = 1

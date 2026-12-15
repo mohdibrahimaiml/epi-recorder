@@ -104,16 +104,17 @@ def test_remove_data_clears_epi_home_cache_only(fake_home, epi_home, tmp_path, m
     cache = epi_home / "view-cache" / "thing"
     cache.mkdir(parents=True)
     (cache / "viewer.html").write_text("x", encoding="utf-8")
-    fake_cache = fake_home / ".epi" / "view-cache" / "keep"
+    fake_cache = fake_home / ".epi" / "view-cache" / "legacy"
     fake_cache.mkdir(parents=True)
-    (fake_cache / "viewer.html").write_text("keep", encoding="utf-8")
+    (fake_cache / "viewer.html").write_text("legacy", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(cli_app, ["keys", "remove-data", "--yes"])
     assert result.exit_code == 0, result.output
     assert not cache.exists()
-    # Legacy real-home cache is also a remove-data target only when it is the
-    # state dir; with EPI_HOME set, the fake home cache must be untouched.
-    assert (fake_cache / "viewer.html").exists()
+    # Legacy real-home *caches* are also remove-data targets (pre-EPI_HOME
+    # cleanup), but integrity state there is protected and untouched.
+    assert not fake_cache.exists()
+    assert (fake_home / ".epi" / "keys" / "default.key").exists()
 
 
 def test_no_epi_home_uses_home_state(fake_home, monkeypatch):
