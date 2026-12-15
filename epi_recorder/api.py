@@ -644,13 +644,16 @@ class AgentRun:
         if call_id is not None:
             content["call_id"] = call_id
         key = operation_id or call_id
-        if key:
-            content["correlation"] = self._begin_operation(
-                key,
-                external_id=call_id,
-                group_id=group_id,
-                operation_id=operation_id,
-            )
+        if key is None:
+            # Mirror tool_call(): manual pairs pair by identity without
+            # the caller having to invent an id.
+            key = f"__epi_auto_tool__:{tool}"
+        content["correlation"] = self._begin_operation(
+            key,
+            external_id=call_id,
+            group_id=group_id,
+            operation_id=operation_id,
+        )
         await self._alog("tool.call", content)
         return content.get("correlation")
 
@@ -704,13 +707,14 @@ class AgentRun:
         if call_id is not None:
             content["call_id"] = call_id
         key = operation_id or call_id
-        if key:
-            content["correlation"] = self._end_operation(
-                key,
-                external_id=call_id,
-                group_id=group_id,
-                operation_id=operation_id,
-            )
+        if key is None:
+            key = f"__epi_auto_tool__:{tool}"
+        content["correlation"] = self._end_operation(
+            key,
+            external_id=call_id,
+            group_id=group_id,
+            operation_id=operation_id,
+        )
         await self._alog("tool.response", content)
 
     def decision(

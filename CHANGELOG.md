@@ -6,6 +6,15 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`atool_call()`/`atool_result()` now mint operation identity like their
+  sync twins.** The sync `tool_call()`/`tool_result()` fall back to
+  `__epi_auto_tool__:<tool>` when no id is given, so manual pairs pair by
+  identity; the async versions skipped correlation entirely without an
+  id, so an async agent recorded the documented way could never reach a
+  strict PASS. They now apply the same fallback. (Audited every other
+  `a*` method against its sync twin: approvals already matched; the
+  remaining pairs are single steps with no pairing identity in either
+  version, and session-level helpers have no async variants.)
 - **A strict PASS is now reachable from the CLI, pytest and the demo, not
   just the SDK.** `epi run` and `epi record` accept repeatable
   `--capture-scope <surface>`, the pytest plugin accepts
