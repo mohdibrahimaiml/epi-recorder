@@ -235,11 +235,16 @@ def test_pytest_plugin_capture_scope_strict_pass(pinned: Path, monkeypatch):
     )
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO) + os.pathsep + env.get("PYTHONPATH", "")
+    # Mirror tests/integration/test_end_to_end_foundation.py: load the
+    # plugin explicitly (CI disables plugin autoload in the child env).
+    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     proc = subprocess.run(
         [
             sys.executable,
             "-m",
             "pytest",
+            "-p",
+            "pytest_epi.plugin",
             str(test_file),
             "--epi",
             "--epi-on-pass",
@@ -249,6 +254,8 @@ def test_pytest_plugin_capture_scope_strict_pass(pinned: Path, monkeypatch):
             str(pinned / "evidence"),
             "-p",
             "no:cacheprovider",
+            "-o",
+            "addopts=",
             "-q",
         ],
         capture_output=True,
@@ -273,17 +280,22 @@ def test_pytest_plugin_unknown_capture_scope_rejected(pinned: Path, monkeypatch)
     test_file.write_text("def test_ok():\n    assert True\n", encoding="utf-8")
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     proc = subprocess.run(
         [
             sys.executable,
             "-m",
             "pytest",
+            "-p",
+            "pytest_epi.plugin",
             str(test_file),
             "--epi",
             "--epi-capture-scope",
             "banana",
             "-p",
             "no:cacheprovider",
+            "-o",
+            "addopts=",
             "-q",
         ],
         capture_output=True,

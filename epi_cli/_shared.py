@@ -31,6 +31,10 @@ def resolve_capture_scope(flag_values) -> list[str] | None:
     Validates with the SDK's own rules (unknown names raise ValueError
     listing the valid surfaces). Returns None when nothing is declared.
     """
+    # Direct-call tolerance: invoking the command function without Typer
+    # leaves the OptionInfo default in place — that is not a value.
+    if not isinstance(flag_values, (list, tuple)):
+        flag_values = None
     if flag_values:
         declared = [str(v).strip() for v in flag_values if str(v).strip()]
     elif os.environ.get("EPI_CAPTURE_SCOPE"):
