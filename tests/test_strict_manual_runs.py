@@ -121,10 +121,15 @@ def test_invented_surface_name_is_unmet_and_warns(pinned_home: Path):
     result, report = _verify_strict(path)
     assert result.exit_code == 2, result.output
     assert report["decision"]["status"] == "WARN"
-    # Wording varies by which assessment branch fires ("not fully observed"
-    # vs "never instrumented"); the documented outcome is exit 2 + unmet.
+    # Wording and code vary by which assessment branch fires ("not fully
+    # observed" + EVIDENCE_DECLARATION_UNMET vs "never instrumented" +
+    # INSTRUMENTATION_NOT_ACTIVATED); the documented outcome is exit 2 +
+    # declaration unmet either way.
     assert "agent.my-agent" in report["decision"]["reason"]
-    assert "EVIDENCE_DECLARATION_UNMET" in report["decision"]["failure_codes"]
+    assert set(report["decision"]["failure_codes"]) & {
+        "EVIDENCE_DECLARATION_UNMET",
+        "INSTRUMENTATION_NOT_ACTIVATED",
+    }
     assert report["facts"]["capture_scope"]["verdict"] == "declaration_unmet"
     # Everything else about the run is in order.
     assert report["facts"]["event_audit"]["basis"] == "operation_identity"
