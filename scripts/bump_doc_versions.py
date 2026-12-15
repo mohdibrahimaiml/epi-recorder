@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Set the "current version" header of every product doc to pyproject's version.
 
-Product docs open with a line such as ``**Product version:** 4.12.5.`` These
+Product docs open with a line such as ``**Product version:** 4.12.5.`` (or a
+banner followed by ``Product version 4.12.5.``). These
 headers had to be bumped by hand at each release, and missed ones only showed up
 as drift weeks later. Run this in the release PR, right after bumping
 ``pyproject.toml``:
@@ -34,6 +35,8 @@ HEADER_PATTERNS: list[tuple[re.Pattern[str], bool]] = [
     (re.compile(rf"^(\*\*Version:\*\*\s*)({V})", re.M), False),
     (re.compile(rf"^(\*\*Version:\*\*[^\n]*\(epi-recorder\s+)({V})(\))", re.M), True),
     (re.compile(rf"\A(# [^\n]*\(v)({V})(\))", re.M), True),
+    # Mid-line form used after a banner: "**Legacy …** Product version 4.12.5."
+    (re.compile(rf"((?<![*\w])Product version\s+)({V})"), True),
 ]
 DOC_GLOBS = ["docs/**/*.md", "SUPPORT.md"]
 OWN_VERSION_DIRS = ("docs/spec/", "docs/standards/", "docs/rfcs/", "docs/internal/")

@@ -114,6 +114,12 @@ with record("agent.epi", goal="Answer a user question"):
 
 LangChain, Anthropic, LiteLLM, LangGraph, OpenTelemetry, pytest: [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](./FRAMEWORK-INTEGRATIONS-5-MINUTES.md).
 
+If the receiver will verify with `--policy strict`, add `capture_scope=[...]`
+to `record()` naming what you captured (here `["openai.chat.completions"]`).
+Without it, strict reports WARN (exit 2) even with your key pinned.
+`epi record`, `epi run` and the pytest plugin cannot declare a scope yet.
+Details: [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs).
+
 **C. Wrap a script from the CLI:**
 
 ```bash
@@ -184,7 +190,8 @@ Exact meaning of PASS / WARN / FAIL: [VERIFICATION_CONTRACT.md](./VERIFICATION_C
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | PASS, or WARN under a non-strict policy (valid seal, not claim-ready) |
-| non-zero | FAIL under the selected policy (tamper, bad signature, strict identity, …) |
+| `1` | FAIL under the selected policy (tamper, bad signature, strict identity, incomplete evidence, …) |
+| `2` | WARN under `--policy strict`: seal intact and signer pinned, but the record is not proven complete ([what strict needs](./VERIFICATION_CONTRACT.md#what-a-strict-pass-needs)) |
 
 ---
 
@@ -199,7 +206,7 @@ epi keys trust sender.pub --name acme
 epi verify file.epi --policy strict
 ```
 
-Need a named key explicitly? `epi keys generate --name default`. Private keys live under `~/.epi/keys/` — never commit them.
+Need a named key explicitly? `epi keys generate --name default`. Private keys live under `~/.epi/keys/` (`$EPI_HOME/keys/` when `EPI_HOME` is set) — never commit them.
 
 **Encrypt the private key at rest (optional, recommended for shared machines/CI).** Set `EPI_KEY_PASSWORD` *before* generating or importing a key:
 

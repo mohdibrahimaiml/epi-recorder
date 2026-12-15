@@ -7,9 +7,9 @@ target; pick the surface below.
 | Surface | Source of truth | Build | Deploy |
 |---|---|---|---|
 | `epilabs.org` (marketing, `/verify`, `/t/`) | `website/` | `npm run build` copies it to `site/` and the `.well-known` files | Cloudflare Pages project `epilabs`, config `wrangler.toml` (`pages_build_output_dir = "site"`) |
-| `cloud.epilabs.org` (accounts, witness, share) | `PRIVATE-EPI/cloud/` | `npm run typecheck && npx vitest run` | Cloudflare Worker `epi-cloud`, config in that repository |
+| `cloud.epilabs.org` (accounts, witness, share) | EPI Labs' private Cloud repository | built and tested there | Cloudflare Worker, deployed from that repository |
 | Legacy verify portal | `verify_portal/` | `pip install -e ".[gateway]"` | Render (`render.yaml`) or Railway (`railway.toml`); being retired |
-| `verify.epilabs.org` | `PRIVATE-EPI/verify-redirect/` | no build; one file | Worker `epi-verify-redirect`: browsers get **301** to `epilabs.org/verify/`; legacy API paths proxy to Render until sunset |
+| `verify.epilabs.org` | EPI Labs' private Cloud repository | no build | Cloudflare Worker: browsers get **301** to `epilabs.org/verify/`; legacy API paths proxy to Render until sunset |
 
 ## Rules
 
@@ -22,11 +22,10 @@ target; pick the surface below.
    Run `python scripts/sync_website.py` after editing `website/`.
 3. **`.well-known` is committed, not generated at deploy time.** Trust anchors
    live in `website/.well-known/` and are copied to every mirror.
-4. **Cloud changes are deployed from `PRIVATE-EPI`, not from this repo.**
-   `cloud/src` is not present here; a public deploy cannot touch the Worker.
-   Merges to `PRIVATE-EPI/main` apply D1 migrations and deploy both the Cloud
-   Worker and the `verify-redirect` Worker through `.github/workflows/cloud.yml`
-   using the scoped `CLOUDFLARE_API_TOKEN`.
+4. **Cloud changes are not deployed from this repo.** The Cloud Worker
+   source is not present here, so a public deploy cannot touch it. EPI
+   Cloud and the `verify.epilabs.org` redirect are deployed from EPI Labs'
+   private Cloud repository.
 5. **The legacy portal is not the account system.** Sign-in, witness and share
    links are Cloud. The portal remains only for MCP hosting until it is
    retired; `epi share` and telemetry moved to Cloud in 4.11.0.
