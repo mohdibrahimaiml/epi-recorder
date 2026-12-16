@@ -4,6 +4,15 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The MCP bundle job no longer races PyPI’s cache.** Its wait for the
+  recorder upload polled the per-version JSON endpoint and then trusted a
+  single final check, which answered a stale 404 seconds after the upload
+  landed — failing the 4.12.9 bundle build (recovered by re-running the
+  failed jobs). The wait now polls the Simple index first and retries the
+  JSON check, so a lagging cache cannot fail a release.
+
 ## [4.12.9] - 2026-12-16
 
 4.12.9 ships the QA fixes merged after the 4.12.8 tag (#431–#440), the doc
