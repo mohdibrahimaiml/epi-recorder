@@ -7,7 +7,7 @@ All notable changes to EPI Recorder are documented here.
 ## [4.12.9] - 2026-12-16
 
 4.12.9 ships the QA fixes merged after the 4.12.8 tag (#431–#440), the doc
-pass (#442) and #443–#451, plus PR J (#452). Security first: archives with
+pass (#442) and #443–#451, plus the post-review fixes (#452). Security first: archives with
 duplicate or colliding members are rejected outright, MCP `output_path` is
 confined to a fixed/user-chosen folder with ownership enforced for every
 subject, and redaction now covers hyphenated and field-named secrets with
