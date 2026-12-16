@@ -469,11 +469,13 @@ otherwise to a customer.
 
 ## Hosted MCP server (epi-mcp.onrender.com)
 
-After any release that changes `epi_mcp/` or `epi_core/`, redeploy the Render
-service that serves epi-mcp.onrender.com (Manual Deploy → Deploy latest
-commit, unless auto-deploy is on). Then confirm with an authenticated test
-seal: there is no 'No trusted timestamp' warning, and the version in the
-sealed manifest matches the release.
+The Render service that serves epi-mcp.onrender.com redeploys automatically
+from `main`, so every merge to `main` reaches Claude connector users within
+minutes — before any release. After a merge that touches `epi_mcp/` or
+`epi_core/`, the owner seals one test record from Claude to confirm (no false
+'No trusted timestamp' warning, and the version in the sealed manifest
+matches). Only if auto-deploy is ever turned off: Manual Deploy → Deploy
+latest commit on that service.
 
 ## After a backend change ships in the release
 
