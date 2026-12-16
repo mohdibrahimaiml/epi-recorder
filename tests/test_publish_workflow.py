@@ -123,6 +123,17 @@ def test_mcp_workflow_uses_trusted_publishing():
         assert token in text, f"tag/version gate looks broken (missing {token!r})"
 
 
+def test_mcp_bundle_wait_retries_the_final_pypi_check():
+    """The 4.12.9 bundle job failed on a stale 404: its wait loop broke on
+    a live JSON answer, then the single-shot final check hit PyPI's
+    lagging per-version cache. The wait must poll the Simple index and
+    retry the JSON check, never trust one shot after an upload."""
+    text = _mcp_text()
+    job = _section(text, "bundle:")
+    assert "pypi.org/simple/epi-recorder/" in job
+    assert "seq 1 12" in job, "final JSON check must retry, not fire once"
+
+
 def test_mcp_workflow_manual_run_builds_the_dispatched_ref():
     """A manual run must not check out a release tag.
 

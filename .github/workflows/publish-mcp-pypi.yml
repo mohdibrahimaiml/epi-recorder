@@ -238,13 +238,23 @@ jobs:
           set -euo pipefail
           python -m pip install uv==0.11.32
           # The bundle installs epi-recorder==VERSION from PyPI, which the
-          # separate "Publish to PyPI" workflow uploads.
-          for _ in $(seq 1 30); do
+          # separate "Publish to PyPI" workflow uploads. Poll the Simple
+          # index first (it propagates sooner than the per-version JSON
+          # endpoint, which can keep answering a stale 404 for a minute
+          # after upload — that stale final check failed the 4.12.9 run),
+          # then retry the JSON check instead of trusting one shot.
+          for _ in $(seq 1 40); do
+            if curl -fsS "https://pypi.org/simple/epi-recorder/" | grep -q "/${VERSION}/"; then
+              echo "PyPI Simple index lists epi-recorder ${VERSION}"; break
+            fi
+            sleep 15
+          done
+          for _ in $(seq 1 12); do
             curl -fsS -o /dev/null "https://pypi.org/pypi/epi-recorder/${VERSION}/json" && break
-            sleep 20
+            sleep 10
           done
           curl -fsS -o /dev/null "https://pypi.org/pypi/epi-recorder/${VERSION}/json" \
-            || { echo "refusing: PyPI does not serve epi-recorder ${VERSION} after 10 minutes"; exit 1; }
+            || { echo "refusing: PyPI does not serve epi-recorder ${VERSION} after 12 minutes"; exit 1; }
           python tagged/scripts/smoke_mcpb.py "out/${ASSET}" --seal
 
       - name: Attach to the release
