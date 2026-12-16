@@ -4,6 +4,10 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.10] - 2026-12-17
+
+4.12.10 is a patch release. It removes a false 'No trusted timestamp' warning that the MCP server showed on every seal; the sealed files were always timestamped. No other behaviour changes.
+
 ### Added
 
 - **`examples/record_external_api_call.py`: the minimal "record an external
@@ -14,6 +18,25 @@ All notable changes to EPI Recorder are documented here.
   it against a local HTTP server for both the 200 and the 404 path.
 
 ### Fixed
+
+- **The false 'No trusted timestamp' warning is gone.** Every MCP seal
+  warned that the public time-stamp service did not answer in time, even
+  though the sealed files carried valid FreeTSA and DigiCert tokens and
+  `epi verify` reported the timestamps verified. The check passed the
+  file path as a plain string to a reader that requires a `Path`, crashed,
+  and misreported the crash as a service failure. The reader now accepts
+  plain-text paths, and the check only warns when no token was actually
+  recorded. Regression tests seal through the MCP code path and assert the
+  warning matches the file when a token is present, when the service is
+  unreachable, and when notarization is off.
+- **`epi_verify`/`epi_export_summary` name the problem for local callers.**
+  For an unknown or deleted artifact id (or a missing path) over stdio,
+  these tools returned only the generic SDK error with no detail. They now
+  return the specific messages (`That sealed file is no longer on the
+  server.` / `No .epi file at ….`), matching what the delete tool already
+  said and what network callers already received.
+
+### Docs / CI
 
 - **The MCP bundle job no longer races PyPI’s cache.** Its wait for the
   recorder upload polled the per-version JSON endpoint and then trusted a

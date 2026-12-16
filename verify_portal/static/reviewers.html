@@ -88,11 +88,11 @@
 
 <h2 class="z-h2" style="margin-top:2.75rem">Check it properly &mdash; on your machine</h2>
 <p class="z-body" style="margin-top:0.75rem">The vendor sends you their public key, and each approver sends theirs. Confirm the fingerprints by phone, not by email, then:</p>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">$ pip install -U "epi-recorder&gt;=4.12.9"
+<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">$ pip install -U "epi-recorder&gt;=4.12.10"
 $ epi keys trust vendor.pub --name vendor --fingerprint &lt;from the vendor&gt;
 $ epi approvers add approver.pub --name alice@bank.com --fingerprint &lt;from the approver&gt;
 $ epi verify case.epi --policy strict --require-human-approval --witness-log received.jsonl</pre>
-<p class="small" style="color:var(--text-secondary);font-size:0.8rem">Needs epi-recorder 4.12.9 or newer; check with <code style="font-family:var(--font-mono);font-size:0.9em">epi --version</code>. Recording, verification and the commands above need no account and no licence.</p>
+<p class="small" style="color:var(--text-secondary);font-size:0.8rem">Needs epi-recorder 4.12.10 or newer; check with <code style="font-family:var(--font-mono);font-size:0.9em">epi --version</code>. Recording, verification and the commands above need no account and no licence.</p>
 <p class="z-body" style="margin-top:0.75rem"><code style="font-family:var(--font-mono);font-size:0.9em">DECISION: PASS</code> means the file is unchanged, it was sealed by the vendor key you pinned, a person you pinned signed off, and it matches your log. Anything else tells you exactly what is missing. Details: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/BANK-REVIEWER-BRIEF.md" style="color:var(--acc)" target="_blank" rel="noopener">reviewer brief</a>.</p>
 
 <h2 class="z-h2" style="margin-top:2.75rem">The periodic review</h2>
@@ -245,7 +245,7 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
         </div>
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
-        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.12.9</div>
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.12.10</div>
         <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
       </div>
     </footer>
