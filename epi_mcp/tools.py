@@ -370,6 +370,10 @@ def _resolve_epi_path(epi_path: str) -> str:
     if key in ARTIFACTS:
         return ARTIFACTS[key]
     if get_current_subject() in (None, "operator"):
+        if re.fullmatch(r"[0-9a-f]{16}", key) and not Path(epi_path).is_file():
+            raise ValueError("That sealed file is no longer on the server.")
+        if not Path(epi_path).is_file():
+            raise ValueError(f"No .epi file at {epi_path}.")
         return epi_path
     if re.fullmatch(r"[0-9a-f]{16}", key):
         raise ValueError(

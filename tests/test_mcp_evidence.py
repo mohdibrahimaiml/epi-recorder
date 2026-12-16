@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from epi_mcp import export_summary, seal_record, verify_artifact
@@ -1114,7 +1116,8 @@ def _rewrite_notarization(sealed_path, tmp_path, notar: dict | None):
     return out
 
 
-def test_timestamped_file_gets_no_false_no_timestamp_warning(isolated_keys, tmp_path):
+def test_timestamped_file_gets_no_false_no_timestamp_warning(isolated_keys, tmp_path, monkeypatch):
+    monkeypatch.setenv("EPI_NOTARIZE", "1")
     """Regression: the seal path passes epi_path as a plain string.
 
     read_member_bytes used to crash on str paths and the timestamp
@@ -1141,7 +1144,8 @@ def test_timestamped_file_gets_no_false_no_timestamp_warning(isolated_keys, tmp_
     assert _no_trusted_timestamp(timestamped) is False
 
 
-def test_no_timestamp_check_still_warns_when_no_token_was_recorded(isolated_keys, tmp_path):
+def test_no_timestamp_check_still_warns_when_no_token_was_recorded(isolated_keys, tmp_path, monkeypatch):
+    monkeypatch.setenv("EPI_NOTARIZE", "1")
     from epi_mcp.tools import _no_trusted_timestamp
 
     sealed = seal_record(_events(), goal="no token", output_path=tmp_path / "r.epi")
@@ -1155,7 +1159,8 @@ def test_no_timestamp_check_still_warns_when_no_token_was_recorded(isolated_keys
     assert _no_trusted_timestamp(str(missing)) is True
 
 
-def test_unexpected_read_failure_is_not_a_false_no_timestamp_warning(tmp_path):
+def test_unexpected_read_failure_is_not_a_false_no_timestamp_warning(tmp_path, monkeypatch):
+    monkeypatch.setenv("EPI_NOTARIZE", "1")
     from epi_mcp.tools import _no_trusted_timestamp
 
     not_a_zip = tmp_path / "corrupt.epi"
@@ -1164,6 +1169,52 @@ def test_unexpected_read_failure_is_not_a_false_no_timestamp_warning(tmp_path):
     # service failed; the check must not claim it was.
     assert _no_trusted_timestamp(str(not_a_zip)) is False
     assert _no_trusted_timestamp(str(tmp_path / "does-not-exist.epi")) is False
+
+
+@pytest.mark.parametrize("subject", [None, "operator"])
+def test_verify_and_export_unknown_id_for_local_subjects(subject):
+    """Local callers (no subject / stdio operator) get the specific
+    'no longer on the server' message for a 16-hex id with no file,
+    instead of a raw FileNotFoundError the SDK renders generically."""
+    from epi_mcp.tools import _current_subject, epi_export_summary_tool, epi_verify_tool
+
+    tok = _current_subject.set(subject)
+    try:
+        for fn in (epi_verify_tool, epi_export_summary_tool):
+            with pytest.raises(ValueError, match="That sealed file is no longer on the server."):
+                fn("0123456789abcdef")
+    finally:
+        _current_subject.reset(tok)
+
+
+@pytest.mark.parametrize("subject", [None, "operator"])
+def test_verify_and_export_missing_path_for_local_subjects(subject, tmp_path):
+    from epi_mcp.tools import _current_subject, epi_export_summary_tool, epi_verify_tool
+
+    missing = str(tmp_path / "nope.epi")
+    tok = _current_subject.set(subject)
+    try:
+        for fn in (epi_verify_tool, epi_export_summary_tool):
+            with pytest.raises(ValueError, match=re.escape(f"No .epi file at {missing}.")):
+                fn(missing)
+    finally:
+        _current_subject.reset(tok)
+
+
+def test_deleted_id_message_for_network_subject_is_unchanged():
+    from epi_mcp.tools import _current_subject, epi_verify_tool
+
+    tok = _current_subject.set("someone-else")
+    try:
+        with pytest.raises(
+            ValueError,
+            match=r"That sealed file is no longer on the server \(files are kept for 24 hours\)\.",
+        ):
+            epi_verify_tool("0123456789abcdef")
+        with pytest.raises(ValueError, match="Pass the artifact_id returned by epi_seal_record"):
+            epi_verify_tool("/some/server/path.epi")
+    finally:
+        _current_subject.reset(tok)
 
 
 def test_the_hosted_server_waits_only_a_few_seconds_for_the_timestamp_service_by_default(monkeypatch):

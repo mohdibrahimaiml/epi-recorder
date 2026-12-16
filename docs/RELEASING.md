@@ -1,5 +1,15 @@
 # Releasing epi-recorder
 
+**4.12.10 status (17 Dec 2026): prepared, publish pending.** Patch release:
+removes the false 'No trusted timestamp' warning the MCP server showed on
+every seal (#457; the sealed files were always timestamped), with regression
+tests that seal through the MCP code path and assert the warning matches the
+file in all three timestamp cases. Also #456 (the external API call example)
+and #454 (docs say 4.12.9 is published; the MCP bundle job no longer races
+PyPI's cache). Tag `v4.12.10` on the release commit will create the GitHub
+Release and publish `epi-recorder` and `epi-recorder-mcp` through Trusted
+Publishing.
+
 **4.12.9 status (16 Dec 2026): published.** Ships the QA fixes merged after
 the 4.12.8 tag (#431–#440), the doc pass (#442), #443–#451 and the
 post-review fixes (#452). Security: duplicate-member archives are rejected
@@ -446,6 +456,14 @@ purchased certificate). Until then, `SHA256SUMS.txt` proves *which bytes*
 shipped, not *who* built them — the PyPI attestations cover the Python
 distribution; the exe relies on tag signature + CI transparency. Do not claim
 otherwise to a customer.
+
+## Hosted MCP server (epi-mcp.onrender.com)
+
+After any release that changes `epi_mcp/` or `epi_core/`, redeploy the Render
+service that serves epi-mcp.onrender.com (Manual Deploy → Deploy latest
+commit, unless auto-deploy is on). Then confirm with an authenticated test
+seal: there is no 'No trusted timestamp' warning, and the version in the
+sealed manifest matches the release.
 
 ## After a backend change ships in the release
 

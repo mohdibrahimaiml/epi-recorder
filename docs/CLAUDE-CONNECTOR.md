@@ -1,6 +1,6 @@
 # EPI Evidence Sealer for Claude
 
-**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.12.9.  
+**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.12.10.  
 The connector seals **what Claude sends into the tool call**, not a host-authoritative transcript. Limits: [EPI-MCP-CONTRACT.md](./EPI-MCP-CONTRACT.md). Offline record/verify: [USER-GUIDE.md](./USER-GUIDE.md).
 
 Seal a Claude conversation or an agent run into a signed, tamper-evident `.epi` file. You get a link that opens the record in a browser, a download link and a SHA-256. Anyone can check the file later without an account.
@@ -22,14 +22,14 @@ The connector adds two actions that change something (`epi_seal_record` creates 
 | `epi_verify` | Checks a sealed file: integrity, signature and signer status. | No |
 | `epi_export_summary` | Reads a sealed file's timeline back. | No |
 | `epi_compare_runs` | Compares two sealed files: step differences and the first point where they diverge. | No |
-| `epi_delete_artifact` | Deletes a sealed file from the server by its artifact id. Afterwards its view and download links stop working. | Yes — deletes that one sealed file, and nothing else |
+| `epi_delete_artifact` | Deletes a sealed file from the server by its artifact id. Afterwards its view and download links stop working. Only the caller who sealed it can delete it; a copy you already downloaded is unaffected. | Yes — deletes that one sealed file, and nothing else |
 
 Two ready-made prompts appear in Claude's menu: **Seal this conversation** and **Seal your last answer**.
 
 ## Connect
 
 1. In Claude, open **Settings → Connectors** and add a custom connector with the address above (or add it from the connector directory once listed).
-2. Claude opens an approval page. Approve it. Signing in with GitHub is optional. Without it you get a private pseudonymous signer; with it, the sealed file records your GitHub account name and email address as the signer.
+2. Claude opens an approval page. Approve it. Signing in with GitHub is optional. Without it you get a private pseudonymous signer; with it, the sealed file records your public GitHub username as the signer, plus your verified email only if you tick "Also include my verified GitHub email".
 3. Switch the connector on for the chat you want to seal.
 
 ## Use
@@ -65,15 +65,15 @@ A seal shows the record has not changed since it was sealed. It does **not** sho
 - a message really came from a particular person or AI product,
 - the person who signed in typed the conversation.
 
-Claude and ChatGPT do not tell the connector who the user is. The optional sign-in name and email are asserted by the sealing server, not by Claude. Each result lists what was not captured. Every event the chat does not time-stamp gets the server's receive time and a warning.
+Claude and ChatGPT do not tell the connector who the user is. The optional sign-in username — and, only if you tick "Also include my verified GitHub email", your verified email — are asserted by the sealing server, not by Claude. Each result lists what was not captured. Every event the chat does not time-stamp gets the server's receive time and a warning.
 
 ## Data handling
 
 - The connector receives only the messages and tool calls Claude sends when you ask it to seal. It cannot read your other chats, files or accounts.
 - Sealed files are kept on EPI Labs' server for **24 hours after sealing, or until you ask for one to be deleted** (`epi_delete_artifact`). Download yours.
 - View and download links contain a secret and stop working at expiry. Treat them like the conversation itself.
-- To add a trusted time, only a hash of the file's step list — never the content — is sent to public timestamp services (FreeTSA and DigiCert).
-- Optional GitHub sign-in records your GitHub account name and email address in the sealed file as the signer.
+- To add a trusted time, only a hash of the file's step list — never the content — is sent to public timestamp services (FreeTSA and DigiCert). When the OpenTimestamps tool is available, that same hash also goes to the public OpenTimestamps calendars.
+- Optional GitHub sign-in records your public GitHub username in the sealed file as the signer, plus your verified email only if you tick "Also include my verified GitHub email".
 - Content is not sold, used for advertising or used to train models.
 - Passwords, keys and other people's personal data are best left out or shown as `[REDACTED]`.
 

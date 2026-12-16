@@ -2,14 +2,25 @@
 
 import io
 import json
-import os
 import tempfile
 import zipfile
 from pathlib import Path
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _offline_sealing(monkeypatch):
+    """Seal without network notarization/checkpoints, restored after each test.
+
+    Setting these on os.environ directly leaked into later tests in the
+    same process (e.g. MCP timestamp-warning tests).
+    """
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    monkeypatch.setenv("EPI_CHECKPOINTS_ENABLED", "0")
+
 
 def _seal_simple(out: Path) -> Path:
-    os.environ["EPI_NOTARIZE"] = "0"
     from epi_recorder import record
 
     with record(str(out)) as epi:
@@ -238,9 +249,6 @@ def test_active_surfaces_gateway_and_empty_cases():
 def test_manifest_build_failure_leaves_declared_marker(monkeypatch):
     """A builder failure seals scope-undeclared but declares the absence via
     a hash-chained marker file — never a silent gap."""
-    os.environ["EPI_NOTARIZE"] = "0"
-    os.environ["EPI_CHECKPOINTS_ENABLED"] = "0"
-
     def _boom(_source_dir):
         raise RuntimeError("simulated builder failure")
 
