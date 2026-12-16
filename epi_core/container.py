@@ -1002,7 +1002,11 @@ class EPIContainer:
 
     @staticmethod
     @contextmanager
-    def _payload_zip_path(epi_path: Path) -> Iterator[Path]:
+    def _payload_zip_path(epi_path: Path | str) -> Iterator[Path]:
+        # Accept plain-text paths too: several callers (e.g. the MCP server,
+        # which stores artifact locations as strings) pass str, and every
+        # step below needs Path methods.
+        epi_path = Path(epi_path)
         # EPI1 legacy: strip everything before the probed ZIP start
         legacy_offset = EPIContainer.legacy_zip_offset(epi_path)
         if legacy_offset is not None:
@@ -2389,13 +2393,13 @@ class EPIContainer:
         return dest_dir
 
     @staticmethod
-    def list_members(epi_path: Path) -> list[str]:
+    def list_members(epi_path: Path | str) -> list[str]:
         with EPIContainer._payload_zip_path(epi_path) as payload_zip:
             with zipfile.ZipFile(payload_zip, "r") as zf:
                 return zf.namelist()
 
     @staticmethod
-    def read_member_bytes(epi_path: Path, member_name: str) -> bytes:
+    def read_member_bytes(epi_path: Path | str, member_name: str) -> bytes:
         with EPIContainer._payload_zip_path(epi_path) as payload_zip:
             with zipfile.ZipFile(payload_zip, "r") as zf:
                 # Refuse a decompression bomb BEFORE expanding any member.

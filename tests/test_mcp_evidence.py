@@ -1090,6 +1090,82 @@ def test_a_slow_timestamp_service_delays_a_seal_by_seconds_not_half_a_minute(slo
     assert any("No trusted timestamp" in w for w in sealed["warnings"])
 
 
+def _rewrite_notarization(sealed_path, tmp_path, notar: dict | None):
+    """Copy a sealed file with its notarization member replaced (or removed)."""
+    import json
+    import zipfile
+
+    from epi_core.container import EPIContainer
+
+    members = {
+        name: EPIContainer.read_member_bytes(sealed_path, name)
+        for name in EPIContainer.list_members(sealed_path)
+    }
+    name = "artifacts/notarization/notarization.json"
+    if notar is None:
+        members.pop(name, None)
+    else:
+        members[name] = json.dumps(notar).encode()
+    out = tmp_path / f"rewritten-{len(members)}.epi"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for member, data in members.items():
+            ct = zipfile.ZIP_STORED if member == "mimetype" else zipfile.ZIP_DEFLATED
+            zf.writestr(member, data, ct)
+    return out
+
+
+def test_timestamped_file_gets_no_false_no_timestamp_warning(isolated_keys, tmp_path):
+    """Regression: the seal path passes epi_path as a plain string.
+
+    read_member_bytes used to crash on str paths and the timestamp
+    check turned that crash into a false "No trusted timestamp"
+    warning on every hosted seal, timestamped or not.
+    """
+    import json
+
+    from epi_core.container import EPIContainer
+    from epi_mcp.tools import _no_trusted_timestamp
+
+    sealed = seal_record(_events(), goal="timestamped", output_path=tmp_path / "r.epi")
+    timestamped = _rewrite_notarization(
+        sealed["epi_path"], tmp_path, {"tsa_token_available": True}
+    )
+    # The container reader accepts plain-text paths ...
+    raw = EPIContainer.read_member_bytes(
+        str(timestamped), "artifacts/notarization/notarization.json"
+    )
+    assert json.loads(raw)["tsa_token_available"] is True
+    # ... and the server's own check, called the way the seal path calls
+    # it (with the string path), reports no missing timestamp.
+    assert _no_trusted_timestamp(str(timestamped)) is False
+    assert _no_trusted_timestamp(timestamped) is False
+
+
+def test_no_timestamp_check_still_warns_when_no_token_was_recorded(isolated_keys, tmp_path):
+    from epi_mcp.tools import _no_trusted_timestamp
+
+    sealed = seal_record(_events(), goal="no token", output_path=tmp_path / "r.epi")
+    # Explicitly no token recorded -> warning is correct.
+    no_token = _rewrite_notarization(
+        sealed["epi_path"], tmp_path, {"tsa_token_available": False}
+    )
+    assert _no_trusted_timestamp(str(no_token)) is True
+    # No notarization member at all -> also no token.
+    missing = _rewrite_notarization(sealed["epi_path"], tmp_path, None)
+    assert _no_trusted_timestamp(str(missing)) is True
+
+
+def test_unexpected_read_failure_is_not_a_false_no_timestamp_warning(tmp_path):
+    from epi_mcp.tools import _no_trusted_timestamp
+
+    not_a_zip = tmp_path / "corrupt.epi"
+    not_a_zip.write_bytes(b"this is not an epi file at all")
+    # An unreadable/corrupt file is not evidence that the timestamp
+    # service failed; the check must not claim it was.
+    assert _no_trusted_timestamp(str(not_a_zip)) is False
+    assert _no_trusted_timestamp(str(tmp_path / "does-not-exist.epi")) is False
+
+
 def test_the_hosted_server_waits_only_a_few_seconds_for_the_timestamp_service_by_default(monkeypatch):
     import subprocess
     import sys
