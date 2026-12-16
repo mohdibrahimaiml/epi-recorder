@@ -6,7 +6,7 @@ All notable changes to EPI Recorder are documented here.
 
 ## [4.12.10] - 2026-12-17
 
-4.12.10 is a patch release. It removes a false 'No trusted timestamp' warning that the MCP server showed on every seal; the sealed files were always timestamped. No other behaviour changes.
+4.12.10 is a patch release. It removes a false 'No trusted timestamp' warning that the MCP server showed on every seal (the sealed files were always timestamped), and gives local MCP users a clear message for a deleted or unknown record id. Nothing else changes.
 
 ### Added
 
