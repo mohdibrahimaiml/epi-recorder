@@ -4,6 +4,17 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The legacy verify portal's Render deploy works again.** `render.yaml`
+  still built the `epi-verify` service with `pip install -e ".[gateway]"`
+  after that extra was removed (the gateway moved out of this package), so
+  pip silently installed no FastAPI and the start command crashed. A `portal`
+  extra now carries the verify portal's dependencies (FastAPI, uvicorn,
+  python-multipart, with the same OpenTelemetry bound as `dev`/`test`), and
+  `render.yaml`, the portal Dockerfile/README and `docs/DEPLOYMENT.md` use
+  it. A test keeps render.yaml extras in step with `pyproject.toml`.
+
 ## [4.12.10] - 2026-12-17
 
 4.12.10 is a patch release. It removes a false 'No trusted timestamp' warning that the MCP server showed on every seal (the sealed files were always timestamped), and gives local MCP users a clear message for a deleted or unknown record id. Nothing else changes.

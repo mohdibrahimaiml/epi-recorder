@@ -21,7 +21,7 @@ Web-based verification service for `.epi` artifacts. No installation required.
 ## Quick Start
 
 ```bash
-pip install -e ".[gateway]"
+pip install -e ".[portal]"
 python -m verify_portal.main
 ```
 
@@ -35,7 +35,7 @@ Visit `http://localhost:8000` and upload an `.epi` file.
 FROM python:3.11-slim
 WORKDIR /app
 COPY . /app
-RUN pip install -e ".[gateway]"
+RUN pip install -e ".[portal]"
 EXPOSE 8000
 CMD ["python", "-m", "verify_portal.main"]
 ```

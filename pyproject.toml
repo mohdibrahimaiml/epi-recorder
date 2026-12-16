@@ -119,6 +119,15 @@ gcp-kms = [
     "google-cloud-kms>=3.0.0",
 ]
 # The team gateway dependencies moved to epi-enterprise.
+# The legacy verify portal (verify_portal/) still needs FastAPI/uvicorn.
+portal = [
+    "fastapi>=0.167.0,<1",
+    "uvicorn>=0.30.0,<1",
+    "python-multipart>=0.0.20",
+    # Same OpenTelemetry bound as dev/test: 1.46 breaks FastAPI < 0.167 telemetry.
+    "opentelemetry-api>=1.25.0,<1.47",
+    "opentelemetry-sdk>=1.25.0,<1.47",
+]
 mcp = [
     "mcp>=2.0",
 ]

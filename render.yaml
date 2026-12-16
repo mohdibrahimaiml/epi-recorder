@@ -7,7 +7,7 @@ services:
     name: epi-verify
     runtime: python
     plan: free
-    buildCommand: pip install -e ".[gateway]"
+    buildCommand: pip install -e ".[portal]"
     startCommand: python -m verify_portal.main
     # FREE durable auth: set TURSO_DATABASE_URL + TURSO_AUTH_TOKEN (see docs/FREE_AUTH_DB_SETUP.md).
     # No paid Render disk required when Turso free is configured.
@@ -80,7 +80,7 @@ services:
     name: epi-mcp
     runtime: python
     plan: free
-    buildCommand: pip install -e ".[mcp,gateway]"
+    buildCommand: pip install -e ".[mcp]"
     startCommand: epi-mcp-http --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
