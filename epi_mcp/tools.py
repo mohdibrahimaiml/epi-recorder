@@ -225,20 +225,29 @@ def sweep_orphaned_seals(max_age_seconds: float = DOWNLOAD_TTL_SECONDS) -> int:
     return removed
 
 
-def _no_trusted_timestamp(epi_path: str) -> bool:
-    """True when notarization was attempted but produced no RFC 3161 token (service down or slow)."""
+def _no_trusted_timestamp(epi_path: str | Path) -> bool:
+    """True when notarization was attempted but produced no RFC 3161 token (service down or slow).
+
+    Only a missing notarization member or an explicit
+    ``tsa_token_available=False`` counts. Any other failure to read or
+    parse the just-sealed file is unexpected: return False rather than
+    warn falsely that the timestamp service did not answer.
+    """
     import json as _json
 
     from epi_core.container import EPIContainer
 
     if os.environ.get("EPI_NOTARIZE", "1").strip().lower() in ("0", "false", "no", "off"):
         return False
+    name = "artifacts/notarization/notarization.json"
     try:
-        name = "artifacts/notarization/notarization.json"
-        try:
-            data = EPIContainer.read_member_bytes(epi_path, name)
-        except Exception:
+        if name not in EPIContainer.list_members(epi_path):
+            # No notarization member: no timestamp token was recorded.
             return True
+        data = EPIContainer.read_member_bytes(epi_path, name)
+    except Exception:
+        return False
+    try:
         return not _json.loads(data).get("tsa_token_available")
     except Exception:
         return False
