@@ -4,6 +4,15 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`examples/record_external_api_call.py`: the minimal "record an external
+  API call and its outcome" example.** It records the request, the result as
+  `status: success` or `status: error`, and the agent's decision with its
+  rationale, then seals `epi-recordings/api-call.epi`; after
+  `epi keys trust default` it passes `epi verify --policy strict`. A test runs
+  it against a local HTTP server for both the 200 and the 404 path.
+
 ### Fixed
 
 - **The MCP bundle job no longer races PyPI’s cache.** Its wait for the
