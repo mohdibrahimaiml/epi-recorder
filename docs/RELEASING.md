@@ -1,14 +1,24 @@
 # Releasing epi-recorder
 
-**4.12.10 status (17 Dec 2026): prepared, publish pending.** Patch release:
-removes the false 'No trusted timestamp' warning the MCP server showed on
-every seal (#457; the sealed files were always timestamped), with regression
-tests that seal through the MCP code path and assert the warning matches the
-file in all three timestamp cases. Also #456 (the external API call example)
-and #454 (docs say 4.12.9 is published; the MCP bundle job no longer races
-PyPI's cache). Tag `v4.12.10` on the release commit will create the GitHub
-Release and publish `epi-recorder` and `epi-recorder-mcp` through Trusted
-Publishing.
+**4.12.10 status (17 Dec 2026): published.** Patch release: removes the
+false 'No trusted timestamp' warning the MCP server showed on every seal
+(#457; the sealed files were always timestamped), with regression tests that
+seal through the MCP code path and assert the warning matches the file in all
+three timestamp cases. Also #456 (the external API call example) and #454
+(docs say 4.12.9 is published; the MCP bundle job no longer races PyPI's
+cache). Tag `v4.12.10` on `2dab251f`, created by **Cut release** (not signed
+with the maintainer key); `epi-recorder` 4.12.10
+(`epi_recorder-4.12.10-py3-none-any.whl` and `epi_recorder-4.12.10.tar.gz`,
+both provenance endpoints return 200) and `epi-recorder-mcp` 4.12.10 are on
+PyPI through Trusted Publishing. The Windows installer
+(`epi-setup-4.12.10.exe`), `SHA256SUMS.txt`, their Sigstore bundles, the SBOM
+(`sbom.cdx.json`) and `epi-recorder-mcp-4.12.10.mcpb` are attached. The MCP
+Registry lists 4.12.10 as latest with the PyPI package and the bundle (its
+SHA-256 matches the release asset), the published bundle passed
+`scripts/smoke_mcpb.py --seal` with no false timestamp warning, and the user
+journey passed against PyPI 4.12.10 (`install=pypi`) on Ubuntu, Windows and
+macOS. Plain `uvx epi-recorder-mcp` now resolves 4.12.10, so no `@latest`
+docs change was needed.
 
 **4.12.9 status (16 Dec 2026): published.** Ships the QA fixes merged after
 the 4.12.8 tag (#431–#440), the doc pass (#442), #443–#451 and the
