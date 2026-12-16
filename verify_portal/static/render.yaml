@@ -3,7 +3,7 @@ services:
     name: epi-verify
     runtime: python
     plan: free
-    buildCommand: pip install -e ".[gateway]"
+    buildCommand: pip install -e ".[portal]"
     startCommand: python -m verify_portal.main
     envVars:
       - key: PYTHON_VERSION

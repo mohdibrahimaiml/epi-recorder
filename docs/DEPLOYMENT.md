@@ -8,7 +8,7 @@ target; pick the surface below.
 |---|---|---|---|
 | `epilabs.org` (marketing, `/verify`, `/t/`) | `website/` | `npm run build` copies it to `site/` and the `.well-known` files | Cloudflare Pages project `epilabs`, config `wrangler.toml` (`pages_build_output_dir = "site"`) |
 | `cloud.epilabs.org` (accounts, witness, share) | EPI Labs' private Cloud repository | built and tested there | Cloudflare Worker, deployed from that repository |
-| Legacy verify portal | `verify_portal/` | `pip install -e ".[gateway]"` | Render (`render.yaml`) or Railway (`railway.toml`); being retired |
+| Legacy verify portal | `verify_portal/` | `pip install -e ".[portal]"` | Render (`render.yaml`) or Railway (`railway.toml`); being retired |
 | `verify.epilabs.org` | EPI Labs' private Cloud repository | no build | Cloudflare Worker: browsers get **301** to `epilabs.org/verify/`; legacy API paths proxy to Render until sunset |
 
 ## Rules

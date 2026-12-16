@@ -8,7 +8,7 @@ WORKDIR /app
 
 # Install dependencies
 COPY pyproject.toml ./
-RUN pip install --no-cache-dir -e ".[gateway]"
+RUN pip install --no-cache-dir -e ".[portal]"
 
 # Copy application code
 COPY epi_core/ ./epi_core/
