@@ -1421,3 +1421,44 @@ def test_trust_command_works_with_the_fingerprint_rule(isolated_keys, tmp_path, 
     result = CliRunner().invoke(cli_app, args[1:])
     assert result.exit_code == 0, result.output
     assert (tmp_path / "trusted" / "mcp-signer.pub").exists()
+
+
+def test_file_given_only_by_digest_is_marked_hash_only(monkeypatch, tmp_path):
+    """An attached file given by its SHA-256 and labels alone is hash-only by
+    construction; anything that could be the file itself is never guessed."""
+    _keys(monkeypatch, tmp_path)
+    import json
+    import zipfile
+
+    from epi_mcp.records import seal_record
+
+    digest = "ab" * 32
+    r = seal_record([
+        # Digest plus labels only: the record cannot hold the file.
+        {"kind": "artifact.attached",
+         "content": {"filename": "a.png", "sha256": digest, "description": "A screenshot"}},
+        # Not a digest: stays unspecified.
+        {"kind": "artifact.attached", "content": {"filename": "b.png", "sha256": "abc"}},
+        # "text" could be the file itself: the caller has to say.
+        {"kind": "artifact.attached", "content": {"filename": "c.txt", "sha256": digest,
+                                                  "text": "full text"}},
+        # A value the caller sent, even an unknown one, is never overridden.
+        {"kind": "artifact.attached", "content": {"filename": "d.png", "sha256": digest},
+         "fidelity": "full"},
+        {"kind": "artifact.attached", "content": {"filename": "e.png", "sha256": digest},
+         "fidelity": "verbatim"},
+        # Only file events are inferred.
+        {"kind": "user.message", "content": {"text": "x", "sha256": digest}},
+    ])
+    assert r["fidelity"]["by_fidelity"] == {"hash_only": 1, "unspecified": 4, "verbatim": 1}
+    steps = [
+        json.loads(line)
+        for line in zipfile.ZipFile(r["epi_path"]).read("steps.jsonl").decode().splitlines()
+    ]
+    prov = [s["content"]["_epi_provenance"] for s in steps]
+    assert prov[0]["fidelity"] == "hash_only" and prov[0]["fidelity_inferred"] is True
+    for p in prov[1:]:
+        assert "fidelity_inferred" not in p
+    assert [p["fidelity"] for p in prov[1:]] == [
+        "unspecified", "unspecified", "unspecified", "verbatim", "unspecified"
+    ]

@@ -143,6 +143,22 @@ function responseToolCalls(c) {
   return out;
 }
 
+/** Content without EPI's own bookkeeping keys, for one-line previews. */
+function withoutBookkeeping(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return c;
+  const out = {};
+  Object.keys(c).forEach((k) => {
+    if (!k.startsWith('_epi_') && k !== '_caller_fields') out[k] = c[k];
+  });
+  return out;
+}
+
+/** True when the record was supplied by the caller (e.g. a sealed chat), not observed by EPI. */
+function isCallerProvided(caseData) {
+  const cap = caseData && caseData.capture_manifest;
+  return !!(cap && cap.capture_path === 'caller_provided');
+}
+
 /**
  * Produce a human-readable one-liner for a step.
  * Covers all documented step kinds.
@@ -280,10 +296,21 @@ function summarizeStep(step) {
         return `Loaded record ${recId} from ${system}`;
       }
 
+      case 'artifact.attached':
+      case 'artifact.produced': {
+        const name = c.filename || c.name || c.path || 'file';
+        const sha = typeof c.sha256 === 'string' ? ` \u00b7 sha256 ${c.sha256.slice(0, 12)}\u2026` : '';
+        const noteText = [c.text, c.description, c.caption].find((v) => typeof v === 'string' && v.trim());
+        const note = noteText ? ` \u2014 ${noteText}` : '';
+        return trunc(`${kind === 'artifact.produced' ? 'Produced' : 'Attached'} ${name}${sha}${note}`, 200);
+      }
+
       default: {
-        // Readable fallback: stringify content, trimmed
-        const str = JSON.stringify(c);
-        return trunc(str, 180);
+        // Readable fallback: the step's own text when it has one; otherwise its
+        // content minus the sealer's bookkeeping (_epi_capture, _epi_provenance),
+        // which is shown in full when the row is expanded.
+        if (typeof c.text === 'string' && c.text.trim()) return trunc(c.text, 200);
+        return trunc(JSON.stringify(withoutBookkeeping(c)), 180);
       }
     }
   } catch (e) {
@@ -500,6 +527,20 @@ function renderHeader(caseData, context) {
       : `<span class="pill-dot"></span>UNSIGNED`;
   }
   pillsEl.appendChild(sigPill);
+
+  // "Not verified here" is a neutral state, not a failure: say what it means
+  // and how to get a real check, right where the reader sees the grey pills.
+  const oldHelp = document.getElementById('verify-help');
+  if (oldHelp) oldHelp.remove();
+  if (!intKnown && pillsEl.parentNode) {
+    const help = document.createElement('div');
+    help.id = 'verify-help';
+    help.setAttribute('role', 'note');
+    help.style.cssText = 'margin:8px 0 0 0; font-size:12px; line-height:1.5; color:var(--text-muted, #666);';
+    help.textContent = 'Not a failure: this page travels inside the file, so it cannot check itself. ' +
+      'To check the file, save it and drop it on epilabs.org/verify, or run: epi verify <file>.epi';
+    pillsEl.parentNode.insertBefore(help, pillsEl.nextSibling);
+  }
 
   // A valid signature proves the file is unchanged since *this key* signed it.
   // It does not say who holds the key: anyone can generate a key and sign
@@ -1286,7 +1327,11 @@ function renderIntegrity(caseData, context) {
   const scopeEl = document.getElementById('diag-scope');
   const scope = context?.facts?.capture_scope;
   if (scopeEl) {
-    if (!scope || scope.status !== 'declared') {
+    if ((!scope || scope.status !== 'declared') && isCallerProvided(caseData)) {
+      setDiag(scopeEl, 'CALLER-PROVIDED', 'unknown',
+        'Nothing was instrumented: whoever asked for this seal supplied its contents. ' +
+        'It holds what they sent, not everything that happened.');
+    } else if (!scope || scope.status !== 'declared') {
       setDiag(scopeEl, 'UNDECLARED', 'unknown',
         'No declared capture scope. Nobody stated which parts of the application ' +
         'should have been inside the boundary, so coverage is unknown.');
@@ -1364,8 +1409,9 @@ function renderIntegrity(caseData, context) {
       otsEl.textContent = '\u2713 Anchored';
       otsEl.className = 'diag-status ok';
     } else if (notarization?.ots_note) {
-      otsEl.textContent = 'Not installed';
+      otsEl.textContent = 'Not used';
       otsEl.className = 'diag-status unknown';
+      otsEl.title = String(notarization.ots_note);
     }
 
     // Envelope UUID
@@ -1463,6 +1509,10 @@ function renderIntegrity(caseData, context) {
             dwEl.textContent = 'VERIFIED (enforcement downgraded for ' + fo.length + ' events)';
             dwEl.className = 'diag-status flagged';
             dwEl.title = fo.slice(0, 5).map((e) => (e.event_id || '') + ': ' + (e.reason || '')).join(' | ');
+          } else if ((cap.gateway_enforcement || 'not_applicable') === 'not_applicable') {
+            // Nothing was enforced, so nothing could be downgraded.
+            dwEl.textContent = 'not applicable';
+            dwEl.className = 'diag-status unknown';
           } else {
             dwEl.textContent = 'none (fully enforced)';
             dwEl.className = 'diag-status ok';
@@ -1906,7 +1956,7 @@ function renderVerdict(caseData, context) {
     } else if (decisionStep) {
       srcText = `Recorded outcome (${decisionStep.kind})${where} — `
         + (humanReview
-          ? 'a review is recorded (§7), but no human-signed approval verifies for this run.'
+          ? 'a review is recorded (see Human Attestation), but no human-signed approval verifies for this run.'
           : 'no human-signed approval on this run.');
       attestText = humanReview ? 'REVIEW RECORDED' : 'NO HUMAN APPROVAL';
       attestCls = 'warn';
@@ -2147,10 +2197,28 @@ function renderEvidence(caseData) {
     } else if (startMs && step.timestamp) {
       const stepMs = new Date(step.timestamp).getTime();
       if (!isNaN(stepMs)) {
-        const delta = ((stepMs - startMs) / 1000).toFixed(3);
-        deltaStr = `+${delta}s`;
+        const secs = (stepMs - startMs) / 1000;
+        // An event can carry a time earlier than the first one (a caller's own
+        // timestamp among received ones): show "-320.308s", never "+-320.308s".
+        deltaStr = (secs < 0 ? '\u2212' : '+') + Math.abs(secs).toFixed(3) + 's';
       }
     }
+
+    // How faithful the content is, as the caller declared it (sealed chats).
+    const fidelity = prov && prov.fidelity;
+    const FIDELITY_LABELS = { verbatim: 'verbatim', summary: 'summary', hash_only: 'hash only' };
+    const fidelityKnown = typeof fidelity === 'string'
+      && Object.prototype.hasOwnProperty.call(FIDELITY_LABELS, fidelity);
+    const fidelityInferred = !!(prov && prov.fidelity_inferred === true);
+    const fidelityLabel = fidelityKnown
+      ? (fidelityInferred ? 'inferred: ' : 'declared: ') + FIDELITY_LABELS[fidelity]
+      : '';
+    const fidelityTitle = fidelityInferred
+      ? 'Inferred by EPI: the record holds only the file\'s SHA-256, not the file'
+      : 'Declared by whoever supplied this record; EPI did not observe it';
+    const fidelityBadge = fidelityLabel
+      ? `<span class="ev-fidelity" title="${esc(fidelityTitle)}" style="display:inline-block;margin-right:6px;padding:0 5px;border:1px solid currentColor;border-radius:3px;font-size:10px;opacity:0.7;text-transform:uppercase;">${esc(fidelityLabel)}</span>`
+      : '';
 
     // Chain hash
     const prevHash = step.prev_hash
@@ -2170,7 +2238,7 @@ function renderEvidence(caseData) {
           <span class="ev-chain">&#9935; <span class="ev-chain-id">${esc(prevHash)}</span></span>
         </div>
         <div class="ev-kind ${esc(tone.kindClass)}">${esc(kindDisplay)}</div>
-        <div class="ev-summary">${esc(summary)}</div>
+        <div class="ev-summary">${fidelityBadge}${esc(summary)}</div>
         <div class="ev-expand-hint"></div>
       </div>
       <div class="ev-json">${esc(JSON.stringify(step, null, 2))}</div>
@@ -3027,7 +3095,60 @@ async function init() {
     renderAnalysis(caseData);
     renderAttestation(caseData, context);
     renderAppendix(caseData);
+    applyRecordMode(caseData, context);
+    renumberSections();
     setupSidebarHighlight();
+  });
+}
+
+/**
+ * A caller-provided record (for example a chat sealed through the EPI
+ * connector) is not an observed agent run: say so in the title, and drop the
+ * sections that only apply to runs when the record holds nothing for them.
+ */
+function applyRecordMode(caseData, context) {
+  if (!isCallerProvided(caseData)) return;
+  const label = document.querySelector('#doc-header .doc-label');
+  if (label && label.textContent.indexOf('Official_Forensic_Record') === 0) {
+    label.textContent = label.textContent.replace(
+      'Official_Forensic_Record', 'Sealed_Record (contents supplied by the caller, not observed by EPI)');
+  }
+  const steps = caseData.steps || [];
+  const decisionKinds = ['agent.decision', 'policy.check', 'agent.approval.request', 'agent.approval.response'];
+  const review = normalizeReview(caseData.review || caseData);
+  const pe = caseData.policy_evaluation || {};
+  const hasDecision = steps.some((st) => decisionKinds.indexOf(st.kind) !== -1)
+    || (Array.isArray(pe.results) && pe.results.length > 0)
+    || !!(caseData.policy && caseData.policy.rules)
+    || !!review
+    || !!caseData.analysis
+    || !!(context && context.human_approval && Array.isArray(context.human_approval.approvals)
+      && context.human_approval.approvals.length > 0);
+  if (!hasDecision) {
+    hideSection('verdict-section');
+    // Nothing to attest to, and a note saved here would not be signed.
+    if (!review) hideSection('attestation-section');
+  }
+}
+
+function hideSection(sectionId) {
+  const sec = document.getElementById(sectionId);
+  if (sec) sec.classList.add('hidden');
+  const nav = document.querySelector(`#forensic-index a[href="#${sectionId}"]`);
+  if (nav) nav.classList.add('hidden');
+}
+
+/** Number the sections that are shown 1, 2, 3... so hidden ones leave no gaps. */
+function renumberSections() {
+  let n = 0;
+  document.querySelectorAll('#document-root section[id]').forEach((sec) => {
+    const label = sec.querySelector('.section-label');
+    if (!label || !/^\d+\.0 /.test(label.textContent)) return;
+    if (sec.classList.contains('hidden')) return;
+    n += 1;
+    label.textContent = label.textContent.replace(/^\d+\.0 /, `${n}.0 `);
+    const nav = document.querySelector(`#forensic-index a[href="#${sec.id}"]`);
+    if (nav) nav.textContent = nav.textContent.replace(/^\u00a7\d+/, `\u00a7${n}`);
   });
 }
 
