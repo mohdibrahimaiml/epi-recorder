@@ -1194,6 +1194,17 @@ function renderIntegrity(caseData, context) {
     idEl.textContent = pubkey + '...';
     idEl.className = 'indicator unknown';
     idEl.style.fontSize = '12px';
+    // Show the signer the way every other EPI surface does: the key
+    // fingerprint, the same value `epi keys trust --fingerprint` takes. Only a
+    // label for the key in this file; the page still verifies nothing.
+    keyFingerprint(m.public_key).then((fp) => {
+      if (!fp || idEl.textContent !== pubkey + '...') return;
+      idEl.textContent = 'key ' + fp;
+      // Exactly as `epi keys trust --fingerprint` prints it, so they compare.
+      idEl.style.textTransform = 'none';
+      idEl.title = 'Fingerprint of the signing key in this file (as used by epi keys trust). ' +
+        'It names the key, not a person, and this page does not check it.';
+    }).catch(() => {});
   } else {
     idEl.textContent = signer || '(unsigned)';
     idEl.className = 'indicator unknown';
@@ -2175,7 +2186,15 @@ function renderEvidence(caseData) {
     return;
   }
 
-  const startMs = steps[0]?.timestamp ? new Date(steps[0].timestamp).getTime() : 0;
+  // Offsets are measured from the first event with a real time. A time the
+  // sealer assigned on receipt says nothing about when anything happened, so
+  // it is never the reference: otherwise one real time among received ones
+  // shows a meaningless gap such as "-4671.109s".
+  const startStep = steps.find((st) => {
+    const p = st.content && st.content._epi_provenance;
+    return st.timestamp && !(p && p.timestamp_source === 'server_received');
+  });
+  const startMs = startStep ? new Date(startStep.timestamp).getTime() : 0;
 
   steps.forEach((step, idx) => {
     // A decision row waiting on a person is not painted as a pass.
@@ -2804,6 +2823,18 @@ function buildEmbeddedViewerHtml(caseData, reviewRecord) {
   }
 
   return html;
+}
+
+/**
+ * EPI's fingerprint for an Ed25519 public key (epi_core.keys.key_fingerprint):
+ * the first 16 hex of SHA-256 over the lowercase hex key text, in groups of 4.
+ * Resolves to '' when the key is not hex or the browser has no WebCrypto.
+ */
+async function keyFingerprint(publicKeyHex) {
+  const hex = String(publicKeyHex || '').trim().toLowerCase();
+  if (!/^[0-9a-f]+$/.test(hex) || !(globalThis.crypto && crypto.subtle)) return '';
+  const digest = await sha256Hex(new TextEncoder().encode(hex));
+  return digest.slice(0, 16).match(/.{4}/g).join(' ');
 }
 
 async function sha256Hex(buffer) {

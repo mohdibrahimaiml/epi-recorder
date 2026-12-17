@@ -37,6 +37,16 @@ def _read_page(request, html: Path) -> dict:
     try:
         page.goto(html.as_uri(), wait_until="load")
         page.locator("#boot-overlay").wait_for(state="hidden", timeout=15000)
+        # The signer fingerprint is filled in asynchronously (WebCrypto); give
+        # it a moment, and let the test that cares assert on what is shown.
+        try:
+            page.wait_for_function(
+                "() => (document.getElementById('ind-identity')?.innerText || '')"
+                ".trim().startsWith('key ')",
+                timeout=5000,
+            )
+        except Exception:
+            pass
         info = page.evaluate(
             """() => {
               const shown = (el) => el && !el.hidden && getComputedStyle(el).display !== 'none';
@@ -54,6 +64,9 @@ def _read_page(request, html: Path) -> dict:
                 scope: document.getElementById('diag-scope')?.innerText || '',
                 trace: document.getElementById('evidence-trace')?.innerText || '',
                 badges: [...document.querySelectorAll('.ev-fidelity')].map((b) => b.innerText),
+                deltas: [...document.querySelectorAll('.ev-ts-delta')]
+                  .map((d) => d.innerText.trim()),
+                identity: document.getElementById('ind-identity')?.innerText || '',
               };
             }"""
         )
@@ -141,3 +154,46 @@ def test_recorder_record_keeps_its_verdict_and_sign_off(tmp_path, request):
     _assert_sections_numbered_in_order(info)
     assert info["scope"].strip().upper() != "CALLER-PROVIDED", info["scope"]
     assert "+-" not in info["trace"]
+
+
+def test_offsets_never_measured_from_a_received_time(tmp_path, request, monkeypatch):
+    """A record whose first event has no real time: offsets between the real
+    times are measured from the first real one, never from a receive time."""
+    monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
+    monkeypatch.setenv("EPI_MCP_OUTPUT_DIR", str(tmp_path))
+    from epi_mcp.records import seal_record
+
+    sealed = seal_record(
+        [
+            {"kind": "user.message", "content": {"text": "no time"}},
+            {"kind": "tool.response", "content": {"result": "CI green"},
+             "timestamp": "2026-12-17T21:57:45Z"},
+            {"kind": "assistant.message", "content": {"text": "no time either"}},
+            {"kind": "tool.response", "content": {"result": "merged"},
+             "timestamp": "2026-12-17T22:24:36Z"},
+        ],
+        goal="Mixed times",
+    )
+    html = _extract_polyglot_viewer_html(Path(sealed["epi_path"]), tmp_path / "mixed.html")
+    info = _read_page(request, html)
+
+    assert info["errors"] == []
+    assert info["deltas"] == ["received", "+0.000s", "received", "+1611.000s"], info["deltas"]
+
+
+def test_signer_shown_as_the_fingerprint_epi_keys_trust_uses(tmp_path, request, monkeypatch):
+    """The page and the seal's trust command must name the signer the same way."""
+    monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
+    monkeypatch.setenv("EPI_MCP_OUTPUT_DIR", str(tmp_path))
+    from epi_core.container import EPIContainer
+    from epi_core.keys import key_fingerprint
+    from epi_mcp.records import seal_record
+
+    sealed = seal_record([{"kind": "user.message", "content": {"text": "hi"}}], goal="g")
+    epi = Path(sealed["epi_path"])
+    expected = key_fingerprint(EPIContainer.read_manifest(epi).public_key)
+    html = _extract_polyglot_viewer_html(epi, tmp_path / "fp.html")
+    info = _read_page(request, html)
+
+    assert info["errors"] == []
+    assert info["identity"].strip() == f"key {expected}", (info["identity"], expected)
