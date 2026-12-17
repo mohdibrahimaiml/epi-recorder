@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -81,6 +82,11 @@ def _utc_now_iso() -> str:
 
 
 FIDELITY_VALUES = ("verbatim", "summary", "hash_only")
+# Keys that describe a file without holding it (see _normalize_events).
+_FILE_METADATA_KEYS = frozenset({
+    "filename", "name", "path", "sha256", "size", "size_bytes",
+    "mime_type", "media_type", "content_type", "description", "caption", "title",
+})
 
 
 def _parse_ts(value: Any) -> str | None:
@@ -156,6 +162,19 @@ def _normalize_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         kind = _KIND_ALIASES.get(sent_kind.strip().lower(), sent_kind)
         caller_ts = _parse_ts(raw.get("ts")) or _parse_ts(raw.get("timestamp"))
         fidelity = raw.get("fidelity")
+        fidelity_inferred = False
+        if "fidelity" not in raw and kind in ("artifact.attached", "artifact.produced"):
+            # A file given only by its digest and a few labels is hash-only by
+            # construction: the record holds the fingerprint, not the file. Any
+            # other key (text, data, ...) could be the file itself, so then the
+            # caller has to say, and an undeclared value stays "unspecified".
+            digest = content.get("sha256")
+            if (
+                isinstance(digest, str)
+                and re.fullmatch(r"[0-9a-fA-F]{64}", digest)
+                and set(content) <= _FILE_METADATA_KEYS
+            ):
+                fidelity, fidelity_inferred = "hash_only", True
         extras = {
             k: v
             for k, v in raw.items()
@@ -171,6 +190,8 @@ def _normalize_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "received_at": received,
             "fidelity": fidelity if fidelity in FIDELITY_VALUES else "unspecified",
         }
+        if fidelity_inferred:
+            content["_epi_provenance"]["fidelity_inferred"] = True
         if kind != sent_kind:
             content["_epi_provenance"]["caller_kind"] = sent_kind
         if extras:
