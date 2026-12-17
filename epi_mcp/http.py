@@ -648,8 +648,14 @@ async def _oauth_authorize_form(request: Request):
             for k, v in params.items()
         )
         label = _html.escape(_idp.idp_config()["name"])
+        signin_gate = (
+            '<p><label>Access passphrase: <input type="password" name="passphrase" '
+            'autocomplete="off" required></label></p>'
+            if _approve_passphrase()
+            else ""
+        )
         signin = (
-            '<hr><form method="get" action="/oauth/idp/start">' + hidden
+            '<hr><form method="post" action="/oauth/idp/start">' + hidden + signin_gate
             + f"<p>Or sign in with {label} so sealed files name you as the person who sealed them.</p>"
             + (
                 "<p>Your public GitHub username will be written into the sealed files.</p>"
@@ -692,7 +698,7 @@ def _origin(url: str) -> str | None:
         parts = urlsplit(url)
     except ValueError:
         return None
-    if parts.scheme not in ("http", "https") or not _ORIGIN_NETLOC.match(parts.netloc or ""):
+    if parts.scheme not in ("http", "https") or not _ORIGIN_NETLOC.fullmatch(parts.netloc or ""):
         return None
     return f"{parts.scheme}://{parts.netloc}"
 
@@ -705,10 +711,12 @@ def _idp_authorize_url() -> str | None:
         return None
     if cfg["issuer"] == "github":
         return _idp.GITHUB_AUTHORIZE
-    try:
-        return str(_idp._discovery(cfg["issuer"]).get("authorization_endpoint") or cfg["issuer"])
-    except Exception:
-        return cfg["issuer"]
+    # Never fetch discovery while rendering the page: a slow or unreachable IdP
+    # would stall the event loop. Use the cached document when there is one.
+    cached = _idp._DISCOVERY_CACHE.get(cfg["issuer"])
+    if cached:
+        return str(cached[1].get("authorization_endpoint") or cfg["issuer"])
+    return cfg["issuer"]
 
 
 def _consent_page_headers(*destinations: str | None) -> dict[str, str]:
@@ -790,11 +798,29 @@ async def _oauth_idp_start(request: Request):
     from epi_mcp import idp as _idp
     from epi_mcp import oauth as _oauth
 
-    params = {k: v for k, v in request.query_params.items() if k != "include_email"}
+    source = dict(request.query_params)
+    if request.method == "POST":
+        source.update({k: str(v) for k, v in (await request.form()).items()})
+    include_email = bool(source.get("include_email"))
+    given = str(source.get("passphrase", ""))
+    params = {k: v for k, v in source.items() if k not in ("include_email", "passphrase")}
+    required = _approve_passphrase()
+    if required:
+        import hmac as _hmac
+
+        # The passphrase gates every way to an approval, sign-in included.
+        if request.method != "POST" or not _hmac.compare_digest(
+            given.encode("utf-8"), required.encode("utf-8")
+        ):
+            return _idp_page(
+                "Wrong passphrase",
+                "Access to this EPI server is restricted. Go back and try again.",
+                403,
+            )
     if not _oauth.redirect_allowed(params.get("client_id", ""), params.get("redirect_uri", "")):
         return JSONResponse({"error": "invalid redirect_uri for client"}, status_code=400)
     try:
-        url = _idp.begin_login(params, include_email=bool(request.query_params.get("include_email")))
+        url = _idp.begin_login(params, include_email=include_email)
     except Exception as exc:
         return _idp_page("Sign-in unavailable", str(exc) if isinstance(exc, _idp.IdpError) else "Sign-in is unavailable. Use the anonymous approval instead.", 503)
     return RedirectResponse(url, status_code=303)
@@ -914,7 +940,7 @@ def build_app() -> Starlette:
         Route("/oauth/register", _oauth_register, methods=["POST"]),
         Route("/oauth/authorize", _oauth_authorize_form, methods=["GET"]),
         Route("/oauth/approve", _oauth_approve, methods=["POST"]),
-        Route("/oauth/idp/start", _oauth_idp_start, methods=["GET"]),
+        Route("/oauth/idp/start", _oauth_idp_start, methods=["GET", "POST"]),
         Route("/oauth/idp/callback", _oauth_idp_callback, methods=["GET"]),
         Route("/oauth/token", _oauth_token, methods=["POST"]),
     ]
