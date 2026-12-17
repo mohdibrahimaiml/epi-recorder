@@ -18,6 +18,7 @@ import argparse
 import base64
 import hashlib
 import os
+import re
 
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
@@ -674,8 +675,63 @@ async def _oauth_authorize_form(request: Request):
         '<button type="submit" name="decision" value="approve">Approve</button> '
         '<button type="submit" name="decision" value="deny">Deny</button>'
         f"</form>{signin}</body></html>",
-        headers=_CONSENT_PAGE_HEADERS,
+        headers=_consent_page_headers(
+            params["redirect_uri"], _idp_authorize_url() if signin else None
+        ),
     )
+
+
+_ORIGIN_NETLOC = re.compile(r"^[A-Za-z0-9.\-]+(:[0-9]{1,5})?$")
+
+
+def _origin(url: str) -> str | None:
+    """`scheme://host[:port]` of an http(s) URL, or None when it is anything else."""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not _ORIGIN_NETLOC.match(parts.netloc or ""):
+        return None
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def _idp_authorize_url() -> str | None:
+    from epi_mcp import idp as _idp
+
+    cfg = _idp.idp_config()
+    if cfg is None:
+        return None
+    if cfg["issuer"] == "github":
+        return _idp.GITHUB_AUTHORIZE
+    try:
+        return str(_idp._discovery(cfg["issuer"]).get("authorization_endpoint") or cfg["issuer"])
+    except Exception:
+        return cfg["issuer"]
+
+
+def _consent_page_headers(*destinations: str | None) -> dict[str, str]:
+    """Consent headers whose form-action also allows where the buttons lead.
+
+    Browsers apply form-action to the redirect that answers a form, not just to
+    the form's own URL: with `form-action 'self'` alone, Chrome refuses the 303
+    from /oauth/approve to the client's redirect URI (claude.ai, chatgpt.com) and
+    the Approve button silently does nothing. The same happens to the IdP form,
+    whose /oauth/idp/start answers with a redirect to the identity provider. Only
+    origins of an already-validated redirect URI and the configured IdP are added.
+    """
+    origins: list[str] = []
+    for url in destinations:
+        origin = _origin(url or "")
+        if origin and origin not in origins:
+            origins.append(origin)
+    headers = dict(_CONSENT_PAGE_HEADERS)
+    if origins:
+        headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace(
+            "form-action 'self'", "form-action 'self' " + " ".join(origins)
+        )
+    return headers
 
 
 def _approve_passphrase() -> str:
