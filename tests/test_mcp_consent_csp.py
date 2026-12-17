@@ -55,10 +55,7 @@ def _form_action(client, redirect_uri: str = CLAUDE_REDIRECT) -> list[str]:
 
 
 def test_approve_may_redirect_to_the_registered_client(client):
-    sources = _form_action(client)
-    assert sources[0] == "'self'"
-    assert "https://claude.ai" in sources
-    assert not any("github" in s for s in sources)
+    assert _form_action(client) == ["'self'", "https://claude.ai"]
 
 
 def test_github_sign_in_may_redirect_to_github(client, monkeypatch):
@@ -103,8 +100,11 @@ def test_sign_in_cannot_skip_the_access_passphrase(client, monkeypatch):
     assert page.text.count('name="passphrase"') == 2
 
     no_pass = client.get("/oauth/idp/start", params=params, follow_redirects=False)
-    wrong = client.post("/oauth/idp/start", data={**params, "passphrase": "nope"}, follow_redirects=False)
-    right = client.post("/oauth/idp/start", data={**params, "passphrase": "open-sesame"}, follow_redirects=False)
+    def start(passphrase: str):
+        data = {**params, "passphrase": passphrase}
+        return client.post("/oauth/idp/start", data=data, follow_redirects=False)
+
+    wrong, right = start("nope"), start("open-sesame")
     assert no_pass.status_code == 403 and wrong.status_code == 403
     assert right.status_code == 303
     assert right.headers["location"].startswith("https://github.com/login/oauth/authorize?")
@@ -130,11 +130,11 @@ def test_oidc_page_render_never_fetches_discovery(client, monkeypatch):
     monkeypatch.setattr(idp, "_DISCOVERY_CACHE", {})
     calls = []
     monkeypatch.setattr(idp, "_http_get_json", lambda url: calls.append(url) or {})
-    assert "https://idp.example" in _form_action(client)
+    assert _form_action(client) == ["'self'", "https://claude.ai", "https://idp.example"]
     assert calls == []
 
     idp._DISCOVERY_CACHE["https://idp.example"] = (
         10**12, {"authorization_endpoint": "https://login.idp-cdn.example/authorize"}
     )
-    assert "https://login.idp-cdn.example" in _form_action(client)
+    assert _form_action(client) == ["'self'", "https://claude.ai", "https://login.idp-cdn.example"]
     assert calls == []
