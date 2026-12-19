@@ -9,6 +9,8 @@ excerpt: COSE Sign1 statements, Merkle proofs, and transparency receipts for AI.
 
 The IETF SCITT framework was designed to prove that a software artifact existed, was produced by a known identity, and has not been tampered with. This maps directly onto proving what an AI agent did after the fact.
 
+> **Update, December 2026.** The SCITT architecture is now a published IETF standard: [RFC 9943](https://www.rfc-editor.org/rfc/rfc9943.html), *An Architecture for Trustworthy and Transparent Digital Supply Chains* (Standards Track, June 2026). This post describes EPI's local implementation of the concepts; it is not a claim of conformance to the RFC.
+
 ## Core Concepts
 
 SCITT defines three concepts:

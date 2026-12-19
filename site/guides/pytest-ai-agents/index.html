@@ -70,6 +70,7 @@
   <main id="main-content" style="padding-top:3.5rem">
     <div class="z-shell">
       <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
       <header class="z-intro-grid__title z-blur-in z-blur-in--d1" style="border-right:0">
         <span class="z-eyebrow">Developer Guide</span>
         <h1 class="z-h1" style="margin-top:1rem">Use <code class="k">pytest --epi</code> for AI agent regressions</h1>
@@ -98,6 +99,7 @@ pytest --epi --epi-dir=evidence --epi-on-pass</pre>
             Upload <code class="k">evidence/</code> on CI failure, download the <code class="k">.epi</code>, and open it with <code class="k">epi view evidence/&lt;test&gt;.epi</code> or check its trust state at <a href="/verify/" style="color:var(--acc)">epilabs.org/verify/</a>. Full GitHub Actions YAML and <code class="k">conftest.py</code> recipe: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/PYTEST-AGENT-REGRESSIONS.md" style="color:var(--acc)">docs/PYTEST-AGENT-REGRESSIONS.md</a>.
           </p>
         </div>
+      </div>
       </div>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
     </div>

@@ -70,6 +70,7 @@
   <main id="main-content" style="padding-top:3.5rem">
     <div class="z-shell">
       <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
       <header class="z-intro-grid__title z-blur-in z-blur-in--d1" style="border-right:0">
         <span class="z-eyebrow">EU AI Act Evidence Guide</span>
         <h1 class="z-h1" style="margin-top:1rem">Using <code class="k">.epi</code> artifacts for EU AI Act evidence prep</h1>
@@ -84,7 +85,19 @@
             <strong>Evidence input, not legal advice.</strong> EPI does not guarantee EU AI Act compliance, regulator approval, or conformity. Annex IV templates live in <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/ANNEX-IV.md" style="color:var(--acc)">docs/ANNEX-IV.md</a> as templates you fill with legal counsel.
           </div>
 
-          <h2 class="z-h2">What <code class="k">.epi</code> evidence provides</h2>
+          <h2 class="z-h2">When the record-keeping rules apply</h2>
+          <p class="z-body" style="margin-top:0.85rem">
+            The high-risk obligations, including Article&nbsp;12 record-keeping and the provider and deployer duties to keep logs, sit in Chapter&nbsp;III, Sections&nbsp;1 to&nbsp;3. The Digital Omnibus on AI, <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R1744" target="_blank" rel="noopener" style="color:var(--acc)">Regulation (EU) 2026/1744</a> of 8&nbsp;July 2026, moved their start date:
+          </p>
+          <ul class="z-body" style="margin-top:0.85rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
+            <li><strong>2 December 2027</strong> for systems that are high-risk under Article&nbsp;6(2) and Annex&nbsp;III, such as credit scoring, hiring and life and health insurance pricing.</li>
+            <li><strong>2 August 2028</strong> for systems that are high-risk under Article&nbsp;6(1) and Annex&nbsp;I, AI in products already covered by EU product law.</li>
+          </ul>
+          <p class="z-body" style="margin-top:0.85rem">
+            Logs take time to get right, and a record made at the time of a decision cannot be produced later. Starting early is reasonable; buying now because of a 2026 deadline is not.
+          </p>
+
+          <h2 class="z-h2" style="margin-top:2.75rem">What <code class="k">.epi</code> evidence provides</h2>
           <ul class="z-body" style="margin-top:0.85rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
             <li><strong>Article 12 logging support:</strong> hash-chained <code class="k">steps.jsonl</code> timelines with timestamps, inputs, tool calls, model identifiers, and sealed SHA-256 manifests.</li>
             <li><strong>Article 14 human oversight support:</strong> pre-action approval requests signed by a pinned approver key before the action executes, plus optional customer witness receipts showing request &lt; response &lt; executed order.</li>
@@ -106,6 +119,7 @@
             <li><a href="/ai-auditability/" style="color:var(--acc)">AI Auditability</a> &amp; <a href="/ai-explainability/" style="color:var(--acc)">AI Explainability</a>.</li>
           </ul>
         </div>
+      </div>
       </div>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
     </div>
