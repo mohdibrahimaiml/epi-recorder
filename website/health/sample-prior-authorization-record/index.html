@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sample Prior Authorization Decision Record | EPI Labs</title>
+  <meta name="description" content="Sample prior authorization decision record: the AI recommends a denial, a licensed reviewer signs before the denial is issued, and anyone can verify the order offline.">
+  <link rel="canonical" href="https://epilabs.org/health/sample-prior-authorization-record/">
+  <meta property="og:title" content="A sample prior authorization record | EPI Labs">
+  <meta property="og:description" content="The AI recommends a denial. The denial waits for a reviewer's signature. One record, invented data, and a check anyone can run.">
+  <meta property="og:url" content="https://epilabs.org/health/sample-prior-authorization-record/">
+  <meta property="og:type" content="article">
+  <meta name="theme-color" content="#0D1117">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"A sample prior authorization record","url":"https://epilabs.org/health/sample-prior-authorization-record/","description":"Invented prior authorization decision record: AI recommendation, licensed reviewer sign-off before the denial is issued, witness log and offline verification.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
+  <style>
+    .sp-block { padding-left: 1.5rem; padding-right: 1.5rem; }
+    @media (min-width: 40rem) { .sp-block { padding-left: 2.5rem; padding-right: 2.5rem; } }
+    @media (min-width: 64rem) { .sp-block { padding-left: 3rem; padding-right: 3rem; } }
+    .sp-paper { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #f5f1ea; }
+    .sp-paper img { display: block; width: 100%; height: auto; }
+    .sp-paper__fade { position: absolute; inset: auto 0 0 0; height: 9rem;
+      background: linear-gradient(to bottom, rgba(245,241,234,0) 0%, rgba(245,241,234,0.92) 55%, #f5f1ea 100%); }
+    .sp-paper__cta { position: absolute; inset: auto 0 1.5rem 0; display: flex; justify-content: center; }
+    .sp-cmds { margin-top: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); background: rgba(127,127,127,0.06);
+      font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; white-space: normal; }
+    .sp-cmds span { display: block; padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
+    .sp-cmds span + span { margin-top: 0.35rem; }
+    .sp-block code.k { font-family: var(--font-mono); font-size: 0.85em; padding: 0.05rem 0.3rem; border: 1px solid var(--line); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/" class="z-nav__link">Platform</a>
+        <details class="z-nav__menu">
+          <summary class="z-nav__link">Architecture</summary>
+          <div class="z-nav__panel">
+            <a href="/how-it-works">How it works</a>
+            <a href="/decision-record">Decision Record</a>
+            <a href="/checklist">Checklist</a>
+          </div>
+        </details>
+        <a href="/verify/" class="z-nav__link">Verify</a>
+        <a href="/trust" class="z-nav__link">Trust model</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop"><a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a></span>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/">Platform</a>
+    <details class="z-mobile-menu__group">
+      <summary>Architecture</summary>
+      <a href="/how-it-works">How it works</a>
+      <a href="/decision-record">Decision Record</a>
+      <a href="/checklist">Checklist</a>
+    </details>
+    <a href="/verify/">Verify a .epi file</a>
+    <a href="/trust">Trust model</a>
+    <a href="/plans">Pricing</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="sp-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-blur-in z-blur-in--d1">
+            <span class="z-eyebrow">Worked example &middot; invented data</span>
+            <h1 id="sp-heading" class="z-h1" style="margin-top:1rem">
+              The AI says deny. The denial waits for <span style="color:var(--acc-envelope)">a doctor’s signature</span>.
+            </h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:38rem">
+              One prior authorization request, recorded as it happened. The algorithm recommends a denial under the plan’s criteria. The denial is held. A licensed reviewer reads the same file and signs. Only then does the denial go out, and anyone can check that order afterwards.
+            </p>
+            <div style="margin-top:1.75rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+              <a href="/assets/demo/prior-auth/prior-auth-record.html" target="_blank" rel="noopener" class="z-btn-primary">Open the record full screen</a>
+              <a href="/assets/demo/prior-auth/prior-auth-record.epi" download class="z-btn-ghost">Download the .epi file</a>
+            </div>
+            <p class="z-body" style="margin-top:0.9rem;font-size:0.8rem;color:var(--text-muted);max-width:34rem">
+              Request PA-2026-11873, member MBR-DEMO-0001. Invented request, invented people, invented plan criteria. Not medical advice. The structure, timestamps, signatures and witness log are real.
+            </p>
+          </div>
+          <div class="z-intro-grid__aside z-blur-in z-blur-in--d2">
+            <p class="z-body">
+              This is what a health plan, an auditor or the insurance commissioner would receive for one decision: one readable page, and one file that proves the page was not changed.
+            </p>
+            <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+              Why this matters: <a href="/health/prior-authorization-decision-record/" style="color:var(--acc)">what Washington and Arizona now require</a>.
+            </p>
+          </div>
+        </div>
+
+        <div class="sp-block" style="margin-top:3rem;max-width:64rem">
+          <div class="sp-paper">
+            <img src="/assets/demo/prior-auth/prior-auth-preview.jpg" width="1200" height="860" loading="lazy"
+                 alt="The Decision and Reasons section of the record for request PA-2026-11873: outcome Denied, the model that recommended it, signed approval by the demo reviewer, a pre-action approval tile reading approved before the denial was issued, and the reviewer's reasons.">
+            <div class="sp-paper__fade" aria-hidden="true"></div>
+            <div class="sp-paper__cta">
+              <a href="/assets/demo/prior-auth/prior-auth-record.html" target="_blank" rel="noopener" class="z-btn-primary">Read the whole record</a>
+            </div>
+          </div>
+          <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">
+            A screenshot of the recorder’s own output, not a mock-up. The full record opens on its own page and prints cleanly; it keeps its own paper style because it is a document, not a web page.
+          </p>
+        </div>
+
+        <div class="sp-block" style="margin-top:4rem;max-width:64rem">
+          <span class="z-eyebrow">What to look at</span>
+          <h2 class="z-h2" style="margin-top:1rem">Four things a plan, or an auditor, checks.</h2>
+          <div class="z-quad-grid" style="margin-top:2rem">
+            <div class="z-tri-card"><div class="z-tri-card__step">01 &middot; Inputs</div><h3 class="z-h3-card" style="margin-top:0.5rem">What the algorithm saw</h3><p class="z-body" style="margin-top:0.75rem">The request for a lumbar MRI, the requesting provider’s note, three weeks of symptoms, one week of physical therapy, a normal neurological exam, and criteria LBP-IMG version 3.</p></div>
+            <div class="z-tri-card"><div class="z-tri-card__step">02 &middot; Recommendation</div><h3 class="z-h3-card" style="margin-top:0.5rem">Deny, and why</h3><p class="z-body" style="margin-top:0.75rem">The model recommends a denial and records its reason: six weeks of conservative care, or a red-flag finding, are required, and neither is documented.</p></div>
+            <div class="z-tri-card"><div class="z-tri-card__step">03 &middot; Review</div><h3 class="z-h3-card" style="margin-top:0.5rem">Who decided, and on what</h3><p class="z-body" style="margin-top:0.75rem">The reviewer’s entry lists what they considered, including the provider’s recommendation and the clinical history, and their own reasons, with guidance on when to resubmit.</p></div>
+            <div class="z-tri-card"><div class="z-tri-card__step">04 &middot; Order</div><h3 class="z-h3-card" style="margin-top:0.5rem">Signed before it went out</h3><p class="z-body" style="margin-top:0.75rem">The witness log received the approval request, then the signed approval, then the denial. The verifier reports <code class="k">APPROVED BEFORE ACTION</code> only in that order.</p></div>
+          </div>
+        </div>
+
+        <div class="sp-block" style="margin-top:4rem;max-width:58rem" id="check-it">
+          <span class="z-eyebrow">Check it yourself</span>
+          <h2 class="z-h2" style="margin-top:1rem">Four commands, no account.</h2>
+          <p class="z-body" style="margin-top:1rem;max-width:44rem">
+            Download three files into one folder:
+            <a href="/assets/demo/prior-auth/prior-auth-record.epi" download style="color:var(--acc)">prior-auth-record.epi</a>,
+            <a href="/assets/demo/prior-auth/witness.jsonl" download style="color:var(--acc)">witness.jsonl</a> and
+            <a href="/assets/demo/prior-auth/reviewer.pub" download style="color:var(--acc)">reviewer.pub</a> (the demo reviewer’s public key). Then run:
+          </p>
+          <pre class="sp-cmds"><code><span>pip install epi-recorder</span>
+<span>epi keys trust prior-auth-record.epi --name demo-sealer --fingerprint "62e3 2b2e dbe7 aa50"</span>
+<span>epi approvers add reviewer.pub --name "DEMO REVIEWER" --fingerprint "96c3 bc6e 091b cbef"</span>
+<span>epi verify prior-auth-record.epi --witness-log witness.jsonl --require-pre-action-approval -v</span></code></pre>
+          <p class="z-body" style="margin-top:1rem;max-width:44rem">
+            Expect <code class="k">PASS</code>, human approval <code class="k">VERIFIED</code>, and <code class="k">Pre-action: APPROVED BEFORE ACTION (DEMO REVIEWER)</code>. Change one byte of the file and the check fails.
+          </p>
+          <p class="z-body" style="margin-top:1rem;max-width:44rem;font-size:0.85rem;color:var(--text-muted)">
+            The two middle commands tell the verifier whose signatures to trust, and both refuse a fingerprint that does not match the key. In a real deployment you would get the fingerprints from the plan and its reviewers through a separate channel, such as a phone call; here they are published in <a href="/assets/demo/prior-auth/keys.txt" style="color:var(--acc)">keys.txt</a>.
+          </p>
+        </div>
+
+        <div class="sp-block" style="margin-top:3.5rem;max-width:46rem">
+          <span class="z-eyebrow">What it does not show</span>
+          <h2 class="z-h2" style="margin-top:1rem">Read it with the limits in mind.</h2>
+          <ul class="z-body" style="margin-top:1.25rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
+            <li>A signature shows who approved and when. It does not show how carefully they read the file.</li>
+            <li>The keys are throwaway demo keys, and the reviewer is not a real person or a real licence.</li>
+            <li>The witness log here is a demo log published next to the file. In a real deployment the plan keeps its own log, or an independent witness does, so the vendor cannot rewrite it.</li>
+            <li>The record shows what the recorder captured. Anything the system did outside the recorder is not in it.</li>
+          </ul>
+        </div>
+
+        <div class="sp-block" style="margin-top:3.5rem;max-width:44rem">
+          <span class="z-eyebrow">Get one</span>
+          <h2 class="z-h2" style="margin-top:1rem">See it on one of your own workflows.</h2>
+          <p class="z-body" style="margin-top:1rem">
+            We seal one real decision path with you and show how your customer’s reviewer checks it. For patient data, everything runs inside your own environment.
+          </p>
+          <p style="margin-top:1.75rem"><a href="/plans#contact" class="z-btn-primary">Book a 30-minute demo</a></p>
+        </div>
+
+        <div class="sp-block" style="margin-top:3.5rem;max-width:46rem;padding-top:1.5rem;border-top:1px solid var(--line)">
+          <p class="z-body" style="font-size:0.85rem;color:var(--text-muted)">
+            <strong style="color:var(--text-secondary)">Invented example.</strong> Request PA-2026-11873, member MBR-DEMO-0001, the clinic, the reviewer and criteria LBP-IMG v3 do not exist. The model response is scripted; the record format, timestamps, signatures, witness log and approval order are real. <strong style="color:var(--text-secondary)">Not medical or legal advice.</strong>
+          </p>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Solutions</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.12.10</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>
