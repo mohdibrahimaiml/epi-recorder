@@ -12,6 +12,8 @@
   <link rel="canonical" href="https://epilabs.org/reviewers">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -32,7 +34,7 @@
           <summary class="z-nav__link">Architecture</summary>
           <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
-            <a href="/decision-record">Decision Record</a>
+            <a href="/decision-record/">Decision Record</a>
           </div>
         </details>
         <a href="/verify/" class="z-nav__link">Verify</a>
@@ -54,7 +56,7 @@
     <details class="z-mobile-menu__group">
       <summary>Architecture</summary>
       <a href="/how-it-works">How it works</a>
-      <a href="/decision-record">Decision Record</a>
+      <a href="/decision-record/">Decision Record</a>
     </details>
     <a href="/verify/">Verify a .epi file</a>
     <a href="/trust">Trust model</a>
@@ -89,7 +91,7 @@
 
 <h2 class="z-h2" style="margin-top:2.75rem">Check it properly &mdash; on your machine</h2>
 <p class="z-body" style="margin-top:0.75rem">The vendor sends you their public key, and each approver sends theirs. Confirm the fingerprints by phone, not by email, then:</p>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">$ pip install -U "epi-recorder&gt;=4.12.10"
+<pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">$ pip install -U "epi-recorder&gt;=4.12.10"
 $ epi keys trust vendor.pub --name vendor --fingerprint &lt;from the vendor&gt;
 $ epi approvers add approver.pub --name alice@bank.com --fingerprint &lt;from the approver&gt;
 $ epi verify case.epi --policy strict --require-human-approval --witness-log received.jsonl</pre>
@@ -98,14 +100,14 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
 
 <h2 class="z-h2" style="margin-top:2.75rem">The periodic review</h2>
 <p class="z-body" style="margin-top:0.75rem">For a quarter&rsquo;s worth of cases, <code style="font-family:var(--font-mono);font-size:0.9em">epi oversight report</code> reads the files and your own log and writes one page: decisions by outcome, every model version that answered, who approved what, and the gaps &mdash; cases reported to you but never delivered, cases you expected that were never recorded, and files that don&rsquo;t match your log. Available from epi-recorder 4.9 (<a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/OVERSIGHT.md" style="color:var(--acc)" target="_blank" rel="noopener">how it works</a>).</p>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">$ epi oversight report --cases ./received --log received.jsonl \
+<pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">$ epi oversight report --cases ./received --log received.jsonl \
     --since 2026-07-01 --until 2026-09-30 --out oversight-q3.html</pre>
 
 <h2 class="z-h2" style="margin-top:2.75rem">What each answer means</h2>
 <p class="z-body" style="margin-top:0.75rem">From epi-recorder 4.10, three more checks answer the questions a bank or insurer asks about an AI vendor. Each runs offline, on your machine, against your own witness log.</p>
 
 <h3 class="z-h3-card" style="margin-top:1.75rem">1. Was anything held back?</h3>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">epi witness audit received.jsonl</pre>
+<pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">epi witness audit received.jsonl</pre>
 <div style="overflow-x:auto;margin-top:1rem"><table class="z-body" style="margin-top:1rem;border-collapse:collapse;width:100%;font-size:0.85rem">
 <thead><tr><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Answer</th><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Means</th><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Exit</th></tr></thead>
 <tbody>
@@ -122,7 +124,7 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
 <p style="margin-top:1rem;font-size:0.9rem;color:var(--text-muted)">Numbers are per customer. A gap in one customer&rsquo;s log is not a gap in another&rsquo;s.</p>
 
 <h3 class="z-h3-card" style="margin-top:1.75rem">2. Did an approved version make this decision?</h3>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">epi verify decision.epi --witness-log received.jsonl --release-dir releases/ --require-release --min-approvals 2</pre>
+<pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">epi verify decision.epi --witness-log received.jsonl --release-dir releases/ --require-release --min-approvals 2</pre>
 <div style="overflow-x:auto;margin-top:1rem"><table class="z-body" style="margin-top:1rem;border-collapse:collapse;width:100%;font-size:0.85rem">
 <thead><tr><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Answer</th><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Means</th></tr></thead>
 <tbody>
@@ -140,7 +142,7 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
 <p class="note">Default: warnings. With <code style="font-family:var(--font-mono);font-size:0.9em">--require-release</code>: any answer other than <code class="k badge-pass">MATCHES</code> fails.</p>
 
 <h3 class="z-h3-card" style="margin-top:1.75rem">3. Did a person approve before it ran?</h3>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">epi verify decision.epi --witness-log received.jsonl --require-pre-action-approval</pre>
+<pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">epi verify decision.epi --witness-log received.jsonl --require-pre-action-approval</pre>
 <div style="overflow-x:auto;margin-top:1rem"><table class="z-body" style="margin-top:1rem;border-collapse:collapse;width:100%;font-size:0.85rem">
 <thead><tr><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Answer</th><th style="text-align:left;padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);color:var(--foreground);vertical-align:top">Means</th></tr></thead>
 <tbody>
@@ -198,7 +200,7 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
           </div>
@@ -210,7 +212,7 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
-            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
             <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
           </div>
         </div>
@@ -219,9 +221,9 @@ $ epi verify case.epi --policy strict --require-human-approval --witness-log rec
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
           </div>
         </div>
         <div>

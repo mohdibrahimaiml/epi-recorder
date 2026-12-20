@@ -89,7 +89,7 @@ def test_no_second_question_list_on_the_other_pages():
         SITE / "insurance" / "ai-vendor-decision-record" / "index.html"
     ).read_text(encoding="utf-8")
     for page in (record_page, insurance_page):
-        assert 'href="/checklist"' in page
+        assert 'href="/checklist/"' in page
         assert 'href="/assets/checklist.pdf"' in page
     # The insurance page keeps its own argument, but not a second numbered list.
     assert insurance_page.count("<ol") == 0

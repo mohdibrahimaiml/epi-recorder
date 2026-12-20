@@ -66,7 +66,9 @@ def test_it_shows_a_preview_and_links_every_file():
     for name in FILES:
         if name == "prior-auth-preview.jpg":
             continue
-        assert f'href="/assets/demo/prior-auth/{name}"' in text, name
+        # .html files are linked at their clean URL (Cloudflare 308s /x.html to /x).
+        href = name[: -len(".html")] if name.endswith(".html") else name
+        assert f'href="/assets/demo/prior-auth/{href}"' in text, name
 
 
 def test_printed_fingerprints_match_the_published_keys():
@@ -109,6 +111,8 @@ def test_entry_points_and_sitemap():
     # Visitors land on the wrapper page, not on the bare document.
     assert 'href="/assets/demo/prior-auth/prior-auth-record.html"' not in health
     assert 'href="/assets/demo/prior-auth/prior-auth-record.html"' not in use_cases
+    assert 'href="/assets/demo/prior-auth/prior-auth-record"' not in health
+    assert 'href="/assets/demo/prior-auth/prior-auth-record"' not in use_cases
 
 
 def test_the_record_is_marked_as_an_invented_example():

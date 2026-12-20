@@ -2365,8 +2365,8 @@ def keys(
                 if not fingerprint or _norm(fingerprint) != _norm(_file_fp):
                     if fingerprint:
                         console.print(
-                            "[bold red][FAIL] The fingerprint you typed does NOT match the key "
-                            "that signed this file.[/bold red]"
+                            "[bold red][FAIL] Not pinned.[/bold red] The fingerprint you typed "
+                            "does NOT match the key that signed this file."
                         )
                         console.print(f"  You typed:      [bold]{fingerprint}[/bold]")
                         console.print(f"  This file's key: [bold]{_file_fp}[/bold]")

@@ -103,7 +103,7 @@ def test_states_what_the_record_leaves_out():
 
 def test_page_points_at_the_one_checklist():
     text = _page()
-    assert 'href="/checklist"' in text
+    assert 'href="/checklist/"' in text
     assert 'href="/assets/checklist.pdf"' in text
     # The four insurance additions are summarised in prose, not re-listed.
     assert "Did the reviewer agree with the AI" not in text
@@ -125,10 +125,10 @@ def test_links_to_the_sample_the_checklist_and_the_record_page():
     text = _page()
     # The entry point is the framed page, not the raw artifact, so a reader
     # lands on something with site navigation and context.
-    assert 'href="/insurance/sample-claim-record"' in text
+    assert 'href="/insurance/sample-claim-record/"' in text
     assert 'href="/assets/demo/naic-claim-override.epi"' in text
-    assert 'href="/checklist"' in text
-    assert 'href="/decision-record"' in text
+    assert 'href="/checklist/"' in text
+    assert 'href="/decision-record/"' in text
 
 
 def test_quotes_the_nyfs_audit_right_clause_verbatim():
@@ -159,11 +159,11 @@ def test_the_checklist_two_paths_reach_the_insurance_page():
     # The one checklist page links to the insurance argument; the legacy text
     # file is generated from the same source and must not drift.
     checklist_page = (SITE / "checklist" / "index.html").read_text(encoding="utf-8")
-    assert 'href="/insurance/ai-vendor-decision-record"' in checklist_page
+    assert 'href="/insurance/ai-vendor-decision-record/"' in checklist_page
     canonical = CANONICAL_CHECKLIST.read_text(encoding="utf-8")
     assert canonical == (SITE / "assets" / "checklist.txt").read_text(encoding="utf-8")
     record_page = (SITE / "decision-record" / "index.html").read_text(encoding="utf-8")
-    assert 'href="/checklist"' in record_page
+    assert 'href="/checklist/"' in record_page
 
 
 def test_sitemap_lists_the_page():

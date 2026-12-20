@@ -10,6 +10,10 @@
   <link rel="canonical" href="https://epilabs.org/integrations">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://epilabs.org/integrations">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -30,7 +34,7 @@
           <summary class="z-nav__link">Architecture</summary>
           <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
-            <a href="/decision-record">Decision Record</a>
+            <a href="/decision-record/">Decision Record</a>
           </div>
         </details>
         <a href="/verify/" class="z-nav__link">Verify</a>
@@ -52,7 +56,7 @@
     <details class="z-mobile-menu__group">
       <summary>Architecture</summary>
       <a href="/how-it-works">How it works</a>
-      <a href="/decision-record">Decision Record</a>
+      <a href="/decision-record/">Decision Record</a>
     </details>
     <a href="/verify/">Verify a .epi file</a>
     <a href="/trust">Trust model</a>
@@ -73,7 +77,7 @@
         <div style="max-width:46rem">
 <table class="z-body" style="margin-top:1rem;border-collapse:collapse;width:100%;font-size:0.85rem"><tr><td style="font-weight:600;color:var(--foreground)">OpenAI</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">wrap_openai(OpenAI())</code> — chat capture, streaming-aware paths with known limits.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">Anthropic</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">wrap_anthropic(...)</code> — same wrap pattern for Messages API.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">LiteLLM</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Global callbacks via <code style="font-family:var(--font-mono);font-size:0.9em">enable_epi</code> for multi-provider routing. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">LangChain</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">EpiCallbackHandler(session)</code> (from <code style="font-family:var(--font-mono);font-size:0.9em">epi_recorder.adapters.langchain</code>) inside <code style="font-family:var(--font-mono);font-size:0.9em">with record(...) as session</code>.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">LangGraph</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Checkpoint / <code style="font-family:var(--font-mono);font-size:0.9em">record_langgraph</code> helpers. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">OpenTelemetry</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">EPISpanExporter</code> — bridge spans into steps. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">pytest</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">pytest --epi</code> plugin — evidence from tests / CI.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">AGT</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Import/export adapters for AGT-shaped traces.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">Guardrails</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Optional bridge package for guardrail events. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">Gateway proxy</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Self-host LLM proxy capture via <code style="font-family:var(--font-mono);font-size:0.9em">epi gateway</code>. <strong>epi-enterprise.</strong></td></tr></table>
 <h2 class="z-h2" style="margin-top:2.75rem">Minimal path</h2>
-<pre style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">pip install epi-recorder
+<pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">pip install epi-recorder
 # optional: pip install epi-recorder[openai]
 from openai import OpenAI
 from epi_recorder import record, wrap_openai
@@ -110,7 +114,7 @@ with record("agent.epi", goal="demo"):
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
           </div>
@@ -122,7 +126,7 @@ with record("agent.epi", goal="demo"):
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
-            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
             <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
           </div>
         </div>
@@ -131,9 +135,9 @@ with record("agent.epi", goal="demo"):
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
           </div>
         </div>
         <div>

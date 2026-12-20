@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Verifiable, Not Just Immutable | EPI Labs</title>
 <meta name="description" content="Why &quot;our audit trail is immutable&quot; is a promise, not evidence, and what evidence about AI decisions has to look like when someone else needs to rely on it.">
-<link rel="canonical" href="https://epilabs.org/blog/posts/verifiable-not-just-immutable.html">
+<link rel="canonical" href="https://epilabs.org/blog/posts/verifiable-not-just-immutable">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="EPI Labs">
 <meta property="og:title" content="Verifiable, Not Just Immutable | EPI Labs">
 <meta property="og:description" content="Why &quot;our audit trail is immutable&quot; is a promise, not evidence, and what evidence about AI decisions has to look like when someone else needs to rely on it.">
-<meta property="og:url" content="https://epilabs.org/blog/posts/verifiable-not-just-immutable.html">
+<meta property="og:url" content="https://epilabs.org/blog/posts/verifiable-not-just-immutable">
 <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
 <meta property="article:published_time" content="2026-11-01">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,7 +20,7 @@
 <meta name="theme-color" content="#070708">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="stylesheet" href="/css/zenjin-epi.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Verifiable, Not Just Immutable", "description": "Why \"our audit trail is immutable\" is a promise, not evidence, and what evidence about AI decisions has to look like when someone else needs to rely on it.", "datePublished": "2026-11-01", "dateModified": "2026-11-01", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://epilabs.org/blog/posts/verifiable-not-just-immutable.html"}, "image": ["https://epilabs.org/assets/epi-walkthrough-og.jpg"], "author": {"@type": "Organization", "name": "EPI Labs", "url": "https://epilabs.org"}, "publisher": {"@type": "Organization", "name": "EPI Labs", "url": "https://epilabs.org", "logo": {"@type": "ImageObject", "url": "https://epilabs.org/assets/logo.png"}}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Verifiable, Not Just Immutable", "description": "Why \"our audit trail is immutable\" is a promise, not evidence, and what evidence about AI decisions has to look like when someone else needs to rely on it.", "datePublished": "2026-11-01", "dateModified": "2026-11-01", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://epilabs.org/blog/posts/verifiable-not-just-immutable"}, "image": ["https://epilabs.org/assets/epi-walkthrough-og.jpg"], "author": {"@type": "Organization", "name": "EPI Labs", "url": "https://epilabs.org"}, "publisher": {"@type": "Organization", "name": "EPI Labs", "url": "https://epilabs.org", "logo": {"@type": "ImageObject", "url": "https://epilabs.org/assets/logo.png"}}}</script>
 <style>
   .blog-body p { font-size:0.875rem; line-height:1.7; color:var(--text-body); margin-top:0.9rem; }
   .blog-body h2 { font-family:var(--font-sans); font-size:1.5rem; font-weight:400; letter-spacing:-0.02em; color:var(--foreground); margin-top:2.5rem; }
@@ -56,7 +56,7 @@
           <summary class="z-nav__link">Architecture</summary>
           <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
-            <a href="/decision-record">Decision Record</a>
+            <a href="/decision-record/">Decision Record</a>
           </div>
         </details>
         <a href="/verify/" class="z-nav__link">Verify</a>
@@ -79,7 +79,7 @@
     <details class="z-mobile-menu__group">
       <summary>Architecture</summary>
       <a href="/how-it-works">How it works</a>
-      <a href="/decision-record">Decision Record</a>
+      <a href="/decision-record/">Decision Record</a>
     </details>
     <a href="/verify/">Verify a .epi file</a>
     <a href="/trust">Trust model</a>
@@ -120,20 +120,20 @@
 <p><a href="https://github.com/mohdibrahimaiml/epi-recorder">EPI</a> is an open-core recorder that produces signed <code class="k">.epi</code> evidence files. Here is how each property maps to commands you can run today.</p>
 <h3>Gaps show up as numbers</h3>
 <p>Every seal made with a signing key carries a sequence number and a link to the previous seal, inside the signed manifest. The same numbers go to the customer's witness. The customer audits their own log:</p>
-<pre><code class="language-bash">epi witness audit received.jsonl</code></pre>
+<pre tabindex="0"><code class="language-bash">epi witness audit received.jsonl</code></pre>
 <p>If seal #2 was never reported, the audit says <code class="k">MISSING #2</code> and exits with code 1. It also reports <strong>forks</strong> (two different seals claiming the same number), <strong>chain breaks</strong>, and <strong>tail gaps</strong> (fewer seals reported than the vendor's signed heartbeat says exist):</p>
-<pre><code class="language-bash">epi witness heartbeat</code></pre>
+<pre tabindex="0"><code class="language-bash">epi witness heartbeat</code></pre>
 <p>Numbers the vendor declares as "burned" (a seal that started and never finished) are shown as their own finding. They never quietly count as clean, because "it was burned" is exactly what you'd say about a seal you wanted to hide.</p>
 <h3>Decisions are tied to an approved release</h3>
 <p>A release pins the exact policy file, prompt templates, model identifiers, tool schemas and code commit:</p>
-<pre><code class="language-bash">epi release create --name credit-policy --version 3.2 \
+<pre tabindex="0"><code class="language-bash">epi release create --name credit-policy --version 3.2 \
   --policy credit=policies/credit.yaml --prompt system=prompts/system.txt \
   --model anthropic:claude-x --git-commit auto --require-approvals 2 \
   --out releases/credit-policy-3.2.epi</code></pre>
 <p>Approvers sign it with their own keys (run this once per approver), and each approval is reported to the witness when it happens:</p>
-<pre><code class="language-bash">epi release approve releases/credit-policy-3.2.epi --as alice@bank.com</code></pre>
+<pre tabindex="0"><code class="language-bash">epi release approve releases/credit-policy-3.2.epi --as alice@bank.com</code></pre>
 <p>Then anyone can check a decision against it:</p>
-<pre><code class="language-bash">epi verify decision.epi --release-dir releases/ --witness-log received.jsonl --require-release</code></pre>
+<pre tabindex="0"><code class="language-bash">epi verify decision.epi --release-dir releases/ --witness-log received.jsonl --require-release</code></pre>
 <p>You get one of a small set of plain answers:</p>
 <ul><li><code class="k">MATCHES</code>: the release is approved, was sealed before the decision, and every component EPI observed at runtime matches what was pinned.</li><li><code class="k">APPROVED AFTER USE</code>: the approvals exist but were made after the decision. Retroactive sign-off never looks clean.</li><li><code class="k">DRIFT</code>: something that ran differs from the release, for example a prompt changed mid-run.</li><li><code class="k">UNDECLARED</code>: something ran that the release never mentioned, such as a second model.</li><li><code class="k">AMBIGUOUS RELEASE</code>: two different release files claim the same id, so EPI refuses to pick one.</li></ul>
 <p>The verifier sets the bar, not the vendor: <code class="k">--min-approvals 2</code> requires two approvals even if the release itself only asked for one.</p>
@@ -149,7 +149,7 @@
 <p>If the answers all point back to the vendor, the trail may well be immutable. It just isn't evidence yet.</p></div>
           <div style="border:1px solid var(--border-grid);padding:1.5rem;margin-top:3rem">
             <p class="z-body" style="margin:0"><strong>Check a record yourself.</strong> Verification runs on your machine, needs no account, and is never charged.</p>
-            <p style="margin-top:1rem"><a class="z-btn-primary" href="/verify/">Verify a .epi file</a> <a class="z-btn-ghost" href="/decision-record" style="margin-left:0.5rem">What is a Decision Record?</a></p>
+            <p style="margin-top:1rem"><a class="z-btn-primary" href="/verify/">Verify a .epi file</a> <a class="z-btn-ghost" href="/decision-record/" style="margin-left:0.5rem">What is a Decision Record?</a></p>
           </div>
         </div>
       </div>
@@ -176,7 +176,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
           </div>
@@ -188,7 +188,7 @@
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
-            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
             <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
           </div>
         </div>
@@ -197,9 +197,9 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
           </div>
         </div>
         <div>

@@ -139,6 +139,37 @@ def test_right_fingerprint_pins_for_every_source(monkeypatch, tmp_path: Path, ki
     assert (_trusted(tmp_path) / "vendor.pub").read_text(encoding="utf-8").strip() == hex_key
 
 
+SAMPLE_EPI = (
+    Path(__file__).resolve().parents[1]
+    / "website" / "assets" / "demo" / "prior-auth" / "prior-auth-record.epi"
+)
+SAMPLE_FP = "62e3 2b2e dbe7 aa50"  # published on /health/sample-prior-authorization-record/
+
+
+def test_an_epi_with_a_wrong_fingerprint_says_not_pinned(monkeypatch, tmp_path: Path) -> None:
+    """Same wording for every source: a refused .epi pin also says "Not pinned"."""
+    _hermetic(monkeypatch, tmp_path)
+    wrong = SAMPLE_FP[:-1] + "1"
+    res = runner.invoke(
+        cli_app,
+        ["keys", "trust", str(SAMPLE_EPI), "--name", "demo-sealer", "--fingerprint", wrong],
+    )
+    assert res.exit_code == 1, res.output
+    assert "Not pinned" in res.output
+    assert SAMPLE_FP in res.output
+    assert _pins(tmp_path) == []
+
+
+def test_an_epi_with_the_published_fingerprint_pins(monkeypatch, tmp_path: Path) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    res = runner.invoke(
+        cli_app,
+        ["keys", "trust", str(SAMPLE_EPI), "--name", "demo-sealer", "--fingerprint", SAMPLE_FP],
+    )
+    assert res.exit_code == 0, res.output
+    assert (_trusted(tmp_path) / "demo-sealer.pub").is_file()
+
+
 def test_a_key_file_without_fingerprint_still_pins(monkeypatch, tmp_path: Path) -> None:
     """Unchanged: a key file received straight from the sender may be pinned
     without --fingerprint, and the fingerprint is printed to read back."""

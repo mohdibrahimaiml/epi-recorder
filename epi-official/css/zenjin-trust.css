@@ -36,8 +36,10 @@ code.k {
   padding: 1.25rem 1.375rem;
   margin: 0 0 0.875rem;
 }
+.tier h2,
 .tier h3 {
   font-size: 1.0625rem;
+  letter-spacing: normal;
   font-weight: 500;
   color: var(--foreground);
   margin: 0 0 0.5rem;
@@ -250,7 +252,7 @@ code.k {
   align-items: center;
   gap: 0.75rem;
 }
-.modal-header h3 { margin: 0; color: var(--foreground); font-size: 1.05rem; font-weight: 500; }
+.modal-header h2, .modal-header h3 { margin: 0; color: var(--foreground); font-size: 1.05rem; font-weight: 500; }
 .modal-header p { margin: 0.15rem 0 0; font-size: 0.78rem; color: var(--text-muted); }
 .modal-body { padding: 1.5rem; overflow-y: auto; flex: 1; }
 .modal-body table { width: 100%; text-align: left; border-collapse: collapse; font-size: 0.85rem; }

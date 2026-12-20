@@ -20,7 +20,7 @@ def test_blog_is_generated_into_the_site_source():
     assert (BLOG / "index.html").is_file(), "run python scripts/build_blog.py"
     index = (BLOG / "index.html").read_text(encoding="utf-8")
     for slug in _slugs():
-        assert f"/blog/posts/{slug}.html" in index, slug
+        assert f'/blog/posts/{slug}"' in index, slug
         assert (BLOG / "posts" / f"{slug}.html").is_file(), slug
 
 
@@ -46,7 +46,8 @@ def test_blog_is_in_the_sitemap_and_nav():
     sitemap = (WEBSITE / "sitemap.xml").read_text(encoding="utf-8")
     assert "https://epilabs.org/blog/" in sitemap
     for slug in _slugs():
-        assert f"https://epilabs.org/blog/posts/{slug}.html" in sitemap
+        assert f"<loc>https://epilabs.org/blog/posts/{slug}</loc>" in sitemap
+        assert f"/blog/posts/{slug}.html" not in sitemap, "sitemap must list the final URL"
     nav = (WEBSITE / "_nav.html").read_text(encoding="utf-8")
     assert nav.count('href="/blog/"') == 2, "desktop and mobile nav need Blog"
 
