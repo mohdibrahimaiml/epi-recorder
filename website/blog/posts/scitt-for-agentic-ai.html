@@ -91,6 +91,7 @@
   <main id="main-content" style="padding-top:3.5rem">
     <div class="z-shell">
       <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
       <header class="z-intro-grid__title z-blur-in z-blur-in--d1" style="border-right:0">
         <span class="z-eyebrow">Blog &middot; <time datetime="2026-06-22">June 22, 2026</time></span>
         <h1 class="z-h1" style="margin-top:1rem">SCITT for Agentic AI</h1>
@@ -100,6 +101,7 @@
       <div style="padding:2.5rem clamp(1.5rem, 5vw, 3rem) 4rem">
         <div style="max-width:46rem">
           <div class="blog-body"><p>The IETF SCITT framework was designed to prove that a software artifact existed, was produced by a known identity, and has not been tampered with. This maps directly onto proving what an AI agent did after the fact.</p>
+<blockquote><p><strong>Update, December 2026.</strong> The SCITT architecture is now a published IETF standard: <a href="https://www.rfc-editor.org/rfc/rfc9943.html">RFC 9943</a>, <em>An Architecture for Trustworthy and Transparent Digital Supply Chains</em> (Standards Track, June 2026). This post describes EPI's local implementation of the concepts; it is not a claim of conformance to the RFC.</p></blockquote>
 <h2>Core Concepts</h2>
 <p>SCITT defines three concepts:</p>
 <ul><li><strong>Statement.</strong> A COSE Sign1 envelope with a payload and signature. Says: "This content existed, signed by this key."</li><li><strong>Transparency Service.</strong> An append-only log that assigns each statement a sequence number.</li><li><strong>Receipt.</strong> A signed proof of log inclusion with a Merkle proof for independent verification.</li></ul>
@@ -118,6 +120,7 @@
             <p style="margin-top:1rem"><a class="z-btn-primary" href="/verify/">Verify a .epi file</a> <a class="z-btn-ghost" href="/decision-record" style="margin-left:0.5rem">What is a Decision Record?</a></p>
           </div>
         </div>
+      </div>
       </div>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
     </div>
