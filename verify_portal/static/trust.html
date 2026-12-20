@@ -8,6 +8,12 @@
   <link rel="canonical" href="https://epilabs.org/trust">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://epilabs.org/trust">
+  <meta property="og:title" content="Trust Model | EPI Labs">
+  <meta property="og:description" content="Seal, Identity, and Policy are three distinct cryptographic and governance layers in EPI. Offline verification stays free forever.">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -28,7 +34,7 @@
           <summary class="z-nav__link">Architecture</summary>
           <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
-            <a href="/decision-record">Decision Record</a>
+            <a href="/decision-record/">Decision Record</a>
           </div>
         </details>
         <a href="/verify/" class="z-nav__link">Verify</a>
@@ -50,7 +56,7 @@
     <details class="z-mobile-menu__group">
       <summary>Architecture</summary>
       <a href="/how-it-works">How it works</a>
-      <a href="/decision-record">Decision Record</a>
+      <a href="/decision-record/">Decision Record</a>
     </details>
     <a href="/verify/">Verify a .epi file</a>
     <a href="/trust" style="color:var(--foreground)">Trust model</a>
@@ -86,7 +92,7 @@
         <div class="z-tri-grid" id="witness">
           <div class="z-tri-card">
             <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-envelope)">01 · Seal Integrity</div>
-            <h3 class="z-h3-card" style="margin-top:0.5rem">SHA-256 + Ed25519 + JCS</h3>
+            <h2 class="z-h3-card" style="margin-top:0.5rem">SHA-256 + Ed25519 + JCS</h2>
             <p class="z-body" style="margin-top:0.75rem">
               Proves that no member file, step in <code style="font-family:var(--font-mono)">steps.jsonl</code>, or byte in the outer embedded HTML viewer was modified after sealing.
             </p>
@@ -94,7 +100,7 @@
 
           <div class="z-tri-card">
             <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-trust)">02 · Out-of-Band Key Pinning</div>
-            <h3 class="z-h3-card" style="margin-top:0.5rem">Never Trust In-Band Keys</h3>
+            <h2 class="z-h3-card" style="margin-top:0.5rem">Never Trust In-Band Keys</h2>
             <p class="z-body" style="margin-top:0.75rem">
               Listing a key in <code style="font-family:var(--font-mono)">/.well-known/epi-trust-registry.json</code> is informational only. Claim-ready verification requires pinning the sender’s key out of band (<code style="font-family:var(--font-mono)">epi keys trust</code>).
             </p>
@@ -102,7 +108,7 @@
 
           <div class="z-tri-card" id="standards">
             <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-witness)">03 · Witness &amp; TSA</div>
-            <h3 class="z-h3-card" style="margin-top:0.5rem">Independent Time &amp; Order</h3>
+            <h2 class="z-h3-card" style="margin-top:0.5rem">Independent Time &amp; Order</h2>
             <p class="z-body" style="margin-top:0.75rem">
               RFC 3161 timestamp tokens are verified offline against pinned TSA roots. EPI Cloud Witness logs hash-only Ed25519 receipts and daily signed checkpoints.
             </p>
@@ -146,7 +152,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
           </div>
@@ -158,7 +164,7 @@
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
-            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
             <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
           </div>
         </div>
@@ -167,9 +173,9 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
           </div>
         </div>
         <div>

@@ -6,6 +6,32 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Site audit fixes (epilabs.org).**
+  - `/epi-viewer/` returned 404; it now redirects to `/verify/`, and
+    `/epi-viewer/app.js` is still served.
+  - Every internal link points at its final URL: 256 links used to take a
+    308 hop, for example `/decision-record` to `/decision-record/` and blog
+    `.html` URLs to the clean ones. The sitemap and the blog's canonical and
+    `og:url` now name the clean blog URLs too.
+  - Every page in the sitemap has Open Graph and Twitter card tags.
+  - Accessibility:
+    - Plain links in running text are underlined, so they don't rely on
+      colour alone.
+    - Code blocks can be scrolled from the keyboard.
+    - Headings no longer skip from h1 to h3 on `/use-cases`,
+      `/how-it-works`, `/trust`, `/cases/` and the trust pages; they look
+      the same.
+    - The plans comparison table's corner cell has a label.
+    - axe reports no serious or critical issues on any page.
+  - The homepage hero image is WebP (92 KB, was a 713 KB PNG) with its size
+    set.
+  - The 404 page uses the site's own styles, with links to Verify and Docs.
+  - Demo `.pub` keys are served as `text/plain`, not
+    `application/x-mspublisher`.
+  - Trust pages (`/t/*`) send one `Referrer-Policy: no-referrer` header
+    instead of two conflicting ones.
+- A refused `.epi` pin in `epi keys trust` now starts with "Not pinned", like
+  every other source.
 - **`epi keys trust --fingerprint` is checked for every kind of key.**
   It was only compared when pinning from an `.epi` file. Pinning a key file
   (hex or PEM `.pub`, base64 export, `did.json`) or a managed key name with

@@ -13,6 +13,8 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Tamper-Test and Verify a .epi Decision Record","url":"https://epilabs.org/proof/","description":"Two reproducible tamper tests on a sealed .epi file proving SHA-256 and Ed25519 integrity detection.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -33,7 +35,7 @@
           <summary class="z-nav__link">Architecture</summary>
           <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
-            <a href="/decision-record">Decision Record</a>
+            <a href="/decision-record/">Decision Record</a>
             <a href="/proof/" aria-current="page">Tamper test</a>
           </div>
         </details>
@@ -56,7 +58,7 @@
     <details class="z-mobile-menu__group">
       <summary>Architecture</summary>
       <a href="/how-it-works">How it works</a>
-      <a href="/decision-record">Decision Record</a>
+      <a href="/decision-record/">Decision Record</a>
       <a href="/proof/">Tamper test</a>
     </details>
     <a href="/verify/">Verify a .epi file</a>
@@ -89,7 +91,7 @@
           <p class="z-body" style="margin-top:0.75rem">
             Take a sealed record and change a single byte in the middle of it, then verify.
           </p>
-          <pre style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid #a8341f;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">$ epi verify tampered.epi --policy strict
+          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid #a8341f;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">$ epi verify tampered.epi --policy strict
 [FAIL] Structural validation failed: Bad CRC-32 for file
        'artifacts/seal_chain.json'
 exit 1</pre>
@@ -108,7 +110,7 @@ exit 1</pre>
             <code style="font-family:var(--font-mono)">mimetype</code> first and stored, and verify again.
             Every checksum in the archive now agrees with the new contents.
           </p>
-          <pre style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid #1f7a45;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">$ epi verify repacked-edited.epi --policy strict
+          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid #1f7a45;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">$ epi verify repacked-edited.epi --policy strict
 
 ✘ SEAL FAIL — FILE ALTERED
 Reason: Integrity compromised (file tampering detected);
@@ -189,7 +191,7 @@ exit 1</pre>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
           </div>
@@ -201,7 +203,7 @@ exit 1</pre>
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
-            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
             <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
           </div>
         </div>
@@ -210,9 +212,9 @@ exit 1</pre>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
           </div>
         </div>
         <div>

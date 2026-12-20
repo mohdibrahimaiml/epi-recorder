@@ -130,7 +130,7 @@ def markdown_to_html(text: str) -> str:
                 index += 1
             index += 1
             css = f' class="language-{html.escape(language)}"' if language else ""
-            out.append(f"<pre><code{css}>{html.escape(chr(10).join(body))}</code></pre>")
+            out.append(f"<pre tabindex=\"0\"><code{css}>{html.escape(chr(10).join(body))}</code></pre>")
             continue
 
         heading = re.match(r"^(#{1,6})\s+(.*)$", line)
@@ -260,10 +260,10 @@ def _card(post: dict[str, str]) -> str:
     return f"""<article class="z-tri-card">
   <div class="z-tri-card__step" style="margin-top:0"><time datetime="{html.escape(post['date_iso'])}">{html.escape(post['date'])}</time></div>
   <h2 class="z-h3-card" style="margin-top:0.75rem">
-    <a href="/blog/posts/{html.escape(post['slug'])}.html">{html.escape(post['title'])}</a>
+    <a href="/blog/posts/{html.escape(post['slug'])}">{html.escape(post['title'])}</a>
   </h2>
   <p class="z-body" style="margin-top:0.75rem">{html.escape(post['excerpt'] or post['description'])}</p>
-  <p style="margin-top:1rem"><a href="/blog/posts/{html.escape(post['slug'])}.html" style="color:var(--acc);font-size:0.85rem">Read the article &rarr;</a></p>
+  <p style="margin-top:1rem"><a href="/blog/posts/{html.escape(post['slug'])}" style="color:var(--acc);font-size:0.85rem">Read the article &rarr;</a></p>
 </article>"""
 
 
@@ -277,7 +277,7 @@ def _json_ld(post: dict[str, str]) -> str:
         "dateModified": post["date_iso"],
         "mainEntityOfPage": {
             "@type": "WebPage",
-            "@id": f"{SITE}/blog/posts/{post['slug']}.html",
+            "@id": f"{SITE}/blog/posts/{post['slug']}",
         },
         "image": [DEFAULT_IMAGE],
         "author": {"@type": "Organization", "name": "EPI Labs", "url": SITE},
@@ -309,7 +309,9 @@ def build() -> int:
 
     rendered_posts: list[tuple[str, str]] = []
     for post in posts:
-        canonical = f"{SITE}/blog/posts/{post['slug']}.html"
+        # Clean URL: Cloudflare 308-redirects /x.html to /x, so the canonical,
+        # og:url and sitemap entry must name the final URL.
+        canonical = f"{SITE}/blog/posts/{post['slug']}"
         page = _render(
             post_template,
             {

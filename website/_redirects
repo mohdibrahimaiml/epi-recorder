@@ -20,6 +20,13 @@
 /assets/viewer /verify/ 301
 /assets/viewer.html /verify/ 301
 #
+# /epi-viewer/ only holds app.js (the desktop viewer's script, also used by the
+# record viewers). The folder itself has no page: send it to the verifier.
+# Exact rules only, so /epi-viewer/app.js is still served.
+/epi-viewer /verify/ 301
+/epi-viewer/ /verify/ 301
+/epi-viewer/index.html /verify/ 301
+#
 # Canonical verify tool lives at /verify/ (verify/index.html). The bare
 # /verify path would otherwise serve the legacy verify.html redirect stub,
 # which non-JS clients (crawlers, link checkers, social unfurlers) render as

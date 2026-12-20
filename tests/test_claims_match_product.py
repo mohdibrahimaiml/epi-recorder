@@ -130,7 +130,7 @@ def test_book_a_demo_is_the_main_ask() -> None:
     assert '<a href="#contact" class="z-btn-primary">Book a 30-minute demo</a>' in plans
     assert "<option selected>A 30-minute demo</option>" in plans
     # The verifier stays one click away: checking a file never needs us.
-    assert 'href="/verify"' in home
+    assert 'href="/verify/"' in home
 
 
 def test_cloud_doc_never_says_the_witness_is_ungated() -> None:

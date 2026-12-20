@@ -43,7 +43,7 @@ def test_it_shows_a_preview_and_links_to_the_real_artifact():
     # production. A real screenshot stands in, and the record opens separately.
     assert "<iframe" not in text
     assert 'src="/assets/demo/naic-claim-override-preview.jpg"' in text
-    assert 'href="/assets/demo/naic-claim-override.html"' in text
+    assert 'href="/assets/demo/naic-claim-override"' in text
     assert "Case Overview" not in text
     assert "Decision and Reasons" not in text
     assert (SITE / "assets" / "demo" / "naic-claim-override-preview.jpg").is_file()
@@ -51,7 +51,7 @@ def test_it_shows_a_preview_and_links_to_the_real_artifact():
 
 def test_it_offers_both_outputs():
     text = _page()
-    assert 'href="/assets/demo/naic-claim-override.html"' in text
+    assert 'href="/assets/demo/naic-claim-override"' in text
     assert 'href="/assets/demo/naic-claim-override.epi"' in text
 
 
@@ -69,9 +69,9 @@ def test_the_entry_points_land_here_not_on_the_raw_artifact():
     checklist = (SITE / "checklist" / "index.html").read_text(encoding="utf-8")
     record = (SITE / "decision-record" / "index.html").read_text(encoding="utf-8")
 
-    assert 'href="/insurance/sample-claim-record"' in insurance
-    assert 'href="/insurance/sample-claim-record"' in checklist
-    assert 'href="/insurance/sample-claim-record"' in record
+    assert 'href="/insurance/sample-claim-record/"' in insurance
+    assert 'href="/insurance/sample-claim-record/"' in checklist
+    assert 'href="/insurance/sample-claim-record/"' in record
 
     # No page should send a visitor straight to the bare document as the
     # primary call to action.

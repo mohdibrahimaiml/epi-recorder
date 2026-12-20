@@ -876,6 +876,19 @@ html[data-theme="light"] .z-brand__img--light {
   text-decoration-thickness: 1px;
 }
 
+/* The same for any plain link in running text outside .z-body: a class-less
+   link in a paragraph, list item, table cell or definition is underlined.
+   Links styled as buttons or nav carry a class, and an inline
+   text-decoration still wins. */
+main p a:not([class]),
+main li a:not([class]),
+main td a:not([class]),
+main dd a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
 @media (min-width: 40rem) {
   .z-body {
     font-size: 1rem;          /* 16px sm:text-base sm:leading-7 */

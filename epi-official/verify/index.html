@@ -13,6 +13,8 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"EPI Browser Verifier","url":"https://epilabs.org/verify/","applicationCategory":"SecurityApplication","operatingSystem":"Any","browserRequirements":"Requires WebCrypto API","description":"Client-side WebCrypto verifier for .epi AI decision record files using Ed25519 and SHA-256.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -33,7 +35,7 @@
           <summary class="z-nav__link">Architecture</summary>
           <div class="z-nav__panel">
             <a href="/how-it-works">How it works</a>
-            <a href="/decision-record">Decision Record</a>
+            <a href="/decision-record/">Decision Record</a>
           </div>
         </details>
         <a href="/verify/" class="z-nav__link" aria-current="page">Verify</a>
@@ -55,7 +57,7 @@
     <details class="z-mobile-menu__group">
       <summary>Architecture</summary>
       <a href="/how-it-works">How it works</a>
-      <a href="/decision-record">Decision Record</a>
+      <a href="/decision-record/">Decision Record</a>
     </details>
     <a href="/verify/" style="color:var(--foreground)">Verify a .epi file</a>
     <a href="/trust">Trust model</a>
@@ -200,7 +202,7 @@
           <p class="z-body" style="margin-top:0.75rem">
             The browser check above covers the seal. The demo ships the release, the witness log and the demo keys next to the record; check them with the CLI:
           </p>
-          <pre style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid var(--acc-envelope);font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">epi keys trust demo-sealer.pub --name demo-sealer --fingerprint "084c 250f 25ca e0b0"
+          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid var(--acc-envelope);font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">epi keys trust demo-sealer.pub --name demo-sealer --fingerprint "084c 250f 25ca e0b0"
 epi approvers add demo-key.pub --name "DEMO KEY" --fingerprint "2da1 dc36 14d8 b97c"
 epi approvers add demo-approver.pub --name "DEMO APPROVER" --fingerprint "8bb1 43b3 33c4 fa4c"
 epi verify decision-example.epi --release claims-policy-1.4.epi \
@@ -239,7 +241,7 @@ epi verify decision-example.epi --release claims-policy-1.4.epi \
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
           </div>
@@ -251,7 +253,7 @@ epi verify decision-example.epi --release claims-policy-1.4.epi \
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
-            <a href="/insurance/sample-claim-record" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
             <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
           </div>
         </div>
@@ -260,9 +262,9 @@ epi verify decision-example.epi --release claims-policy-1.4.epi \
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
           </div>
         </div>
         <div>
