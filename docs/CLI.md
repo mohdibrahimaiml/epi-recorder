@@ -92,7 +92,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi keys link --uri <vault-uri>` | Sign with an Ed25519 key held in an HSM, AWS KMS or Google Cloud KMS. See [KEY-CUSTODY.md](./KEY-CUSTODY.md). |
 | `epi keys list` | List signing key pairs. |
 | `epi keys export [--format hex] [--out <path>]` | Export a public key as base64 (default) or hex; `--out` writes the PEM to a file. |
-| `epi keys trust <file> --name <name>` / `--from-did <did>` / `--from-cloud <slug>` | Pin a public key (PEM, `did.json` or base64 file, a did:web DID, or a Cloud registry key **after** confirming the fingerprint with the sender). Pinning from an `.epi` also needs `--fingerprint "<confirmed fingerprint>"`. Cloud listings are not pins by themselves. |
+| `epi keys trust <file> --name <name>` / `--from-did <did>` / `--from-cloud <slug>` | Pin a public key (PEM, `did.json` or base64 file, a did:web DID, or a Cloud registry key **after** confirming the fingerprint with the sender). Pinning from an `.epi` or `--from-cloud` also needs `--fingerprint "<confirmed fingerprint>"`; with any source, a key that does not match `--fingerprint` is refused and nothing is pinned. Cloud listings are not pins by themselves. |
 | `epi keys revoke <name>` / `unrevoke <name>` | Revoke a pinned key, or undo the revocation. |
 | `epi keys trust --from-did did:web:<domain>` | Resolve a vendor's did:web document once and pin its key. |
 | `epi keys did --domain <domain>` | Write a `did.json` publishing this machine's key under your domain. |
@@ -785,6 +785,8 @@ Offline alternative: get one of these from the vendor out of band and pin it wit
 - their `did.json` file: `epi keys trust did.json --name vendor`
 - the output of `epi keys export`, saved whole to a file (`epi keys export > vendor.pub`, then `epi keys trust vendor.pub --name vendor` — the base64 key line is found automatically), or just its key line
 - their PEM public key (`~/.epi/keys/default.pub` on their machine): `epi keys trust vendor.pub --name vendor`
+
+If the vendor read you their fingerprint, add `--fingerprint "<their fingerprint>"` to any of these (and to `--from-did`): a key that does not match it is refused and nothing is pinned.
 
 ```text
 $ epi keys trust did.json --name vendor

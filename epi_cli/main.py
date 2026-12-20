@@ -1818,7 +1818,10 @@ def keys(
     fingerprint: Optional[str] = typer.Option(
         None,
         "--fingerprint",
-        help="'trust' from an .epi file: the fingerprint you confirmed with the sender (required).",
+        help=(
+            "'trust': the fingerprint you confirmed with the sender. Required from an .epi "
+            "file or --from-cloud; with any other source a key that does not match is refused."
+        ),
     ),
     yes: bool = typer.Option(
         False,
@@ -1847,10 +1850,11 @@ def keys(
     """Manage Ed25519 key pairs and the local trust registry.
 
     Trust a sender (the safe routes):
-      epi keys trust vendor.pub --name acme
+      epi keys trust vendor.pub --name acme --fingerprint "6090 c0d9 4782 bb06"
       epi keys trust file.epi --name acme --fingerprint "6090 c0d9 4782 bb06"
         (use the fingerprint the sender read to you, never one copied from the file)
       epi keys trust --from-did did:web:vendor.example --name acme
+    With --fingerprint, a key that does not match is refused and nothing is pinned.
 
     Other actions: generate, list, export, revoke, unrevoke, bundle-export,
     bundle-import, did, remove-data, registry (sync the public trust
@@ -1866,6 +1870,7 @@ def keys(
     state or configuration.
     """
     from epi_cli.keys import KeyManager, print_keys_table
+    from epi_core.keys import FingerprintMismatchError
     from epi_core.trust import TrustRegistry
 
     # Direct-call tolerance: when this function is invoked without typer
@@ -2182,7 +2187,27 @@ def keys(
                 )
 
                 doc = resolve_did_web(_did)
-                resolved_hex = extract_ed25519_key(doc)
+                if fingerprint:
+                    # A DID may list several keys (rotation). Pin the one the
+                    # vendor confirmed, and nothing if none matches.
+                    from epi_core.did_web import extract_ed25519_keys
+                    from epi_core.keys import fingerprint_matches as _fp_matches
+
+                    _matching = [
+                        k for k in extract_ed25519_keys(doc) if _fp_matches(fingerprint, k)
+                    ]
+                    if not _matching:
+                        console.print(
+                            f"[bold red][FAIL] Not pinned.[/bold red] No key in {_did} has the "
+                            f"fingerprint you gave ({fingerprint})."
+                        )
+                        console.print(
+                            "  Confirm the fingerprint with the vendor by phone before pinning anything."
+                        )
+                        raise typer.Exit(1)
+                    resolved_hex = _matching[0]
+                else:
+                    resolved_hex = extract_ed25519_key(doc)
             except (DidResolutionError, KeyNotFoundError) as e:
                 console.print(f"[red][FAIL] DID resolution failed:[/red] {e}")
                 console.print(
@@ -2208,6 +2233,7 @@ def keys(
                     trusted_keys_dir=trusted_keys_dir,
                     trusted_name=_pin_name,
                     overwrite=overwrite,
+                    expected_fingerprint=fingerprint,
                 )
             except (FileExistsError, FileNotFoundError, ValueError) as e:
                 console.print(f"[red][FAIL] Error:[/red] {e}")
@@ -2234,7 +2260,6 @@ def keys(
             import urllib.request as _urlreq
 
             _slug = str(from_cloud).strip().strip("/")
-            _norm = lambda v: "".join(str(v or "").split()).lower()  # noqa: E731
             if not fingerprint:
                 console.print(
                     "[red][FAIL] Not pinned.[/red] A cloud key registry only lists keys — "
@@ -2261,9 +2286,15 @@ def keys(
             except Exception as e:
                 console.print(f"[red][FAIL] Could not fetch the key registry:[/red] {e}")
                 raise typer.Exit(1) from e
+            from epi_core.keys import fingerprint_matches as _fp_matches
+
+            # Match on the fingerprint computed here from each listed key. The
+            # registry's own "fingerprint" field is ignored: a registry could
+            # list the sender's fingerprint next to somebody else's key.
             _match = None
             for _entry in (_doc.get("keys") or []):
-                if _norm(_entry.get("fingerprint")) == _norm(fingerprint):
+                _pk = str(_entry.get("public_key") or "").strip().lower()
+                if len(_pk) == 64 and _fp_matches(fingerprint, _pk):
                     _match = _entry
                     break
             if _match is None:
@@ -2287,6 +2318,7 @@ def keys(
                     trusted_keys_dir=trusted_keys_dir,
                     trusted_name=_pin_name,
                     overwrite=overwrite,
+                    expected_fingerprint=fingerprint,
                 )
             except (FileExistsError, FileNotFoundError, ValueError) as e:
                 console.print(f"[red][FAIL] Error:[/red] {e}")
@@ -2426,6 +2458,7 @@ def keys(
                 trusted_keys_dir=trusted_keys_dir,
                 trusted_name=trusted_name,
                 overwrite=overwrite,
+                expected_fingerprint=fingerprint,
             )
             console.print(f"\n[bold green][OK] Trusted key:[/bold green] {target}")
             try:
@@ -2475,6 +2508,18 @@ def keys(
                     f"[dim]Next:[/dim] [cyan]epi verify <file.epi> --policy strict{_witness_hint}[/cyan]"
                     "  — files sealed by this key now show IDENTITY PINNED.\n"
                 )
+        except FingerprintMismatchError as e:
+            console.print(
+                "[bold red][FAIL] Not pinned.[/bold red] The fingerprint you typed does NOT "
+                "match this key."
+            )
+            console.print(f"  You typed:      [bold]{e.expected}[/bold]")
+            console.print(f"  This key:       [bold]{e.actual}[/bold]")
+            console.print(
+                "  Do not trust this key. Confirm the sender's fingerprint by phone "
+                "before pinning anything."
+            )
+            raise typer.Exit(1)
         except (FileExistsError, FileNotFoundError, ValueError) as e:
             console.print(f"[red][FAIL] Error:[/red] {e}")
             raise typer.Exit(1)

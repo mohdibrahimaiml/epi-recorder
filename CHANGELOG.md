@@ -6,6 +6,20 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **`epi keys trust --fingerprint` is checked for every kind of key.**
+  It was only compared when pinning from an `.epi` file. Pinning a key file
+  (hex or PEM `.pub`, base64 export, `did.json`) or a managed key name with
+  `--fingerprint <anything>` pinned the key anyway, and `--from-did` ignored
+  the option. Now a key whose fingerprint does not match is refused, exit 1,
+  and nothing is pinned (an existing pin is left as it was). With
+  `--from-did`, the fingerprint picks the matching key when the DID lists
+  several. `--from-cloud` now matches on the fingerprint computed from each
+  listed key rather than the fingerprint the registry claims for it, so a
+  registry that lists the sender's fingerprint next to another key no longer
+  gets that key pinned. Pinning a key file without `--fingerprint` still
+  works and prints the fingerprint to read back. `KeyManager.trust_key` takes
+  `expected_fingerprint` and raises `FingerprintMismatchError` (a
+  `ValueError`) before writing.
 - **The legacy verify portal's Render deploy works again.** `render.yaml`
   still built the `epi-verify` service with `pip install -e ".[gateway]"`
   after that extra was removed (the gateway moved out of this package), so
