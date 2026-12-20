@@ -1,0 +1,19 @@
+{
+  "policy_format_version": "2.0",
+  "policy_id": "prior-auth-approval",
+  "system_name": "prior-auth",
+  "system_version": "1.0",
+  "policy_version": "1.0",
+  "rules": [
+    {
+      "id": "R-DENY",
+      "name": "A denial needs a licensed reviewer",
+      "severity": "critical",
+      "description": "A medical-necessity denial is issued only after a licensed reviewer approves that exact action.",
+      "type": "approval_guard",
+      "mode": "require_approval",
+      "approval_action": "issue_denial",
+      "approval_policy_ref": "deny-approval"
+    }
+  ]
+}

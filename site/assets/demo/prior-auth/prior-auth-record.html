@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EPI Decision Record - prior-auth-record</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f1ea;
+    --paper: #fffdf8;
+    --ink: #1f2430;
+    --muted: #5a6170;
+    --line: #d7cdbf;
+    --approved: #dff1e8;
+    --approved-ink: #0d5b3f;
+    --warning: #fff0cf;
+    --warning-ink: #8a5b00;
+    --rejected: #f8dfd9;
+    --rejected-ink: #8b2414;
+    --neutral: #edf0f5;
+    --neutral-ink: #334155;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Aptos", "Segoe UI", sans-serif;
+    line-height: 1.55;
+  }
+  .page {
+    width: min(1080px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 28px 0 48px;
+  }
+  .record-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 18px 40px rgba(44, 37, 20, 0.06);
+  }
+  .cover {
+    display: grid;
+    gap: 16px;
+  }
+  .cover-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: start;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  h1, h2, h3 {
+    margin: 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", serif;
+    letter-spacing: -0.02em;
+  }
+  h1 { font-size: 2.6rem; }
+  h2 { font-size: 1.6rem; margin-bottom: 14px; }
+  p { margin: 0; }
+  .cover-copy {
+    color: var(--muted);
+    max-width: 760px;
+    font-size: 1rem;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border: 1px solid transparent;
+  }
+  .tone-approved { background: var(--approved); color: var(--approved-ink); }
+  .tone-warning { background: var(--warning); color: var(--warning-ink); }
+  .tone-rejected { background: var(--rejected); color: var(--rejected-ink); }
+  .tone-neutral { background: var(--neutral); color: var(--neutral-ink); }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .summary-tile {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    background: #fffaf3;
+  }
+  .summary-tile strong {
+    display: block;
+    margin-top: 8px;
+    font-size: 1.05rem;
+  }
+  .section-copy {
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  th, td {
+    border-bottom: 1px solid var(--line);
+    padding: 12px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .timeline-item {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    background: #fffaf3;
+    margin-bottom: 12px;
+  }
+  .timeline-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .detail-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+  }
+  .detail-row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail-row dt {
+    color: var(--muted);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
+  }
+  .detail-row dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px 16px;
+    background: #fffaf3;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+  pre {
+    margin: 14px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #f6f1e9;
+    border-radius: 14px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.88rem;
+  }
+  .proof-list {
+    display: grid;
+    gap: 12px;
+  }
+  .footnote {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  /* Hashes, ids and key fingerprints are long unbroken strings. */
+  .summary-tile strong, .detail-row dd, td { overflow-wrap: anywhere; }
+  /* Reviewers open these on phones: stack the grids and keep tables inside the card. */
+  @media (max-width: 760px) {
+    .page { width: calc(100% - 24px); padding: 12px 0 32px; }
+    .record-card { padding: 18px; border-radius: 18px; }
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.35rem; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .detail-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .cover-top { flex-direction: column-reverse; }
+    table { display: block; overflow-x: auto; }
+    .timeline-top { flex-wrap: wrap; }
+  }
+  @media (max-width: 420px) {
+    .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media print {
+    body { background: white; }
+    .page { width: auto; margin: 0; padding: 0; }
+    .record-card {
+      box-shadow: none;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      page-break-inside: avoid;
+    }
+    details { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    
+    <section class="record-card cover">
+      <div class="cover-top">
+        <div>
+          <p class="eyebrow">EPI Decision Record</p>
+          <h1>Denied</h1>
+          <p class="cover-copy">
+            This document summarizes one sealed AI decision record in plain business language.
+            It includes the outcome, the controls that were evaluated, the human review trail,
+            and the cryptographic proof needed to verify the record later.
+          </p>
+        </div>
+        <span class="status-pill tone-rejected">Denied</span>
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-tile">
+          <p class="eyebrow">Workflow</p>
+          <strong>8a2cdeb2-9d5c-4150-ba6c-4045824a8eb5</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Created</p>
+          <strong>2026-12-20 12:29 UTC</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Analysis</p>
+          <strong>complete</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Trust</p>
+          <strong>Record has not been modified</strong>
+        </article>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Case Overview</h2>
+      <p class="section-copy">A short business summary of the case and the result that was sealed into the artifact.</p>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Goal</dt><dd>Decide prior authorization request PA-2026-11873</dd></div>
+        <div class="detail-row"><dt>Notes</dt><dd>INVENTED EXAMPLE - fake member, fake request, fake people and invented plan criteria. Not medical advice. The model response is scripted; the record format, timestamps, signatures, witness log and approval order are real.</dd></div>
+        <div class="detail-row"><dt>Decision</dt><dd>Denied</dd></div>
+        <div class="detail-row"><dt>Headline</dt><dd>No fault detected in the recorded execution.</dd></div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Decision and Reasons</h2>
+      <p class="section-copy">What the AI decided, the principal reasons it gave, and the data and rules it relied on. This is the part a customer, regulator or affected person reads.</p>
+      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
+        <article class="summary-tile">
+          <p class="eyebrow">Outcome</p>
+          <strong><span class="status-pill tone-rejected">Denied</span></strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Model</p>
+          <strong>gpt-4o-2024-08-06 (requested gpt-4o)</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Decision action</p>
+          <strong>recommend_denial({&quot;reason&quot;: &quot;Criteria LBP-IMG v3 not met: 3 weeks of symptoms, 1 week of conservative care, and no re...</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Human approval</p>
+          <strong>Signed approval by DEMO REVIEWER (pinned)</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Pre-action approval</p>
+          <strong>DEMO REVIEWER &middot; approved before the denial was issued</strong>
+        </article>
+      </div>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Principal reasons</dt><dd>Read the requesting provider&#x27;s note and the clinical history. Neurological exam normal and no red-flag findings, so the criteria are not met today. Denial approved. Resubmit after 6 weeks of conservative care, or sooner if new neurological symptoms appear.</dd></div>
+        <div class="detail-row"><dt>Data and rules relied on</dt><dd>policy=LBP-IMG#v3; data=request:PA-2026-11873, note:provider-2026-12-02, exam:neuro-normal, review:PA-2026-11873</dd></div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Policy Compliance Summary</h2>
+      <p class="section-copy">These are the control results embedded in the artifact at the time it was sealed.</p>
+      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
+        <article class="summary-tile">
+          <p class="eyebrow">Policy</p>
+          <strong>epi.baseline</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Evaluated</p>
+          <strong>2</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Failed</p>
+          <strong>0</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Not Checked</p>
+          <strong>0</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Human Review Needed</p>
+          <strong>No</strong>
+        </article>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Name</th>
+            <th>Business Label</th>
+            <th>Status</th>
+            <th>What It Means</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td>baseline.no_error</td>
+              <td>No execution errors</td>
+              <td>Baseline</td>
+              <td><span class="status-pill tone-approved">Passed</span></td>
+              <td>No execution errors detected.</td>
+            </tr>
+            
+            <tr>
+              <td>baseline.no_risk_pattern</td>
+              <td>No heuristic risk patterns</td>
+              <td>Baseline</td>
+              <td><span class="status-pill tone-approved">Passed</span></td>
+              <td>No heuristic risk patterns detected.</td>
+            </tr>
+            
+        </tbody>
+      </table>
+    </section>
+
+    <section class="record-card">
+      <h2>Key Decision Steps</h2>
+      <p class="section-copy">Only the material steps are shown here so a reviewer can follow the decision path quickly.</p>
+      
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Business check started: Lookup request.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>tool.call</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Business check result: Success.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>tool.response</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Business check started: Check criteria.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>tool.call</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Business check result: Success.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>tool.response</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>AI was consulted for a recommendation.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>llm.request</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>AI recommendation recorded.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>llm.response</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Final decision recorded: Recommend denial.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>agent.decision</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Human approval requested for Issue denial notice.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>agent.approval.request</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Final decision recorded: Denied.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>agent.decision</p>
+        </article>
+        
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>Workflow completed.</strong>
+            <span>2026-12-20 12:29 UTC</span>
+          </div>
+          <p>agent.run.end</p>
+        </article>
+        
+    </section>
+
+    <section class="record-card">
+      <h2>Human Review and Approval</h2>
+      <p class="section-copy">This section records the human approval and any later attached review notes.</p>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Pre-action approval</dt><dd>DEMO REVIEWER &middot; the witness received the request, then the approval, then the denial</dd></div>
+        <div class="detail-row"><dt>Human approval</dt><dd>Signed approval by DEMO REVIEWER (pinned)</dd></div>
+        <div class="detail-row"><dt>Approver</dt><dd>DEMO REVIEWER</dd></div>
+        <div class="detail-row"><dt>Approver key fingerprint</dt><dd>96c3bc6e091bcbef</dd></div>
+        <div class="detail-row"><dt>Signed at</dt><dd>2026-12-20T12:29:06.688748+00:00</dd></div>
+        <div class="detail-row"><dt>Independent time</dt><dd>verified 2026-12-20T12:29:07Z</dd></div>
+        <div class="detail-row"><dt>Agent-reported step</dt><dd>None</dd></div>
+        <div class="detail-row"><dt>Review outcome</dt><dd>No final human review outcome recorded</dd></div>
+        <div class="detail-row"><dt>Reviewer</dt><dd>DEMO REVIEWER - licensed physician (demo key, not a real person)</dd></div>
+        <div class="detail-row"><dt>Review notes</dt><dd>Not recorded</dd></div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Cryptographic Proof and Verification</h2>
+      <p class="section-copy">Anyone can verify this record later and detect whether it was changed after the decision was made.</p>
+      <div class="proof-list">
+        <div class="detail-row"><dt>Integrity</dt><dd><span class="status-pill tone-approved">Record has not been modified</span></dd></div>
+        <div class="detail-row"><dt>Signature</dt><dd>Verified signature - 62e32b2edbe7aa50</dd></div>
+        <div class="detail-row"><dt>Archive SHA-256</dt><dd><code>168a6de5e0caa7562ac4def2a7b2a56cabeb0e27b831318c8d8b1ce0fcbf7afc</code></dd></div>
+        <div class="detail-row"><dt>Verify locally</dt><dd>epi verify prior-auth-record.epi --witness-log witness.jsonl --require-pre-action-approval</dd></div>
+        <div class="detail-row"><dt>Verify in browser</dt><dd>https://epilabs.org/verify</dd></div>
+        <div class="detail-row"><dt>Approver key to pin</dt><dd>96c3bc6e091bcbef</dd></div>
+      </div>
+      <p class="footnote">The raw execution record in <code>steps.jsonl</code> remains the ground truth. This Decision Record is a readable summary of the sealed artifact.</p>
+    </section>
+
+    <section class="record-card">
+      <h2>Appendix</h2>
+      <p class="section-copy">Technical detail for engineering, audit, or legal review when deeper inspection is needed.</p>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Workflow ID</dt><dd>8a2cdeb2-9d5c-4150-ba6c-4045824a8eb5</dd></div><div class="detail-row"><dt>Created at</dt><dd>2026-12-20 12:29 UTC</dd></div><div class="detail-row"><dt>Signer</dt><dd>62e32b2edbe7aa50</dd></div><div class="detail-row"><dt>Analysis status</dt><dd>complete</dd></div><div class="detail-row"><dt>Analysis error</dt><dd>None</dd></div><div class="detail-row"><dt>Files sealed in manifest</dt><dd>8</dd></div><div class="detail-row"><dt>Policy profile</dt><dd>Not recorded</dd></div><div class="detail-row"><dt>Rule count</dt><dd>0</dd></div><div class="detail-row"><dt>Primary finding</dt><dd>No fault detected in the recorded execution.</dd></div>
+      </div>
+      <details>
+        <summary>Open technical payload</summary>
+        <pre>{
+  &quot;manifest&quot;: {
+    &quot;spec_version&quot;: &quot;4.12.10&quot;,
+    &quot;producer_version&quot;: &quot;4.12.10&quot;,
+    &quot;case_id&quot;: &quot;PA-2026-11873&quot;,
+    &quot;seal_chain&quot;: {
+      &quot;audience&quot;: &quot;url:12f6858f3bd1183a&quot;,
+      &quot;ledger_id&quot;: &quot;45ba8ae6-27c5-4ed7-890c-988a353e5732&quot;,
+      &quot;key_fingerprint&quot;: &quot;62e32b2edbe7aa50&quot;,
+      &quot;seq&quot;: 1,
+      &quot;prev_seq&quot;: 0,
+      &quot;prev_content_digest&quot;: &quot;genesis&quot;,
+      &quot;nonce&quot;: &quot;31aec6d804ac3fa8893952084968b5b2&quot;
+    },
+    &quot;seal_chains&quot;: null,
+    &quot;record_kind&quot;: null,
+    &quot;release&quot;: null,
+    &quot;release_ref&quot;: null,
+    &quot;runtime_components&quot;: null,
+    &quot;workflow_id&quot;: &quot;8a2cdeb2-9d5c-4150-ba6c-4045824a8eb5&quot;,
+    &quot;created_at&quot;: &quot;2026-12-20T12:29:06.412337Z&quot;,
+    &quot;cli_command&quot;: null,
+    &quot;env_snapshot_hash&quot;: null,
+    &quot;file_manifest&quot;: {
+      &quot;analysis.json&quot;: &quot;73573dacfe29153c1db708ed326eb99713dda4842773075938859ccd2f41aadb&quot;,
+      &quot;artifacts/case_id.json&quot;: &quot;7c439843bd9246c7f318133578eebf8ab6434a9abe322dbf67c9d511c07a354f&quot;,
+      &quot;artifacts/manifest.json&quot;: &quot;f294d1e50aaf5e95ba254803fd4a4bc3b208faa937c5312c4e6d2db6ee1b7e2f&quot;,
+      &quot;artifacts/seal_chain.json&quot;: &quot;20c4b725732cb54f5ee35e8314be80f43c05b827b22892d49f44c89fa136922d&quot;,
+      &quot;environment.json&quot;: &quot;b7d00a53024bd21e80f6fd71e109d7fe956b687001ebfb4357dd6542f85a3d7e&quot;,
+      &quot;policy_evaluation.json&quot;: &quot;b5964e93de14dffc549761b5a2a200a778954b171e31ef466e62b2a672c98221&quot;,
+      &quot;steps.jsonl&quot;: &quot;e48e5c2dad218244151232e1d196ad062269e94926c229489619933d6453a00b&quot;,
+      &quot;VERIFY.txt&quot;: &quot;5a415ccc78dcb9729d754b19f36205c59b834541f2a25a410592101ed0fce128&quot;
+    },
+    &quot;public_key&quot;: &quot;0d04d57dfc2a855df43363255aa02f82d4498aaab9205a4d97fe5a0aa487e9e4&quot;,
+    &quot;signature&quot;: &quot;ed25519:62e32b2edbe7aa50:00e28f3558d57c3c600473983d4f945e3f05a701d7459bd02ec1ad9f3d62d9ef7180cf919f417b0e96ebf080546107edd0517541ea0f274d13dea37213d8aa00&quot;,
+    &quot;container_format&quot;: &quot;legacy-zip&quot;,
+    &quot;analysis_status&quot;: &quot;complete&quot;,
+    &quot;analysis_error&quot;: null,
+    &quot;content_truncated&quot;: false,
+    &quot;policy_load_status&quot;: &quot;absent&quot;,
+    &quot;goal&quot;: &quot;Decide prior authorization request PA-2026-11873&quot;,
+    &quot;notes&quot;: &quot;INVENTED EXAMPLE - fake member, fake request, fake people and invented plan criteria. Not medical advice. The model response is scripted; the record format, timestamps, signatures, witness log and approval order are real.&quot;,
+    &quot;metrics&quot;: null,
+    &quot;source&quot;: null,
+    &quot;total_steps&quot;: 27,
+    &quot;total_validators&quot;: null,
+    &quot;total_llm_calls&quot;: null,
+    &quot;passed&quot;: null,
+    &quot;failed&quot;: null,
+    &quot;corrected&quot;: null,
+    &quot;trust&quot;: {
+      &quot;payload_hash&quot;: &quot;c55b9e546c93948d07b275e29301a783a049f6dfdd5cec8b62c8a831b4db457d&quot;,
+      &quot;artifact_uuid&quot;: &quot;8a2cdeb2-9d5c-4150-ba6c-4045824a8eb5&quot;,
+      &quot;mimetype&quot;: &quot;application/vnd.epi+zip&quot;,
+      &quot;envelope_version&quot;: 2
+    },
+    &quot;approved_by&quot;: null,
+    &quot;tags&quot;: null,
+    &quot;governance&quot;: null,
+    &quot;viewer_version&quot;: &quot;minimal&quot;,
+    &quot;policy&quot;: null
+  },
+  &quot;analysis_summary&quot;: {
+    &quot;headline&quot;: &quot;No fault detected in the recorded execution.&quot;,
+    &quot;primary_category&quot;: null,
+    &quot;primary_step&quot;: null,
+    &quot;secondary_count&quot;: 0
+  },
+  &quot;policy_evaluation&quot;: {
+    &quot;controls_evaluated&quot;: 2,
+    &quot;controls_failed&quot;: 0,
+    &quot;controls_not_checked&quot;: 0,
+    &quot;artifact_review_required&quot;: false
+  },
+  &quot;latest_review&quot;: {
+    &quot;entry_type&quot;: &quot;approval&quot;,
+    &quot;approval_version&quot;: &quot;1.1.0&quot;,
+    &quot;approval_id&quot;: &quot;denial-PA-2026-11873&quot;,
+    &quot;case_level&quot;: false,
+    &quot;decision&quot;: &quot;approve&quot;,
+    &quot;action&quot;: &quot;issue denial notice&quot;,
+    &quot;reason&quot;: &quot;Read the requesting provider&#x27;s note and the clinical history. Neurological exam normal and no red-flag findings, so the criteria are not met today. Denial approved. Resubmit after 6 weeks of conservative care, or sooner if new neurological symptoms appear.&quot;,
+    &quot;signed_at&quot;: &quot;2026-12-20T12:29:06.688748+00:00&quot;,
+    &quot;approver&quot;: {
+      &quot;name&quot;: &quot;DEMO REVIEWER - licensed physician (demo key, not a real person)&quot;,
+      &quot;key_fingerprint&quot;: &quot;96c3bc6e091bcbef&quot;
+    },
+    &quot;demo_key&quot;: true
+  },
+  &quot;decision&quot;: {
+    &quot;agent_name&quot;: &quot;prior-auth-agent&quot;,
+    &quot;agent_type&quot;: &quot;agent&quot;,
+    &quot;session_id&quot;: &quot;***REDACTED***:field:session_id:HMAC-SHA256:420dba1987ed4e7a42d5ad615735e17b276a6ae894aa1a95b5e8c5276d18c9fc***&quot;,
+    &quot;task_id&quot;: &quot;73c0fa78-850c-4226-b400-7eb7bbc7f850&quot;,
+    &quot;run_id&quot;: &quot;27100a42-af6a-46cf-95e4-f34f9f1b9451&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;timestamp&quot;: &quot;2026-12-20T12:29:06.498380+00:00&quot;,
+    &quot;decision&quot;: &quot;deny&quot;,
+    &quot;output&quot;: {
+      &quot;request_id&quot;: &quot;PA-2026-11873&quot;,
+      &quot;decision&quot;: &quot;deny&quot;,
+      &quot;resubmit&quot;: &quot;after 6 weeks of conservative care, or with a red-flag finding&quot;
+    },
+    &quot;rationale&quot;: &quot;Read the requesting provider&#x27;s note and the clinical history. Neurological exam normal and no red-flag findings, so the criteria are not met today. Denial approved. Resubmit after 6 weeks of conservative care, or sooner if new neurological symptoms appear.&quot;,
+    &quot;basis&quot;: {
+      &quot;policy&quot;: &quot;LBP-IMG#v3&quot;,
+      &quot;data&quot;: [
+        &quot;request:PA-2026-11873&quot;,
+        &quot;note:provider-2026-12-02&quot;,
+        &quot;exam:neuro-normal&quot;,
+        &quot;review:PA-2026-11873&quot;
+      ]
+    },
+    &quot;decided_by&quot;: &quot;human&quot;,
+    &quot;ai_recommendation&quot;: &quot;deny&quot;,
+    &quot;reviewer&quot;: &quot;DEMO REVIEWER - licensed physician (demo key, not a real person)&quot;,
+    &quot;_epi_capture&quot;: {
+      &quot;capture_path&quot;: &quot;sdk_wrapper&quot;,
+      &quot;gateway_enforcement&quot;: &quot;not_applicable&quot;,
+      &quot;streaming&quot;: false
+    }
+  }
+}</pre>
+      </details>
+    </section>
+  </div>
+</body>
+</html>

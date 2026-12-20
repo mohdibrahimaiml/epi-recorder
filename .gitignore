@@ -110,6 +110,9 @@ installer/windows/Output/
 !site/assets/sample.epi
 !site/assets/demo/demo-lending-affordability.epi
 !site/assets/demo/demo-finance-loan-underwriter.epi
+# Sample prior authorization record (invented; demo keys only)
+!website/assets/demo/prior-auth/prior-auth-record.epi
+!site/assets/demo/prior-auth/prior-auth-record.epi
 !examples/*.epi
 !tests/fixtures/legacy_u2028_4127.epi
 # The published "Break the seal" challenge artifact (public keys only, no private
