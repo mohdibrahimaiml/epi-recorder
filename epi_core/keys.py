@@ -64,6 +64,28 @@ def key_fingerprint(public_key_hex: str, *, grouped: bool = True) -> str:
     return " ".join(raw[i:i + 4] for i in range(0, 16, 4)) if grouped else raw
 
 
+def fingerprint_matches(expected: str | None, public_key_hex: str) -> bool:
+    """True when ``expected`` is this key's fingerprint.
+
+    Spaces and letter case are ignored, so ``"4148 FB59 a148 a6dc"`` and
+    ``"4148fb59a148a6dc"`` both match. An empty or missing value never matches.
+    """
+    given = "".join(str(expected or "").split()).lower()
+    return bool(given) and given == key_fingerprint(public_key_hex, grouped=False)
+
+
+class FingerprintMismatchError(ValueError):
+    """The key's fingerprint is not the one the person confirmed. Nothing was pinned."""
+
+    def __init__(self, expected: str, actual: str):
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"The fingerprint you gave ({expected}) does not match this key's "
+            f"fingerprint ({actual}). Nothing was pinned."
+        )
+
+
 def fingerprint_for_private_key(private_key: object) -> str:
     """Fingerprint for a private key object, without a temporary key file."""
     public_key = private_key.public_key().public_bytes(
@@ -692,6 +714,7 @@ class KeyManager:
         trusted_keys_dir: Path,
         trusted_name: str | None = None,
         overwrite: bool = False,
+        expected_fingerprint: str | None = None,
     ) -> Path:
         """
         Copy/convert a public key into the local trust registry.
@@ -705,11 +728,16 @@ class KeyManager:
             trusted_name: Optional name for the trusted key entry. Defaults to
                 the key name or the stem of the provided file path.
             overwrite: Replace an existing trusted key file with the same name.
+            expected_fingerprint: The fingerprint the key's owner confirmed out
+                of band. When given, a key with any other fingerprint is
+                refused before anything is written.
 
         Returns:
             Path to the written trusted key file.
 
         Raises:
+            FingerprintMismatchError: If ``expected_fingerprint`` is given and
+                does not match the key. Nothing is written.
             FileExistsError: If the trusted key already exists and overwrite=False.
             FileNotFoundError: If the source key name or path cannot be found.
             ValueError: If the source file does not contain an Ed25519 public key.
@@ -728,6 +756,13 @@ class KeyManager:
         if len(raw_bytes) != 32:
             raise ValueError(
                 f"Ed25519 public key must be 32 raw bytes (got {len(raw_bytes)})"
+            )
+
+        if expected_fingerprint is not None and not fingerprint_matches(
+            expected_fingerprint, raw_bytes.hex()
+        ):
+            raise FingerprintMismatchError(
+                expected_fingerprint, key_fingerprint(raw_bytes.hex())
             )
 
         target = trusted_keys_dir / f"{name}.pub"
