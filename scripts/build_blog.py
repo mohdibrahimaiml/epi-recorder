@@ -213,16 +213,12 @@ def _header() -> str:
     start = shell.rindex("\n", 0, start) + 1
     end = shell.index('\n\n  <main id="main-content"')
     header = shell[start:end]
-    # The blog is reachable from its own pages; the marketing nav omits it.
+    # The shell carries the one site nav (website/_nav.html via
+    # scripts/apply_nav.py), which already links the blog. Mark it current.
     header = header.replace(
-        '        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>',
-        '        <a href="/blog/" class="z-nav__link">Blog</a>\n'
-        '        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>',
+        '<a href="/blog/" class="z-nav__link">', '<a href="/blog/" class="z-nav__link" aria-current="page">'
     )
-    header = header.replace(
-        '    <a href="/trust">Trust model</a>\n    <a href="/plans">Pricing</a>',
-        '    <a href="/trust">Trust model</a>\n    <a href="/blog/">Blog</a>\n    <a href="/plans">Pricing</a>',
-    )
+    header = header.replace('    <a href="/blog/">Blog</a>', '    <a href="/blog/" aria-current="page">Blog</a>')
     return header
 
 

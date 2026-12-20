@@ -30,22 +30,96 @@
           <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
         </span>
       </a>
+
       <nav aria-label="Primary" class="z-nav">
         <a href="/" class="z-nav__link">Platform</a>
-        <details class="z-nav__menu">
-          <summary class="z-nav__link">Architecture</summary>
-          <div class="z-nav__panel">
-            <a href="/how-it-works">How it works</a>
-            <a href="/decision-record/" aria-current="page">Decision Record</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/how-it-works" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Architecture
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/how-it-works" role="menuitem" class="z-popover__top">
+                <span>All architecture &amp; modules</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Envelope v2 &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Envelope v2 Container</span>
+                      <span class="z-popover__hint">One file: a readable page plus the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Three-Layer Trust</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Stack &amp; Gateway Capture</span>
+                      <span class="z-popover__hint">OpenAI, LangChain, LiteLLM, Proxy</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust#witness" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">EPI Cloud Witness</span>
+                      <span class="z-popover__hint">Independent timestamps and share links</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works#policy" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Policy &amp; Fault Analyzer</span>
+                      <span class="z-popover__hint">Deterministic rule evaluation</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
-        </details>
+        </div>
+
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
         <a href="/verify/" class="z-nav__link">Verify</a>
         <a href="/trust" class="z-nav__link">Trust model</a>
+        <a href="/reviewers" class="z-nav__link">For reviewers</a>
+        <a href="/blog/" class="z-nav__link">Blog</a>
         <a href="/plans" class="z-nav__link">Pricing</a>
         <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
       </nav>
+
       <div style="display:flex;align-items:center;gap:0.5rem">
-        <span id="nav-auth-slot" class="z-nav__auth-desktop"><a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a></span>
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a>
+        </span>
         <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
         <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
       </div>
@@ -53,16 +127,23 @@
     <div class="z-header__gutter-right" aria-hidden="true"></div>
   </header>
 
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
   <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
     <a href="/">Platform</a>
-    <details class="z-mobile-menu__group">
-      <summary>Architecture</summary>
-      <a href="/how-it-works">How it works</a>
-      <a href="/decision-record/" style="color:var(--foreground)">Decision Record</a>
-    </details>
+    <a href="/how-it-works">Architecture</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span> Envelope v2 Container</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span> Three-Layer Trust</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span> Stack &amp; Gateway Capture</a>
+    <a href="/trust#witness" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span> EPI Cloud Witness</a>
+    <a href="/how-it-works#policy" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span> Policy &amp; Fault Analyzer</a>
+    <a href="/use-cases">Use cases</a>
     <a href="/verify/">Verify a .epi file</a>
     <a href="/trust">Trust model</a>
+    <a href="/reviewers">For reviewers</a>
+    <a href="/blog/">Blog</a>
     <a href="/plans">Pricing</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
   </div>
 
