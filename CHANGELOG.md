@@ -4,6 +4,20 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **One nav on every page of epilabs.org.**
+  - Every page now carries the same header from `website/_nav.html`:
+    Platform · Architecture (dropdown) · Use cases · Verify · Trust model ·
+    For reviewers · Blog · Pricing · GitHub · Sign In.
+  - Before, the site had seven different link sets.
+  - `scripts/apply_nav.py` copies the header in and marks the current page
+    (`aria-current="page"`, desktop and mobile); `tests/test_site_nav.py`
+    fails if a page drifts.
+  - The full bar shows from 1200px wide; narrower screens use the Menu
+    button.
+  - The dropdown hints are in plain words.
+
 ### Fixed
 
 - **Site audit fixes (epilabs.org).**

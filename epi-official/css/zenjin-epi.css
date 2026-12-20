@@ -445,7 +445,8 @@ html[data-theme="light"] .z-brand__img--light {
   gap: 1.25rem;
 }
 
-@media (min-width: 48rem) {
+/* The full nav needs ~1200px; below that the Menu button and #mmenu take over. */
+@media (min-width: 75rem) {
   .z-nav {
     display: flex;
   }
@@ -468,6 +469,7 @@ html[data-theme="light"] .z-brand__img--light {
   border-radius: 0.25rem;
   transition: color 0.15s var(--ease-out);
   padding: 0.2rem 0;
+  white-space: nowrap;
 }
 
 .z-nav__link:hover {
@@ -603,7 +605,7 @@ html[data-theme="light"] .z-brand__img--light {
   display: none;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 75rem) {
   .z-nav__auth-desktop {
     display: inline-flex;
   }
@@ -663,8 +665,11 @@ html[data-theme="light"] .z-brand__img--light {
   color: var(--foreground);
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 75rem) {
   .z-burger {
+    display: none;
+  }
+  .z-mobile-menu.open {
     display: none;
   }
 }
@@ -709,6 +714,11 @@ html[data-theme="light"] .z-brand__img--light {
   padding-left: 1.5rem;
   font-size: 0.8125rem;
   color: var(--text-body);
+}
+
+.z-mobile-menu a[aria-current="page"] {
+  color: var(--foreground);
+  background-color: var(--surface-elevated);
 }
 
 .z-mobile-menu a:hover {
