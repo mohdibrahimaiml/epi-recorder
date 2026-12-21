@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIUC-1 logs and approvals for one AI agent, in 5 days | EPI Labs</title>
+  <meta name="description" content="We add the activity logs and human approvals AIUC-1 asks for (E015 and D003) to one of your AI agents, in your code, in 5 days. From $1,500.">
+  <link rel="canonical" href="https://epilabs.org/aiuc-1/">
+  <meta property="og:title" content="AIUC-1 logs and approvals for one AI agent, in 5 days | EPI Labs">
+  <meta property="og:description" content="We add the activity logs and human approvals AIUC-1 asks for (E015 and D003) to one of your AI agents, in your code, in 5 days. From $1,500.">
+  <meta property="og:url" content="https://epilabs.org/aiuc-1/">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0D1117">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"AIUC-1 logs and approvals for one AI agent","url":"https://epilabs.org/aiuc-1/","description":"We add the activity logs and human approvals AIUC-1 asks for (E015 and D003) to one of your AI agents, in your code, in 5 days. From $1,500.","provider":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"},"offers":[{"@type":"Offer","name":"First three customers","price":"1500","priceCurrency":"USD"},{"@type":"Offer","name":"Standard","price":"3000","priceCurrency":"USD"}]}</script>
+  <style>
+    /* Keep long-form prose aligned with the hero's inner padding. */
+    .pa-block { padding-left: 1.5rem; padding-right: 1.5rem; }
+    @media (min-width: 40rem) { .pa-block { padding-left: 2.5rem; padding-right: 2.5rem; } }
+    @media (min-width: 64rem) { .pa-block { padding-left: 3rem; padding-right: 3rem; } }
+  </style>
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/" class="z-nav__link">Platform</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/how-it-works" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Architecture
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/how-it-works" role="menuitem" class="z-popover__top">
+                <span>All architecture &amp; modules</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Envelope v2 &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Envelope v2 Container</span>
+                      <span class="z-popover__hint">One file: a readable page plus the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Three-Layer Trust</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Stack &amp; Gateway Capture</span>
+                      <span class="z-popover__hint">OpenAI, LangChain, LiteLLM, Proxy</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust#witness" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">EPI Cloud Witness</span>
+                      <span class="z-popover__hint">Independent timestamps and share links</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works#policy" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Policy &amp; Fault Analyzer</span>
+                      <span class="z-popover__hint">Deterministic rule evaluation</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/verify/" class="z-nav__link">Verify</a>
+        <a href="/trust" class="z-nav__link">Trust model</a>
+        <a href="/reviewers" class="z-nav__link">For reviewers</a>
+        <a href="/blog/" class="z-nav__link">Blog</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a>
+        </span>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/">Platform</a>
+    <a href="/how-it-works">Architecture</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span> Envelope v2 Container</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span> Three-Layer Trust</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span> Stack &amp; Gateway Capture</a>
+    <a href="/trust#witness" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span> EPI Cloud Witness</a>
+    <a href="/how-it-works#policy" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span> Policy &amp; Fault Analyzer</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/verify/">Verify a .epi file</a>
+    <a href="/trust">Trust model</a>
+    <a href="/reviewers">For reviewers</a>
+    <a href="/blog/">Blog</a>
+    <a href="/plans">Pricing</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="aiuc-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-blur-in z-blur-in--d1">
+            <span class="z-eyebrow">For teams building AI agents</span>
+            <h1 id="aiuc-heading" class="z-h1" style="margin-top:1rem">
+              Get your agent’s logs ready for AIUC-1 <span style="color:var(--acc-envelope)">in 5 days</span>.
+            </h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:38rem">
+              AIUC-1 asks for a log of what your agent did, and for a person’s approval before it takes a sensitive action. We build both into one of your agents, in your code, and give you the evidence to hand to your auditor.
+            </p>
+            <p class="z-body" style="margin-top:1rem;max-width:38rem">
+              <strong style="color:var(--text)">$1,500 each for the first three customers</strong>, in return for a named reference. $3,000 after that.
+            </p>
+            <div style="margin-top:1.75rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+              <a href="#contact" class="z-btn-primary">Ask if your agent fits</a>
+              <a href="#what-you-get" class="z-btn-ghost">See what you get</a>
+            </div>
+            <p class="z-body" style="margin-top:0.9rem;font-size:0.8rem;color:var(--text-muted);max-width:34rem">
+              This covers parts of two AIUC-1 requirements, not the whole standard. We don’t certify, and we can’t promise you will pass.
+            </p>
+          </div>
+          <div class="z-intro-grid__aside z-blur-in z-blur-in--d2">
+            <div class="z-tri-card" style="padding:1.35rem 1.5rem">
+              <div class="z-tri-card__step">Checked against the standard · 22 December 2026</div>
+              <ul style="margin:0.75rem 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:0.55rem;font-size:0.85rem;color:var(--text-secondary)">
+                <li><strong>E015, activity logs</strong>: mandatory for every agent.</li>
+                <li><strong>D003, tool calls</strong>: mandatory for agents that take actions. Human approval for sensitive actions became a core control on 15 October 2026.</li>
+                <li>The next version of AIUC-1 is due on 15 January 2027. We work to the version your audit uses.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="pa-block" style="margin-top:4rem">
+          <span class="z-eyebrow">Coverage</span>
+          <h2 class="z-h2" style="margin-top:1rem">What the standard asks for, and who does what.</h2>
+          <div style="overflow-x:auto;margin-top:1.75rem" tabindex="0" role="region" aria-label="AIUC-1 controls covered">
+            <table style="width:100%;min-width:44rem;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
+              <thead>
+                <tr style="text-align:left;border-bottom:1px solid var(--line)">
+                  <th scope="col" style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:26%">AIUC-1 control</th>
+                  <th scope="col" style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:42%">What we set up</th>
+                  <th scope="col" style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">What stays with you</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid var(--line)">
+                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">E015.1</strong> Activity logging<br><span style="font-size:0.8rem;color:var(--text-muted)">Core</span></td>
+                  <td style="padding:0.7rem 0.6rem">Each run records inputs, steps, outputs and times</td>
+                  <td style="padding:0.7rem 0.6rem">Choosing which runs need a record</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--line)">
+                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">E015.3</strong> Log storage<br><span style="font-size:0.8rem;color:var(--text-muted)">Core</span></td>
+                  <td style="padding:0.7rem 0.6rem">Records go to your own S3-compatible bucket. API keys, emails, phone and card numbers in common formats are masked first</td>
+                  <td style="padding:0.7rem 0.6rem">How long you keep them and who can read them. Names, addresses and free text are not masked automatically</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--line)">
+                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">D003.3</strong> Tool call log<br><span style="font-size:0.8rem;color:var(--text-muted)">Core</span></td>
+                  <td style="padding:0.7rem 0.6rem">Every tool call we connect: tool, version, MCP server, parameters, result and time</td>
+                  <td style="padding:0.7rem 0.6rem">Alerts on unusual use, and connecting tools you add later</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--line)">
+                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">D003.4</strong> Human approval<br><span style="font-size:0.8rem;color:var(--text-muted)">Core</span></td>
+                  <td style="padding:0.7rem 0.6rem">The agent stops before the actions you name, such as a refund or a deletion, and goes ahead only after a named person approves that exact action. The record shows who decided, when, and what they chose</td>
+                  <td style="padding:0.7rem 0.6rem">Naming the actions and the people who approve them. Code that skips the approval step isn’t covered</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--line)">
+                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">E015.2</strong> Agent execution log<br><span style="font-size:0.8rem;color:var(--text-muted)">Optional</span></td>
+                  <td style="padding:0.7rem 0.6rem">Agent name and version, handoffs between agents, and approvals tied to the run</td>
+                  <td style="padding:0.7rem 0.6rem">Deciding whether to include it in your audit</td>
+                </tr>
+                <tr>
+                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">E015.4</strong> Log integrity<br><span style="font-size:0.8rem;color:var(--text-muted)">Optional</span></td>
+                  <td style="padding:0.7rem 0.6rem">Each record is signed and its steps are linked. If a step is edited, removed or moved afterwards, the free verifier reports it</td>
+                  <td style="padding:0.7rem 0.6rem">Looking after your signing key</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="z-body" style="margin-top:1.25rem;max-width:46rem">
+            <strong style="color:var(--text)">Not included:</strong> tool allowlists and rate limits (D003.1 and D003.2), third-party testing, policies, and the audit itself. A record shows what we connected. It can’t show what was never sent to it.
+          </p>
+        </div>
+
+        <div class="pa-block" style="margin-top:4rem">
+          <span class="z-eyebrow">An example</span>
+          <h2 class="z-h2" style="margin-top:1rem">One refund, as your auditor would read it.</h2>
+          <p class="z-body" style="margin-top:1rem;max-width:46rem">
+            Invented data, recorded with the free EPI recorder. The customer’s email address was masked before the record was sealed.
+          </p>
+          <div style="overflow-x:auto;margin-top:1.5rem" tabindex="0" role="region" aria-label="Example refund record">
+            <table style="width:100%;min-width:40rem;border-collapse:collapse;font-size:0.88rem;color:var(--text-secondary)">
+              <thead>
+                <tr style="text-align:left;border-bottom:1px solid var(--line)">
+                  <th scope="col" style="padding:0.6rem;font-weight:600;color:var(--text);width:26%">Step</th>
+                  <th scope="col" style="padding:0.6rem;font-weight:600;color:var(--text);width:50%">What was recorded</th>
+                  <th scope="col" style="padding:0.6rem;font-weight:600;color:var(--text)">Control</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.6rem">Look up the order</td><td style="padding:0.6rem"><code class="k">orders.lookup</code> 2.1.0 on <code class="k">orders-mcp</code>, order 4471: two charges of $240</td><td style="padding:0.6rem">D003.3</td></tr>
+                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.6rem">Hand off to the policy agent</td><td style="padding:0.6rem">Outcome: a person must approve refunds over $200</td><td style="padding:0.6rem">E015.2</td></tr>
+                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.6rem">Ask for approval</td><td style="padding:0.6rem"><code class="k">payments.refund</code>, marked high risk</td><td style="padding:0.6rem">D003.4</td></tr>
+                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.6rem">Approval given</td><td style="padding:0.6rem">R. Mehta signed this exact refund with their own key, before it ran</td><td style="padding:0.6rem">D003.4</td></tr>
+                <tr><td style="padding:0.6rem">Send the refund</td><td style="padding:0.6rem"><code class="k">payments.refund</code> 3.0.2 on <code class="k">payments-mcp</code>, $240: succeeded</td><td style="padding:0.6rem">D003.3</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pa-block" id="what-you-get" style="margin-top:4rem;max-width:46rem;scroll-margin-top:5rem">
+          <span class="z-eyebrow">What you get</span>
+          <h2 class="z-h2" style="margin-top:1rem">Three things, for one agent.</h2>
+          <ol class="z-body" style="margin-top:1.25rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:decimal">
+            <li><strong style="color:var(--text)">The code change.</strong> A pull request in your repository that adds the logging and the approval step. Your team reviews and merges it.</li>
+            <li><strong style="color:var(--text)">A sealed example record.</strong> One real run from your test environment. Your auditor can check it offline, for free, without an account.</li>
+            <li><strong style="color:var(--text)">An evidence sheet.</strong> For each control above: where the code is, what the record shows, and what is still open.</li>
+          </ol>
+          <p class="z-body" style="margin-top:1rem">
+            The recorder is <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">open source</a>, so it keeps working after we finish.
+          </p>
+        </div>
+
+        <div class="pa-block" style="margin-top:4rem;max-width:46rem">
+          <span class="z-eyebrow">The five days</span>
+          <h2 class="z-h2" style="margin-top:1rem">Working days, starting when we have access.</h2>
+          <ol class="z-body" style="margin-top:1.25rem;padding-left:0;list-style:none;display:grid;gap:0.6rem">
+            <li><strong style="color:var(--text)">Day 1:</strong> a call to choose the agent, the actions that need approval, and the people who approve them.</li>
+            <li><strong style="color:var(--text)">Days 2 and 3:</strong> we add logging on a branch.</li>
+            <li><strong style="color:var(--text)">Day 4:</strong> we add the approval step and connect your storage.</li>
+            <li><strong style="color:var(--text)">Day 5:</strong> we run a test case, hand over the evidence sheet and walk your team through it.</li>
+          </ol>
+        </div>
+
+        <div class="pa-block" style="margin-top:4rem;max-width:46rem">
+          <span class="z-eyebrow">Questions</span>
+          <h2 class="z-h2" style="margin-top:1rem">Before you ask.</h2>
+          <div style="margin-top:1.25rem;display:grid;gap:1.25rem">
+            <div><h3 style="font-size:1rem;font-weight:600;color:var(--text)">Will this get us certified?</h3><p class="z-body" style="margin-top:0.35rem">Not by itself. AIUC issues the certificate after an accredited audit and technical testing. We prepare the evidence for the controls listed above, and your auditor decides whether it is enough.</p></div>
+            <div><h3 style="font-size:1rem;font-weight:600;color:var(--text)">Our agent isn’t written in Python. Does that matter?</h3><p class="z-body" style="margin-top:0.35rem">It might. The recorder is a Python package. Tell us your stack and we’ll say whether it fits before you pay anything.</p></div>
+            <div><h3 style="font-size:1rem;font-weight:600;color:var(--text)">How does a person approve an action?</h3><p class="z-body" style="margin-top:0.35rem">They see the exact action and sign it with their own key. Today that is a command-line step. If your team already approves in your own app, we can record that decision instead, but the record will say it was reported by your system, not signed by the person.</p></div>
+            <div><h3 style="font-size:1rem;font-weight:600;color:var(--text)">Do you need our customers’ data?</h3><p class="z-body" style="margin-top:0.35rem">No. We work in your repository and a test environment. Records are stored in your bucket, not ours.</p></div>
+            <div><h3 style="font-size:1rem;font-weight:600;color:var(--text)">No one has asked us for AIUC-1 yet. Should we do this?</h3><p class="z-body" style="margin-top:0.35rem">Probably not yet. Start with the <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">free recorder</a>, and come back when a customer asks.</p></div>
+          </div>
+        </div>
+
+        <div class="z-intro-grid" id="contact" style="margin-top:4rem;scroll-margin-top:5rem">
+          <div class="z-intro-grid__title">
+            <span class="z-eyebrow">Contact</span>
+            <h2 class="z-h2" style="margin-top:1rem">Ask if your agent fits.</h2>
+            <p class="z-body" style="margin-top:1rem;max-width:30rem">
+              Tell us what your agent does and who is asking for AIUC-1. The founder replies within one business day, and says so if this isn’t the right fit.
+            </p>
+          </div>
+          <div class="z-intro-grid__aside">
+            <form class="cform z-form" novalidate>
+              <input type="hidden" name="interest" value="AIUC-1 logs in 5 days (one agent)">
+              <div class="z-form__row">
+                <div>
+                  <label for="cf-name">Name *</label>
+                  <input id="cf-name" name="name" type="text" required autocomplete="name">
+                </div>
+                <div>
+                  <label for="cf-email">Work email *</label>
+                  <input id="cf-email" name="email" type="email" required autocomplete="email">
+                </div>
+              </div>
+              <div>
+                <label for="cf-company">Company</label>
+                <input id="cf-company" name="company" type="text" autocomplete="organization">
+              </div>
+              <div>
+                <label for="cf-message">What does your agent do, and who is asking for AIUC-1? *</label>
+                <textarea id="cf-message" name="message" required placeholder="e.g. It handles refunds for online stores. A US retailer asked for AIUC-1 in a security review."></textarea>
+              </div>
+              <div style="position:absolute;left:-9999px" aria-hidden="true">
+                <label for="cf-website">Website</label>
+                <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+              </div>
+              <div>
+                <button type="submit" class="z-btn-primary">Send message</button>
+              </div>
+              <div class="cf-status" role="status" aria-live="polite"></div>
+              <p class="z-body" style="font-size:0.75rem;color:var(--text-muted)">We use what you send only to reply to you. See the <a href="/privacy" style="text-decoration:underline">privacy policy</a>.</p>
+            </form>
+          </div>
+        </div>
+
+        <div class="pa-block" style="margin-top:3.5rem;max-width:46rem;padding-top:1.5rem;border-top:1px solid var(--line)">
+          <p class="z-body" style="font-size:0.85rem;color:var(--text-muted)">
+            <strong style="color:var(--text-secondary)">Sources:</strong> AIUC-1 <a href="https://standard.aiuc-1.com/accountability/log-model-activity" target="_blank" rel="noopener" style="color:var(--acc)">E015</a>, <a href="https://standard.aiuc-1.com/reliability/restrict-unsafe-tool-calls" target="_blank" rel="noopener" style="color:var(--acc)">D003</a> and <a href="https://standard.aiuc-1.com/changelog" target="_blank" rel="noopener" style="color:var(--acc)">changelog</a>, read on 22 December 2026. “Core” means the standard lists it under “Should include”; “Optional” means “May include”. EPI Labs is not affiliated with AIUC or its accredited auditors.
+          </p>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Solutions</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.12.10</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/contact.js"></script>
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

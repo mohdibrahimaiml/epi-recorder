@@ -110,3 +110,17 @@ def test_the_mirrors_serve_the_same_pages():
             source = (SITE / name).read_bytes()
             served = (REPO / mirror / name).read_bytes()
             assert served == source, f"{mirror}/{name} differs from website/{name}"
+
+
+def test_the_aiuc1_offer_states_its_price_scope_and_limits():
+    """The AIUC-1 service covers parts of two requirements and never promises a certificate."""
+    page = _html("aiuc-1/index.html")
+    assert "$1,500" in page and "$3,000" in page
+    for control in ("E015.1", "E015.3", "D003.3", "D003.4", "E015.2", "E015.4"):
+        assert control in page, control
+    assert "not the whole standard" in page
+    assert "We don’t certify, and we can’t promise you will pass" in page
+    assert "It can’t show what was never sent to it" in page
+    assert "not affiliated with AIUC" in page
+    assert 'src="/js/contact.js"' in page and 'name="interest"' in page
+    assert "https://epilabs.org/aiuc-1/" in (SITE / "sitemap.xml").read_text(encoding="utf-8")
