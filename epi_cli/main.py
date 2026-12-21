@@ -2172,11 +2172,19 @@ def keys(
             raise typer.Exit(1)
 
     elif action == "trust":
+        # Everything typed on the command line, read from a key file or from
+        # an .epi (e.g. its claimed DID) is shown literally: square brackets in
+        # it must not be parsed as Rich markup (dropped text, injected styles,
+        # or a MarkupError traceback instead of the refusal message).
+        from rich.markup import escape as _esc
+
         if from_did:
             # Customer onboarding: resolve once, pin the vendor key locally.
             _did = from_did.strip()
             if not _did.startswith("did:web:"):
-                console.print(f"[red][FAIL] --from-did must be a did:web DID, got:[/red] {_did}")
+                console.print(
+                    f"[red][FAIL] --from-did must be a did:web DID, got:[/red] {_esc(_did)}"
+                )
                 raise typer.Exit(1)
             try:
                 from epi_core.did_web import (
@@ -2198,8 +2206,9 @@ def keys(
                     ]
                     if not _matching:
                         console.print(
-                            f"[bold red][FAIL] Not pinned.[/bold red] No key in {_did} has the "
-                            f"fingerprint you gave ({fingerprint})."
+                            "[bold red][FAIL] Not pinned.[/bold red] "
+                            f"No key in {_esc(_did)} has the "
+                            f"fingerprint you gave ({_esc(fingerprint)})."
                         )
                         console.print(
                             "  Confirm the fingerprint with the vendor by phone before pinning anything."
@@ -2209,14 +2218,14 @@ def keys(
                 else:
                     resolved_hex = extract_ed25519_key(doc)
             except (DidResolutionError, KeyNotFoundError) as e:
-                console.print(f"[red][FAIL] DID resolution failed:[/red] {e}")
+                console.print(f"[red][FAIL] DID resolution failed:[/red] {_esc(str(e))}")
                 console.print(
                     "[dim]Offline? Get the vendor's did.json (or their exported key) out of band "
                     "and pin it with: epi keys trust did.json --name <vendor>[/dim]"
                 )
                 raise typer.Exit(1)
             except Exception as e:
-                console.print(f"[red][FAIL] Error:[/red] {e}")
+                console.print(f"[red][FAIL] Error:[/red] {_esc(str(e))}")
                 raise typer.Exit(1)
             import hashlib as _hashlib
             import tempfile as _tempfile
@@ -2236,14 +2245,17 @@ def keys(
                     expected_fingerprint=fingerprint,
                 )
             except (FileExistsError, FileNotFoundError, ValueError) as e:
-                console.print(f"[red][FAIL] Error:[/red] {e}")
+                console.print(f"[red][FAIL] Error:[/red] {_esc(str(e))}")
                 raise typer.Exit(1)
             finally:
                 try:
                     _hex_path.unlink(missing_ok=True)
                 except Exception:
                     pass
-            console.print(f"\n[bold green][OK] Trusted key from {_did}:[/bold green] {target}")
+            console.print(
+                f"\n[bold green][OK] Trusted key from {_esc(_did)}:[/bold green] "
+                f"{_esc(str(target))}"
+            )
             if fingerprint:
                 # trust_key already refused anything else: this is the key
                 # whose fingerprint was confirmed, so don't ask to check it again.
@@ -2280,7 +2292,8 @@ def keys(
                     "to read you THEIR fingerprint."
                 )
                 console.print(
-                    f'  2. Only if theirs matches a key below: epi keys trust --from-cloud {_slug} '
+                    "  2. Only if theirs matches a key below: "
+                    f"epi keys trust --from-cloud {_esc(_slug)} "
                     '--fingerprint "<the fingerprint the sender read to you>" --name <sender>'
                 )
                 raise typer.Exit(1)
@@ -2294,7 +2307,7 @@ def keys(
                 with _urlreq.urlopen(f"{_base}/o/{_slug}/keys.json", timeout=15) as _res:  # nosec B310
                     _doc = _json.loads(_res.read().decode("utf-8"))
             except Exception as e:
-                console.print(f"[red][FAIL] Could not fetch the key registry:[/red] {e}")
+                console.print(f"[red][FAIL] Could not fetch the key registry:[/red] {_esc(str(e))}")
                 raise typer.Exit(1) from e
             from epi_core.keys import fingerprint_matches as _fp_matches
 
@@ -2331,14 +2344,17 @@ def keys(
                     expected_fingerprint=fingerprint,
                 )
             except (FileExistsError, FileNotFoundError, ValueError) as e:
-                console.print(f"[red][FAIL] Error:[/red] {e}")
+                console.print(f"[red][FAIL] Error:[/red] {_esc(str(e))}")
                 raise typer.Exit(1)
             finally:
                 try:
                     _hex_path.unlink(missing_ok=True)
                 except Exception:
                     pass
-            console.print(f"\n[bold green][OK] Trusted key from {_slug} (cloud registry):[/bold green] {target}")
+            console.print(
+                f"\n[bold green][OK] Trusted key from {_esc(_slug)} (cloud registry):[/bold green] "
+                f"{_esc(str(target))}"
+            )
             console.print(
                 "[dim]Pinned because the fingerprint matched what the sender confirmed — "
                 "not because the registry listed it.[/dim]\n"
@@ -2378,7 +2394,7 @@ def keys(
                             "[bold red][FAIL] Not pinned.[/bold red] The fingerprint you typed "
                             "does NOT match the key that signed this file."
                         )
-                        console.print(f"  You typed:      [bold]{fingerprint}[/bold]")
+                        console.print(f"  You typed:      [bold]{_esc(fingerprint)}[/bold]")
                         console.print(f"  This file's key: [bold]{_file_fp}[/bold]")
                         console.print(
                             "  Do not trust this file. Confirm the sender's fingerprint by phone "
@@ -2395,7 +2411,8 @@ def keys(
                         "you THEIR fingerprint. Do not copy the one above."
                     )
                     console.print(
-                        f'  2. Only if theirs matches: epi keys trust "{key}" --name <sender> '
+                        "  2. Only if theirs matches: "
+                        f'epi keys trust "{_esc(key)}" --name <sender> '
                         '--fingerprint "<the fingerprint the sender read to you>"'
                     )
                     console.print(
@@ -2410,14 +2427,14 @@ def keys(
                     for _p in sorted(Path(trusted_keys_dir).glob("*.pub")):
                         _h = _p.read_text(encoding="utf-8").strip().lower()
                         if _h != _file_pk.strip().lower():
-                            _others.append(f"{_p.stem} ({_key_fp(_h)})")
+                            _others.append(f"{_esc(_p.stem)} ({_key_fp(_h)})")
                     _claimed = ((EPIContainer.read_manifest(source_path).governance or {}).get("did"))
                     if _others:
                         console.print(
                             "[bold yellow]Note:[/bold yellow] you already trust "
                             + ", ".join(_others)
                             + ". This file's key is different"
-                            + (f" although it claims {_claimed}" if _claimed else "")
+                            + (f" although it claims {_esc(str(_claimed))}" if _claimed else "")
                             + ". If this is the same sender, ask why their key changed."
                         )
                 except Exception:
@@ -2454,8 +2471,9 @@ def keys(
                 # carries is exactly how an attacker gets pinned. A real key
                 # rotation comes from the sender, not from a case file.
                 console.print(
-                    f"[red][FAIL] Not replaced.[/red] '{_intended.stem}' is already pinned to a "
-                    "different key, and a case file is not a safe source for a new one."
+                    f"[red][FAIL] Not replaced.[/red] '{_esc(_intended.stem)}' is already "
+                    "pinned to a different key, and a case file is not a safe source for a "
+                    "new one."
                 )
                 console.print(
                     "  If the sender really rotated their key, pin the new key from them: "
@@ -2470,14 +2488,15 @@ def keys(
                 overwrite=overwrite,
                 expected_fingerprint=fingerprint,
             )
-            console.print(f"\n[bold green][OK] Trusted key:[/bold green] {target}")
+            console.print(f"\n[bold green][OK] Trusted key:[/bold green] {_esc(str(target))}")
             try:
                 _new_hex = target.read_text(encoding="utf-8").strip().lower()
                 if _old_hex and _old_hex != _new_hex:
                     from epi_core.keys import key_fingerprint as _kfp
 
                     console.print(
-                        f"  [bold yellow]Replaced[/bold yellow] the key pinned as '{target.stem}': "
+                        "  [bold yellow]Replaced[/bold yellow] the key pinned as "
+                        f"'{_esc(target.stem)}': "
                         f"{_kfp(_old_hex)} → {_kfp(_new_hex)}. Files sealed by the old key no "
                         "longer show IDENTITY PINNED."
                     )
@@ -2500,7 +2519,7 @@ def keys(
                 if _pinned_hex.lower() in revoked_key_hexes(trusted_keys_dir):
                     console.print(
                         "  [yellow]This key is revoked, so files it sealed still FAIL. "
-                        f"Undo the revocation with: epi keys unrevoke {target.stem}[/yellow]"
+                        f"Undo the revocation with: epi keys unrevoke {_esc(target.stem)}[/yellow]"
                     )
             except Exception:
                 pass
@@ -2527,7 +2546,7 @@ def keys(
                 "[bold red][FAIL] Not pinned.[/bold red] The fingerprint you typed does NOT "
                 "match this key."
             )
-            console.print(f"  You typed:      [bold]{e.expected}[/bold]")
+            console.print(f"  You typed:      [bold]{_esc(str(e.expected))}[/bold]")
             console.print(f"  This key:       [bold]{e.actual}[/bold]")
             console.print(
                 "  Do not trust this key. Confirm the sender's fingerprint by phone "
@@ -2535,7 +2554,7 @@ def keys(
             )
             raise typer.Exit(1)
         except (FileExistsError, FileNotFoundError, ValueError) as e:
-            console.print(f"[red][FAIL] Error:[/red] {e}")
+            console.print(f"[red][FAIL] Error:[/red] {_esc(str(e))}")
             raise typer.Exit(1)
 
     elif action == "revoke":

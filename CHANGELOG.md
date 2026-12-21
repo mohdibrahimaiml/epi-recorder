@@ -68,6 +68,14 @@ All notable changes to EPI Recorder are documented here.
   to the sender by phone" as if it were still unchecked; it now says
   "matches the fingerprint you typed". `docs/RECIPIENT-CARD.md` now says
   `--fingerprint` checks the key-file and `--from-did` forms too.
+- **`epi keys trust` and `epi approvers` show what you typed literally.**
+  Typed fingerprints, key paths, `--name`, DIDs, cloud slugs, error messages
+  and the DID an `.epi` file claims were printed as Rich markup. A fingerprint
+  such as `"[/bold] 0000"` crashed the refusal with a `MarkupError` traceback
+  (nothing was pinned, but the explanation was lost); a name like
+  `alice [ops]` was shown as `alice `; a Windows path lost a backslash; and a
+  crafted `.epi` could style text in the trust output through its claimed
+  DID. These values are now escaped, including in `epi approvers list`.
 - **The legacy verify portal's Render deploy works again.** `render.yaml`
   still built the `epi-verify` service with `pip install -e ".[gateway]"`
   after that extra was removed (the gateway moved out of this package), so

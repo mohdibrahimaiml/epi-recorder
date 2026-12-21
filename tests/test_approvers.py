@@ -1253,3 +1253,29 @@ def test_case_level_approval_answers_every_request(tmp_path, capsys, monkeypatch
     _verify_strict(epi_path, allow_warn=True)
 
     assert "missing a response" not in _flat(capsys.readouterr().out)
+
+
+def test_approver_names_with_brackets_are_shown_as_typed(tmp_path: Path) -> None:
+    """Names and roles are printed literally: Rich used to drop "[ops]" as a
+    style tag in both the add confirmation and the list table."""
+    from epi_cli.approvers import app as approvers_app
+
+    private = Ed25519PrivateKey.generate()
+    public_hex = _pub_hex(private)
+    pub_file = tmp_path / "alice.pub"
+    pub_file.write_text(public_hex, encoding="utf-8")
+
+    res = runner.invoke(
+        approvers_app,
+        [
+            "add", str(pub_file), "--name", "alice [ops]", "--role", "[lead]",
+            "--fingerprint", key_fingerprint(public_hex),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert "Pinned approver: alice [ops]" in _flat(res.output)
+
+    res = runner.invoke(approvers_app, ["list"])
+    assert res.exit_code == 0, res.output
+    assert "alice [ops]" in res.output
+    assert "[lead]" in res.output

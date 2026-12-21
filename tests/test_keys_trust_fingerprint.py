@@ -374,3 +374,78 @@ def test_recipient_card_says_fingerprint_checks_every_form() -> None:
     text = _flat(card.read_text(encoding="utf-8"))
     assert "Add the same `--fingerprint` to the first two forms" in text
     assert "a key that does not match it is refused and nothing is pinned" in text
+
+
+# -- typed text is shown literally, never parsed as Rich markup ----------------
+
+# "[/bold]" used to crash Rich with a MarkupError traceback instead of the
+# refusal; "[red]" would have been swallowed as a style.
+BRACKETED = "[/bold] [red]0000"
+
+
+def _no_traceback(res) -> None:
+    assert res.exception is None or isinstance(res.exception, SystemExit), repr(res.exception)
+    assert "Traceback" not in res.output
+    assert "MarkupError" not in res.output
+
+
+def test_a_bracketed_fingerprint_for_a_key_file_is_refused_cleanly(
+    monkeypatch, tmp_path: Path
+) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    source, _hex = _sources(tmp_path)["hex .pub"]
+    res = runner.invoke(
+        cli_app, ["keys", "trust", source, "--name", "vendor", "--fingerprint", BRACKETED]
+    )
+    _no_traceback(res)
+    assert res.exit_code == 1, res.output
+    assert "Not pinned" in res.output
+    assert BRACKETED in _flat(res.output)
+    assert _pins(tmp_path) == []
+
+
+def test_a_bracketed_fingerprint_for_an_epi_is_refused_cleanly(monkeypatch, tmp_path: Path) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    res = runner.invoke(
+        cli_app,
+        ["keys", "trust", str(SAMPLE_EPI), "--name", "demo-sealer", "--fingerprint", BRACKETED],
+    )
+    _no_traceback(res)
+    assert res.exit_code == 1, res.output
+    assert "Not pinned" in res.output
+    assert BRACKETED in _flat(res.output)
+    assert _pins(tmp_path) == []
+
+
+def test_a_bracketed_fingerprint_with_from_did_is_refused_cleanly(
+    monkeypatch, tmp_path: Path
+) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    _p, hex_key = _keypair_for("fp-did")
+    _mock_resolve(monkeypatch, _did_doc(VENDOR_DID, hex_key))
+    res = runner.invoke(
+        cli_app,
+        ["keys", "trust", "--from-did", VENDOR_DID, "--name", "vendor", "--fingerprint", BRACKETED],
+    )
+    _no_traceback(res)
+    assert res.exit_code == 1, res.output
+    assert "Not pinned" in res.output
+    assert f"fingerprint you gave ({BRACKETED})" in _flat(res.output)
+    assert _pins(tmp_path) == []
+
+
+def test_a_bracketed_pin_name_is_printed_as_typed(monkeypatch, tmp_path: Path) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    source, hex_key = _sources(tmp_path)["hex .pub"]
+    res = runner.invoke(
+        cli_app,
+        [
+            "keys", "trust", source, "--name", "vendor[old]",
+            "--fingerprint", key_fingerprint(hex_key),
+        ],
+    )
+    _no_traceback(res)
+    assert res.exit_code == 0, res.output
+    assert (_trusted(tmp_path) / "vendor[old].pub").is_file()
+    # Rich used to drop "[old]" as an unknown style tag.
+    assert "vendor[old].pub" in res.output.replace("\n", "")
