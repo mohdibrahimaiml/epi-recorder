@@ -2244,7 +2244,17 @@ def keys(
                 except Exception:
                     pass
             console.print(f"\n[bold green][OK] Trusted key from {_did}:[/bold green] {target}")
-            console.print(f"  [cyan]Fingerprint (confirm with the vendor):[/cyan] {_fingerprint}")
+            if fingerprint:
+                # trust_key already refused anything else: this is the key
+                # whose fingerprint was confirmed, so don't ask to check it again.
+                console.print(
+                    f"  [cyan]Fingerprint:[/cyan] {_fingerprint}  "
+                    "[green](matches the fingerprint you typed)[/green]"
+                )
+            else:
+                console.print(
+                    f"  [cyan]Fingerprint (confirm with the vendor):[/cyan] {_fingerprint}"
+                )
             console.print(
                 "[dim]Files sealed by any other key now report NOT A KEY YOU TRUST. "
                 "For key rotation, pin each key in the vendor did.json.[/dim]\n"
@@ -2479,7 +2489,11 @@ def keys(
                 _pinned_hex = target.read_text(encoding="utf-8").strip()
                 console.print(
                     f"  [cyan]Fingerprint:[/cyan] {_key_fp(_pinned_hex)}  "
-                    "[dim](read it to the sender by phone; it must match theirs)[/dim]"
+                    + (
+                        "[green](matches the fingerprint you typed)[/green]"
+                        if fingerprint
+                        else "[dim](read it to the sender by phone; it must match theirs)[/dim]"
+                    )
                 )
                 from epi_core.keys import revoked_key_hexes
 

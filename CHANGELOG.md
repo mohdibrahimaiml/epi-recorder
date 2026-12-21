@@ -60,6 +60,14 @@ All notable changes to EPI Recorder are documented here.
   works and prints the fingerprint to read back. `KeyManager.trust_key` takes
   `expected_fingerprint` and raises `FingerprintMismatchError` (a
   `ValueError`) before writing.
+- **A refused `epi keys trust` no longer creates an empty trust folder, and a
+  matched fingerprint says so.** On a first-time machine a wrong
+  `--fingerprint` left an empty `~/.epi/trusted_keys/` behind; the folder is
+  now created only when a key is pinned. When the fingerprint you typed
+  matched (key file, key name or `--from-did`), the success line said "read it
+  to the sender by phone" as if it were still unchecked; it now says
+  "matches the fingerprint you typed". `docs/RECIPIENT-CARD.md` now says
+  `--fingerprint` checks the key-file and `--from-did` forms too.
 - **The legacy verify portal's Render deploy works again.** `render.yaml`
   still built the `epi-verify` service with `pip install -e ".[gateway]"`
   after that extra was removed (the gateway moved out of this package), so
