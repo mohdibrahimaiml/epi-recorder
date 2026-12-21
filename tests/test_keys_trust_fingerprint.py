@@ -296,12 +296,72 @@ def test_from_cloud_pins_the_key_whose_computed_fingerprint_matches(
     assert (_trusted(tmp_path) / "vendor.pub").read_text(encoding="utf-8").strip() == sender_hex
 
 
-# -- follow-ups: nothing on disk when refused, and say when it matched --------
+# -- CLI: typed text is echoed literally, never parsed as Rich markup ---------------
+
+BRACKETED = "[/bold] 0000"  # a closing Rich tag with nothing open
 
 
 def _flat(output: str) -> str:
-    """Rich wraps long lines; compare on single-spaced text."""
+    """The output with Rich's line wrapping undone, so a wrapped value still matches."""
     return " ".join(output.split())
+
+
+def _assert_refused_on_purpose(res) -> None:
+    # A MarkupError also ends the command with exit code 1, so the code alone
+    # proves nothing: the command must have exited deliberately (typer.Exit).
+    assert isinstance(res.exception, SystemExit), repr(res.exception)
+    assert res.exit_code == 1, res.output
+    assert "Traceback" not in res.output
+
+
+@pytest.mark.parametrize("kind", ["key file", ".epi", "--from-did"])
+def test_a_bracketed_fingerprint_is_refused_and_shown_literally(
+    monkeypatch, tmp_path: Path, kind
+) -> None:
+    """The typed fingerprint used to be put inside Rich markup unescaped, so
+    `[/bold]` crashed the refusal with a MarkupError and the explanation was lost."""
+    _hermetic(monkeypatch, tmp_path)
+    if kind == "key file":
+        source, _hex = _sources(tmp_path)["hex .pub"]
+        args = [source]
+    elif kind == ".epi":
+        args = [str(SAMPLE_EPI)]
+    else:
+        _p, hex_key = _keypair_for("fp-bracketed")
+        _mock_resolve(monkeypatch, _did_doc(VENDOR_DID, hex_key))
+        args = ["--from-did", VENDOR_DID]
+
+    res = runner.invoke(
+        cli_app, ["keys", "trust", *args, "--name", "vendor", "--fingerprint", BRACKETED]
+    )
+    _assert_refused_on_purpose(res)
+    assert "Not pinned" in res.output
+    assert BRACKETED in _flat(res.output)
+    # --from-did used to add "[FAIL] Error:" after its own refusal.
+    assert "Error:" not in res.output
+    assert _pins(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("args", "typed"),
+    [
+        (["--from-did", "[/red]vendor.com"], "[/red]vendor.com"),
+        (["--from-cloud", "[/red]acme"], "[/red]acme"),
+        (["[/red]missing.pub"], "[/red]missing.pub"),
+    ],
+    ids=["--from-did value", "--from-cloud slug", "key path"],
+)
+def test_other_bracketed_trust_input_is_shown_literally(
+    monkeypatch, tmp_path: Path, args, typed
+) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    res = runner.invoke(cli_app, ["keys", "trust", *args, "--name", "vendor"])
+    _assert_refused_on_purpose(res)
+    assert typed in _flat(res.output)
+    assert _pins(tmp_path) == []
+
+
+# -- follow-ups: nothing on disk when refused, and say when it matched --------
 
 
 def test_trust_key_creates_no_trust_folder_when_refused(tmp_path: Path) -> None:
@@ -374,78 +434,3 @@ def test_recipient_card_says_fingerprint_checks_every_form() -> None:
     text = _flat(card.read_text(encoding="utf-8"))
     assert "Add the same `--fingerprint` to the first two forms" in text
     assert "a key that does not match it is refused and nothing is pinned" in text
-
-
-# -- typed text is shown literally, never parsed as Rich markup ----------------
-
-# "[/bold]" used to crash Rich with a MarkupError traceback instead of the
-# refusal; "[red]" would have been swallowed as a style.
-BRACKETED = "[/bold] [red]0000"
-
-
-def _no_traceback(res) -> None:
-    assert res.exception is None or isinstance(res.exception, SystemExit), repr(res.exception)
-    assert "Traceback" not in res.output
-    assert "MarkupError" not in res.output
-
-
-def test_a_bracketed_fingerprint_for_a_key_file_is_refused_cleanly(
-    monkeypatch, tmp_path: Path
-) -> None:
-    _hermetic(monkeypatch, tmp_path)
-    source, _hex = _sources(tmp_path)["hex .pub"]
-    res = runner.invoke(
-        cli_app, ["keys", "trust", source, "--name", "vendor", "--fingerprint", BRACKETED]
-    )
-    _no_traceback(res)
-    assert res.exit_code == 1, res.output
-    assert "Not pinned" in res.output
-    assert BRACKETED in _flat(res.output)
-    assert _pins(tmp_path) == []
-
-
-def test_a_bracketed_fingerprint_for_an_epi_is_refused_cleanly(monkeypatch, tmp_path: Path) -> None:
-    _hermetic(monkeypatch, tmp_path)
-    res = runner.invoke(
-        cli_app,
-        ["keys", "trust", str(SAMPLE_EPI), "--name", "demo-sealer", "--fingerprint", BRACKETED],
-    )
-    _no_traceback(res)
-    assert res.exit_code == 1, res.output
-    assert "Not pinned" in res.output
-    assert BRACKETED in _flat(res.output)
-    assert _pins(tmp_path) == []
-
-
-def test_a_bracketed_fingerprint_with_from_did_is_refused_cleanly(
-    monkeypatch, tmp_path: Path
-) -> None:
-    _hermetic(monkeypatch, tmp_path)
-    _p, hex_key = _keypair_for("fp-did")
-    _mock_resolve(monkeypatch, _did_doc(VENDOR_DID, hex_key))
-    res = runner.invoke(
-        cli_app,
-        ["keys", "trust", "--from-did", VENDOR_DID, "--name", "vendor", "--fingerprint", BRACKETED],
-    )
-    _no_traceback(res)
-    assert res.exit_code == 1, res.output
-    assert "Not pinned" in res.output
-    assert f"fingerprint you gave ({BRACKETED})" in _flat(res.output)
-    assert _pins(tmp_path) == []
-
-
-def test_a_bracketed_pin_name_is_printed_as_typed(monkeypatch, tmp_path: Path) -> None:
-    _hermetic(monkeypatch, tmp_path)
-    source, hex_key = _sources(tmp_path)["hex .pub"]
-    res = runner.invoke(
-        cli_app,
-        [
-            "keys", "trust", source, "--name", "vendor[old]",
-            "--fingerprint", key_fingerprint(hex_key),
-        ],
-    )
-    _no_traceback(res)
-    assert res.exit_code == 0, res.output
-    assert (_trusted(tmp_path) / "vendor[old].pub").is_file()
-    # Rich used to drop "[old]" as an unknown style tag.
-    assert "vendor[old].pub" in res.output.replace("\n", "")

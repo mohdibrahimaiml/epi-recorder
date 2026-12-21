@@ -12,7 +12,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
-from rich.markup import escape as _esc
+from rich.markup import escape
 from rich.table import Table
 
 from epi_core.approvers import (
@@ -87,7 +87,7 @@ def _refuse_if_not_separate(keys_dir: Path) -> None:
     if agent_dir is not None and Path(keys_dir).resolve() == agent_dir:
         console.print(
             "[red][FAIL] Refusing: the approver keys directory is the agent keys "
-            f"directory ({_esc(str(agent_dir))}).[/red]"
+            f"directory ({escape(str(agent_dir))}).[/red]"
         )
         console.print(
             "[dim]Set EPI_APPROVER_KEYS_DIR (or unset EPI_KEYS_DIR) so the approver's "
@@ -129,8 +129,8 @@ def add(
         approval_key = _approval_key_for_fingerprint(source, fingerprint)
         if approval_key is None:
             console.print(
-                f"[red][FAIL] Could not read a public key from {_esc(repr(source))}:[/red] "
-                f"{_esc(str(exc))}"
+                f"[red][FAIL] Could not read a public key from {escape(repr(source))}:[/red] "
+                f"{escape(str(exc))}"
             )
             raise typer.Exit(1)
         public_hex = approval_key
@@ -153,8 +153,8 @@ def add(
         )
         console.print(f"  Key fingerprint: [bold]{actual_fp}[/bold]")
         console.print(
-            "  If it matches what they read: "
-            f'epi approvers add "{_esc(source)}" --name {_esc(name)} '
+            "  If it matches what they read: epi approvers add "
+            f'"{escape(source)}" --name {escape(name)} '
             f'--fingerprint "{actual_fp}"'
         )
         raise typer.Exit(1)
@@ -162,27 +162,27 @@ def add(
     reason = reserved_key_reason(public_hex)
     if reason:
         if not force:
-            console.print(f"[red][FAIL] Refusing: {_esc(reason)}.[/red]")
+            console.print(f"[red][FAIL] Refusing: {escape(reason)}.[/red]")
             console.print(
                 "[dim]An approver key must be the person's own key, not the agent's or a "
                 "pinned signer's. Use --force only if you are sure.[/dim]"
             )
             raise typer.Exit(1)
         console.print(
-            f"[bold yellow]Warning:[/bold yellow] pinning a reserved key — {_esc(reason)}."
+            f"[bold yellow]Warning:[/bold yellow] pinning a reserved key — {escape(reason)}."
         )
 
     try:
         path = ApproverRegistry().add(name, public_hex, roles=list(role), overwrite=overwrite)
     except Exception as exc:
         console.print(
-            f"[red][FAIL] Could not pin approver '{_esc(name)}':[/red] {_esc(str(exc))}"
+            f"[red][FAIL] Could not pin approver '{escape(name)}':[/red] {escape(str(exc))}"
         )
         raise typer.Exit(1)
 
-    console.print(f"\n[bold green][OK] Pinned approver:[/bold green] {_esc(name)}")
+    console.print(f"\n[bold green][OK] Pinned approver:[/bold green] {escape(name)}")
     console.print(f"  [cyan]Fingerprint:[/cyan] {actual_fp}")
-    console.print(f"  [cyan]Registry:[/cyan]    {_esc(str(path))}")
+    console.print(f"  [cyan]Registry:[/cyan]    {escape(str(path))}")
 
 
 @app.command("list")
@@ -202,9 +202,9 @@ def list_approvers():
     table.add_column("Added", style="dim")
     for entry in entries:
         table.add_row(
-            _esc(str(entry.get("name", ""))),
+            escape(str(entry.get("name", ""))),
             key_fingerprint(str(entry.get("public_key", ""))),
-            _esc(", ".join(str(r) for r in (entry.get("roles") or []))),
+            escape(", ".join(str(r) for r in (entry.get("roles") or []))),
             str(entry.get("added_at", ""))[:19],
         )
     console.print(table)
@@ -216,9 +216,9 @@ def remove(
 ):
     """Unpin an approver. Files they signed then report signed_unknown_key."""
     if ApproverRegistry().remove(name):
-        console.print(f"[green][OK][/green] Removed approver: {_esc(name)}")
+        console.print(f"[green][OK][/green] Removed approver: {escape(name)}")
     else:
-        console.print(f"[yellow]No approver named '{_esc(name)}'.[/yellow]")
+        console.print(f"[yellow]No approver named '{escape(name)}'.[/yellow]")
         raise typer.Exit(1)
 
 
@@ -247,15 +247,15 @@ def keygen(
         manager = KeyManager(keys_dir=keys_dir)
         private_path, public_path = manager.generate_keypair(name, overwrite=overwrite)
     except Exception as exc:
-        console.print(f"[red][FAIL] Could not generate approver key:[/red] {_esc(str(exc))}")
+        console.print(f"[red][FAIL] Could not generate approver key:[/red] {escape(str(exc))}")
         raise typer.Exit(1)
 
     public_hex = manager.load_public_key(name).hex()
-    console.print(f"\n[bold green][OK] Generated approver key:[/bold green] {_esc(name)}")
+    console.print(f"\n[bold green][OK] Generated approver key:[/bold green] {escape(name)}")
     console.print(
-        f"  [cyan]Private:[/cyan] {_esc(str(private_path))}  [dim](encrypted at rest)[/dim]"
+        f"  [cyan]Private:[/cyan] {escape(str(private_path))}  [dim](encrypted at rest)[/dim]"
     )
-    console.print(f"  [cyan]Public:[/cyan]  {_esc(str(public_path))}")
+    console.print(f"  [cyan]Public:[/cyan]  {escape(str(public_path))}")
     console.print(
         f"  [cyan]Fingerprint:[/cyan] {key_fingerprint(public_hex)}  "
         "[dim](read this to the verifier's admin by phone)[/dim]"
@@ -279,11 +279,13 @@ def link(
         manager = KeyManager(keys_dir=keys_dir)
         signer_path, public_hex = manager.link_external_key(name, uri, overwrite=overwrite)
     except Exception as exc:
-        console.print(f"[red][FAIL] Could not link approver key:[/red] {_esc(str(exc))}")
+        console.print(f"[red][FAIL] Could not link approver key:[/red] {escape(str(exc))}")
         raise typer.Exit(1)
 
     console.print(
-        f"\n[bold green][OK] Linked approver key:[/bold green] {_esc(name)} -> {_esc(uri)}"
+        f"\n[bold green][OK] Linked approver key:[/bold green] {escape(name)} -> {escape(uri)}"
     )
-    console.print(f"  [cyan]Link file:[/cyan]   {_esc(str(signer_path))}  [dim](no secrets)[/dim]")
+    console.print(
+        f"  [cyan]Link file:[/cyan]   {escape(str(signer_path))}  [dim](no secrets)[/dim]"
+    )
     console.print(f"  [cyan]Fingerprint:[/cyan] {key_fingerprint(public_hex)}")

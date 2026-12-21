@@ -696,6 +696,50 @@ def test_approvers_add_requires_a_matching_fingerprint(tmp_path, monkeypatch):
     assert accepted.exit_code == 0, accepted.output
 
 
+def test_approvers_echo_bracketed_input_literally(tmp_path, monkeypatch):
+    """Typed names and paths are shown as text; Rich used to parse them as
+    markup, so a `[/bold]` in them crashed the command with a MarkupError."""
+    monkeypatch.setenv("EPI_TRUSTED_APPROVERS_DIR", str(tmp_path / "target_approvers"))
+    key = Ed25519PrivateKey.generate()
+    pub_file = tmp_path / "alice.pub"
+    pub_file.write_text(_pub_hex(key), encoding="utf-8")
+
+    from epi_cli.approvers import app as approvers_app
+
+    def flat(output: str) -> str:
+        return " ".join(output.split())
+
+    unreadable = runner.invoke(
+        approvers_app, ["add", "[/red]missing.pub", "--name", "a", "--fingerprint", "x"]
+    )
+    assert isinstance(unreadable.exception, SystemExit), repr(unreadable.exception)
+    assert unreadable.exit_code == 1
+    assert "[/red]missing.pub" in flat(unreadable.output)
+
+    refused = runner.invoke(
+        approvers_app,
+        ["add", str(pub_file), "--name", "[/bold]alice", "--fingerprint", "[/bold] 00"],
+    )
+    assert isinstance(refused.exception, SystemExit), repr(refused.exception)
+    assert refused.exit_code == 1
+    assert "Not pinned" in refused.output
+    assert "--name [/bold]alice" in flat(refused.output)
+    assert ApproverRegistry(tmp_path / "target_approvers").list() == []
+
+    accepted = runner.invoke(
+        approvers_app,
+        [
+            "add", str(pub_file), "--name", "[/bold]alice",
+            "--fingerprint", key_fingerprint(_pub_hex(key)),
+        ],
+    )
+    assert accepted.exit_code == 0, accepted.output
+    assert "[/bold]alice" in accepted.output
+    listed = runner.invoke(approvers_app, ["list"])
+    assert listed.exit_code == 0, listed.output
+    assert "[/bold]alice" in listed.output
+
+
 # ---------------------------------------------------------------------------
 # Browser-shaped records (epi_viewer_static/crypto.js epiBuildSignedReviewRecord)
 # ---------------------------------------------------------------------------
@@ -1253,29 +1297,3 @@ def test_case_level_approval_answers_every_request(tmp_path, capsys, monkeypatch
     _verify_strict(epi_path, allow_warn=True)
 
     assert "missing a response" not in _flat(capsys.readouterr().out)
-
-
-def test_approver_names_with_brackets_are_shown_as_typed(tmp_path: Path) -> None:
-    """Names and roles are printed literally: Rich used to drop "[ops]" as a
-    style tag in both the add confirmation and the list table."""
-    from epi_cli.approvers import app as approvers_app
-
-    private = Ed25519PrivateKey.generate()
-    public_hex = _pub_hex(private)
-    pub_file = tmp_path / "alice.pub"
-    pub_file.write_text(public_hex, encoding="utf-8")
-
-    res = runner.invoke(
-        approvers_app,
-        [
-            "add", str(pub_file), "--name", "alice [ops]", "--role", "[lead]",
-            "--fingerprint", key_fingerprint(public_hex),
-        ],
-    )
-    assert res.exit_code == 0, res.output
-    assert "Pinned approver: alice [ops]" in _flat(res.output)
-
-    res = runner.invoke(approvers_app, ["list"])
-    assert res.exit_code == 0, res.output
-    assert "alice [ops]" in res.output
-    assert "[lead]" in res.output

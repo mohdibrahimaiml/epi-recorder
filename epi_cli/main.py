@@ -1869,6 +1869,8 @@ def keys(
     requires --yes, and never deletes keys, trust pins, the seal ledger, witness
     state or configuration.
     """
+    from rich.markup import escape as _esc
+
     from epi_cli.keys import KeyManager, print_keys_table
     from epi_core.keys import FingerprintMismatchError
     from epi_core.trust import TrustRegistry
@@ -2172,12 +2174,6 @@ def keys(
             raise typer.Exit(1)
 
     elif action == "trust":
-        # Everything typed on the command line, read from a key file or from
-        # an .epi (e.g. its claimed DID) is shown literally: square brackets in
-        # it must not be parsed as Rich markup (dropped text, injected styles,
-        # or a MarkupError traceback instead of the refusal message).
-        from rich.markup import escape as _esc
-
         if from_did:
             # Customer onboarding: resolve once, pin the vendor key locally.
             _did = from_did.strip()
@@ -2206,9 +2202,9 @@ def keys(
                     ]
                     if not _matching:
                         console.print(
-                            "[bold red][FAIL] Not pinned.[/bold red] "
-                            f"No key in {_esc(_did)} has the "
-                            f"fingerprint you gave ({_esc(fingerprint)})."
+                            "[bold red][FAIL] Not pinned.[/bold red] No key in "
+                            f"{_esc(_did)} has the fingerprint you gave "
+                            f"({_esc(fingerprint)})."
                         )
                         console.print(
                             "  Confirm the fingerprint with the vendor by phone before pinning anything."
@@ -2224,6 +2220,8 @@ def keys(
                     "and pin it with: epi keys trust did.json --name <vendor>[/dim]"
                 )
                 raise typer.Exit(1)
+            except typer.Exit:
+                raise
             except Exception as e:
                 console.print(f"[red][FAIL] Error:[/red] {_esc(str(e))}")
                 raise typer.Exit(1)
@@ -2292,8 +2290,8 @@ def keys(
                     "to read you THEIR fingerprint."
                 )
                 console.print(
-                    "  2. Only if theirs matches a key below: "
-                    f"epi keys trust --from-cloud {_esc(_slug)} "
+                    "  2. Only if theirs matches a key below: epi keys trust "
+                    f"--from-cloud {_esc(_slug)} "
                     '--fingerprint "<the fingerprint the sender read to you>" --name <sender>'
                 )
                 raise typer.Exit(1)
@@ -2411,8 +2409,8 @@ def keys(
                         "you THEIR fingerprint. Do not copy the one above."
                     )
                     console.print(
-                        "  2. Only if theirs matches: "
-                        f'epi keys trust "{_esc(key)}" --name <sender> '
+                        "  2. Only if theirs matches: epi keys trust "
+                        f'"{_esc(key)}" --name <sender> '
                         '--fingerprint "<the fingerprint the sender read to you>"'
                     )
                     console.print(
@@ -2471,9 +2469,9 @@ def keys(
                 # carries is exactly how an attacker gets pinned. A real key
                 # rotation comes from the sender, not from a case file.
                 console.print(
-                    f"[red][FAIL] Not replaced.[/red] '{_esc(_intended.stem)}' is already "
-                    "pinned to a different key, and a case file is not a safe source for a "
-                    "new one."
+                    "[red][FAIL] Not replaced.[/red] "
+                    f"'{_esc(_intended.stem)}' is already pinned to a "
+                    "different key, and a case file is not a safe source for a new one."
                 )
                 console.print(
                     "  If the sender really rotated their key, pin the new key from them: "
