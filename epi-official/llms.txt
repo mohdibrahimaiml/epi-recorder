@@ -52,6 +52,7 @@ Secrets and common identifiers (API keys, tokens, emails, phone numbers, card nu
 ## Examples
 
 - [Sample decision record](https://epilabs.org/insurance/sample-claim-record): a worked insurance claim example
+- [AIUC-1 logs in 5 days](https://epilabs.org/aiuc-1/): a paid service that adds the activity logs and human approvals AIUC-1 asks for (parts of E015 and D003) to one AI agent; not certification
 - [Prior authorization decision record](https://epilabs.org/health/prior-authorization-decision-record/): what Washington and Arizona require of AI in health-plan denials, and the record that answers it
 - [Sample prior authorization record](https://epilabs.org/health/sample-prior-authorization-record/): an invented request where the AI recommends a denial and a reviewer signs before it is issued, with files to verify the order offline
 - [Forge a log vs .epi](https://epilabs.org/forge-a-log/): why a plain log is not evidence
