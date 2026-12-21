@@ -20,6 +20,14 @@ All notable changes to EPI Recorder are documented here.
 
 ### Fixed
 
+- **Daily production smoke run failed on /reviewers.**
+  - The check looked for "4.9.0", but #442 raised the page's minimum version,
+    so every run since 2026-12-18 failed although the site was fine.
+  - It now checks the "Needs epi-recorder" line, not a version number.
+  - `tests/test_production_smoke_anchors.py` looks for each smoke phrase in
+    the page source under `website/`, so a PR that removes one fails at once.
+    It also refuses a bare version number as a phrase.
+
 - **Site audit fixes (epilabs.org).**
   - `/epi-viewer/` returned 404; it now redirects to `/verify/`, and
     `/epi-viewer/app.js` is still served.

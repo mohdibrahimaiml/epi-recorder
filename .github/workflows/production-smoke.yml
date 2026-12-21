@@ -43,10 +43,15 @@ jobs:
           # Anchors are product claims, not marketing copy. The homepage line
           # moved from "Decision records" to "Decision Record" in the Nov 2026
           # site rewrite; #[259] changed the page, this check had not caught up.
+          # /reviewers used to be checked for "4.9.0", which broke the run when
+          # #442 raised the minimum version. Check the requirement line itself,
+          # not a version number that changes with every release.
+          # tests/test_production_smoke_anchors.py fails a PR that removes any
+          # of these phrases, so the daily run is not the first to notice.
           check https://epilabs.org/ "Decision Record"
           check https://epilabs.org/verify/ "Verify a .epi file"
           check https://epilabs.org/plans "Create a free workspace"
-          check https://epilabs.org/reviewers "4.9.0"
+          check https://epilabs.org/reviewers "Needs epi-recorder"
           check https://epilabs.org/.well-known/did.json '"id"'
           check https://epilabs.org/.well-known/security.txt "Contact:"
 
