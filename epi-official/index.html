@@ -27,7 +27,7 @@
   <link rel="preload" as="image" href="/assets/logo-white.png">
   <link rel="preload" as="image" href="/assets/logo-trimmed.png">
   <link rel="preload" as="image" type="image/webp" href="/assets/cryptographic_visual.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/css/zenjin-epi.css?v=2">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=3">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -820,6 +820,93 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
               Auditors, underwriters, and bank reviewers check the file offline via <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi verify --policy strict</code> or inside a browser tab. Verification is Apache-2.0 and free forever.
             </p>
           </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 7b. INTEGRATIONS GRID -->
+    <div class="z-shell" id="integrations">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="integrations-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Integrations</span>
+            <h2 id="integrations-heading" class="z-h2" style="margin-top:1rem">
+              Your stack stays. The <span class="z-serif-accent" style="color:var(--acc-envelope)">proof</span> is new.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              Connect EPI to the models, frameworks and tests you already use. They all work with the same signed <code style="font-family:var(--font-mono)">.epi</code> record.
+            </p>
+          </div>
+        </div>
+        <ul class="z-int-grid" role="list">
+          <li><a class="z-int-cell" href="/integrations#openai">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#openai"/></svg>OpenAI</span>
+            <span class="z-int-cell__desc">Client wrapper</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#anthropic">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#anthropic"/></svg>Anthropic</span>
+            <span class="z-int-cell__desc">Client wrapper</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#langchain">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#langchain"/></svg>LangChain</span>
+            <span class="z-int-cell__desc">Callback handler</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#mcp">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#mcp"/></svg>MCP</span>
+            <span class="z-int-cell__desc">Server for Claude Desktop and other clients</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#pytest">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#pytest"/></svg>pytest</span>
+            <span class="z-int-cell__desc">One record per failing test</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#github-actions">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#github-actions"/></svg>GitHub Actions</span>
+            <span class="z-int-cell__desc">Create and verify records in CI</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#agt">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#agt"/></svg>Microsoft AGT</span>
+            <span class="z-int-cell__desc">Import and export</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#langgraph">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#langgraph"/></svg>LangGraph</span>
+            <span class="z-int-cell__desc">Checkpoint capture</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#litellm">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#litellm"/></svg>LiteLLM</span>
+            <span class="z-int-cell__desc">Callback for many providers</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#agents">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#agents"/></svg>OpenAI Agents</span>
+            <span class="z-int-cell__desc">Agent run capture</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#opentelemetry">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#opentelemetry"/></svg>OpenTelemetry</span>
+            <span class="z-int-cell__desc">Span exporter</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#gateway">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#gateway"/></svg>HTTP gateway</span>
+            <span class="z-int-cell__desc">Proxy capture, no SDK needed</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+        </ul>
+        <div class="z-int-foot">
+          <p class="z-int-foot__note">Product names and marks belong to their owners. They show compatibility, not partnership or endorsement.</p>
+          <a href="/integrations" class="z-btn-ghost">View all integrations</a>
         </div>
       </section>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
