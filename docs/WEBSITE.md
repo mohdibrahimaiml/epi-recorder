@@ -20,7 +20,6 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 | `/login`, `/account` | Redirect / front door into EPI Cloud |
 | `/status` | Health of EPI Cloud (not Render login) |
 | `/standards` | EU AI Act Annex IV, AIUC-1, SCITT: evidence input, not a certificate |
-| `/aiuc-1/` | Service offer: AIUC-1 logging and approvals (parts of E015 and D003) for one agent in 5 days. $1,500 each for the first three customers, then $3,000, invoiced directly. Not certification |
 | `/privacy`, `/terms`, `/refund` | Legal |
 
 ## Edit rules
