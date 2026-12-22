@@ -9,7 +9,7 @@
   <meta property="og:description" content="Wire EPI into OpenAI, Anthropic, LangChain, LangGraph, LiteLLM, OpenTelemetry, pytest, and AGT. Capture agent runs into sealed .epi files.">
   <link rel="canonical" href="https://epilabs.org/integrations">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=3">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://epilabs.org/integrations">
   <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
@@ -152,11 +152,74 @@
       <header class="z-intro-grid__title z-blur-in z-blur-in--d1" style="border-right:0">
             <span class="z-eyebrow">Integrations</span>
             <h1 class="z-h1" style="margin-top:1rem">Capture from your stack</h1>
-            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">EPI does not replace your agent framework. It wraps or hooks the run so steps land in a sealed <code class='k'>.epi</code>. Core package is Python 3.11+. The OpenAI and Anthropic wrappers, the LangChain callback and the pytest plugin are free; the other framework adapters (LangGraph, LiteLLM, OpenTelemetry), guardrails and the gateway ship with the <code class="k">epi-enterprise</code> package (Growth, Enterprise and the full engagement).</p>
+            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">EPI does not replace your agent framework. It wraps or hooks the run so steps land in a sealed <code class='k'>.epi</code>. Core package is Python 3.11+. The OpenAI and Anthropic wrappers, the LangChain callback, the MCP server, the pytest plugin, the GitHub Actions and AGT import/export are free; the other framework adapters (LangGraph, LiteLLM, OpenAI Agents, OpenTelemetry), guardrails and the gateway ship with the <code class="k">epi-enterprise</code> package (Growth, Enterprise and the full engagement).</p>
       </header>
+      <ul class="z-int-grid" role="list">
+        <li><a class="z-int-cell" href="#openai">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#openai"/></svg>OpenAI</span>
+          <span class="z-int-cell__desc">Client wrapper</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#anthropic">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#anthropic"/></svg>Anthropic</span>
+          <span class="z-int-cell__desc">Client wrapper</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#langchain">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#langchain"/></svg>LangChain</span>
+          <span class="z-int-cell__desc">Callback handler</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#mcp">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#mcp"/></svg>MCP</span>
+          <span class="z-int-cell__desc">Server for Claude Desktop and other clients</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#pytest">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#pytest"/></svg>pytest</span>
+          <span class="z-int-cell__desc">One record per failing test</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#github-actions">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#github-actions"/></svg>GitHub Actions</span>
+          <span class="z-int-cell__desc">Create and verify records in CI</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#agt">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#agt"/></svg>Microsoft AGT</span>
+          <span class="z-int-cell__desc">Import and export</span>
+          <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#langgraph">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#langgraph"/></svg>LangGraph</span>
+          <span class="z-int-cell__desc">Checkpoint capture</span>
+          <span class="z-int-cell__tag">Paid plan</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#litellm">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#litellm"/></svg>LiteLLM</span>
+          <span class="z-int-cell__desc">Callback for many providers</span>
+          <span class="z-int-cell__tag">Paid plan</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#agents">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#agents"/></svg>OpenAI Agents</span>
+          <span class="z-int-cell__desc">Agent run capture</span>
+          <span class="z-int-cell__tag">Paid plan</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#opentelemetry">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#opentelemetry"/></svg>OpenTelemetry</span>
+          <span class="z-int-cell__desc">Span exporter</span>
+          <span class="z-int-cell__tag">Paid plan</span>
+        </a></li>
+        <li><a class="z-int-cell" href="#gateway">
+          <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#gateway"/></svg>HTTP gateway</span>
+          <span class="z-int-cell__desc">Proxy capture, no SDK needed</span>
+          <span class="z-int-cell__tag">Paid plan</span>
+        </a></li>
+      </ul>
+      <div class="z-int-foot"><p class="z-int-foot__note">Product names and marks belong to their owners. They show compatibility, not partnership or endorsement.</p></div>
       <div style="padding:2.5rem clamp(1.5rem, 5vw, 3rem) 4rem">
         <div style="max-width:46rem">
-<table class="z-body" style="margin-top:1rem;border-collapse:collapse;width:100%;font-size:0.85rem"><tr><td style="font-weight:600;color:var(--foreground)">OpenAI</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">wrap_openai(OpenAI())</code> — chat capture, streaming-aware paths with known limits.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">Anthropic</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">wrap_anthropic(...)</code> — same wrap pattern for Messages API.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">LiteLLM</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Global callbacks via <code style="font-family:var(--font-mono);font-size:0.9em">enable_epi</code> for multi-provider routing. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">LangChain</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">EpiCallbackHandler(session)</code> (from <code style="font-family:var(--font-mono);font-size:0.9em">epi_recorder.adapters.langchain</code>) inside <code style="font-family:var(--font-mono);font-size:0.9em">with record(...) as session</code>.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">LangGraph</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Checkpoint / <code style="font-family:var(--font-mono);font-size:0.9em">record_langgraph</code> helpers. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">OpenTelemetry</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">EPISpanExporter</code> — bridge spans into steps. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">pytest</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">pytest --epi</code> plugin — evidence from tests / CI.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">AGT</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Import/export adapters for AGT-shaped traces.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">Guardrails</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Optional bridge package for guardrail events. <strong>epi-enterprise.</strong></td></tr><tr><td style="font-weight:600;color:var(--foreground)">Gateway proxy</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Self-host LLM proxy capture via <code style="font-family:var(--font-mono);font-size:0.9em">epi gateway</code>. <strong>epi-enterprise.</strong></td></tr></table>
+<table class="z-body z-int-table" style="margin-top:1rem;border-collapse:collapse;width:100%;font-size:0.85rem"><tr id="openai"><td style="font-weight:600;color:var(--foreground)">OpenAI</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">wrap_openai(OpenAI())</code> — chat capture, streaming-aware paths with known limits.</td></tr><tr id="anthropic"><td style="font-weight:600;color:var(--foreground)">Anthropic</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">wrap_anthropic(...)</code> — same wrap pattern for Messages API.</td></tr><tr id="litellm"><td style="font-weight:600;color:var(--foreground)">LiteLLM</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Global callbacks via <code style="font-family:var(--font-mono);font-size:0.9em">enable_epi</code> for multi-provider routing. <strong>epi-enterprise.</strong></td></tr><tr id="langchain"><td style="font-weight:600;color:var(--foreground)">LangChain</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">EpiCallbackHandler(session)</code> (from <code style="font-family:var(--font-mono);font-size:0.9em">epi_recorder.adapters.langchain</code>) inside <code style="font-family:var(--font-mono);font-size:0.9em">with record(...) as session</code>.</td></tr><tr id="langgraph"><td style="font-weight:600;color:var(--foreground)">LangGraph</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Checkpoint / <code style="font-family:var(--font-mono);font-size:0.9em">record_langgraph</code> helpers. <strong>epi-enterprise.</strong></td></tr><tr id="agents"><td style="font-weight:600;color:var(--foreground)">OpenAI Agents</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Adapter for the OpenAI Agents SDK. <strong>epi-enterprise.</strong></td></tr><tr id="opentelemetry"><td style="font-weight:600;color:var(--foreground)">OpenTelemetry</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">EPISpanExporter</code> — bridge spans into steps. <strong>epi-enterprise.</strong></td></tr><tr id="pytest"><td style="font-weight:600;color:var(--foreground)">pytest</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">pytest --epi</code> plugin — evidence from tests / CI.</td></tr><tr id="github-actions"><td style="font-weight:600;color:var(--foreground)">GitHub Actions</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">mohdibrahimaiml/epi-recorder</code> creates records from pytest runs; <code style="font-family:var(--font-mono);font-size:0.9em">.github/actions/verify-epi</code> checks them.</td></tr><tr id="mcp"><td style="font-weight:600;color:var(--foreground)">MCP</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top"><code style="font-family:var(--font-mono);font-size:0.9em">uvx epi-recorder-mcp</code>: seal and verify from Claude Desktop or any MCP client.</td></tr><tr id="agt"><td style="font-weight:600;color:var(--foreground)">AGT</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Import/export adapters for AGT-shaped traces.</td></tr><tr><td style="font-weight:600;color:var(--foreground)">Guardrails</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Optional bridge package for guardrail events. <strong>epi-enterprise.</strong></td></tr><tr id="gateway"><td style="font-weight:600;color:var(--foreground)">Gateway proxy</td><td style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-grid);vertical-align:top">Self-host LLM proxy capture via <code style="font-family:var(--font-mono);font-size:0.9em">epi gateway</code>. <strong>epi-enterprise.</strong></td></tr></table>
 <h2 class="z-h2" style="margin-top:2.75rem">Minimal path</h2>
 <pre tabindex="0" style="margin-top:1rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;line-height:1.6;color:var(--text-secondary);background:var(--stage);padding:1rem;border:1px solid var(--border-grid)">pip install epi-recorder
 # optional: pip install epi-recorder[openai]
