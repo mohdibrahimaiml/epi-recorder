@@ -156,7 +156,7 @@ If a numeric or dashed field must be preserved (for example `order_id` or `amoun
 allowlist_fields = ["order_id", "amount_paise"]
 ```
 
-A bare 15- or 16-digit number is redacted as a card only when it passes the card checksum, which about 1 in 10 arbitrary numbers do by chance. For blockchain or other atomic-unit amounts, record a typed value in fixed-width hex, which is never mistaken for a card:
+A bare 15- or 16-digit number is redacted as a card only when it passes the card checksum, which about 1 in 10 arbitrary numbers do by chance. A mistyped card number usually fails it, so it is kept unless it is grouped with spaces or dashes or its field is named like `card_number`. For blockchain or other atomic-unit amounts, record a typed value in fixed-width hex, which is never mistaken for a card:
 
 ```python
 {"type": "uint256", "encoding": "hex", "value": "0x" + format(amount, "064x")}

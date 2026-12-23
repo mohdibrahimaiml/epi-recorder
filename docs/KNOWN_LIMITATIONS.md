@@ -490,6 +490,21 @@ Through **4.4.1** (last PyPI release before 4.4.3), `RecordingContext.add_step` 
 
 ---
 
+## Card-number redaction is a checksum guess (changed in 4.12.11)
+
+A bare 15- or 16-digit number is redacted as a card only when it passes the
+Luhn checksum, or when its field is named like `card_number`. Both kinds of
+mistake remain possible:
+
+- **A mistyped card number can stay in the file.** Written without separators
+  in free text, it fails the checksum and is kept.
+- **An amount can still be hidden.** About 1 in 10 arbitrary 15/16-digit
+  numbers pass by chance. Record exact amounts as fixed-width hex
+  ([USER-GUIDE.md](./USER-GUIDE.md)).
+
+Through 4.12.10 every bare 15/16-digit number was redacted. A value redacted
+in an existing file cannot be recovered.
+
 ## Release rule: strict mode for deliverables
 
 Release deliverables (claims, insurer/bank/audit handoff, release gates) must use:
@@ -634,6 +649,7 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
+2026-12-23 — card-number redaction uses the Luhn checksum for bare numbers (4.12.11); both remaining kinds of mistake documented.
 2026-10-22 — red-team F-01/F-02: display layer bound to the signed `file_manifest`; viewer no longer paints a verdict it cannot support. Red-team F-13: `--policy strict` FAILs a file with no step hash chain.
 2026-10-11 — customer witness on every seal (`epi-witness/v1`, outbox + `epi witness flush/status`, `epi verify --witness-log`).
 2026-10-10 — RFC 3161 offline validation in `epi verify` (4.6.0): imprint, CMS signature, critical timeStamping EKU, chain to pinned roots; legacy tokens presence-only; no revocation checks; viewer still presence-only.

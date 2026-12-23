@@ -32,6 +32,9 @@ All notable changes to EPI Recorder are documented here.
     are still always redacted.
   - Fields named like `card_number` or `cc_number` keep a 15/16-digit value
     redacted even when the check fails, and now also when it is an integer.
+  - Trade-off: a mistyped card number written without separators is no longer
+    redacted in free text, because it fails the check.
+  - Amounts already redacted in existing files cannot be recovered.
   - About 1 in 10 arbitrary 15/16-digit numbers pass the check by chance. To
     keep an amount exactly, record it as fixed-width hex or list its field in
     `redaction.allowlist_fields`.

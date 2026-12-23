@@ -5,6 +5,27 @@ verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
 
+## Upgrading to 4.12.11
+
+**Old `.epi` files verify exactly as before**, and 4.12.10 can verify files
+sealed by 4.12.11. No re-seal and no configuration change is needed.
+
+- **Fewer amounts are redacted.** A bare 15- or 16-digit number, such as the
+  payment amount `5000000000000000`, is now redacted as a card only when it
+  passes the card checksum. A test that expects such an amount to be redacted
+  needs updating.
+- **An amount already redacted in an old file cannot be recovered.** The
+  original value was never stored.
+- **A mistyped card number may now be kept.** A bare number that fails the
+  checksum is redacted only in a field named like `card_number`. Numbers
+  grouped with spaces or dashes are always redacted.
+- **About 1 in 10 arbitrary 15/16-digit numbers still pass by chance.** To keep
+  an amount exactly, record it as fixed-width hex; see
+  [USER-GUIDE.md](./USER-GUIDE.md).
+- **`epi keys trust --fingerprint` now refuses any key that does not match**, and
+  exits 1. Before, it was ignored for key files and `--from-did`. A script that
+  passes a wrong fingerprint will now stop.
+
 ## Upgrading to 4.7
 
 **Old `.epi` files verify exactly as before** — same verdicts, same policy, no
