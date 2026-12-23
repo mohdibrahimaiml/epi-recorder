@@ -1,6 +1,6 @@
 # EPI Labs sub-processors
 
-**Product version:** 4.12.11. Last reviewed: 2026-12-06. Related:
+**Product version:** 4.12.12. Last reviewed: 2026-12-06. Related:
 [DPA](./DPA.md), [DATA-RETENTION](./DATA-RETENTION.md), [CLOUD](./CLOUD.md),
 [trust pack](./trust/README.md).
 

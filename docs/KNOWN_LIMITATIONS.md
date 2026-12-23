@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.12.11**.
-Published on PyPI: **4.12.11** (23 Dec 2026, UTC).
+Current release line: **4.12.12**.
+Published on PyPI: **4.12.11** (23 Dec 2026, UTC); **4.12.12 publish pending**.
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -363,8 +363,8 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.12.11**, published on PyPI: **4.12.11** (23 Dec
-2026, UTC), through **Trusted Publishing**. Both files carry **PEP 740
+Current release line: **4.12.12**, published on PyPI: **4.12.11** (23 Dec
+2026, UTC); **4.12.12 publish pending**, through **Trusted Publishing**. Both files carry **PEP 740
 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
 (HTTP 200). The `v4.11.0` tag was created by the Cut release workflow and is
@@ -501,6 +501,12 @@ mistake remain possible:
 - **An amount can still be hidden.** About 1 in 10 arbitrary 15/16-digit
   numbers pass by chance. Record exact amounts as fixed-width hex
   ([USER-GUIDE.md](./USER-GUIDE.md)).
+
+A standard UUID (8-4-4-4-12 hex digits) is never redacted as a card or Aadhaar
+number (since 4.12.12). Through 4.12.11 about 1 in 660 random UUIDs lost some
+digits. A UUID joined directly to other letters or digits (`id00000000-...`)
+is not recognised; separate it with a space, `-`, `_` or `:`. Any
+number written in exactly this shape is treated as a UUID.
 
 Through 4.12.10 every bare 15/16-digit number was redacted. A value redacted
 in an existing file cannot be recovered.
@@ -649,6 +655,7 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
+2026-12-23 — standard UUIDs are no longer redacted as card or Aadhaar numbers (4.12.12).
 2026-12-23 — card-number redaction uses the Luhn checksum for bare numbers (4.12.11); both remaining kinds of mistake documented.
 2026-10-22 — red-team F-01/F-02: display layer bound to the signed `file_manifest`; viewer no longer paints a verdict it cannot support. Red-team F-13: `--policy strict` FAILs a file with no step hash chain.
 2026-10-11 — customer witness on every seal (`epi-witness/v1`, outbox + `epi witness flush/status`, `epi verify --witness-log`).

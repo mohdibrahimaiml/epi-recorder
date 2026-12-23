@@ -1,6 +1,6 @@
 # Use `pytest --epi` for Agent Regressions
 
-**Product version:** 4.12.11.
+**Product version:** 4.12.12.
 
 `pytest --epi` is the fastest way to turn a failing AI test into a portable repro artifact.
 

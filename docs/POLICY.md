@@ -1,6 +1,6 @@
 # EPI Policy Guide
 
-**Version:** 4.12.11  
+**Version:** 4.12.12  
 **Docs map:** [README.md](./README.md) · **Verifier contract:** [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md)
 
 `epi_policy.json` is the rulebook for an AI workflow.
