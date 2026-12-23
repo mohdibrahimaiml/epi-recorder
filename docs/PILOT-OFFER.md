@@ -16,6 +16,8 @@ Today the answer is logs, a PDF, screenshots, or a promise. The reviewer cannot 
 
 We produce the record, and leave your customer a copy they can check themselves. If the file is rewritten afterwards, their copy catches it — even if your key still signs the new one.
 
+This is an **optional service** for teams that want us to do the work. You don't need it to use EPI: EPI Cloud Startup is $500 a month and includes setup help for one workflow ([plans](https://epilabs.org/plans)).
+
 ## Two ways to start
 
 ### 1. Readiness assessment — $5,000

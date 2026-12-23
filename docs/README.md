@@ -1,6 +1,6 @@
 # EPI documentation
 
-**Product version in this repo: 4.12.5** (see `pyproject.toml`).  
+**Product version:** 4.12.11.  
 PyPI can lag the git tag — confirm with `pip index versions epi-recorder` or `epi --version`.
 
 **License:** Apache-2.0 from 4.10.0; versions up to 4.9.0 are MIT (root `LICENSE`, `NOTICE`).  
@@ -19,7 +19,7 @@ This folder has four kinds of files. Only the first kind is current product docu
 
 | Kind | What it is | How to treat it |
 |------------------|-----------------|-----------------|
-| **Product docs** | Recorder, Cloud, website — kept at 4.12.5 | Canonical |
+| **Product docs** | Recorder, Cloud, website — kept at the current version | Canonical |
 | **How-to** | pytest, local review, AGT, identity | Canonical if linked below |
 | **Legacy hosted** | ChatGPT / Claude / MCP on Render | Real leftover services, **not** EPI Cloud |
 | **Spec / RFC / design** | Wire format, frozen RFCs, design notes | Not a user guide; version in the file may be historical |
@@ -136,13 +136,13 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [AGT-EXPORT.md](./AGT-EXPORT.md) | Export `.epi` to AGT-shaped JSON (read-only; does not change the seal) |
 | [TELEMETRY-PRIVACY.md](./TELEMETRY-PRIVACY.md) | Opt-in telemetry (off by default) |
 | [PILOT-GUIDE.md](./PILOT-GUIDE.md) | Run a bank pilot in a day (for the AI vendor) |
-| [PILOT-OFFER.md](./PILOT-OFFER.md) | What the paid assessment and engagement include |
+| [PILOT-OFFER.md](./PILOT-OFFER.md) | The optional AI vendor review service: what the assessment and engagement include |
 | [MCP-DOCKER.md](./MCP-DOCKER.md) | Run the stdio MCP server in Docker |
 | [WINDOWS-DISTRIBUTION.md](./WINDOWS-DISTRIBUTION.md) | Windows installers: who gets which build and who signs it |
 | [RELEASING.md](./RELEASING.md) | How a PyPI release is published (signed tags required) |
 | [User journey](../scripts/user_journey/README.md) | Install EPI fresh and use it like a real person, in one command, with a report |
 | [ROADMAP.md](./ROADMAP.md) | Committed vs considering vs out of scope (no dates) |
-| [MIGRATION.md](./MIGRATION.md) | What old `.epi` files and old recorders do under 4.12.5 |
+| [MIGRATION.md](./MIGRATION.md) | What old `.epi` files and old recorders do under the current version, and what changes when you upgrade |
 | [GOVERNANCE.md](./GOVERNANCE.md) | Who decides, how releases work, commercial terms map |
 | [EPI_MASTER_DOCUMENTATION.md](./EPI_MASTER_DOCUMENTATION.md) | Bank / procurement briefing |
 | [EPI-CODEBASE-WALKTHROUGH.md](./EPI-CODEBASE-WALKTHROUGH.md) | Engineers mapping the repo |

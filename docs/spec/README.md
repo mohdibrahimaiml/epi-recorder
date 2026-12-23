@@ -1,6 +1,6 @@
 # EPI File Format Specification
 
-**Status:** Open Standard | **Version:** 4.12.8 | **Date:** 2026-12
+**Product version:** 4.12.11. **Status:** Open Standard
 
 This directory is the **wire format**, not the product user guide. Start at [../README.md](../README.md) or [../USER-GUIDE.md](../USER-GUIDE.md) for how to record and verify.
 

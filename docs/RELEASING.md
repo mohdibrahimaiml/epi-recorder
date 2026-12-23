@@ -1,13 +1,18 @@
 # Releasing epi-recorder
 
-**4.12.11 status (23 Dec 2026): prepared, publish pending.** Patch release:
+**4.12.11 status (23 Dec 2026): published.** Patch release:
 bare 15/16-digit numbers are redacted as cards only when they pass the Luhn
 check, so atomic-unit payment amounts survive. Also ships #466
 (`epi keys trust --fingerprint` checked for every kind of key), #470 (typed
 text shown literally), #460 (portal extra), #461 and #462 (MCP consent page
-and connector-sealed records in the viewer). Tag `v4.12.11` on the release
-commit will create the GitHub Release and publish `epi-recorder` and
-`epi-recorder-mcp` through Trusted Publishing.
+and connector-sealed records in the viewer). Tag `v4.12.11` on
+`dffd88a2`, created by **Cut release** (not signed with the maintainer key);
+`epi-recorder` 4.12.11 (both provenance endpoints return 200) and
+`epi-recorder-mcp` 4.12.11 are on PyPI through Trusted Publishing. The MCP
+Registry lists 4.12.11 as latest and its bundle SHA-256 matches the release
+asset. Wait a few minutes after publishing before starting **User journey**
+with `install=pypi`: a run started within a minute failed on macOS because
+PyPI did not list the new version to that runner yet.
 
 **4.12.10 status (17 Dec 2026): published.** Patch release: removes the
 false 'No trusted timestamp' warning the MCP server showed on every seal
