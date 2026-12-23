@@ -455,12 +455,13 @@ _PATTERN_VALIDATORS = {
 }
 
 
-# A UUID's all-digit groups can look like a card or Aadhaar number
+# Any 8-4-4-4-12 identifier counts, whatever its version bits (nil, test and
+# Microsoft GUIDs included). A UUID's all-digit groups can look like a card or Aadhaar number
 # (``00000000-0000-4000-8000-000000000001``), so those patterns are applied to
 # the text around a UUID and never inside it.
 _UUID_RE = re.compile(
     r"(?<![0-9A-Za-z])"
-    r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})"
+    r"([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})"
     r"(?![0-9A-Za-z])"
 )
 _UUID_SAFE_PATTERNS = frozenset({"Credit card number", "American Express", "Aadhaar number"})

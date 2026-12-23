@@ -300,6 +300,9 @@ def test_other_values_near_card_names_are_kept(key, value):
         "urn:uuid:00000000-0000-4000-8000-000000000001",
         "decision 00000000-0000-7000-8000-000000000001 approved",
         "abcdefab-2345-4123-9012-abcdefabcdef",
+        "00000000-0000-0000-0000-000000000000",
+        "00000000-0000-0000-0000-000000000001",
+        "12345678-1234-1234-C234-123456789012",
     ],
 )
 def test_uuids_are_not_redacted(value):
