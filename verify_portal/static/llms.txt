@@ -64,7 +64,7 @@ Secrets and common identifiers (API keys, tokens, emails, phone numbers, card nu
 
 ## Optional
 
-- [Plans](https://epilabs.org/plans): paid assessment and engagement
+- [Plans](https://epilabs.org/plans): open source is free; EPI Cloud Startup $500/month with setup help for one workflow; Growth $2,000/month; Enterprise from $40,000/year; an optional AI vendor review service
 - [Licensing](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/LICENSING.md): the exact open-core boundary
 - [PyPI](https://pypi.org/project/epi-recorder/)
 - [GitHub](https://github.com/mohdibrahimaiml/epi-recorder)
