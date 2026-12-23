@@ -1,9 +1,18 @@
 # Releasing epi-recorder
 
-**4.12.12 status (23 Dec 2026): prepared, publish pending.** Patch release:
-standard UUIDs are no longer redacted as card or Aadhaar numbers. Tag
-`v4.12.12` on the release commit will create the GitHub Release and publish
-`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+**4.12.12 status (23 Dec 2026): published.** Patch release: standard UUIDs
+are no longer redacted as card or Aadhaar numbers (#478). Tag `v4.12.12` on
+`c20a0d3f`, created by **Cut release** (not signed with the maintainer key);
+`epi-recorder` 4.12.12 (both provenance endpoints return 200) and
+`epi-recorder-mcp` 4.12.12 are on PyPI through Trusted Publishing. The SBOM
+and `epi-recorder-mcp-4.12.12.mcpb` are attached, and the MCP Registry lists
+4.12.12 as latest with a bundle SHA-256 that matches the release asset. The
+user journey passed against PyPI 4.12.12 (`install=pypi`) on Ubuntu, Windows
+and macOS. The Windows installer was still building when this was written;
+check the release page for `epi-setup-4.12.12.exe`. The first
+`publish-mcp-pypi.yml` run failed in the bundle job because PyPI did not list
+the new recorder to that runner yet; re-running the failed job passed. Wait a
+few minutes after the PyPI upload before starting it.
 
 **4.12.11 status (23 Dec 2026): published.** Patch release:
 bare 15/16-digit numbers are redacted as cards only when they pass the Luhn
