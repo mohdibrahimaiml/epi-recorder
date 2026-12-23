@@ -139,6 +139,46 @@ DEFAULT_REDACTION_PATTERNS = [
     ),
 ]
 
+# Three built-ins open with ``\b`` plus a repeated character class (the
+# credential / token key name, the email local part). ``re`` retries them at
+# every word boundary and rescans the rest of the run each time, which is
+# quadratic on long unbroken text such as ``1111-1111-...``. A later start in
+# the same run can only reach a subset of what the first one reached, so when
+# the first boundary fails the whole run can be skipped. This holds only while
+# the pattern keeps that shape and its head class matches the class here.
+def _run_head(char_class: str) -> Tuple[re.Pattern, re.Pattern]:
+    return (
+        re.compile(rf"\b(?={char_class})", re.IGNORECASE),
+        re.compile(rf"{char_class}*", re.IGNORECASE),
+    )
+
+
+_KEY_NAME_HEAD = _run_head(r"[\w.-]")
+_EMAIL_HEAD = _run_head(r"[A-Z0-9._%+-]")
+_RUN_HEADS = {
+    pattern: _EMAIL_HEAD if description == "Email address" else _KEY_NAME_HEAD
+    for pattern, description in DEFAULT_REDACTION_PATTERNS
+    if description
+    in {"Credential assignment (unquoted)", "Token assignment (unquoted)", "Email address"}
+}
+
+
+def _sub_once_per_run(pattern: re.Pattern, repl, text: str) -> str:
+    """``pattern.sub(repl, text)`` for a pattern in _RUN_HEADS, in linear time."""
+    boundary, run = _RUN_HEADS[pattern.pattern]
+    parts: list[str] = []
+    copied = pos = 0
+    while (start := boundary.search(text, pos)) is not None:
+        match = pattern.match(text, start.start())
+        if match is None:
+            pos = run.match(text, start.start()).end()
+            continue
+        parts += (text[copied:match.start()], repl(match))
+        copied = pos = match.end()
+    parts.append(text[copied:])
+    return "".join(parts)
+
+
 # Env var carrying user-declared literal secrets (JSON list preferred;
 # a bare single value is also accepted). Exact-match redaction, zero
 # false positives — covers custom token formats no regex can enumerate.
@@ -909,6 +949,8 @@ class Redactor:
                             self._get_placeholder(description, redacted_str),
                             redaction_count + 1,
                         )
+                elif pattern.pattern in _RUN_HEADS:
+                    new_str = _sub_once_per_run(pattern, repl, redacted_str)
                 else:
                     new_str = pattern.sub(repl, redacted_str)
                 if matches_count > 0:

@@ -4,6 +4,11 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Redaction no longer takes quadratic time on long text without spaces, such as
+  `1111-1111-...` (40 KB took about 28 s). What gets redacted is unchanged.
+
 ### Docs / CI
 
 - The docs index, Cloud page and spec index named old versions (4.12.5 and
