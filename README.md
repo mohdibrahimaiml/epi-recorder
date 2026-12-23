@@ -252,8 +252,7 @@ epi cloud login     # device code; nothing secret to copy
 epi demo            # record, seal, upload for that customer
 ```
 
-Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **Startup is $500 a month**: 3 customer relationships, 1,000 files a year, every decision independently witnessed, and setup help for one workflow. Growth is $2,000 a month. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly. [Compare plans](https://epilabs.org/plans).
-Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
+Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **Startup is $500 a month**: 3 customer relationships, 1,000 files a year, every decision independently witnessed, and setup help for one workflow. Growth is $2,000 a month. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly. [Compare plans](https://epilabs.org/plans). Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
 Recording and verification never depend on Cloud.
 Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
 `epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. Without `--yes` it only lists the files and exits 0; with `--yes` it deletes them. It never deletes keys, trust pins, the seal ledger, witness state or configuration.
