@@ -162,6 +162,8 @@ A bare 15- or 16-digit number is redacted as a card only when it passes the card
 {"type": "uint256", "encoding": "hex", "value": "0x" + format(amount, "064x")}
 ```
 
+Standard UUIDs such as `00000000-0000-4000-8000-000000000001` are kept as they are (since 4.12.12), so they need no special format. A UUID in a field named like `api_key` or `card_number` is still redacted.
+
 Bare numbers under a PII-named field (such as `ssn`, `phone`, `mrn` or `dob`) are still redacted; allowlisting is an explicit decision that a field is not PII.
 
 Lower-level `EpiRecorderSession` API also exists (`from epi_recorder.api import EpiRecorderSession`); prefer `record()` / wrappers for new code.
