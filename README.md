@@ -23,7 +23,7 @@ epi demo --no-browser    # record → seal → verify, no API key
 
 Release **v4.12.11** — [what changed](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md)
 
-**[See a real decision record](https://epilabs.org/insurance/sample-claim-record)** ·
+**[See a real decision record](https://epilabs.org/insurance/sample-claim-record/)** ·
 **[Interactive demo: Forge a log in 3s vs `.epi`](https://epilabs.org/forge-a-log/)** ·
 [What a `.epi` is](#what-a-epi-file-is) ·
 [Verify one](#verify-a-file-you-received) ·
@@ -131,9 +131,9 @@ extracts as a ZIP. The HTML shell is the only difference; both forms verify iden
 | **Privacy** | Redaction on by default: API keys, tokens, email, phone, card, US SSN, IBAN, Aadhaar and PAN patterns, plus health-ID fields |
 
 Redaction is pattern-based. It does **not** catch names, postal addresses or domain-specific identifiers —
-allowlist the fields you must preserve, and read
-[FILE-SAFETY.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/FILE-SAFETY.md)
-before sending a file outside your organisation.
+read [FILE-SAFETY.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/FILE-SAFETY.md)
+before sending a file outside your organisation. To keep a number that looks like a card or phone number,
+such as a blockchain payment amount, [record it as hex or allowlist its field](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/USER-GUIDE.md). Upgrading? [MIGRATION.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/MIGRATION.md).
 
 ## Verify a file you received
 
@@ -223,6 +223,7 @@ Claude Desktop: open the `epi-recorder-mcp-<version>.mcpb` bundle from the [late
 ```json
 {"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}
 ```
+
 ## Open core: what is free, what is paid
 
 **Free and open source (Apache-2.0 from 4.10.0; MIT up to 4.9.0), in this repository:** the `.epi`
@@ -251,8 +252,8 @@ epi cloud login     # device code; nothing secret to copy
 epi demo            # record, seal, upload for that customer
 ```
 
-Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly.
-On paid plans every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals and shares but does not witness.
+Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **Startup is $500 a month**: 3 customer relationships, 1,000 files a year, every decision independently witnessed, and setup help for one workflow. Growth is $2,000 a month. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly. [Compare plans](https://epilabs.org/plans).
+Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
 Recording and verification never depend on Cloud.
 Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
 `epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. Without `--yes` it only lists the files and exits 0; with `--yes` it deletes them. It never deletes keys, trust pins, the seal ledger, witness state or configuration.

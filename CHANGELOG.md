@@ -4,6 +4,14 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Docs / CI
+
+- The docs index, Cloud page and spec index named old versions (4.12.5 and
+  4.12.8). They now carry the header that `scripts/bump_doc_versions.py`
+  keeps current.
+- The README shows what Startup costs and includes, and how to keep an exact
+  payment amount.
+
 ## [4.12.11] - 2026-12-23
 
 4.12.11 is a patch release. Payment amounts with 15 or 16 digits are no longer hidden as credit card numbers, and `epi keys trust --fingerprint` now refuses a key that does not match for every kind of key. Files sealed by earlier versions still verify.
