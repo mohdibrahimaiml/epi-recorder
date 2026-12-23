@@ -1,6 +1,6 @@
 # How to use EPI (normal path)
 
-**Version:** 4.12.10  
+**Version:** 4.12.11  
 You do not need an account, a dashboard, or EPI Cloud to record or verify.
 
 This is the everyday guide. Bank / auditor briefing: [EPI_MASTER_DOCUMENTATION.md](./EPI_MASTER_DOCUMENTATION.md). Command list: [CLI.md](./CLI.md).
@@ -154,6 +154,12 @@ If a numeric or dashed field must be preserved (for example `order_id` or `amoun
 ```toml
 [redaction]
 allowlist_fields = ["order_id", "amount_paise"]
+```
+
+A bare 15- or 16-digit number is redacted as a card only when it passes the card checksum, which about 1 in 10 arbitrary numbers do by chance. A mistyped card number usually fails it, so it is kept unless it is grouped with spaces or dashes or its field is named like `card_number`. For blockchain or other atomic-unit amounts, record a typed value in fixed-width hex, which is never mistaken for a card:
+
+```python
+{"type": "uint256", "encoding": "hex", "value": "0x" + format(amount, "064x")}
 ```
 
 Bare numbers under a PII-named field (such as `ssn`, `phone`, `mrn` or `dob`) are still redacted; allowlisting is an explicit decision that a field is not PII.

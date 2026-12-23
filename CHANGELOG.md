@@ -4,6 +4,10 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.11] - 2026-12-23
+
+4.12.11 is a patch release. Payment amounts with 15 or 16 digits are no longer hidden as credit card numbers, and `epi keys trust --fingerprint` now refuses a key that does not match for every kind of key. Files sealed by earlier versions still verify.
+
 ### Changed
 
 - **One nav on every page of epilabs.org.**
@@ -19,6 +23,21 @@ All notable changes to EPI Recorder are documented here.
   - The dropdown hints are in plain words.
 
 ### Fixed
+
+- **Amounts are no longer hidden as card numbers.**
+  - Any 15- or 16-digit number written as text was redacted as a credit card,
+    including payment amounts in atomic units such as `5000000000000000`.
+  - A bare 15/16-digit number is now redacted only when it passes the Luhn
+    check that real card numbers pass. Numbers grouped with spaces or dashes
+    are still always redacted.
+  - Fields named like `card_number` or `cc_number` keep a 15/16-digit value
+    redacted even when the check fails, and now also when it is an integer.
+  - Trade-off: a mistyped card number written without separators is no longer
+    redacted in free text, because it fails the check.
+  - Amounts already redacted in existing files cannot be recovered.
+  - About 1 in 10 arbitrary 15/16-digit numbers pass the check by chance. To
+    keep an amount exactly, record it as fixed-width hex or list its field in
+    `redaction.allowlist_fields`.
 
 - **Daily production smoke run failed on /reviewers.**
   - The check looked for "4.9.0", but #442 raised the page's minimum version,

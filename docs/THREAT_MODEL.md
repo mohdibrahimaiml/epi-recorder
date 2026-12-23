@@ -1,6 +1,6 @@
 # EPI Threat Model
 
-**Product version:** 4.12.10. Product map: [README.md](./README.md).
+**Product version:** 4.12.11. Product map: [README.md](./README.md).
 
 ## What This Document Is
 
@@ -112,7 +112,8 @@ The guarantee that holds for both paths: **no private key material is serialized
 - Bearer tokens
 - Email addresses
 - Phone numbers
-- SSNs and credit card numbers
+- SSNs and credit card numbers (a bare 15/16-digit number only when it passes
+  the Luhn check, or its field is named like `card_number`)
 - IBANs and Aadhaar numbers (checksum-validated), India PAN (labelled, or with a
   valid holder-type letter)
 - Values of fields named like `mrn`, `patient_id`, `dob`

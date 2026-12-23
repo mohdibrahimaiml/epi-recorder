@@ -1,6 +1,6 @@
 # Zero-data deployment: what leaves your environment
 
-**Product version:** 4.12.10. Code references are to that tag, so a reviewer can
+**Product version:** 4.12.11. Code references are to that tag, so a reviewer can
 check them against the public repository.
 
 Related: [WITNESS.md](../WITNESS.md), [CLOUD.md](../CLOUD.md),
@@ -234,7 +234,7 @@ not caught by 4.12.5 and earlier.
 | Email addresses | Person names |
 | Phone numbers with separators or a leading `+`, including `+91 98765 43210` (5-5 groups: *4.12.6*) | Postal addresses |
 | US Social Security numbers | Account numbers other than IBAN |
-| Credit card numbers, Amex, card last-4 | National ids other than SSN, Aadhaar and PAN |
+| 15/16-digit card numbers (a bare number must pass the card checksum), card last-4 | National ids other than SSN, Aadhaar and PAN |
 | IBAN and Aadhaar with a valid checksum, India PAN (*4.12.6*) | Medical record numbers or patient ids written in free text |
 | Fields named `mrn`, `patient_id`, `dob`, `date_of_birth`, `aadhaar`, `pan_number`, `iban` (*4.12.6*) | Dates of birth in free text |
 | API keys for common providers, Bearer/Basic tokens, JWTs | Free-text identifiers of any other kind |

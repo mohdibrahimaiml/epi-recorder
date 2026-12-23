@@ -113,8 +113,8 @@ DEFAULT_REDACTION_PATTERNS = [
     (r'\b\d{4}[- ]?\d{6}[- ]?\d{5}\b', 'American Express'),
     (r'(?:\.\.\.|\*\*\*\*|ending in)\s*\d{4}', 'Credit card last 4'),
     # Market-specific identifiers. Each needs separators or a fixed shape so
-    # plain IDs survive, and IBAN / Aadhaar matches are only redacted when
-    # their checksum is valid (see _PATTERN_VALIDATORS), which keeps hashes
+    # plain IDs survive, and IBAN / Aadhaar / bare card-number matches are
+    # only redacted when their checksum is valid (see _PATTERN_VALIDATORS), which keeps hashes
     # and order numbers intact.
     (r'(?<![\w])\+\d{1,3}[\s.\-]?\d{5}[\s.\-]?\d{5}\b', 'Phone number'),
     (r'(?-i:\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b)', 'IBAN'),
@@ -412,8 +412,44 @@ def _aadhaar_ok(value: str) -> bool:
     return check == 0
 
 
+def _card_ok(value: str) -> bool:
+    """Is this 15/16-digit match a payment card number?
+
+    A number grouped with spaces or dashes is written the way cards are, so it
+    is always redacted. A bare digit run is redacted only when it passes the
+    Luhn check every real card number passes; otherwise it is an ordinary
+    identifier or amount (``5000000000000000`` atomic units is not a card).
+    """
+    if not value.isdigit():
+        return True
+    total = 0
+    for i, ch in enumerate(reversed(value)):
+        digit = int(ch)
+        if i % 2:
+            digit = digit * 2 - 9 if digit > 4 else digit * 2
+        total += digit
+    return total % 10 == 0
+
+
+# A field that says it holds a card number keeps its value redacted even when
+# the number is mistyped and fails the Luhn check.
+_CARD_KEY_RE = re.compile(
+    r"(?:^|[^a-z0-9])(?:card|cc)[ _-]?(?:number|num|no)(?:[^a-z0-9]|$)", re.IGNORECASE
+)
+_CARD_VALUE_RE = re.compile(r"(?<!\d)\d(?:[ -]?\d){14,15}(?!\d)")
+
+
+def _is_card_value(key: str, value: Any) -> bool:
+    if not isinstance(value, (str, int)) or isinstance(value, bool):
+        return False
+    camel_split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)
+    return bool(_CARD_KEY_RE.search(camel_split) and _CARD_VALUE_RE.search(str(value)))
+
+
 # Patterns whose matches are redacted only when this check passes.
 _PATTERN_VALIDATORS = {
+    "Credit card number": _card_ok,
+    "American Express": _card_ok,
     "IBAN": _iban_ok,
     "Aadhaar number": _aadhaar_ok,
 }
@@ -797,7 +833,7 @@ class Redactor:
                     redaction_count += 1
                 elif (
                     self._is_pii_key(key_name) and _contains_digit(value)
-                ) or _is_pan_value(key_name, value):
+                ) or _is_pan_value(key_name, value) or _is_card_value(key_name, value):
                     redacted_dict[key] = self._get_placeholder(key_name, value)
                     redaction_count += 1
                 else:
