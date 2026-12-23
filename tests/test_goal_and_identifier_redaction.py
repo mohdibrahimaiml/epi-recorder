@@ -290,3 +290,31 @@ def test_card_named_fields_are_redacted_without_a_checksum(key, value):
 @pytest.mark.parametrize("key,value", [("card_number", "3"), ("discard_no", "5000000000000000")])
 def test_other_values_near_card_names_are_kept(key, value):
     assert Redactor().redact({key: value}) == ({key: value}, 0)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "00000000-0000-4000-8000-000000000001",
+        "12345678-1234-4234-8234-123456789012",
+        "urn:uuid:00000000-0000-4000-8000-000000000001",
+        "decision 00000000-0000-7000-8000-000000000001 approved",
+        "abcdefab-2345-4123-9012-abcdefabcdef",
+    ],
+)
+def test_uuids_are_not_redacted(value):
+    assert Redactor().redact({"decision_id": value})[0]["decision_id"] == value
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "00000000-0000-4000-8000-000000000001 4111 1111 1111 1111",
+        "4111111111111111 00000000-0000-4000-8000-000000000001",
+        "card 4111-1111-1111-1111, ref 00000000-0000-4000-8000-000000000001",
+    ],
+)
+def test_card_beside_a_uuid_is_still_redacted(text):
+    out = Redactor().redact({"note": text})[0]["note"]
+    assert "1111 1111" not in out and "1111-1111" not in out and "4111111111111111" not in out
+    assert "00000000-0000-4000-8000-000000000001" in out
