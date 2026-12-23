@@ -1,9 +1,23 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.12.11. Old files still verify — this page says what
+**Product version:** 4.12.12. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.12.12
+
+**Old `.epi` files verify exactly as before**, and 4.12.10 and 4.12.11 can
+verify files sealed by 4.12.12. No re-seal and no configuration change is
+needed.
+
+- **Standard UUIDs are kept.** A UUID such as
+  `00000000-0000-4000-8000-000000000001` was partly redacted as a card number.
+  If you store UUIDs without dashes to avoid that, you can stop, but you do not
+  have to.
+- **A UUID already redacted in an old file cannot be recovered.**
+- **Secrets are still redacted.** A UUID in a field named like `api_key`,
+  `password` or `card_number` is still hidden.
 
 ## Upgrading to 4.12.11
 

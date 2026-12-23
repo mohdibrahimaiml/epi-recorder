@@ -1,5 +1,10 @@
 # Releasing epi-recorder
 
+**4.12.12 status (23 Dec 2026): prepared, publish pending.** Patch release:
+standard UUIDs are no longer redacted as card or Aadhaar numbers. Tag
+`v4.12.12` on the release commit will create the GitHub Release and publish
+`epi-recorder` and `epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.11 status (23 Dec 2026): published.** Patch release:
 bare 15/16-digit numbers are redacted as cards only when they pass the Luhn
 check, so atomic-unit payment amounts survive. Also ships #466

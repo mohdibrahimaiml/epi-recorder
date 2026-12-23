@@ -4,6 +4,19 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.12] - 2026-12-23
+
+4.12.12 is a patch release. UUIDs are no longer partly hidden as credit card numbers. Files sealed by earlier versions still verify.
+
+### Fixed
+
+- **UUIDs are no longer redacted as card or Aadhaar numbers.** A UUID whose
+  groups happen to be all digits, such as
+  `00000000-0000-4000-8000-000000000001`, was partly replaced, which broke any
+  digest computed over the identifier. About 1 in 660 random UUIDs were
+  affected. Card numbers beside a UUID are still redacted, and so is a UUID in
+  a field named like `api_key` or `card_number`.
+
 ### Docs / CI
 
 - The docs index, Cloud page and spec index named old versions (4.12.5 and

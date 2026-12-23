@@ -455,6 +455,18 @@ _PATTERN_VALIDATORS = {
 }
 
 
+# Any 8-4-4-4-12 identifier counts, whatever its version bits (nil, test and
+# Microsoft GUIDs included). A UUID's all-digit groups can look like a card or Aadhaar number
+# (``00000000-0000-4000-8000-000000000001``), so those patterns are applied to
+# the text around a UUID and never inside it.
+_UUID_RE = re.compile(
+    r"(?<![0-9A-Za-z])"
+    r"([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})"
+    r"(?![0-9A-Za-z])"
+)
+_UUID_SAFE_PATTERNS = frozenset({"Credit card number", "American Express", "Aadhaar number"})
+
+
 class RedactionPlaceholderStr(str):
     def __eq__(self, other):
         if not isinstance(other, str):
@@ -909,6 +921,11 @@ class Redactor:
                             self._get_placeholder(description, redacted_str),
                             redaction_count + 1,
                         )
+                elif description in _UUID_SAFE_PATTERNS:
+                    # The split keeps each UUID at an odd index, untouched.
+                    parts = _UUID_RE.split(redacted_str)
+                    parts[::2] = [pattern.sub(repl, part) for part in parts[::2]]
+                    new_str = "".join(parts)
                 else:
                     new_str = pattern.sub(repl, redacted_str)
                 if matches_count > 0:
