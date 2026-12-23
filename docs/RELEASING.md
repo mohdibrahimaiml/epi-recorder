@@ -1,5 +1,14 @@
 # Releasing epi-recorder
 
+**4.12.11 status (23 Dec 2026): prepared, publish pending.** Patch release:
+bare 15/16-digit numbers are redacted as cards only when they pass the Luhn
+check, so atomic-unit payment amounts survive. Also ships #466
+(`epi keys trust --fingerprint` checked for every kind of key), #470 (typed
+text shown literally), #460 (portal extra), #461 and #462 (MCP consent page
+and connector-sealed records in the viewer). Tag `v4.12.11` on the release
+commit will create the GitHub Release and publish `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing.
+
 **4.12.10 status (17 Dec 2026): published.** Patch release: removes the
 false 'No trusted timestamp' warning the MCP server showed on every seal
 (#457; the sealed files were always timestamped), with regression tests that

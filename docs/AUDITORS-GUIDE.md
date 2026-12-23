@@ -1,6 +1,6 @@
 # EPI Auditor's Guide — Independent Verification of .epi Evidence
 
-**Version:** 2.3 (epi-recorder 4.12.10) | **Last updated:** 2026-12-15
+**Version:** 2.3 (epi-recorder 4.12.11) | **Last updated:** 2026-12-15
 
 For banks, insurers, auditors and other reviewers who receive a `.epi` file
 from a vendor and need to check it themselves, offline, without trusting

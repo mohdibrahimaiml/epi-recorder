@@ -4,6 +4,10 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.11] - 2026-12-23
+
+4.12.11 is a patch release. Payment amounts with 15 or 16 digits are no longer hidden as credit card numbers, and `epi keys trust --fingerprint` now refuses a key that does not match for every kind of key. Files sealed by earlier versions still verify.
+
 ### Changed
 
 - **One nav on every page of epilabs.org.**

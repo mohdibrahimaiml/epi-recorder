@@ -9,13 +9,13 @@
     "source": "github",
     "subfolder": "mcp_package"
   },
-  "version": "4.12.10",
+  "version": "4.12.11",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "epi-recorder-mcp",
-      "version": "4.12.10",
+      "version": "4.12.11",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
