@@ -236,3 +236,57 @@ def test_witness_omits_goal_by_default(monkeypatch, tmp_path):
     assert reports, received
     assert "goal" not in reports[0]
     assert GOAL not in json.dumps(reports[0])
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "5000000000000000",  # 0.005 of an 18-decimal token, in atomic units
+        "500000000000000",  # 15 digits, the Amex length
+        "transfer 5000000000000000 wei",
+        {"type": "uint256", "value": "5000000000000000"},
+        {"type": "uint256", "encoding": "hex", "value": "0x" + format(2**256 - 1, "064x")},
+    ],
+)
+def test_atomic_amounts_are_not_card_numbers(value):
+    out, count = Redactor().redact({"amount": value})
+    assert count == 0
+    assert out == {"amount": value}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "4111111111111111",
+        "5555555555554444",
+        "378282246310005",
+        "paid with 4111111111111111 today",
+        "4111-1111-1111-1112",  # grouped like a card: redacted without a checksum
+        "4111 1111 1111 1112",
+        "3782 822463 10006",
+    ],
+)
+def test_card_numbers_are_still_redacted(text):
+    out, count = Redactor().redact(text)
+    assert count == 1
+    assert ":HMAC-SHA256:" in out
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("card_number", "4111111111111112"),  # mistyped, fails the checksum
+        ("cardNumber", 4111111111111111),
+        ("credit_card_number", "378282246310006"),
+        ("cc-number", "4111111111111112"),
+    ],
+)
+def test_card_named_fields_are_redacted_without_a_checksum(key, value):
+    out, count = Redactor().redact({key: value})
+    assert count == 1
+    assert str(out[key]).startswith("***REDACTED***")
+
+
+@pytest.mark.parametrize("key,value", [("card_number", "3"), ("discard_no", "5000000000000000")])
+def test_other_values_near_card_names_are_kept(key, value):
+    assert Redactor().redact({key: value}) == ({key: value}, 0)
