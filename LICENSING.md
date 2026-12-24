@@ -1,8 +1,9 @@
 # Licensing
 
 This repository and the paid product are licensed differently. The split is
-deliberate: the trust layer is free so a customer can check a file without
-asking EPI Labs for permission.
+deliberate and fits in one line: **recording and checking is free, people signing
+off is paid.** Anybody can check a file, and every approval in it, without asking
+EPI Labs for permission.
 
 ## Apache-2.0 - this repository, 4.10.0 and later
 
@@ -12,7 +13,10 @@ Everything in this repository is licensed under the **Apache License, Version
 - the `.epi` format and the verifier;
 - the recorder and viewer, the OpenAI/Anthropic wrappers, the LangChain callback and pytest plugin;
 - the customer-side witness receiver (`epi witness serve` / `epi witness report`);
-- `epi approvers`, `epi review`, single-user `epi oversight report`;
+- every check of a person's approval: `epi verify`, `epi release history` and
+  `epi approvers` (whose signature counts for you);
+- `epi review`: reading a file's findings and adding notes;
+- the policy engine, which stops an action that needs approval;
 - `epi org bundle` (create and verify the customer's own key history);
 - the `epi cloud` client and the witness protocol.
 
@@ -31,6 +35,13 @@ in the public history before this file changed.
 
 ## Proprietary - not in this repository
 
+- **EPI Approvals** (in `epi-enterprise`): asking a person and getting their
+  signature, on a phone, a laptop or with a key file (`epi approvals`,
+  `epi approval`, `epi review <file> approve`, `epi release approve`, and
+  `ApprovalGate` in Python), and the report of who approved what over a period
+  (`epi oversight report`). The people who approve need no licence and no account;
+  the company that asks them has the licence. Versions up to 4.12.12 had a simpler
+  form of these under Apache-2.0, and anyone may keep using those versions.
 - **EPI Enterprise** (`epi-enterprise`): the team gateway (`epi gateway serve`,
   `epi connect`), the framework adapters and `epi integrate` (LangGraph, LiteLLM,
   OpenTelemetry and others), the guardrails runtime, `epi audit`, `epi annex`,
@@ -46,8 +57,8 @@ boundary test fails the build if one is added to the package allowlist.
 
 ## Why the free part is not closed
 
-The promise is that a customer, an auditor or a regulator can verify a file
-without a licence, an account or a network call. That promise is only credible
+The promise is that a customer, an auditor or a regulator can verify a file, and
+the approvals in it, without a licence, an account or a network call. That promise is only credible
 if the verifier is genuinely open. Closing the public core would break the one
 thing the paid product depends on: the customer's ability to check the vendor's
 evidence independently.

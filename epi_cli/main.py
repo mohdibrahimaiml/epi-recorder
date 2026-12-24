@@ -575,7 +575,7 @@ def run(
     )
 
 # Phase 1: verify command
-from typing import Annotated, Optional
+from typing import Annotated, NoReturn, Optional
 
 from epi_cli.verify import verify_command
 from epi_core.trust import VerificationPolicy
@@ -1096,23 +1096,7 @@ from epi_cli.release import app as release_app
 app.add_typer(
     release_app,
     name="release",
-    help="Signed release records: pin policy/prompts/models/code, approve, and list versions",
-    rich_help_panel="Everyday",
-)
-
-from epi_cli.approval import app as approval_app
-app.add_typer(
-    approval_app,
-    name="approval",
-    help="Pre-action approvals: list requests, sign on the approver's machine, export/import",
-    rich_help_panel="Everyday",
-)
-
-from epi_cli.oversight import app as oversight_app
-app.add_typer(
-    oversight_app,
-    name="oversight",
-    help="Oversight: decisions by outcome, model and approval over a period, from your files and your witness log",
+    help="Signed release records: pin policy/prompts/models/code, list versions and who approved them",
     rich_help_panel="Everyday",
 )
 
@@ -3348,6 +3332,10 @@ PAID_COMMANDS: dict[str, str] = {
     "annex": "the licensed epi-enterprise package",
     "notify": "the licensed epi-enterprise package",
     "chat": "the licensed epi-enterprise package",
+    # Asking people and signing their answers. Checking the answers stays free.
+    "approvals": "EPI Approvals, part of the licensed epi-enterprise package",
+    "approval": "EPI Approvals, part of the licensed epi-enterprise package",
+    "oversight": "EPI Approvals, part of the licensed epi-enterprise package",
 }
 
 PAID_COMMAND_HINT = "is in {plan} (Growth, Enterprise and the full engagement). See https://epilabs.org/plans"
@@ -3379,8 +3367,25 @@ def _paid_command_hint(argv: list[str], known: set[str] | None = None) -> None:
         return
     if first in (known if known is not None else _registered_names()):
         return
-    console.print(f"[yellow]{first}[/yellow] {_paid_command_reason(plan)}", soft_wrap=True)
+    _say_paid(first, plan)
+
+
+def _say_paid(command: str, plan: str) -> NoReturn:
+    console.print(f"[yellow]{command}[/yellow] {_paid_command_reason(plan)}", soft_wrap=True)
     raise SystemExit(2)
+
+
+def _announce_paid(group: typer.Typer, name: str, command: str) -> None:
+    """Say where a command inside a free group went. The paid package puts the real one here."""
+    plan = PAID_COMMANDS["approvals"]
+
+    @group.command(
+        name,
+        help=f"In {plan}. See https://epilabs.org/plans",
+        context_settings={"ignore_unknown_options": True, "allow_extra_args": True},
+    )
+    def announce() -> None:
+        _say_paid(command, plan)
 
 
 def _paid_command_reason(plan: str) -> str:
@@ -3433,6 +3438,8 @@ def _register_optional_plugins() -> None:
         pass
 
 
+_announce_paid(release_app, "approve", "release approve")
+_announce_paid(review_app, "approve", "review approve")
 _register_optional_plugins()
 
 

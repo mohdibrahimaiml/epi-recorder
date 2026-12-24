@@ -1,8 +1,7 @@
 # Decision File pilot: the customer holds the proof
 
-> **No licence is needed for this demo.** `epi approvers`, `epi review`, the
-> customer witness and `epi verify` are in the free package. EPI Enterprise is
-> only for `audit`, `annex`, `notify`, `chat` and the enterprise kit.
+> **No licence is needed for this demo.** Recording, the customer's own witness
+> and `epi verify` are in the free package.
 
 Run it:
 
@@ -10,14 +9,13 @@ Run it:
 python examples/witness_pilot/run_witness_pilot.py     # or: bash run_witness_pilot.sh
 ```
 
-Four roles, four separate `EPI_HOME` directories, nothing shared but the
-fingerprints they read to each other:
+Three roles, separate `EPI_HOME` directories, nothing shared but the fingerprint
+the vendor reads aloud:
 
 | Role | What it does |
 |---|---|
 | **vendor** | runs a refund agent, seals `run.epi`, reports a hash-only line to the customer |
-| **approver** | signs the payout request with their own key (RFC 3161 timestamped) |
-| **customer** | runs the witness receiver, keeps `received.jsonl`, pins both fingerprints |
+| **customer** | runs the witness receiver, keeps `received.jsonl`, pins the vendor's fingerprint |
 | **forger** | the vendor's key, a changed decision, re-sealed afterwards |
 
 ## What the demo proves
@@ -34,10 +32,9 @@ fingerprints they read to each other:
    fails as **NOT THE VERSION REPORTED TO YOU**, and
    `epi witness report --cases --fail-on-unwitnessed` exits 1 for that case.
 
-The forger drops the run's approval rather than carrying a broken binding: they
-cannot mint the approver's signature. (If the approval is kept, its
-artifact-binding catches the rewrite independently - a second defence this demo
-does not rely on.)
+A person's signature is a second defence: the forger cannot make it, and it stops
+matching when the decision under it changes. Collecting those is EPI Approvals
+([docs/HUMAN-APPROVAL.md](../../docs/HUMAN-APPROVAL.md)).
 
 ## What it does not prove
 

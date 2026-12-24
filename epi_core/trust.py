@@ -1556,9 +1556,8 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
             decision["status"] = "WARN"
             decision["reason"] = (
                 "Awaiting human approval — the approval request has no in-run "
-                "response by design. Add the person's signed decision with "
-                "epi review <file.epi> approve --approval-id <id> --as <name>, "
-                "then verify with --require-human-approval."
+                "response by design. Add the person's signed decision (EPI Approvals "
+                "collects it), then verify with --require-human-approval."
             )
         elif not facts["completeness_ok"]:
             decision["reason"] = (

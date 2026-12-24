@@ -23,6 +23,9 @@ match the key):
     epi approvers add reviewer.pub --name "DEMO REVIEWER" --fingerprint "<DEMO REVIEWER>"
     epi verify prior-auth-record.epi --witness-log witness.jsonl \
       --require-pre-action-approval
+
+Needs the licensed epi-enterprise package: the gate and the approvals are EPI
+Approvals. Checking what this writes needs only the free package.
 """
 
 from __future__ import annotations
@@ -274,7 +277,7 @@ def _start_witness(env: dict) -> tuple[subprocess.Popen, str]:
 def _reviewer_thread(state: dict) -> threading.Event:
     """Stand in for the reviewer: sign each pending denial with the demo key."""
     from epi_core.keys import key_fingerprint
-    from epi_core.pre_action import sign_response
+    from epi_enterprise.approvals.request import sign_response
 
     stop = threading.Event()
     key = state["approver_keys"].load_private_key(REVIEWER)
@@ -446,22 +449,25 @@ def _seal(state: dict) -> Path:
 
 def _sign_review(state: dict) -> dict:
     from epi_core.keys import key_fingerprint
-    from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+    from epi_core.review import ReviewRecord, add_review_to_artifact
+    from epi_enterprise.approvals.sealed import make_approval_entry
 
     key = state["approver_keys"].load_private_key(REVIEWER)
     public_hex = _public_hex(key)
     record_obj = ReviewRecord(
         reviewed_by=REVIEWER_LABEL,
         reviews=[
-            make_approval_entry(
-                approval_id=f"denial-{CASE}",
-                decision="approve",
-                action="issue denial notice",
-                reason=REVIEW_REASON,
-                approver_name=REVIEWER_LABEL,
-                key_fingerprint_hex=key_fingerprint(public_hex, grouped=False),
-                demo_key=True,
-            )
+            {
+                **make_approval_entry(
+                    approval_id=f"denial-{CASE}",
+                    decision="approve",
+                    action="issue denial notice",
+                    reason=REVIEW_REASON,
+                    approver_name=REVIEWER_LABEL,
+                    key_fingerprint_hex=key_fingerprint(public_hex, grouped=False),
+                ),
+                "demo_key": True,
+            }
         ],
         reviewer_identity={
             "type": "name",

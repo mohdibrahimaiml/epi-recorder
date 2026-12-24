@@ -4,11 +4,12 @@
 **Primary entrypoint:** `epi`  
 **Docs map:** [README.md](./README.md)
 
-> **Paid commands.** `epi audit`, `epi annex`, `epi notify`, `epi enterprise`,
+> **Paid commands.** `epi approvals`, `epi approval`, `epi oversight`, `epi release approve`,
+> `epi review <file> approve`, `epi audit`, `epi annex`, `epi notify`, `epi enterprise`,
 > `epi chat`, `epi connect`, `epi gateway` and `epi integrate` ship in the private `epi-enterprise` package and require a
 > signed offline licence. The free CLI records, seals, verifies, views, shares,
-> pins approver keys (`epi approvers`), signs approvals (`epi review`), runs the
-> single-user oversight report and checks the customer's own org bundle.
+> pins approver keys (`epi approvers`), checks every approval in a file and checks the
+> customer's own org bundle. In one line: recording and checking is free, people signing off is paid.
 
 ---
 
@@ -102,7 +103,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi witness serve` | Customer side: run the witness receiver that records every seal report (`--out received.jsonl`). |
 | `epi refresh-viewer <file.epi>` | Vendor side: regenerate the embedded viewer of your own sealed file and re-sign it with your key. Refuses altered files and files sealed by someone else's key. Stays `WITNESSED`. |
 | `epi review <file.epi>` | Confirm or dismiss policy-grounded issues and save human review notes. |
-| `epi review <file.epi> approve` | A person signs a human approval of a specific decision with their own key. See [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md). |
+| `epi review <file.epi> approve` | EPI Approvals (paid): a person signs a human approval of a specific decision. See [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md). |
 | `epi approvers add` / `list` / `remove` / `keygen` / `link` | Pin human approvers (separate from trusted signer keys) and hold their keys. |
 | `epi scitt register <file.epi> --service <url>` | Register a sealed file with a SCITT transparency service (self-issued local receipt without `--service`). Registration contacts the service you chose; verification never does. |
 | `epi scitt trust <url> --key <hex\|path>` / `--fetch` | Pin a SCITT service's key locally — the only way its receipts verify as VERIFIED. `--fetch` is the only key fetch anywhere and requires fingerprint confirmation. |
@@ -129,9 +130,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi witness report` | What the customer's witness knows, by case. | [WITNESS.md](./WITNESS.md) |
 | `epi witness heartbeat --key <name>` | Send a signed "sealed up to #N" report through the witness outbox. | [WITNESS.md](./WITNESS.md) |
 | `epi witness check --inbox-url <url>` | Audit a hosted witness: checkpoint signatures, hash chain, Rekor anchoring. Offline with `--offline --chain <chain.jsonl> --checkpoints <file>` (`--export <export.jsonl>` optional); `--allow-http` for local trials only. | [WITNESS.md](./WITNESS.md) |
-| `epi release create` / `approve` / `history` | Seal a release record, sign it with an approver's key (`--no-timestamp` skips the RFC 3161 timestamp), list releases. | [RELEASES.md](./RELEASES.md) |
-| `epi approval list` / `export` / `sign` / `import` | Pre-action approvals across machines: list waiting requests, copy one out, sign it, put the response back. | [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md) |
-| `epi oversight report` | Decisions by outcome, model versions, approvals and delivery gaps, per period. | [OVERSIGHT.md](./OVERSIGHT.md) |
+| `epi release create` / `history` | Seal a release record; list releases with who approved them. `epi release approve` is EPI Approvals (paid). | [RELEASES.md](./RELEASES.md) |
 | `epi policy profiles` / `lint` | List built-in policy profiles; check a policy for semantic errors. | [POLICY.md](./POLICY.md) |
 | `epi export agt <file.epi>` | Export a sealed file to AGT-style audit JSON. | [AGT-EXPORT.md](./AGT-EXPORT.md) |
 | `epi agt receipt` | Generate or verify a signed EPI evidence receipt for AGT. | this page (`epi agt receipt --help`) |
@@ -876,15 +875,8 @@ Subcommands:
 
 - `show` — Display the existing review record, if present, with each approval's classification and fingerprint.
 - `bind` — Promote the latest unbound review into a signed, artifact-bound review entry.
-- `approve` — A **person** signs a human approval with **their own** key
-  (`epi approvers keygen`). Verifies the file first, shows what is being signed,
-  refuses self-approval (the sealing key) and an unknown `approval_id`, and
-  signs only with a key from the approver keys dir — never the agent key.
-
-```bash
-epi review run.epi approve --approval-id refund-7 --decision approve --as alice@bank.com
-epi review run.epi approve --case-level --decision approve --as alice@bank.com
-```
+- `approve` — A **person** signs a human approval with **their own** key. This is
+  EPI Approvals, in the licensed `epi-enterprise` package ([plans](https://epilabs.org/plans)).
 
 A fault review (`epi review`) or `epi review bind` is **not** a human approval:
 those signatures classify as `signed_by_sealing_key` or `signed_unknown_key`,

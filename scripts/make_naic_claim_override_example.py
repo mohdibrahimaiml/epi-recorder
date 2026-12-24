@@ -15,11 +15,13 @@ by a throwaway demo key, and the seal is a normal Ed25519 seal.
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 OUT_DIR = ROOT / "website" / "assets" / "demo"
 OUT = OUT_DIR / "naic-claim-override.epi"
 
@@ -222,7 +224,8 @@ def _sign_off(out: Path) -> dict:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     from epi_core.keys import key_fingerprint
-    from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+    from epi_core.review import ReviewRecord, add_review_to_artifact
+    from tests.helpers.approval_writer import make_approval_entry
 
     key = Ed25519PrivateKey.generate()
     public_hex = key.public_key().public_bytes(

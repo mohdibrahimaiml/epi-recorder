@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from pathlib import Path
 
 from epi_recorder import get_current_session, record
 
@@ -56,8 +55,8 @@ def _request_approvals() -> None:
         )
     # Deliberately NO self-reported approval response step: the agent does not
     # answer its own request. The answer is the approver's signed approval,
-    # added after sealing with their own key (epi review <file.epi> approve),
-    # and strict completeness counts that bound approval as the response.
+    # added after sealing with their own key (EPI Approvals collects it), and
+    # strict completeness counts that bound approval as the response.
 
 
 def _run_scripted() -> None:

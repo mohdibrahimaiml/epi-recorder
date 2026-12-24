@@ -19,6 +19,9 @@ public keys next to the artifacts, so a reviewer can reproduce:
       --require-pre-action-approval
 
     python scripts/make_decision_example.py
+
+Needs the licensed epi-enterprise package: the gate and the approvals are EPI
+Approvals. Checking what this writes needs only the free package.
 """
 
 from __future__ import annotations
@@ -349,21 +352,24 @@ def _seal(variant: dict, state: dict) -> Path:
 
 def _sign_off(variant: dict, out: Path, demo_key) -> dict:
     from epi_core.keys import key_fingerprint
-    from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+    from epi_core.review import ReviewRecord, add_review_to_artifact
+    from epi_enterprise.approvals.sealed import make_approval_entry
 
     public_hex = _public_hex(demo_key)
     record_obj = ReviewRecord(
         reviewed_by=APPROVER,
         reviews=[
-            make_approval_entry(
-                approval_id=variant["approval_id"],
-                decision="approve",
-                action=variant["approval_action"],
-                reason=variant["approval_reason"],
-                approver_name=APPROVER,
-                key_fingerprint_hex=key_fingerprint(public_hex, grouped=False),
-                demo_key=True,
-            )
+            {
+                **make_approval_entry(
+                    approval_id=variant["approval_id"],
+                    decision="approve",
+                    action=variant["approval_action"],
+                    reason=variant["approval_reason"],
+                    approver_name=APPROVER,
+                    key_fingerprint_hex=key_fingerprint(public_hex, grouped=False),
+                ),
+                "demo_key": True,
+            }
         ],
         reviewer_identity={
             "type": "name",
@@ -470,7 +476,7 @@ def _setup() -> dict:
 
 
 def _signer_thread(state: dict) -> threading.Event:
-    from epi_core.pre_action import sign_response
+    from epi_enterprise.approvals.request import sign_response
 
     stop = threading.Event()
     key = state["approver_keys"].load_private_key(PRE_ACTION_APPROVER)

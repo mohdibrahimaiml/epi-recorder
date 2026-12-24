@@ -1,4 +1,8 @@
-"""Signed PRE-ACTION approvals: request, response, execution, and audit.
+"""Check signed PRE-ACTION approvals: request, response, execution, and audit.
+
+Asking a person and signing the answer is EPI Approvals, in the licensed
+epi-enterprise package. Checking what it wrote is this module: free, offline,
+and the same for everybody who receives the file.
 
 A gated tool does not run until a pinned approver signs *this exact call*.
 The request binds the tool and canonical arguments (``args_digest``), a
@@ -23,10 +27,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
-import os
-import socket
-import time
 from datetime import date, datetime, timezone
 from enum import Enum
 from pathlib import Path
@@ -77,18 +77,6 @@ EXECUTION_NOT_WITNESSED = "execution_not_witnessed"
 CHAIN_ONLY = "approved_before_action_hash_chain_only"
 BLOCKED = "blocked_before_action"
 NOT_USED = "not_used"
-
-
-def _iso(value: float | datetime | str | None) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, str):
-        return value
-    if isinstance(value, (int, float)):
-        return datetime.fromtimestamp(float(value), tz=timezone.utc).isoformat()
-    if isinstance(value, datetime):
-        return (value if value.tzinfo else value.replace(tzinfo=timezone.utc)).isoformat()
-    return str(value)
 
 
 def parse_time(value: Any) -> datetime | None:
@@ -950,117 +938,3 @@ def analyze(
         "independent": any(item["independent"] for item in results),
         "witness_checked": witness_entries is not None,
     }
-
-
-# --- writers -----------------------------------------------------------------
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def build_request(
-    *,
-    tool: str,
-    arguments: dict[str, Any],
-    workflow_id: str,
-    request_id: str,
-    nonce: str,
-    timeout_seconds: float,
-    rule: dict[str, Any] | None = None,
-    release_ref: dict[str, Any] | None = None,
-    vendor_description: str | None = None,
-    producer_public_key: str | None = None,
-) -> dict[str, Any]:
-    canonical_args = canonicalize(arguments or {})
-    display, redacted_fields = args_display(arguments or {})
-    context = {
-        "rule_id": (rule or {}).get("rule_id"),
-        "rule_name": (rule or {}).get("rule_name"),
-        "reason": (rule or {}).get("reason"),
-        "release_ref": release_ref,
-    }
-    requested = time.time()
-    request: dict[str, Any] = {
-        "version": PRE_ACTION_VERSION,
-        "request_id": str(request_id),
-        "nonce": str(nonce),
-        "workflow_id": str(workflow_id),
-        "agent_host": socket.gethostname(),
-        "tool": str(tool),
-        "args_digest": args_digest(tool, canonical_args),
-        "args_display": display,
-        "redacted_fields": redacted_fields,
-        "context_digest": _digest(context),
-        "vendor_description": vendor_description,
-        "release_ref": release_ref,
-        "requested_at": _iso(requested),
-        "expires_at": _iso(requested + max(1.0, float(timeout_seconds))),
-        "producer_public_key": producer_public_key,
-    }
-    request["request_digest"] = request_digest(request)
-    return request
-
-
-def producer_signature_payload(request: dict[str, Any]) -> bytes:
-    return bytes.fromhex(str(request.get("request_digest") or ""))
-
-
-def sign_request(request: dict[str, Any], private_key: Any, key_name: str) -> str:
-    signature = private_key.sign(producer_signature_payload(request))
-    public_hex = private_key.public_key().public_bytes_raw().hex()
-    return f"ed25519:{public_hex}:{signature.hex()}"
-
-
-def sign_response(
-    request: dict[str, Any],
-    *,
-    decision: str,
-    approver: str,
-    key_fingerprint: str,
-    public_key: str,
-    private_key: Any,
-    reason: str | None = None,
-    signed_at: str | None = None,
-    auto: bool = False,
-) -> dict[str, Any]:
-    response: dict[str, Any] = {
-        "version": PRE_ACTION_VERSION,
-        "request_id": str(request.get("request_id")),
-        "request_digest": str(request.get("request_digest")),
-        "decision": str(decision),
-        "approver": str(approver),
-        "key_fingerprint": str(key_fingerprint),
-        "public_key": str(public_key),
-        "signed_on_host": socket.gethostname(),
-        "reason": str(reason or ""),
-        "signed_at": signed_at or _now(),
-        "auto": bool(auto),
-    }
-    if auto:
-        response["signature"] = None
-        return response
-    signature = private_key.sign(bytes.fromhex(response_digest(response)))
-    response["signature"] = f"ed25519:{public_key}:{signature.hex()}"
-    return response
-
-
-def find_private_key_on_host(public_key_hex: str, keys_dir: Path | None = None) -> str | None:
-    """Name of a local approver key matching this public key, if readable here."""
-    try:
-        from epi_core.approvers import _resolve_default_approver_keys_dir
-        from epi_core.keys import KeyManager
-
-        directory = Path(keys_dir) if keys_dir else _resolve_default_approver_keys_dir()
-        km = KeyManager(keys_dir=directory)
-        for item in km.list_keys():
-            if not item.get("has_private"):
-                continue
-            try:
-                if km.load_public_key(item["name"]).hex().lower() == public_key_hex.lower():
-                    return str(item["name"])
-            except Exception:
-                continue
-    except Exception:
-        return None
-    return None

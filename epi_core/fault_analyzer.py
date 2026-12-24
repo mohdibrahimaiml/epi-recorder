@@ -2825,8 +2825,8 @@ class FaultAnalyzer:
                             "claim-grade evidence, pair it with a signed approval."
                         ),
                         remediation=(
-                            "Add a human-signed approval: "
-                            "epi review <file.epi> approve --as <name>"
+                            "Add an approval that a person signs with their own key "
+                            "(EPI Approvals collects one)."
                         ),
                         review_required=False,
                         category="heuristic_observation",

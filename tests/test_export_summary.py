@@ -19,10 +19,11 @@ from typer.testing import CliRunner
 from epi_cli.main import app
 from epi_core.container import EPIContainer
 from epi_core.keys import key_fingerprint
-from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+from epi_core.review import ReviewRecord, add_review_to_artifact
 from epi_core.schemas import ManifestModel
 from epi_core.time_utils import utc_now
 from epi_core.trust import sign_manifest
+from tests.helpers.approval_writer import make_approval_entry
 
 runner = CliRunner()
 

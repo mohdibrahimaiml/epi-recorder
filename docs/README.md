@@ -92,7 +92,6 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](./FRAMEWORK-INTEGRATIONS-5-MINUTES.md) | SDK wrappers |
 | [ACTIONS.md](./ACTIONS.md) | Composite GitHub Actions that actually exist in this repo |
 | [STANDALONE-VERIFIER.md](./STANDALONE-VERIFIER.md) | Verify a `.epi` with no Python installed (`epi-verify` binary) |
-| [OVERSIGHT.md](./OVERSIGHT.md) | `epi oversight report`: decisions by outcome, model and approval over a period |
 | [BANK-REVIEWER-BRIEF.md](./BANK-REVIEWER-BRIEF.md) | One page for a bank's security or risk reviewer |
 | [BYTE-SWEEP-APPENDIX.md](./BYTE-SWEEP-APPENDIX.md) | Full byte-flip sweep behind the seal-scope summary in KNOWN_LIMITATIONS |
 

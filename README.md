@@ -226,16 +226,16 @@ Claude Desktop: open the `epi-recorder-mcp-<version>.mcpb` bundle from the [late
 
 ## Open core: what is free, what is paid
 
-**Free and open source (Apache-2.0 from 4.10.0; MIT up to 4.9.0), in this repository:** the `.epi`
-format, `epi verify`, the viewer, the recorder, the customer-side witness (`epi witness serve` /
-`report`), the policy engine, `epi approvers`, `epi review`, single-user `epi oversight report`,
-`epi org bundle`, and every offline proof check.
+**Recording and checking is free. People signing off is paid.** Free and open source, in this
+repository (Apache-2.0 from 4.10.0; MIT up to 4.9.0): the `.epi` format, `epi verify` with every check
+of a person's approval, the viewer, the recorder, the customer-side witness (`epi witness serve` /
+`report`), the policy engine, `epi approvers`, `epi review`, `epi org bundle`, every offline check.
 
-**Paid, and not in this repository:** *EPI Enterprise* (`epi audit`, `epi annex`, `epi notify`,
-`epi chat`, the team gateway and `epi connect`, the framework adapters beyond
-LangChain, regulatory mappings) and
-*EPI Cloud* (hosted witnessing, trust pages, retention, team review). The Cloud client and witness
-protocol stay open so anyone can build a compatible service.
+**Paid, and not in this repository:** *EPI Approvals* (people approve what your AI does, and each new
+version of it, on their own phone; the report of who approved what), *EPI Enterprise* (`epi audit`,
+`epi annex`, `epi notify`, `epi chat`, the team gateway and `epi connect`, the framework adapters
+beyond LangChain, regulatory mappings) and *EPI Cloud* (hosted witnessing, trust pages, retention, team
+review). The Cloud client and witness protocol stay open so anyone can build a compatible service.
 
 **The promise that makes the file worth anything:** `epi verify` will never require an account, a
 licence, a server or a network connection. `scripts/audit_wheel.py` and
@@ -276,9 +276,9 @@ Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); reco
 | `epi analyze` / `epi export-summary` | Fault and policy summary, or a one-page HTML/text summary |
 | `epi keys generate` / `list` / `trust` / `revoke` | Signing and pinned keys; fingerprints printed |
 | `epi policy init` / `epi policy test <files...>` | Create `epi_policy.json`; check a rulebook against real sealed runs (read-only) |
-| `epi approvers` / `epi review` | Pin approver keys; the approver signs |
-| `epi witness serve` / `report` | Customer-side witness receiver |
-| `epi oversight report` / `epi org bundle` | Decisions by outcome, model and approval over a period; the customer's own key history |
+| `epi approvers` / `epi review` | Choose whose approval counts for you; read a file's findings and notes |
+| `epi witness serve` / `report`, `epi org bundle` | Customer-side witness receiver; the customer's own key history |
+| `epi approvals` | EPI Approvals (paid): people sign off on what your AI does, on their own phone |
 | `epi import agt` / `epi export trace` / `epi scitt register` | AGT in, TRACE Level 0 out, SCITT receipt (self-issued unless `--service <url>`; remote receipts count only for services you pinned with `epi scitt trust`) |
 
 Full surface: [CLI.md](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/CLI.md).

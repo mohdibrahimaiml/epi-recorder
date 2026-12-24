@@ -2,7 +2,7 @@
 
 **Product version:** 4.12.13. Related: [WITNESS.md](./WITNESS.md),
 [RELEASES.md](./RELEASES.md), [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md),
-[OVERSIGHT.md](./OVERSIGHT.md), [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
+[KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
 
 > **Not legal advice and not a compliance claim.** DORA obligations fall on
 > the financial entity (the bank) and, for designated critical providers, on
@@ -130,7 +130,9 @@ epi verify decision.epi --witness-log received.jsonl --release-dir releases/ --r
 epi verify decision.epi --witness-log received.jsonl --require-pre-action-approval
 ```
 
-**5. Summarise a period for the risk committee or the supervisor:**
+**5. Summarise a period for the risk committee or the supervisor.** This one is part of
+EPI Approvals ([plans](https://epilabs.org/plans)): run it and hand over the page, or the
+bank runs it with its own licence. Steps 1 to 4 are free.
 
 ```bash
 epi oversight report --cases ./received --log received.jsonl --since 2026-07-01 --until 2026-09-30 --expect cases.csv --out oversight-2026-Q3.html

@@ -60,9 +60,42 @@ All notable changes to EPI Recorder are documented here.
   and an unsigned sign-off form. The verify page on epilabs.org checks the same
   signatures and rules in your browser.
 - The short output of `epi verify` has a line about approvals.
+- A sample decision that was signed this way is on the site:
+  [epilabs.org/verify/?demo=approval](https://epilabs.org/verify/?demo=approval).
+
+### Changed
+
+- **Asking people and getting their signature is now a product of its own,
+  [EPI Approvals](https://epilabs.org/approvals), in the licensed `epi-enterprise`
+  package 1.4.** Recording and checking stay free. These need it from now on:
+
+  | Moved to EPI Approvals | Still free |
+  |---|---|
+  | `epi approval export`, `sign`, `import` | `epi verify`, which checks every approval |
+  | `ApprovalGate` | `TrustInterceptor` and the policy engine: rules that allow or block |
+  | `epi release approve` | `epi release create`, `epi release history` |
+  | `epi review FILE approve` | `epi review FILE`, for faults the analysis found |
+  | `epi oversight report` | `epi witness report`, `epi witness audit` |
+
+  A moved command says what it needs and how to go on; nothing fails with a
+  parse error. Files with approvals from any earlier version check as before,
+  and pinned approvers stay pinned. Versions up to 4.12 keep these commands
+  under Apache-2.0. See
+  [Upgrading to 4.13](docs/MIGRATION.md#upgrading-to-413).
+- The older gate inside `TrustInterceptor` that only waited in memory
+  (`ApprovalTicket`, `ApprovalRequiredError`) is gone. Nobody signed anything
+  there. A rule that needs a person now stops the action until `ApprovalGate`
+  has a signature for it.
 
 ### Fixed
 
+- The verify page's "Flip 1 Byte" button now always changes the recorded steps.
+  For a file without the built-in viewer it changed a byte that no program reads,
+  so the page said "rejected" next to "this file hasn't been changed".
+- `epi approvers add` says when there is no file with that name. It asked for
+  `--name` instead.
+- `examples/witness_pilot` and `examples/pilot_kit` run to the end again. The
+  second one now needs EPI Approvals for the approver's step and says so.
 - The viewer's timeline can be read on a phone. Each line was one letter wide.
 - **A "no" that was respected is no longer reported as a fault.** When a person
   said no, or nobody answered, and nothing ran, `epi verify` reported

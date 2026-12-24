@@ -7,17 +7,20 @@ visible to the bank, and the bank's home never holds a private key.
 Every step prints one plain-English line and the script exits non-zero if an
 expectation is not met. Linux/macOS: run_pilot_demo.sh calls this; Windows:
 `python run_pilot_demo.py`.
+
+The approver's step is EPI Approvals, in the licensed epi-enterprise package.
+Everything the vendor and the bank do is in the free package.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import traceback
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,7 +51,7 @@ def run(args: list[str], *, env: dict[str, str], expect: int = 0, quiet: bool = 
     out = (result.stdout or "") + (result.stderr or "")
     if quiet:
         for candidate in out.splitlines():
-            if any(k in candidate for k in ("Human approval", "DECISION:", "Integrity", "Signature", "[X]", "[FAIL]", "[OK]", "WARNING")):
+            if any(k in candidate for k in ("Approval:", "Result:", "Intact", "FAILED", "[X]", "[FAIL]", "[OK]", "WARNING")):
                 line("    " + candidate.strip())
     else:
         line(out.rstrip())
@@ -168,6 +171,12 @@ def fingerprint(path: Path) -> str:
 
 
 def main() -> int:
+    try:
+        import epi_enterprise.approvals  # noqa: F401
+    except ImportError:
+        line("The approver's step needs EPI Approvals, in the licensed epi-enterprise package.")
+        line("See https://epilabs.org/plans")
+        return 2
     root = Path(tempfile.mkdtemp(prefix="epi-pilot-"))
     vendor, approver, bank = (epi_home(root, n) for n in ("vendor", "approver", "bank"))
     # Random per run, not a literal: a "demo password" written in the source is a
@@ -254,13 +263,15 @@ def main() -> int:
     bank_pub.write_text(approver_pub + "\n", encoding="utf-8")
     epi(bank, "approvers", "add", str(bank_pub), "--name", "alice@bank.com", "--fingerprint", approver_fp)
     out = epi(bank, "verify", str(run_file), "--policy", "strict", "--require-human-approval")
-    check("Human approval: VERIFIED" in out, "the bank's strict + require-human-approval verify passes")
+    check("Approval: VERIFIED" in out, "the bank's strict + require-human-approval verify passes")
 
     # ── d. tamper one byte ──────────────────────────────────────────────────
-    line("\nd. TAMPER — one byte changes the file")
+    line("\nd. TAMPER — one byte of the recorded steps is changed")
     tampered = root / "tampered.epi"
     blob = bytearray(run_file.read_bytes())
-    blob[len(blob) // 2] ^= 0x01
+    with zipfile.ZipFile(run_file) as archive:
+        steps = archive.getinfo("steps.jsonl")
+    blob[steps.header_offset + 30 + len(steps.filename) + steps.compress_size // 2] ^= 0x01
     tampered.write_bytes(bytes(blob))
     out = epi(bank, "verify", str(tampered), expect=1)
     check("FAILED" in out or "FAIL" in out, "the bank rejects the tampered file")

@@ -9,34 +9,21 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from epi_core import pre_action as pa
 from epi_core.approvers import ApproverRegistry
+from tests.helpers.approval_writer import build_request, public_hex, sign_with_key_file
 
 
 @pytest.fixture
 def world(tmp_path):
     alice = Ed25519PrivateKey.generate()
-    public = alice.public_key().public_bytes_raw().hex()
+    public = public_hex(alice)
     registry = ApproverRegistry(tmp_path / "approvers")
     registry.add("alice", public)
-    request = pa.build_request(
-        tool="pay",
-        arguments={"amount": 50, "to": "Bob"},
-        workflow_id="refund",
-        request_id="r1",
-        nonce="n1",
-        timeout_seconds=300,
-    )
+    request = build_request(tool="pay", arguments={"amount": 50, "to": "Bob"})
     return alice, public, registry, request
 
 
 def _answer(request, key, public, decision="approve"):
-    return pa.sign_response(
-        request,
-        decision=decision,
-        approver="alice",
-        key_fingerprint="",
-        public_key=public,
-        private_key=key,
-    )
+    return sign_with_key_file(request, key, decision=decision, names_key=public)
 
 
 def _steps(request, response=None, *, ran=None, blocked=None):
@@ -135,14 +122,7 @@ def test_nobody_answered_and_it_ran_is_a_fault(world):
 
 def test_hidden_values_are_still_reported_as_hidden(world):
     alice, public, registry, _request = world
-    request = pa.build_request(
-        tool="pay",
-        arguments={"amount": 50, "api_key": "sk-ant-REDACTED"},
-        workflow_id="refund",
-        request_id="r1",
-        nonce="n1",
-        timeout_seconds=300,
-    )
+    request = build_request(tool="pay", arguments={"amount": 50, "api_key": "sk-ant-REDACTED"})
     assert request["redacted_fields"], "the fixture must contain a hidden field"
     answer = _answer(request, alice, public)
     assert pa.verify_response(request, answer, registry=registry) == (True, "ok")
@@ -207,9 +187,7 @@ def test_an_action_must_say_which_values_it_ran_with(world):
 
 def test_a_no_cannot_be_borrowed_from_another_request(world):
     alice, public, registry, request = world
-    other = pa.build_request(
-        tool="pay", arguments={"amount": 1}, workflow_id="refund", request_id="r1", nonce="n2", timeout_seconds=300
-    )
+    other = build_request(tool="pay", arguments={"amount": 1}, nonce="n2")
     honest = pa.analyze(_steps(request, _answer(request, alice, public, "deny"), blocked="no"), registry=registry)
     borrowed = pa.analyze(_steps(request, _answer(other, alice, public, "deny"), blocked="no"), registry=registry)
     assert honest["requests"][0]["findings"] == ["alice said no; nothing ran"]

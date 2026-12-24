@@ -37,7 +37,6 @@ from epi_core.review import (
     ReviewRecord,
     add_review_to_artifact,
     canonical_review_json,
-    make_approval_entry,
     read_review_records,
     verify_human_approvals,
     verify_review_trust,
@@ -45,6 +44,7 @@ from epi_core.review import (
 from epi_core.schemas import ManifestModel
 from epi_core.time_utils import utc_now
 from epi_core.trust import sign_manifest, verify_embedded_manifest_signature
+from tests.helpers.approval_writer import make_approval_entry
 
 runner = CliRunner()
 
@@ -696,6 +696,30 @@ def test_approvers_add_requires_a_matching_fingerprint(tmp_path, monkeypatch):
     assert accepted.exit_code == 0, accepted.output
 
 
+@pytest.mark.parametrize("missing", ["team.json", "decision.epi", "keys/alice.pub"])
+def test_approvers_add_says_when_there_is_no_such_file(tmp_path, monkeypatch, missing):
+    """A mistyped file name used to be answered with "say whose key this is"."""
+    monkeypatch.setenv("EPI_TRUSTED_APPROVERS_DIR", str(tmp_path / "target_approvers"))
+    monkeypatch.chdir(tmp_path)
+    from epi_cli.approvers import app as approvers_app
+
+    result = runner.invoke(approvers_app, ["add", missing, "--fingerprint", "x"])
+    assert result.exit_code == 1, result.output
+    assert f"There is no file called {missing}." in " ".join(result.output.split())
+    assert "--name" not in result.output
+
+
+def test_approvers_add_says_when_a_json_file_is_not_a_card(tmp_path, monkeypatch):
+    monkeypatch.setenv("EPI_TRUSTED_APPROVERS_DIR", str(tmp_path / "target_approvers"))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "team.json").write_text('{"people": []}', encoding="utf-8")
+    from epi_cli.approvers import app as approvers_app
+
+    result = runner.invoke(approvers_app, ["add", "team.json", "--name", "Alice", "--fingerprint", "x"])
+    assert result.exit_code == 1, result.output
+    assert "team.json is not an approver's card" in " ".join(result.output.split())
+
+
 def test_approvers_echo_bracketed_input_literally(tmp_path, monkeypatch):
     """Typed names and paths are shown as text; Rich used to parse them as
     markup, so a `[/bold]` in them crashed the command with a MarkupError."""
@@ -808,91 +832,8 @@ def test_browser_approval_counts_only_when_pinned_and_not_the_sealer(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# `epi review approve` end to end
+# `epi review` next to an approval
 # ---------------------------------------------------------------------------
-
-
-def _approver_env(tmp_path, monkeypatch, name="alice@bank.com", *, private_key=None):
-    keys_dir = tmp_path / "approver_keys"
-    monkeypatch.setenv("EPI_APPROVER_KEYS_DIR", str(keys_dir))
-    key = private_key or Ed25519PrivateKey.generate()
-    _save_key(keys_dir, name, key)
-    monkeypatch.setenv("EPI_TRUSTED_APPROVERS_DIR", _pin(tmp_path, name, key))
-    return key
-
-
-def test_review_approve_end_to_end(tmp_path, monkeypatch):
-    epi_path, _ = _sealed_epi(tmp_path, requests=[("refund-7", "refund REF-7")])
-    _approver_env(tmp_path, monkeypatch)
-    manifest_before = EPIContainer.read_manifest(epi_path).model_dump()
-
-    result = runner.invoke(
-        review_app,
-        [
-            str(epi_path), "approve",
-            "--approval-id", "refund-7",
-            "--decision", "approve",
-            "--as", "alice@bank.com",
-            "--yes",
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    assert "Signed approval written" in result.output
-
-    state = verify_human_approvals(epi_path)
-    assert state["status"] == "verified"
-    assert state["requirement_met"] is True
-    assert state["approvals"][0]["approval_id_present"] is True
-
-    assert EPIContainer.read_manifest(epi_path).model_dump() == manifest_before
-    ok, _, message = verify_embedded_manifest_signature(EPIContainer.read_manifest(epi_path))
-    assert ok is True, message
-
-
-def test_review_approve_refuses_unknown_approval_id(tmp_path, monkeypatch):
-    epi_path, _ = _sealed_epi(tmp_path, requests=[("refund-7", "refund REF-7")])
-    _approver_env(tmp_path, monkeypatch)
-    result = runner.invoke(
-        review_app,
-        [str(epi_path), "approve", "--approval-id", "nope", "--as", "alice@bank.com", "--yes"],
-    )
-    assert result.exit_code == 1
-    assert "No agent.approval.request" in result.output
-
-
-def test_review_approve_refuses_self_approval(tmp_path, monkeypatch):
-    epi_path, sealing_key = _sealed_epi(tmp_path, requests=[("refund-7", "refund REF-7")])
-    _approver_env(tmp_path, monkeypatch, "the-agent", private_key=sealing_key)
-    result = runner.invoke(
-        review_app,
-        [str(epi_path), "approve", "--approval-id", "refund-7", "--as", "the-agent", "--yes"],
-    )
-    assert result.exit_code == 1
-    assert "separation of duties" in result.output
-
-
-def test_review_approve_refuses_bad_decision(tmp_path, monkeypatch):
-    epi_path, _ = _sealed_epi(tmp_path, requests=[("refund-7", "refund REF-7")])
-    _approver_env(tmp_path, monkeypatch)
-    result = runner.invoke(
-        review_app,
-        [str(epi_path), "approve", "--approval-id", "refund-7", "--decision", "maybe", "--as",
-         "alice@bank.com", "--yes"],
-    )
-    assert result.exit_code == 1
-    assert "approve or deny" in result.output
-
-
-def test_review_approve_writes_a_claim_not_a_verdict(tmp_path, monkeypatch):
-    epi_path, _ = _sealed_epi(tmp_path, requests=[("refund-7", "refund REF-7")])
-    _approver_env(tmp_path, monkeypatch)
-    runner.invoke(
-        review_app,
-        [str(epi_path), "approve", "--approval-id", "refund-7", "--as", "alice@bank.com", "--yes"],
-    )
-    identity = read_review_records(epi_path)[0].reviewer_identity
-    assert identity["verified"] is False
-    assert identity["role"] == "Approver"
 
 
 def test_bind_does_not_copy_an_approval_into_an_agent_signed_record(tmp_path, monkeypatch):
@@ -1248,40 +1189,6 @@ def test_approval_for_one_request_does_not_answer_another(tmp_path, capsys, monk
     text = _flat(capsys.readouterr().out)
     assert "for 'pay claim 4418'" in text
     assert "for 'pay claim 4417'" not in text
-
-
-def test_approve_screen_shows_the_real_sealer_fingerprint(tmp_path):
-    """The approver checks this against the number the vendor read aloud.
-
-    It used to print the first 16 characters of the *raw* key, which never
-    matches the fingerprint `epi keys list` and `epi verify` print — so an
-    honest approver saw a mismatch every time.
-    """
-    epi_path, sealing = _sealed_epi(tmp_path, requests=[("refund-7", "refund REF-7")])
-    approver_dir = tmp_path / "approver_keys"
-    _save_key(approver_dir, "alice@bank.com", Ed25519PrivateKey.generate())
-
-    result = runner.invoke(
-        review_app,
-        [
-            str(epi_path),
-            "approve",
-            "--approval-id",
-            "refund-7",
-            "--decision",
-            "approve",
-            "--as",
-            "alice@bank.com",
-            "--yes",
-        ],
-    )
-    assert result.exit_code == 0, result.output
-
-    sealing_hex = _pub_hex(sealing)
-    text = _flat(result.output)
-    assert key_fingerprint(sealing_hex) in text
-    raw_prefix = " ".join(sealing_hex[i : i + 4] for i in range(0, 16, 4))
-    assert raw_prefix not in text
 
 
 def test_case_level_approval_answers_every_request(tmp_path, capsys, monkeypatch):

@@ -1,4 +1,4 @@
-"""Write signed approvals, for tests only.
+"""Write signed approvals, for tests and for the sample files in this repository.
 
 The free package reads and checks approvals. Asking for one and signing one is
 EPI Approvals, in the licensed epi-enterprise package. This writes the same public
@@ -253,6 +253,42 @@ class Device:
         if server:
             response["receipt"] = server.receipt(response)
         return response
+
+
+# --- an answer added to a sealed run -----------------------------------------------------
+
+
+def make_approval_entry(
+    *,
+    approval_id: str | None,
+    decision: str,
+    action: str,
+    reason: str | None,
+    approver_name: str,
+    key_fingerprint_hex: str,
+    case_level: bool = False,
+    signed_at: str | None = None,
+    demo_key: bool = False,
+) -> dict[str, Any]:
+    """The ``reviews[]`` entry with one person's answer about a run.
+
+    ``demo_key`` marks a throwaway key in a sample file, so nobody takes the
+    sample for a real person's answer.
+    """
+    from epi_core.review import APPROVAL_ENTRY_TYPE, APPROVAL_VERSION
+
+    return {
+        "entry_type": APPROVAL_ENTRY_TYPE,
+        "approval_version": APPROVAL_VERSION,
+        "approval_id": None if case_level else approval_id,
+        "case_level": case_level,
+        "decision": decision,
+        "action": action,
+        "reason": reason or "",
+        "signed_at": signed_at or _iso(datetime.now(timezone.utc)),
+        "approver": {"name": approver_name, "key_fingerprint": key_fingerprint_hex},
+        **({"demo_key": True} if demo_key else {}),
+    }
 
 
 # --- a version of the AI ---------------------------------------------------------------

@@ -1806,19 +1806,19 @@ class EpiRecorderSession:
         group_id: str | None = None,
         **metadata: Any,
     ) -> None:
-        """Ask a person to approve ``action`` — the front door for human sign-off.
+        """Record that ``action`` needs a person's approval.
 
         Records an ``agent.approval.request``. The agent never answers it: the
-        answer is a signed approval the person adds *after* sealing with their
-        own key (``epi review <file.epi> approve --approval-id <id> --as <name>``).
-        Pass the same ``approval_id`` here and there to bind the two, then check
-        the claim with ``epi verify <file.epi> --require-human-approval``.
+        answer is an approval the person signs with their own key and that is
+        added to the file *after* sealing. EPI Approvals, in the licensed
+        epi-enterprise package, asks them and adds it (it can also hold the action
+        until they answer). The answer carries the same ``approval_id``; check it
+        with ``epi verify <file.epi> --require-human-approval``.
 
         The request always carries an ``epi-operation/v1`` identity, so a
-        matching ``approval_response()`` (or a signed review added later with
-        ``epi review --approval-id``) can be tied to it by identity rather than
-        by action name. A human decision recorded after sealing satisfies the
-        request; it does not need an in-run terminal.
+        matching ``approval_response()`` (or an approval added later) can be tied
+        to it by identity rather than by action name. A human decision recorded
+        after sealing satisfies the request; it does not need an in-run terminal.
 
         Example::
 

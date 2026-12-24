@@ -114,6 +114,26 @@ def _read_card(source: str) -> dict | None:
     return data if "public_key_jwk" in data or data.get("type") == TEAM_CARD_TYPE else None
 
 
+def _why_the_file_cannot_be_used(source: str) -> str | None:
+    """Say it is the file, before asking for a name or a fingerprint.
+
+    A source may also be a key in hex or the name of a key on this computer, so
+    only something written like a file counts as one.
+    """
+    path = Path(source)
+    written_like_a_file = path.suffix.lower() in {".json", ".epi", ".pub", ".pem"} or any(
+        mark in source for mark in "/\\"
+    )
+    if written_like_a_file and not path.exists():
+        return f"There is no file called {escape(source)}."
+    if path.suffix.lower() == ".json" and path.is_file():
+        return (
+            f"{escape(source)} is not an approver's card or a company's list of approvers. "
+            "Both come from an approvals server."
+        )
+    return None
+
+
 def _pin_card(
     card: dict, *, source: str, name: str | None, role: list[str], fingerprint: str | None
 ) -> None:
@@ -244,6 +264,10 @@ def add(
     if card is not None:
         _pin_card(card, source=source, name=name, role=list(role), fingerprint=fingerprint)
         return
+    unusable = _why_the_file_cannot_be_used(source)
+    if unusable:
+        console.print(f"[red][FAIL][/red] {unusable}")
+        raise typer.Exit(1)
     if not name:
         raise typer.BadParameter("say whose key this is, e.g. --name alice@bank.com", param_hint="--name")
     try:

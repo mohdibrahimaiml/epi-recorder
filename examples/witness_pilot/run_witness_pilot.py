@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Decision File pilot: the customer holds the proof, and a forgery is caught.
 
-Four roles, four separate homes, no shared secrets:
+Three roles, separate homes, no shared secrets:
 
     vendor    seals a refund decision, reports a hash-only line to the customer
-    approver  signs the payout with their own key
-    customer  runs the witness receiver, keeps the log, pins both keys
+    customer  runs the witness receiver, keeps the log, pins the vendor's key
     forger    the vendor's key, a changed decision, re-sealed afterwards
 
 The point of the last step: a re-sealed forgery is a *valid* artifact. Integrity
@@ -51,7 +50,7 @@ def role_vendor(args: argparse.Namespace) -> int:
     with record(
         out,
         workflow_name="Refund agent · ORD-9001",
-        goal="Decide refund ORD-9001 and request payout approval",
+        goal="Decide refund ORD-9001",
         witness_url=args.witness_url,
         witness_secret=args.witness_secret,
         witness_include_goal=True,
@@ -76,14 +75,6 @@ def role_vendor(args: argparse.Namespace) -> int:
                 confidence=0.91,
                 rationale="Defective item exception applies despite the 41-day gap.",
                 basis={"policy": "refund-window-v3#exception", "order": "ORD-9001"},
-            )
-            epi.log(
-                "agent.approval.request",
-                {
-                    "action": "refund ORD-9001",
-                    "approval_id": "refund-7",
-                    "amount_usd": 89.0,
-                },
             )
         epi.log("agent.run.end", {"status": "completed", "order_id": "ORD-9001"})
     print(f"vendor sealed {out}")
@@ -162,16 +153,6 @@ def role_forge(args: argparse.Namespace) -> int:
         inner = source_dir / "artifacts" / "manifest.json"
         if inner.exists():
             inner.unlink()
-        # A forger cannot mint the approver's signature, so the old approval is
-        # dropped rather than carried over with a broken binding. (If it is kept,
-        # the approval's artifact binding catches the rewrite on its own - a
-        # second, independent defence this demo does not rely on.)
-        for review_member in ("review.json", "review_index.json"):
-            stale = source_dir / review_member
-            if stale.exists():
-                stale.unlink()
-        for review_dir in ("reviews", "review_timestamps"):
-            shutil.rmtree(source_dir / review_dir, ignore_errors=True)
 
         key = KeyManager().load_private_key("default")
 
@@ -204,8 +185,6 @@ def home(root: Path, name: str) -> dict[str, str]:
     return {
         "EPI_HOME": str(directory),
         "EPI_KEYS_DIR": str(directory / "keys"),
-        "EPI_APPROVER_KEYS_DIR": str(directory / "approver_keys"),
-        "EPI_TRUSTED_APPROVERS_DIR": str(directory / "trusted_approvers"),
         "EPI_TRUSTED_KEYS_DIR": str(directory / "trusted_keys"),
         "EPI_QUIET": "1",
         "PYTHONIOENCODING": "utf-8",
@@ -264,10 +243,7 @@ def fingerprint(path: Path) -> str:
 def main() -> int:
     root = Path(tempfile.mkdtemp(prefix="epi-witness-pilot-"))
     vendor = home(root, "vendor")
-    approver = home(root, "approver")
     bank = home(root, "bank")
-    # Random per run rather than a literal, matching the witness secret below.
-    approver["EPI_KEY_PASSWORD"] = os.urandom(16).hex()
     vendor["EPI_OVERWRITE"] = "1"
 
     witness_dir = root / "customer"
@@ -345,60 +321,17 @@ def main() -> int:
             "no prompt, decision text or case content is in the witness payload",
         )
 
-        # ── c. APPROVER: signs with their own key ───────────────────────────
-        line("\nc. APPROVER — sign the payout with their own key")
-        epi(approver, "approvers", "keygen", "--name", "alice@bank.com")
-        approver_pub_path = Path(approver["EPI_APPROVER_KEYS_DIR"]) / "alice@bank.com.pub"
-        approver_fp = fingerprint(approver_pub_path)
-        line(f"  alice reads this fingerprint aloud: {approver_fp}")
-        out = epi(
-            approver,
-            "review",
-            str(run_file),
-            "approve",
-            "--approval-id",
-            "refund-7",
-            "--decision",
-            "approve",
-            "--as",
-            "alice@bank.com",
-            "--yes",
-        )
-        check("Signed approval written" in out, "the approval is signed by the approver's key")
-        check("Independent time:" in out, "the approval carries an independent RFC 3161 timestamp")
-
-        # ── d. CUSTOMER: pin both keys, verify with the log ─────────────────
-        line("\nd. CUSTOMER — pin both fingerprints, verify against their own log")
+        # ── c. CUSTOMER: pin the vendor's key, verify with the log ──────────
+        line("\nc. CUSTOMER — pin the vendor's fingerprint, verify against their own log")
         bank_vendor_pub = root / "vendor.pub"
         bank_vendor_pub.write_text(sealed_key + "\n", encoding="utf-8")
         epi(bank, "keys", "trust", str(bank_vendor_pub), "--name", "vendor", "--fingerprint", vendor_fp)
-        bank_approver_pub = root / "approver.pub"
-        bank_approver_pub.write_text(approver_pub_path.read_text(encoding="utf-8"), encoding="utf-8")
-        epi(
-            bank,
-            "approvers",
-            "add",
-            str(bank_approver_pub),
-            "--name",
-            "alice@bank.com",
-            "--fingerprint",
-            approver_fp,
-        )
-        verified = epi(
-            bank,
-            "verify",
-            str(run_file),
-            "--policy",
-            "strict",
-            "--require-human-approval",
-            "--witness-log",
-            str(witness_log),
-        )
-        check("Human approval: VERIFIED" in verified, "strict verify passes (approval + identity)")
-        check("Witness" in verified, "the witness line is reported")
+        verified = epi(bank, "verify", str(run_file), "--witness-log", str(witness_log))
+        check("Intact" in verified and "pinned" in verified, "the record is intact, and the signer is the vendor")
+        check("Witness: WITNESSED" in verified, "it is the version their own log recorded")
 
-        # ── e. FORGERY: same workflow, changed decision, re-sealed ──────────
-        line("\ne. FORGERY — the vendor re-seals a different decision with their own key")
+        # ── d. FORGERY: same workflow, changed decision, re-sealed ──────────
+        line("\nd. FORGERY — the vendor re-seals a different decision with their own key")
         subprocess.run(
             [
                 PY,
@@ -414,7 +347,7 @@ def main() -> int:
             env={**os.environ, **vendor},
             check=True,
         )
-        forged_plain = epi(bank, "verify", str(forged_file))
+        forged_plain = epi(bank, "verify", str(forged_file), "-v")
         check("Signature:    Valid" in forged_plain, "the forgery's signature is VALID (same vendor key)")
         check("Integrity:    Verified" in forged_plain, "the forgery's integrity is VERIFIED")
         line("  -> without the witness log, this file looks like a real record of the same case")
@@ -427,8 +360,8 @@ def main() -> int:
             "with the log, the forgery is caught (headline: not the version reported to you)",
         )
 
-        # ── e2. Same claim, NEW workflow id (the vendor "re-ran" it) ────────
-        line("\ne2. FORGERY — same claim, new workflow id (re-run with a different outcome)")
+        # ── d2. Same claim, NEW workflow id (the vendor "re-ran" it) ────────
+        line("\nd2. FORGERY — same claim, new workflow id (re-run with a different outcome)")
         rerun_file = root / "run-rerun.epi"
         subprocess.run(
             [
@@ -472,8 +405,8 @@ def main() -> int:
             "epi verify uses the same stronger wording, not 'NOT IN WITNESS LOG'",
         )
 
-        # ── f. The customer's case report ───────────────────────────────────
-        line("\nf. CUSTOMER — one report over the whole case")
+        # ── e. The customer's case report ───────────────────────────────────
+        line("\ne. CUSTOMER — one report over the whole case")
         report = epi(
             bank,
             "witness",

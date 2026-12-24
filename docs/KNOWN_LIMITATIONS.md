@@ -612,6 +612,17 @@ What it does **not** prove:
   agent cannot read is the real separation.
 - **`EPI_AUTO_APPROVE=1` is not a person.** It is recorded as
   `auto (not a person)` and never satisfies human verification.
+- **A phone or laptop does not show what it signs.** With a passkey the device
+  checks its owner (Face ID, fingerprint, PIN) and signs what the page gave it. The
+  request, the answer and the changed values are inside the signature, but the
+  person read them on a page of the company's own approvals server. Somebody who
+  controls that server could show one thing and have another signed.
+- **Reading times are the company's own.** How long a page was open and which
+  documents were opened are counted and signed by the approvals server. They show
+  what was on the screen, not that somebody thought about it.
+- **A missing "no" leaves no trace in one file.** Whoever hands you a file can leave
+  out the newest approval record. Compare with your witness log, or ask for the
+  approvals server's list for the period.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
 - **The demo is the worked example, with one honest seam.**

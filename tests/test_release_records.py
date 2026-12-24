@@ -16,7 +16,7 @@ from typer.testing import CliRunner
 from epi_cli.main import app as cli_app
 from epi_core import release as release_core
 from epi_core.review import ReviewRecord, add_review_to_artifact
-from tests.helpers.approval_writer import Device, Server, answer_version
+from tests.helpers.approval_writer import Device, Server, answer_version, sign_version
 
 runner = CliRunner()
 
@@ -107,27 +107,20 @@ def _seal_release(tmp_path: Path, document: dict, name: str = "release.epi") -> 
     return out
 
 
-def _pin_approver(name: str = "alice") -> str:
+def _approver_key(name: str = "alice"):
+    """A pinned approver's private key."""
     from epi_core.approvers import ApproverRegistry
-    from epi_core.keys import KeyManager, key_fingerprint
+    from epi_core.keys import KeyManager
 
-    keys_dir = Path(os.environ["EPI_APPROVER_KEYS_DIR"])
-    km = KeyManager(keys_dir=keys_dir)
+    km = KeyManager(keys_dir=Path(os.environ["EPI_APPROVER_KEYS_DIR"]))
     if not km.has_key(name):
         km.generate_keypair(name)
-    public_hex = km.load_public_key(name).hex()
-    ApproverRegistry().add(name, public_hex)
-    return key_fingerprint(public_hex, grouped=False)
+    ApproverRegistry().add(name, km.load_public_key(name).hex())
+    return km.load_private_key(name)
 
 
 def _approve(release_path: Path, *, name: str = "alice", decision: str = "approve") -> None:
-    _pin_approver(name)
-    result = runner.invoke(
-        cli_app,
-        ["release", "approve", str(release_path), "--as", name, "--yes", "--no-timestamp"]
-        + ["--decision", decision],
-    )
-    assert result.exit_code == 0, result.output
+    sign_version(release_path, _approver_key(name), name=name, decision=decision)
 
 
 def _decision(
@@ -697,36 +690,14 @@ def test_approval_witness_time_beats_a_backdated_signed_at(
     release = _seal_release(tmp_path, _document(tmp_path))
     decision = _decision(tmp_path, release)  # sealed now
 
-    from cryptography.hazmat.primitives import serialization
-
-    from epi_core.keys import KeyManager, key_fingerprint
-    from epi_core.review import (
-        ReviewRecord,
-        add_review_to_artifact,
-        make_release_approval_entry,
-    )
-
-    _pin_approver("alice")
-    approver_key = KeyManager(
-        keys_dir=Path(os.environ["EPI_APPROVER_KEYS_DIR"])
-    ).load_private_key("alice")
-    approver_hex = approver_key.public_key().public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
-    ).hex()
     from epi_core.container import EPIContainer
+    from epi_core.keys import key_fingerprint
 
+    approver_key = _approver_key("alice")
+    fingerprint = key_fingerprint(approver_key.public_key().public_bytes_raw().hex(), grouped=False)
     document = EPIContainer.read_manifest(release).release.model_dump()
-    entry = make_release_approval_entry(
-        release_id=document["release_id"],
-        release_digest=document["release_digest"],
-        decision="approve",
-        approver_name="alice",
-        key_fingerprint_hex=key_fingerprint(approver_hex, grouped=False),
-        signed_at="2020-01-01T00:00:00+00:00",  # backdated on purpose
-    )
-    record = ReviewRecord(reviewed_by="alice", reviews=[entry])
-    add_review_to_artifact(release, record, private_key=approver_key)
+    backdated = "2020-01-01T00:00:00+00:00"
+    record = sign_version(release, approver_key, signed_at=backdated)
 
     # Without the approval's own witness report, the backdated clock looks
     # early enough and the decision would match.
@@ -745,10 +716,8 @@ def test_approval_witness_time_beats_a_backdated_signed_at(
                 "release_digest": document["release_digest"],
                 "approval_hash": record.review_hash,
                 "approver": "alice",
-                "approver_key_fingerprint": key_fingerprint(
-                    approver_hex, grouped=False
-                ),
-                "signed_at": "2020-01-01T00:00:00+00:00",
+                "approver_key_fingerprint": fingerprint,
+                "signed_at": backdated,
                 "received_at": "2030-01-01T00:00:00+00:00",
             }
         )

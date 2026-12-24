@@ -1,8 +1,9 @@
-"""The checker and the approver must not need a licence.
+"""Whoever checks a file must not need a licence.
 
 These commands are the customer side of the trust story: pin the approver's
-key, sign the approval, read the customer's own record, and verify the
-company's key history offline. They stay in the free core.
+key, read the customer's own record, and verify the company's key history
+offline. They stay in the free core. Asking for and signing an approval is
+EPI Approvals.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ def test_free_commands_are_present_without_a_licence(monkeypatch):
     for args in (
         ["approvers", "--help"],
         ["review", "--help"],
-        ["oversight", "report", "--help"],
+        ["release", "history", "--help"],
         ["org", "bundle", "verify", "--help"],
     ):
         result = runner.invoke(app, args)
@@ -64,18 +65,7 @@ def test_customer_can_pin_an_approver_key_for_free(monkeypatch, tmp_path):
     assert "alice@bank.com" in result.output
 
 
-def test_customer_can_run_oversight_for_free(monkeypatch, tmp_path):
-    _no_licence(monkeypatch)
-    cases = tmp_path / "cases"
-    cases.mkdir()
-    result = CliRunner().invoke(
-        app,
-        ["oversight", "report", "--cases", str(cases), "--since", "2026-01-01"],
-    )
-    assert result.exit_code == 0, result.output
-
-
-def test_approver_can_open_review_for_free(monkeypatch):
+def test_anyone_can_open_a_review_for_free(monkeypatch):
     _no_licence(monkeypatch)
     result = CliRunner().invoke(app, ["review", str(GOLDEN), "show"])
     assert result.exit_code == 0, result.output
