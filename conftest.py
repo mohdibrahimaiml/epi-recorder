@@ -331,6 +331,16 @@ def _no_real_browser_launch(request, monkeypatch):  # type: ignore[no-untyped-de
     request.node._epi_browser_urls = opened  # type: ignore[attr-defined]
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _epi_home_for_shared_fixtures():  # type: ignore[no-untyped-def]
+    """A fixture shared by a whole module runs before the per-test home below."""
+    import tempfile
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("EPI_HOME", tempfile.mkdtemp(prefix="epi_home_"))
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _isolated_epi_home(monkeypatch):  # type: ignore[no-untyped-def]
     """Each test gets its own EPI_HOME state dir (QA-006).

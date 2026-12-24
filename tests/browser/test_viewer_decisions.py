@@ -19,9 +19,8 @@ pytestmark = pytest.mark.browser
 HOSTILE = "<img src=x onerror=document.title='owned'>"
 
 
-@pytest.fixture(scope="module")
-def signed(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("decisions")
+@pytest.fixture()
+def signed(tmp_path):
     server, tom = Server(), Device("Tom Becker")
     block, _ = review_block(
         documents={"Order.txt": b"3 items", f"{HOSTILE}.txt": b"x"}, change=["amount"], ai_says=HOSTILE,
@@ -33,7 +32,7 @@ def signed(tmp_path_factory):
     planted = build_request(tool="refund", arguments={"amount": 90}, request_id="r2", review=block)
     missed = tom.answer(planted, server=server)
     path = seal(
-        folder / "proof.epi",
+        tmp_path / "proof.epi",
         steps(request, changed, ran=True),
         steps(planted, missed, test={**note, "what_was_wrong": "It was delivered"}),
         key=server.key,
