@@ -34,11 +34,16 @@ from typing import Any, Iterable
 from uuid import UUID
 
 PRE_ACTION_VERSION = "1.0.0"
+#: A request that also carries what the person was shown: the question, the AI's
+#: own answer and reasons, the documents (by hash) and the review rules.
+REVIEW_REQUEST_VERSION = "1.1.0"
+REQUEST_VERSIONS = (PRE_ACTION_VERSION, REVIEW_REQUEST_VERSION)
 
 STEP_REQUEST = "approval.request"
 STEP_RESPONSE = "approval.response"
 STEP_EXECUTED = "approval.executed"
 STEP_BLOCKED = "approval.blocked"
+STEP_CHECK = "approval.check"
 STEP_ARGS_MISMATCH = "approval.args_mismatch"
 
 WITNESS_REQUEST = "epi.approval_request"
@@ -52,22 +57,26 @@ ACTION_WITHOUT_APPROVAL = "action_without_approval"
 DENIED_BUT_EXECUTED = "denied_but_executed"
 #: The approver signed a different request than the one in this record.
 REQUEST_ALTERED = "request_altered"
+#: The record holds a value that breaks the check. Reported, never skipped.
+UNREADABLE = "approval_unreadable"
+#: This verifier does not know how to check this kind of approval.
+UNKNOWN_APPROVAL_TYPE = "unknown_approval_type"
+#: The request needed several people and fewer signed.
+APPROVALS_MISSING = "approvals_missing"
+#: The company's own review rules (open every document, minimum time) were not met.
+REVIEW_NOT_DONE = "review_rules_not_met"
+#: A test decision with a known mistake, planted to see whether the person catches it.
+PLANTED_CHECK = "planted_check"
 ARGS_CHANGED = "args_changed_after_approval"
 APPROVAL_EXPIRED = "approval_expired"
 APPROVAL_REUSED = "approval_reused"
 SIGNED_BY_SEALING_KEY = "signed_by_sealing_key"
 UNKNOWN_APPROVER = "unknown_approver"
 AUTO_APPROVED = "auto_approved"
-#: The record holds a value that breaks the check. Reported, never skipped.
-UNREADABLE = "approval_unreadable"
 EXECUTION_NOT_WITNESSED = "execution_not_witnessed"
 CHAIN_ONLY = "approved_before_action_hash_chain_only"
 BLOCKED = "blocked_before_action"
 NOT_USED = "not_used"
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
 
 
 def _iso(value: float | datetime | str | None) -> str | None:
@@ -169,7 +178,8 @@ def args_display(arguments: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     return redacted, sorted(set(paths))
 
 
-def _request_digest_fields() -> tuple[str, ...]:
+def _request_digest_fields(version: str | None = None) -> tuple[str, ...]:
+    extra = ("review",) if version == REVIEW_REQUEST_VERSION else ()
     return (
         "version",
         "request_id",
@@ -186,12 +196,767 @@ def _request_digest_fields() -> tuple[str, ...]:
         "requested_at",
         "expires_at",
         "producer_public_key",
+        *extra,
     )
 
 
 def request_digest(request: dict[str, Any]) -> str:
-    body = {field: request.get(field) for field in _request_digest_fields()}
-    return _digest(body)
+    fields = _request_digest_fields(str(request.get("version") or ""))
+    return _digest({field: request.get(field) for field in fields})
+
+
+def validate_request(request: dict[str, Any]) -> tuple[bool, str]:
+    if not isinstance(request, dict):
+        return False, "request is not a JSON object"
+    try:
+        return _validate_request(request)
+    except Exception:  # canonical JSON refuses some values, such as huge numbers
+        return False, "it holds a value that cannot be checked"
+
+
+def _validate_request(request: dict[str, Any]) -> tuple[bool, str]:
+    recomputed = request_digest(request)
+    if recomputed != str(request.get("request_digest") or ""):
+        return False, "request_digest does not match the request contents"
+    if request.get("version") not in REQUEST_VERSIONS:
+        return False, f"unsupported pre-action version {request.get('version')!r}"
+    problem = _review_problem(request)
+    if problem:
+        return False, problem
+    if not request.get("args_digest") or not request.get("nonce"):
+        return False, "request is missing args_digest or nonce"
+    if not request.get("redacted_fields"):
+        # Nothing is hidden, so what the person saw must be what the digest
+        # covers. Without this a vendor could show $50 and bind $5,000.
+        shown = args_digest(str(request.get("tool") or ""), request.get("args_display") or {})
+        if shown != str(request.get("args_digest")):
+            return False, "the displayed arguments do not match the approved digest"
+    return True, "ok"
+
+
+def _review_problem(request: dict[str, Any]) -> str | None:
+    """Check the ``review`` block: what the person was shown and the rules."""
+    review = request.get("review")
+    if request.get("version") != REVIEW_REQUEST_VERSION:
+        return "it carries a review block its digest does not cover" if review is not None else None
+    if not isinstance(review, dict):
+        return "the review block is missing"
+    needed = review.get("approvals_needed", 1)
+    if isinstance(needed, bool) or not isinstance(needed, int) or not 1 <= needed <= 20:
+        return "approvals_needed is not a number from 1 to 20"
+    editable = review.get("editable") or []
+    if not isinstance(editable, list) or not all(isinstance(name, str) for name in editable):
+        return "the list of values open to change is malformed"
+    documents = review.get("documents") or []
+    if not isinstance(documents, list) or not all(
+        isinstance(item, dict) and item.get("name") and len(str(item.get("sha256") or "")) == 64
+        for item in documents
+    ):
+        return "a document has no name or no SHA-256"
+    return None
+
+
+def seal_of_kind(kind: str, expected: str, salt: str) -> str:
+    """Commitment placed in every request: "this is real" or "this is a test".
+
+    The person cannot tell which it is, and the company cannot relabel it
+    afterwards: opening the seal later needs the same salt, kind and answer.
+    """
+    body = _canonical({"kind": str(kind), "expected": str(expected), "salt": str(salt)})
+    return hashlib.sha256(b"EPI-REVIEW-KIND-V1\n" + body).hexdigest()
+
+
+def rules_problem(request: dict[str, Any], response: dict[str, Any]) -> str | None:
+    """Did this approval meet the review rules written in its own request?"""
+    shown = request.get("review") or {}
+    rules = shown.get("rules") or {}
+    documents = {str(item.get("sha256")) for item in shown.get("documents") or []}
+    facts = response.get("review") if isinstance(response.get("review"), dict) else {}
+    opened = {str(item) for item in facts.get("opened") or []}
+    if opened - documents:
+        return "the review names documents that were not part of the request"
+    if not rules:
+        return None
+    from epi_core import passkey
+
+    timed, why = passkey.verify_receipt(response)
+    if (rules.get("open_all_documents") or rules.get("min_seconds")) and not timed:
+        return f"the review facts are not confirmed by the approvals server ({why})"
+    if rules.get("open_all_documents") and documents - opened:
+        return f"the rule was to open every document; {len(opened)} of {len(documents)} were opened"
+    try:
+        minimum, spent = int(rules.get("min_seconds") or 0), int(facts.get("seconds") or 0)
+    except (TypeError, ValueError):
+        return "the review time is not a number"
+    if spent < minimum:
+        return f"the rule was at least {minimum} seconds; it was {spent}"
+    wants_reason = rules.get("reason_required") or []
+    if response.get("decision") in wants_reason and not str(response.get("reason") or "").strip():
+        return "the rule was to give a reason, and there is none"
+    return None
+
+
+def apply_changes(arguments: dict[str, Any], changes: dict[str, Any] | None) -> dict[str, Any]:
+    """The arguments after the approver changed some of them (top-level fields)."""
+    return {**(arguments or {}), **(changes or {})}
+
+
+def changes_problem(request: dict[str, Any], changes: dict[str, Any] | None) -> str | None:
+    """Why these changes are not allowed for this request, or ``None``."""
+    if not changes:
+        return None
+    if request.get("redacted_fields"):
+        return "values cannot be changed while some are hidden from the approver"
+    if _approvals_needed(request) > 1:
+        return "values cannot be changed when several people must approve the same thing"
+    editable = set((request.get("review") or {}).get("editable") or [])
+    shown = request.get("args_display") or {}
+    extra = sorted(str(k) for k in changes if k not in editable or k not in shown)
+    return f"the approver changed values that were not open to change ({', '.join(extra)})" if extra else None
+
+
+def _response_fields() -> tuple[str, ...]:
+    return (
+        "version",
+        "request_id",
+        "request_digest",
+        "decision",
+        "approver",
+        "key_fingerprint",
+        "public_key",
+        "signed_on_host",
+        "reason",
+        "signed_at",
+        "auto",
+    )
+
+
+def response_digest(response: dict[str, Any]) -> str:
+    return _digest({field: response.get(field) for field in _response_fields()})
+
+
+def verify_response_signature(response: dict[str, Any]) -> tuple[bool, str]:
+    signature = str(response.get("signature") or "")
+    parts = signature.split(":", 2)
+    if len(parts) != 3 or parts[0] != "ed25519":
+        return False, "response is not signed (or the signature format is invalid)"
+    if len(parts[1]) != 64 or len(parts[2]) != 128:
+        return False, "response signature has the wrong length"
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(parts[1]))
+        key.verify(bytes.fromhex(parts[2]), bytes.fromhex(response_digest(response)))
+        return True, "valid"
+    except InvalidSignature:
+        return False, "response signature does not match its contents"
+    except Exception as exc:
+        return False, f"response signature could not be verified ({exc})"
+
+
+def _about_another_request(request: dict[str, Any], response: dict[str, Any]) -> str | None:
+    if str(response.get("request_id")) != str(request.get("request_id")):
+        return "response is for a different request"
+    if str(response.get("request_digest")) != str(request.get("request_digest")):
+        return "response does not sign this request digest"
+    return None
+
+
+def _check_signer(
+    request: dict[str, Any],
+    response: dict[str, Any],
+    *,
+    registry: Any,
+    sealing_key: str | None,
+) -> tuple[bool, str]:
+    """Did a pinned person sign this response about this request? Any decision."""
+    elsewhere = _about_another_request(request, response)
+    if elsewhere:
+        return False, elsewhere
+    kind = response.get("approval_type")
+    if kind is not None:
+        from epi_core import passkey
+
+        if kind not in passkey.APPROVAL_TYPES:
+            return False, f"unknown approval type {kind!r}"
+        registry = registry if registry is not None else _default_registry()
+        lookup = getattr(registry, "get_approver_by_credential", None)
+        pin = lookup(str(response.get("credential_id") or "")) if callable(lookup) else None
+        ok, why, _facts = passkey.verify_response(request, response, pin or passkey.self_pin(response))
+        if ok and pin is None:
+            return False, "approver key is not pinned with the approver role"
+        return ok, why
+    ok, why = verify_response_signature(response)
+    if not ok:
+        return False, why
+    public_key = str(response.get("public_key") or "").lower()
+    if not public_key:
+        return False, "response has no approver public key"
+    if str(response.get("signature") or "").split(":")[1].lower() != public_key:
+        return False, "response was signed by a different key than it names"
+    if sealing_key and public_key == str(sealing_key).lower():
+        return False, "the sealing key cannot approve its own action"
+    registry = registry if registry is not None else _default_registry()
+    if registry is None or not registry.is_approver(public_key):
+        return False, "approver key is not pinned with the approver role"
+    return True, "ok"
+
+
+def verify_response(
+    request: dict[str, Any],
+    response: dict[str, Any],
+    *,
+    registry: Any = None,
+    sealing_key: str | None = None,
+    now: datetime | None = None,
+) -> tuple[bool, str]:
+    """Full gate-time check. Returns ``(ok, reason)``; reason is user-facing.
+
+    ``ok`` means the action may run: a person pinned here signed an approval
+    (or an approval with changes) of exactly this request, in time.
+    """
+    if not isinstance(response, dict):
+        return False, "no approval response"
+    if response.get("auto"):
+        return False, "auto-approval is not a person"
+    elsewhere = _about_another_request(request, response)
+    if elsewhere:
+        return False, elsewhere
+    intact, why = validate_request(request)
+    if not intact:
+        return False, f"request altered: {why}"
+    passkey_signed = response.get("approval_type") is not None
+    decision = str(response.get("decision") or "")
+    if decision not in (("approve", "change") if passkey_signed else ("approve",)):
+        return False, f"approver decision was {response.get('decision')!r}"
+    ok, why = _check_signer(request, response, registry=registry, sealing_key=sealing_key)
+    if not ok:
+        return False, why
+    problem = changes_problem(request, response.get("changes")) if passkey_signed else None
+    if problem:
+        return False, problem
+    expires = parse_time(request.get("expires_at"))
+    signed = decided_at(response)
+    current = now or datetime.now(timezone.utc)
+    if expires and current > expires:
+        return False, "the approval request expired"
+    if expires and signed and signed > expires:
+        return False, "the approval was signed after the request expired"
+    return True, "ok"
+
+
+def decided_at(response: dict[str, Any]) -> datetime | None:
+    """When the person decided, as covered by their own signature."""
+    if response.get("approval_type") is not None:
+        return parse_time((response.get("review") or {}).get("decided_at"))
+    return parse_time(response.get("signed_at"))
+
+
+def _default_registry() -> Any:
+    try:
+        from epi_core.approvers import ApproverRegistry
+
+        return ApproverRegistry()
+    except Exception:
+        return None
+
+
+def _pin_of(registry: Any, response: dict[str, Any]) -> dict[str, Any] | None:
+    """The pinned entry of whoever signed, for a key file or a passkey."""
+    try:
+        if response.get("approval_type") is not None:
+            lookup = getattr(registry, "get_approver_by_credential", None)
+            return lookup(str(response.get("credential_id") or "")) if callable(lookup) else None
+        lookup = getattr(registry, "get_by_key", None)
+        return lookup(str(response.get("public_key") or "")) if callable(lookup) else None
+    except Exception:
+        return None
+
+
+def signer_name(registry: Any, response: dict[str, Any]) -> str | None:
+    """The name this verifier pinned for the signer. The signer cannot choose it."""
+    pin = _pin_of(registry, response) or {}
+    name = pin.get("name") or response.get("approver")
+    return str(name) if name else None
+
+
+def response_signature_hash(response: dict[str, Any]) -> str:
+    return hashlib.sha256(str(response.get("signature") or "").encode("utf-8")).hexdigest()
+
+
+def _step_content(step: dict[str, Any]) -> dict[str, Any]:
+    content = step.get("content")
+    return content if isinstance(content, dict) else {}
+
+
+def _step_kind(step: dict[str, Any]) -> str:
+    return str(step.get("kind") or "")
+
+
+def _find_witness(entries: Iterable[dict[str, Any]], kind: str, request_id: str) -> list[dict[str, Any]]:
+    found = [
+        entry
+        for entry in entries
+        if str(entry.get("type") or "") == kind
+        and str(entry.get("request_id") or "") == request_id
+    ]
+    return found
+
+
+def _earliest_received(entries: list[dict[str, Any]]) -> str | None:
+    times = [str(entry.get("received_at") or "") for entry in entries if entry.get("received_at")]
+    return min(times) if times else None
+
+
+#: Problems with what was signed. The witness's clock does not change them.
+_NOT_ABOUT_ORDER = (
+    REQUEST_ALTERED,
+    UNREADABLE,
+    UNKNOWN_APPROVAL_TYPE,
+    APPROVALS_MISSING,
+    REVIEW_NOT_DONE,
+    DENIED_BUT_EXECUTED,
+    PLANTED_CHECK,
+)
+
+
+def _approvals_needed(request: dict[str, Any]) -> int:
+    try:
+        return max(1, int((request.get("review") or {}).get("approvals_needed") or 1))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _approved_received(entries: list[dict[str, Any]], needed: int) -> str | None:
+    """When the customer had received the last approval that was needed."""
+    times = sorted(str(entry.get("received_at") or "") for entry in entries if entry.get("received_at"))
+    return times[min(needed, len(times)) - 1] if times else None
+
+
+def _answer_of(response: dict[str, Any], registry: Any) -> dict[str, Any]:
+    """What one person did, for display. The signature is judged by the status."""
+    from epi_core import passkey
+
+    answer = {
+        "approver": signer_name(registry, response),
+        "decision": response.get("decision"),
+        "reason": response.get("reason") or None,
+        "method": "passkey" if response.get("approval_type") in passkey.APPROVAL_TYPES else "key file",
+    }
+    if response.get("changes") and isinstance(response["changes"], dict):
+        answer["changes"] = response["changes"]
+    if isinstance(response.get("review"), dict):
+        answer["review"] = response["review"]
+        ok, why = passkey.verify_receipt(response)
+        answer["timed_by_server"] = ok
+        if ok:
+            answer["server_public_key"] = response["receipt"].get("server_public_key")
+        elif response.get("receipt") is not None:
+            answer["receipt_problem"] = why
+    return answer
+
+
+def _execution_of(request_id, request_index, executed, tool_calls):
+    items = executed.get(request_id) or []
+    if items:
+        return items[0]
+    return next(
+        (
+            call
+            for call in tool_calls
+            if call["index"] > request_index
+            and str(call["content"].get("approval_request_id") or "") == request_id
+        ),
+        None,
+    )
+
+
+def _problem_status(why: str) -> str:
+    if "request altered" in why or "different request" in why or "this request digest" in why:
+        return REQUEST_ALTERED
+    if "unknown approval type" in why:
+        return UNKNOWN_APPROVAL_TYPE
+    if "auto" in why:
+        return AUTO_APPROVED
+    if "sealing key" in why:
+        return SIGNED_BY_SEALING_KEY
+    if "not pinned" in why or "approver role" in why:
+        return UNKNOWN_APPROVER
+    if "expired" in why:
+        return APPROVAL_EXPIRED
+    if "not open to change" in why or "values cannot be changed" in why:
+        return ARGS_CHANGED
+    if "removed as an approver" in why:
+        return UNKNOWN_APPROVER
+    return ACTION_WITHOUT_APPROVAL
+
+
+def _check_status(
+    request: dict[str, Any],
+    answers: list[dict[str, Any]],
+    execution_item: dict[str, Any] | None,
+    check: dict[str, Any],
+    findings: list[str],
+    registry: Any,
+    sealing_key: str | None,
+) -> str:
+    """A planted test decision: open its seal, then say whether it was caught."""
+    seal = str((request.get("review") or {}).get("seal") or "")
+    kind, expected = str(check.get("kind") or ""), str(check.get("expected") or "")
+    if kind != "check" or seal != seal_of_kind(kind, expected, str(check.get("salt") or "")):
+        findings.append("the record calls this a test, but the request was not sealed as one")
+        return REQUEST_ALTERED
+    if execution_item is not None:
+        findings.append("this was a test decision and an action ran on it")
+        return ACTION_WITHOUT_APPROVAL
+    if not answers:
+        findings.append("planted test decision; nobody answered it")
+        return PLANTED_CHECK
+    signed, why = _check_signer(request, answers[0], registry=registry, sealing_key=sealing_key)
+    if not signed:
+        findings.append(why)
+        return _problem_status(why)
+    caught = str(answers[0].get("decision") or "") != "approve"
+    who = signer_name(registry, answers[0]) or "the approver"
+    findings.append(
+        f"planted test decision with a known mistake; {who} {'caught it' if caught else 'missed it'}"
+    )
+    return PLANTED_CHECK
+
+
+def _status_of(
+    request: dict[str, Any],
+    repeated: bool,
+    response_items: list[dict[str, Any]],
+    executed_items: list[dict[str, Any]],
+    execution_item: dict[str, Any] | None,
+    stops: list[dict[str, Any]],
+    findings: list[str],
+    *,
+    registry: Any,
+    sealing_key: str | None,
+    check: dict[str, Any] | None = None,
+) -> str:
+    """What the record itself shows for one request, before any witness log."""
+    # 1. Is this still the request the person was asked about? Whoever seals the
+    #    record writes this step, so recompute it instead of trusting its digest.
+    if not request:
+        findings.append("the request itself is not in this record")
+        return REQUEST_ALTERED
+    intact, why = validate_request(request)
+    if not intact:
+        findings.append(f"this is not the request the approver was shown ({why})")
+        return REQUEST_ALTERED
+
+    needed = _approvals_needed(request)
+    if len(executed_items) > 1 or (needed == 1 and len(response_items) > 1):
+        findings.append("more than one response or execution for this request")
+        return APPROVAL_REUSED
+    if repeated:
+        findings.append("this request id is used by more than one request")
+        return APPROVAL_REUSED
+
+    answers = [entry["content"].get("response") or {} for entry in response_items]
+    if check is not None:
+        return _check_status(request, answers, execution_item, check, findings, registry, sealing_key)
+    said_no = [answer for answer in answers if str(answer.get("decision") or "") == "deny"]
+
+    # 2. Someone said no. Nothing running is the correct outcome, not a fault.
+    if said_no:
+        signed, signer_why = _check_signer(request, said_no[0], registry=registry, sealing_key=sealing_key)
+        who = signer_name(registry, said_no[0]) or "the approver"
+        if execution_item is not None:
+            findings.append(f"{who} said no and the action ran anyway")
+            return DENIED_BUT_EXECUTED
+        findings.append(f"{who} said no; nothing ran")
+        if not signed:
+            findings.append(f"the no itself is not proven: {signer_why}")
+        return BLOCKED
+
+    # 3. Nobody answered.
+    if not answers:
+        if execution_item is not None:
+            findings.append("tool ran without an approval response")
+            return ACTION_WITHOUT_APPROVAL
+        if stops:
+            findings.append(
+                f"no approval arrived ({stops[0]['content'].get('reason') or 'blocked by the gate'}); nothing ran"
+            )
+            return BLOCKED
+        findings.append("no answer, no block and no execution is recorded for this request")
+        return ACTION_WITHOUT_APPROVAL
+
+    # 4. Everyone who answered said yes: check each signature.
+    for entry, answer in zip(response_items, answers, strict=True):
+        ok, answer_why = verify_response(
+            request,
+            answer,
+            registry=registry,
+            sealing_key=sealing_key,
+            now=decided_at(answer),
+        )
+        if not ok:
+            findings.append(answer_why)
+            if execution_item is None and stops:
+                findings.append("the gate refused it; nothing ran")
+                return BLOCKED
+            return _problem_status(answer_why)
+        skipped = rules_problem(request, answer)
+        if skipped:
+            findings.append(skipped)
+            return REVIEW_NOT_DONE
+        claimed, name = str(answer.get("approver") or ""), signer_name(registry, answer)
+        if claimed and name != claimed:
+            findings.append(f"signed as '{claimed}', but this key is pinned as '{name}'")
+        if entry["content"].get("approver_key_colocated"):
+            findings.append("approver key is on the agent host (not independent)")
+    people = {str(a.get("credential_id") or a.get("public_key") or "") for a in answers}
+    names = {signer_name(registry, a) for a in answers}
+    enough = min(len(people), len(names)) >= needed
+
+    # 5. Did it run, once, after the approval, with the approved values?
+    if execution_item is None:
+        if stops:
+            # The gate refused to release this approval (changed arguments,
+            # reuse, too few people): nothing ran under it. Correct, not a fault.
+            stop = stops[0]
+            reason = (
+                "the arguments changed after approval"
+                if stop["kind"] == STEP_ARGS_MISMATCH
+                else str(stop["content"].get("reason") or "blocked by the gate")
+            )
+            findings.append(f"the gate blocked the action ({reason}); nothing ran under this approval")
+            return BLOCKED
+        findings.append("no execution step follows the approval")
+        return ACTION_WITHOUT_APPROVAL
+    if not enough:
+        findings.append(f"{needed} people had to approve; {min(len(people), len(names))} did")
+        return APPROVALS_MISSING
+    if max(entry["index"] for entry in response_items) > execution_item["index"]:
+        findings.append("the approval response is after the execution in the chain")
+        return ACTION_BEFORE_APPROVAL
+    changes: dict[str, Any] = {}
+    for answer in answers:
+        changes.update(answer.get("changes") or {})
+    expected = str(request.get("args_digest") or "")
+    if changes:
+        expected = args_digest(
+            str(request.get("tool") or ""),
+            apply_changes(request.get("args_display") or {}, changes),
+        )
+    actual = str(execution_item["content"].get("args_digest") or "")
+    if not actual:
+        findings.append("the record does not say which values it ran with, so no approval covers it")
+        return ACTION_WITHOUT_APPROVAL
+    if actual != expected:
+        findings.append("arguments at execution differ from the approved arguments")
+        return ARGS_CHANGED
+    return APPROVED
+
+
+def analyze(
+    steps: list[dict[str, Any]],
+    witness_entries: Iterable[dict[str, Any]] | None = None,
+    *,
+    registry: Any = None,
+    sealing_key: str | None = None,
+) -> dict[str, Any]:
+    """Verify every pre-action approval recorded in a sealed run.
+
+    ``witness_entries`` are the customer's received reports; when supplied,
+    the order is decided by their ``received_at``, never by the vendor chain.
+    """
+    entries = list(witness_entries or [])
+    registry = registry if registry is not None else _default_registry()
+    indexed = list(enumerate(steps or []))
+    repeated: set[str] = set()
+    requests: dict[str, dict[str, Any]] = {}
+    responses: dict[str, list[dict[str, Any]]] = {}
+    executed: dict[str, list[dict[str, Any]]] = {}
+    tool_calls: list[dict[str, Any]] = []
+    blocked: dict[str, list[dict[str, Any]]] = {}
+    checks: dict[str, dict[str, Any]] = {}
+
+    for index, step in indexed:
+        kind = _step_kind(step)
+        content = _step_content(step)
+        if kind == STEP_REQUEST:
+            request_id = str(content.get("request_id") or "")
+            if request_id in requests:
+                repeated.add(request_id)
+            else:
+                requests[request_id] = {"index": index, "content": content, "step": step}
+        elif kind == STEP_RESPONSE:
+            request_id = str(content.get("request_id") or "")
+            if request_id and isinstance(content.get("response"), dict):
+                responses.setdefault(request_id, []).append(
+                    {"index": index, "content": content, "step": step}
+                )
+        elif kind == STEP_EXECUTED:
+            request_id = str(content.get("request_id") or "")
+            if request_id:
+                executed.setdefault(request_id, []).append(
+                    {"index": index, "content": content, "step": step}
+                )
+        elif kind in (STEP_BLOCKED, STEP_ARGS_MISMATCH):
+            request_id = str(content.get("request_id") or "")
+            if request_id:
+                blocked.setdefault(request_id, []).append(
+                    {"index": index, "kind": kind, "content": content}
+                )
+        elif kind == STEP_CHECK:
+            checks.setdefault(str(content.get("request_id") or ""), content)
+        elif kind == "tool.call":
+            tool_calls.append({"index": index, "content": content, "step": step})
+
+    for request_id in (*responses, *executed):  # an answer or an action without its request
+        requests.setdefault(request_id, {"index": -1, "content": {}, "step": {}})
+
+    results: list[dict[str, Any]] = []
+    for request_id, item in requests.items():
+        request = item["content"]
+        request_index = item["index"]
+        findings: list[str] = []
+        basis = "hash chain only (vendor-written, not independent)"
+        independent = False
+        response_items = responses.get(request_id) or []
+        response_item = response_items[0] if response_items else None
+        execution_item = _execution_of(request_id, request_index, executed, tool_calls)
+        stops = blocked.get(request_id) or []
+        try:
+            status = _status_of(
+                request,
+                request_id in repeated,
+                response_items,
+                executed.get(request_id) or [],
+                execution_item,
+                stops,
+                findings,
+                registry=registry,
+                sealing_key=sealing_key,
+                check=checks.get(request_id),
+            )
+            answers = [
+                _answer_of(entry["content"].get("response") or {}, registry) for entry in response_items
+            ]
+        except Exception:
+            # Whoever sealed the file wrote these values. One that breaks the check
+            # must show up as a problem, not make the approval disappear.
+            status, answers = UNREADABLE, []
+            findings.append("this approval holds a value that cannot be checked")
+
+        by_server = bool(answers) and all(
+            answer.get("timed_by_server") and answer.get("server_public_key") == sealing_key
+            for answer in answers
+        )
+        if by_server:
+            basis = "recorded by the company's approvals server, not by the AI"
+
+        # --- independent order from the customer's witness ---------------
+        if response_item is not None:
+            witness_request = _find_witness(entries, WITNESS_REQUEST, request_id)
+            witness_response = _find_witness(entries, WITNESS_RESPONSE, request_id)
+            witness_executed = _find_witness(entries, WITNESS_EXECUTED, request_id)
+            if status in _NOT_ABOUT_ORDER:
+                # The order of reports cannot repair or explain these.
+                pass
+            elif witness_entries is not None and status == BLOCKED:
+                if witness_executed:
+                    status = ACTION_WITHOUT_APPROVAL
+                    findings.append(
+                        "the customer received an execution report for an approval the record shows blocked"
+                    )
+            elif witness_entries is not None:
+                if len(witness_executed) > 1:
+                    status = APPROVAL_REUSED
+                    findings.append("the same approval was executed more than once (witness)")
+                elif not witness_executed:
+                    if status == APPROVED:
+                        status = EXECUTION_NOT_WITNESSED
+                    findings.append("witness has no execution receipt for this request")
+                elif not witness_response:
+                    status = ACTION_BEFORE_APPROVAL
+                    findings.append(
+                        "the customer received an execution report before any approval report"
+                    )
+                elif not witness_request:
+                    if status == APPROVED:
+                        status = EXECUTION_NOT_WITNESSED
+                    findings.append("witness has no request receipt for this approval")
+                else:
+                    req_time = _earliest_received(witness_request)
+                    resp_time = _approved_received(witness_response, _approvals_needed(request))
+                    exe_time = _earliest_received(witness_executed)
+                    if not (req_time and resp_time and exe_time):
+                        # Reports are present but carry no receive time (e.g. a
+                        # raw vendor export): the order is not independently known.
+                        basis = "witness reports without received_at (not independent)"
+                        findings.append(
+                            "the witness log has no received_at for these reports; "
+                            "approval order is not independently proven"
+                        )
+                    else:
+                        basis = "witness received_at (independent)"
+                        independent = True
+                        if exe_time < resp_time:
+                            status = ACTION_BEFORE_APPROVAL
+                            findings.append(
+                                "the customer received the execution report before the approval"
+                            )
+                        elif resp_time < req_time:
+                            status = ACTION_BEFORE_APPROVAL
+                            findings.append(
+                                "the customer received the approval before the request"
+                            )
+
+        results.append(
+            {
+                "request_id": request_id,
+                "tool": request.get("tool"),
+                "status": status,
+                "basis": basis,
+                "independent": independent,
+                "recorded_by_approvals_server": by_server,
+                "approver": " and ".join(str(a["approver"] or "unknown") for a in answers) or None,
+                "answers": answers,
+                "arguments_shown": request.get("args_display"),
+                "approver_public_key": (
+                    (response_item["content"].get("response") or {}).get("public_key")
+                    if response_item
+                    else None
+                ),
+                "approver_key_colocated": bool(
+                    response_item["content"].get("approver_key_colocated")
+                    if response_item
+                    else False
+                ),
+                "request_index": request_index,
+                "response_index": response_item["index"] if response_item else None,
+                "execution_index": execution_item["index"] if execution_item else None,
+                "findings": findings,
+            }
+        )
+
+    problems = [
+        item
+        for item in results
+        if item["status"] not in (APPROVED, CHAIN_ONLY, BLOCKED, PLANTED_CHECK)
+    ]
+    return {
+        "status": "not_used" if not results else ("ok" if not problems else "problems"),
+        "requests": results,
+        "problems": len(problems),
+        "independent": any(item["independent"] for item in results),
+        "witness_checked": witness_entries is not None,
+    }
+
+
+# --- writers -----------------------------------------------------------------
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 def build_request(
@@ -237,32 +1002,6 @@ def build_request(
     return request
 
 
-def validate_request(request: dict[str, Any]) -> tuple[bool, str]:
-    if not isinstance(request, dict):
-        return False, "request is not a JSON object"
-    try:
-        return _validate_request(request)
-    except Exception:  # canonical JSON refuses some values, such as huge numbers
-        return False, "it holds a value that cannot be checked"
-
-
-def _validate_request(request: dict[str, Any]) -> tuple[bool, str]:
-    recomputed = request_digest(request)
-    if recomputed != str(request.get("request_digest") or ""):
-        return False, "request_digest does not match the request contents"
-    if request.get("version") != PRE_ACTION_VERSION:
-        return False, f"unsupported pre-action version {request.get('version')!r}"
-    if not request.get("args_digest") or not request.get("nonce"):
-        return False, "request is missing args_digest or nonce"
-    if not request.get("redacted_fields"):
-        # Nothing is hidden, so the values the person saw must be the values the
-        # digest covers.
-        shown = args_digest(str(request.get("tool") or ""), request.get("args_display") or {})
-        if shown != str(request.get("args_digest")):
-            return False, "the displayed arguments do not match the approved digest"
-    return True, "ok"
-
-
 def producer_signature_payload(request: dict[str, Any]) -> bytes:
     return bytes.fromhex(str(request.get("request_digest") or ""))
 
@@ -271,26 +1010,6 @@ def sign_request(request: dict[str, Any], private_key: Any, key_name: str) -> st
     signature = private_key.sign(producer_signature_payload(request))
     public_hex = private_key.public_key().public_bytes_raw().hex()
     return f"ed25519:{public_hex}:{signature.hex()}"
-
-
-def _response_fields() -> tuple[str, ...]:
-    return (
-        "version",
-        "request_id",
-        "request_digest",
-        "decision",
-        "approver",
-        "key_fingerprint",
-        "public_key",
-        "signed_on_host",
-        "reason",
-        "signed_at",
-        "auto",
-    )
-
-
-def response_digest(response: dict[str, Any]) -> str:
-    return _digest({field: response.get(field) for field in _response_fields()})
 
 
 def sign_response(
@@ -326,122 +1045,6 @@ def sign_response(
     return response
 
 
-def verify_response_signature(response: dict[str, Any]) -> tuple[bool, str]:
-    signature = str(response.get("signature") or "")
-    parts = signature.split(":", 2)
-    if len(parts) != 3 or parts[0] != "ed25519":
-        return False, "response is not signed (or the signature format is invalid)"
-    if len(parts[1]) != 64 or len(parts[2]) != 128:
-        return False, "response signature has the wrong length"
-    try:
-        from cryptography.exceptions import InvalidSignature
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
-        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(parts[1]))
-        key.verify(bytes.fromhex(parts[2]), bytes.fromhex(response_digest(response)))
-        return True, "valid"
-    except InvalidSignature:
-        return False, "response signature does not match its contents"
-    except Exception as exc:
-        return False, f"response signature could not be verified ({exc})"
-
-
-def _about_another_request(request: dict[str, Any], response: dict[str, Any]) -> str | None:
-    if str(response.get("request_id")) != str(request.get("request_id")):
-        return "response is for a different request"
-    if str(response.get("request_digest")) != str(request.get("request_digest")):
-        return "response does not sign this request digest"
-    return None
-
-
-def _check_signer(
-    request: dict[str, Any],
-    response: dict[str, Any],
-    *,
-    registry: Any,
-    sealing_key: str | None,
-) -> tuple[bool, str]:
-    """Did a pinned person sign this response about this request? Any decision."""
-    elsewhere = _about_another_request(request, response)
-    if elsewhere:
-        return False, elsewhere
-    ok, why = verify_response_signature(response)
-    if not ok:
-        return False, why
-    public_key = str(response.get("public_key") or "").lower()
-    if not public_key:
-        return False, "response has no approver public key"
-    # The pin below is looked up by the key the response *names*. It must be the
-    # key that signed, or anyone could sign and name someone else.
-    if str(response.get("signature") or "").split(":", 2)[1].lower() != public_key:
-        return False, "response was signed by a different key than it names"
-    if sealing_key and public_key == str(sealing_key).lower():
-        return False, "the sealing key cannot approve its own action"
-    registry = registry if registry is not None else _default_registry()
-    if registry is None or not registry.is_approver(public_key):
-        return False, "approver key is not pinned with the approver role"
-    return True, "ok"
-
-
-def verify_response(
-    request: dict[str, Any],
-    response: dict[str, Any],
-    *,
-    registry: Any = None,
-    sealing_key: str | None = None,
-    now: datetime | None = None,
-) -> tuple[bool, str]:
-    """Full gate-time check. Returns ``(ok, reason)``; reason is user-facing."""
-    if not isinstance(response, dict):
-        return False, "no approval response"
-    if response.get("auto"):
-        return False, "auto-approval is not a person"
-    elsewhere = _about_another_request(request, response)
-    if elsewhere:
-        return False, elsewhere
-    # The digest above is only a copy. Recompute it, so an approval cannot be
-    # attached to a request whose contents were changed afterwards.
-    intact, why = validate_request(request)
-    if not intact:
-        return False, f"request altered: {why}"
-    if str(response.get("decision") or "") != "approve":
-        return False, f"approver decision was {response.get('decision')!r}"
-    ok, why = _check_signer(request, response, registry=registry, sealing_key=sealing_key)
-    if not ok:
-        return False, why
-    expires = parse_time(request.get("expires_at"))
-    signed = parse_time(response.get("signed_at"))
-    current = now or datetime.now(timezone.utc)
-    if expires and current > expires:
-        return False, "the approval request expired"
-    if expires and signed and signed > expires:
-        return False, "the approval was signed after the request expired"
-    return True, "ok"
-
-
-def _default_registry() -> Any:
-    try:
-        from epi_core.approvers import ApproverRegistry
-
-        return ApproverRegistry()
-    except Exception:
-        return None
-
-
-def _pinned_name(registry: Any, public_key: Any) -> str | None:
-    """The name this verifier pinned for a key. The signer cannot choose it."""
-    lookup = getattr(registry, "name_for_key", None)
-    try:
-        name = lookup(str(public_key or "")) if callable(lookup) else None
-    except Exception:
-        return None
-    return str(name) if name else None
-
-
-def response_signature_hash(response: dict[str, Any]) -> str:
-    return hashlib.sha256(str(response.get("signature") or "").encode("utf-8")).hexdigest()
-
-
 def find_private_key_on_host(public_key_hex: str, keys_dir: Path | None = None) -> str | None:
     """Name of a local approver key matching this public key, if readable here."""
     try:
@@ -461,312 +1064,3 @@ def find_private_key_on_host(public_key_hex: str, keys_dir: Path | None = None) 
     except Exception:
         return None
     return None
-
-
-def _step_content(step: dict[str, Any]) -> dict[str, Any]:
-    content = step.get("content")
-    return content if isinstance(content, dict) else {}
-
-
-def _step_kind(step: dict[str, Any]) -> str:
-    return str(step.get("kind") or "")
-
-
-def _find_witness(entries: Iterable[dict[str, Any]], kind: str, request_id: str) -> list[dict[str, Any]]:
-    found = [
-        entry
-        for entry in entries
-        if str(entry.get("type") or "") == kind
-        and str(entry.get("request_id") or "") == request_id
-    ]
-    return found
-
-
-def _earliest_received(entries: list[dict[str, Any]]) -> str | None:
-    times = [str(entry.get("received_at") or "") for entry in entries if entry.get("received_at")]
-    return min(times) if times else None
-
-
-def analyze(
-    steps: list[dict[str, Any]],
-    witness_entries: Iterable[dict[str, Any]] | None = None,
-    *,
-    registry: Any = None,
-    sealing_key: str | None = None,
-) -> dict[str, Any]:
-    """Verify every pre-action approval recorded in a sealed run.
-
-    ``witness_entries`` are the customer's received reports; when supplied,
-    the order is decided by their ``received_at``, never by the vendor chain.
-    """
-    entries = list(witness_entries or [])
-    registry = registry if registry is not None else _default_registry()
-    indexed = list(enumerate(steps or []))
-    repeated: set[str] = set()
-    requests: dict[str, dict[str, Any]] = {}
-    responses: dict[str, list[dict[str, Any]]] = {}
-    executed: dict[str, list[dict[str, Any]]] = {}
-    tool_calls: list[dict[str, Any]] = []
-    blocked: dict[str, list[dict[str, Any]]] = {}
-
-    for index, step in indexed:
-        kind = _step_kind(step)
-        content = _step_content(step)
-        if kind == STEP_REQUEST:
-            request_id = str(content.get("request_id") or "")
-            if request_id in requests:
-                repeated.add(request_id)
-            else:
-                requests[request_id] = {"index": index, "content": content, "step": step}
-        elif kind == STEP_RESPONSE:
-            request_id = str(content.get("request_id") or "")
-            if request_id and isinstance(content.get("response"), dict):
-                responses.setdefault(request_id, []).append(
-                    {"index": index, "content": content, "step": step}
-                )
-        elif kind == STEP_EXECUTED:
-            request_id = str(content.get("request_id") or "")
-            if request_id:
-                executed.setdefault(request_id, []).append(
-                    {"index": index, "content": content, "step": step}
-                )
-        elif kind in (STEP_BLOCKED, STEP_ARGS_MISMATCH):
-            request_id = str(content.get("request_id") or "")
-            if request_id:
-                blocked.setdefault(request_id, []).append(
-                    {"index": index, "kind": kind, "content": content}
-                )
-        elif kind == "tool.call":
-            tool_calls.append({"index": index, "content": content, "step": step})
-
-    for request_id in (*responses, *executed):  # an answer or an action without its request
-        requests.setdefault(request_id, {"index": -1, "content": {}, "step": {}})
-
-    results: list[dict[str, Any]] = []
-    for request_id, item in requests.items():
-        request = item["content"]
-        request_index = item["index"]
-        findings: list[str] = []
-        status = APPROVED
-        basis = "hash chain only (vendor-written, not independent)"
-        independent = False
-        response_items = responses.get(request_id) or []
-        executed_items = executed.get(request_id) or []
-
-        # --- chain order --------------------------------------------------
-        if len(response_items) > 1 or len(executed_items) > 1:
-            status = APPROVAL_REUSED
-            findings.append("more than one response or execution for this request")
-        elif request_id in repeated:
-            status = APPROVAL_REUSED
-            findings.append("this request id is used by more than one request")
-        response_item = response_items[0] if response_items else None
-        execution_item = executed_items[0] if executed_items else None
-        approver = (
-            (response_item["content"].get("response") or {}).get("approver")
-            if response_item
-            else None
-        )
-        ran = execution_item is not None or any(
-            call["index"] > request_index
-            and str(call["content"].get("approval_request_id") or "") == request_id
-            for call in tool_calls
-        )
-        intact, altered = validate_request(request)
-        if not request:
-            status = REQUEST_ALTERED
-            findings.append("the request itself is not in this record")
-        elif not intact:
-            # Whoever seals the record writes this step, so it is recomputed.
-            status = REQUEST_ALTERED
-            findings.append(f"this is not the request the approver was shown ({altered})")
-        elif response_item is None and not ran and blocked.get(request_id):
-            stop = str(blocked[request_id][0]["content"].get("reason") or "blocked by the gate")
-            status = BLOCKED
-            findings.append(f"no approval arrived ({stop}); nothing ran")
-        elif response_item is None:
-            status = ACTION_WITHOUT_APPROVAL
-            findings.append("tool ran without an approval response")
-        elif (
-            status != APPROVAL_REUSED
-            and not ran
-            and str((response_item["content"].get("response") or {}).get("decision") or "") == "deny"
-        ):
-            # Someone said no and nothing ran: the correct outcome, not a fault.
-            status = BLOCKED
-            findings.append(f"{approver or 'the approver'} said no; nothing ran")
-            signed, unproven = _check_signer(
-                request, response_item["content"]["response"], registry=registry, sealing_key=sealing_key
-            )
-            if not signed:
-                findings.append(f"the no itself is not proven: {unproven}")
-        elif status != APPROVAL_REUSED:
-            response = response_item["content"].get("response") or {}
-            ok, why = verify_response(
-                request,
-                response,
-                registry=registry,
-                sealing_key=sealing_key,
-                now=parse_time(response.get("signed_at")),
-            )
-            if not ok:
-                if "auto" in why:
-                    status = AUTO_APPROVED
-                elif "sealing key" in why:
-                    status = SIGNED_BY_SEALING_KEY
-                elif "not pinned" in why or "approver role" in why:
-                    status = UNKNOWN_APPROVER
-                elif "expired" in why:
-                    status = APPROVAL_EXPIRED
-                elif "decision" in why:
-                    status = DENIED_BUT_EXECUTED
-                elif "different request" in why or "this request digest" in why:
-                    status = REQUEST_ALTERED
-                else:
-                    status = ACTION_WITHOUT_APPROVAL
-                findings.append(why)
-            else:
-                claimed = str(response.get("approver") or "")
-                approver = _pinned_name(registry, response.get("public_key")) or claimed
-                if claimed and approver != claimed:
-                    findings.append(f"signed as '{claimed}', but this key is pinned as '{approver}'")
-                if response_item["content"].get("approver_key_colocated"):
-                    findings.append("approver key is on the agent host (not independent)")
-                if execution_item is None:
-                    tool_item = next(
-                        (
-                            call
-                            for call in tool_calls
-                            if call["index"] > request_index
-                            and str(call["content"].get("approval_request_id") or "") == request_id
-                        ),
-                        None,
-                    )
-                    execution_item = tool_item
-                if execution_item is None and blocked.get(request_id):
-                    # The gate refused to release this approval (changed
-                    # arguments, reuse): nothing ran under it. Correct, not a fault.
-                    status = BLOCKED
-                    stop = blocked[request_id][0]
-                    reason = (
-                        "the arguments changed after approval"
-                        if stop["kind"] == STEP_ARGS_MISMATCH
-                        else str(stop["content"].get("reason") or "blocked by the gate")
-                    )
-                    findings.append(f"the gate blocked the action ({reason}); nothing ran under this approval")
-                elif execution_item is None:
-                    status = ACTION_WITHOUT_APPROVAL
-                    findings.append("no execution step follows the approval")
-                elif response_item["index"] > execution_item["index"]:
-                    status = ACTION_BEFORE_APPROVAL
-                    findings.append("the approval response is after the execution in the chain")
-                else:
-                    expected = str(request.get("args_digest") or "")
-                    actual = str(execution_item["content"].get("args_digest") or "")
-                    if not actual:
-                        status = ACTION_WITHOUT_APPROVAL
-                        findings.append(
-                            "the record does not say which values it ran with, so no approval covers it"
-                        )
-                    elif actual != expected:
-                        status = ARGS_CHANGED
-                        findings.append("arguments at execution differ from the approved arguments")
-
-        # --- independent order from the customer's witness ---------------
-        if response_item is not None:
-            witness_request = _find_witness(entries, WITNESS_REQUEST, request_id)
-            witness_response = _find_witness(entries, WITNESS_RESPONSE, request_id)
-            witness_executed = _find_witness(entries, WITNESS_EXECUTED, request_id)
-            if status == REQUEST_ALTERED:
-                # The order of reports cannot repair what was signed.
-                pass
-            elif witness_entries is not None and status == BLOCKED:
-                if witness_executed:
-                    status = ACTION_WITHOUT_APPROVAL
-                    findings.append(
-                        "the customer received an execution report for an approval the record shows blocked"
-                    )
-            elif witness_entries is not None:
-                if len(witness_executed) > 1:
-                    status = APPROVAL_REUSED
-                    findings.append("the same approval was executed more than once (witness)")
-                elif not witness_executed:
-                    if status == APPROVED:
-                        status = EXECUTION_NOT_WITNESSED
-                    findings.append("witness has no execution receipt for this request")
-                elif not witness_response:
-                    status = ACTION_BEFORE_APPROVAL
-                    findings.append(
-                        "the customer received an execution report before any approval report"
-                    )
-                elif not witness_request:
-                    if status == APPROVED:
-                        status = EXECUTION_NOT_WITNESSED
-                    findings.append("witness has no request receipt for this approval")
-                else:
-                    req_time = _earliest_received(witness_request)
-                    resp_time = _earliest_received(witness_response)
-                    exe_time = _earliest_received(witness_executed)
-                    if not (req_time and resp_time and exe_time):
-                        # Reports are present but carry no receive time (e.g. a
-                        # raw vendor export): the order is not independently known.
-                        basis = "witness reports without received_at (not independent)"
-                        findings.append(
-                            "the witness log has no received_at for these reports; "
-                            "approval order is not independently proven"
-                        )
-                    else:
-                        basis = "witness received_at (independent)"
-                        independent = True
-                        if exe_time < resp_time:
-                            status = ACTION_BEFORE_APPROVAL
-                            findings.append(
-                                "the customer received the execution report before the approval"
-                            )
-                        elif resp_time < req_time:
-                            status = ACTION_BEFORE_APPROVAL
-                            findings.append(
-                                "the customer received the approval before the request"
-                            )
-
-        if status == APPROVED and response_item is not None:
-            # Independent order is required for a clean finding; without it the
-            # result stays APPROVED but is labelled vendor-chain-only by the
-            # formatter (and does not satisfy --require-pre-action-approval).
-            pass
-
-        results.append(
-            {
-                "request_id": request_id,
-                "tool": request.get("tool"),
-                "status": status,
-                "basis": basis,
-                "independent": independent,
-                "approver": approver,
-                "approver_public_key": (
-                    (response_item["content"].get("response") or {}).get("public_key")
-                    if response_item
-                    else None
-                ),
-                "approver_key_colocated": bool(
-                    response_item["content"].get("approver_key_colocated")
-                    if response_item
-                    else False
-                ),
-                "request_index": request_index,
-                "response_index": response_item["index"] if response_item else None,
-                "execution_index": execution_item["index"] if execution_item else None,
-                "findings": findings,
-            }
-        )
-
-    problems = [
-        item for item in results if item["status"] not in (APPROVED, CHAIN_ONLY, BLOCKED)
-    ]
-    return {
-        "status": "not_used" if not results else ("ok" if not problems else "problems"),
-        "requests": results,
-        "problems": len(problems),
-        "independent": any(item["independent"] for item in results),
-        "witness_checked": witness_entries is not None,
-    }

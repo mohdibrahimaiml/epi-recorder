@@ -1,0 +1,208 @@
+{
+ "webauthn-es256": {
+  "card": {
+   "name": "Tom Becker",
+   "key_type": "webauthn-es256",
+   "credential_id": "Z3JHL2OvBB9Jwqhw6qyJ7wMFyNup_u00JfAMtuU2-KI",
+   "public_key_jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "IedkEeLopzvCDB7xxPb7HiIra340xW5CahObggQGMbE",
+    "y": "StFdgMBvtGUhMwn_8cuUV3X8y-gDLuEU5QBPYYVCCoo"
+   },
+   "origin": "http://localhost:8877",
+   "rp_id": "localhost"
+  },
+  "request": {
+   "version": "1.1.0",
+   "request_id": "r1",
+   "nonce": "n1",
+   "workflow_id": "refunds",
+   "agent_host": "agent-1",
+   "tool": "refund",
+   "args_digest": "a029417a4cb64ecddab055c3995e9cdd15078048d54f548cba244a584a5ba433",
+   "args_display": {
+    "amount": 480,
+    "order": "10482"
+   },
+   "redacted_fields": [],
+   "context_digest": null,
+   "vendor_description": null,
+   "release_ref": null,
+   "requested_at": "2026-12-24T00:49:14.469724+00:00",
+   "expires_at": "2026-12-24T00:54:14.469724+00:00",
+   "producer_public_key": null,
+   "review": {
+    "question": "Refund Ana Ruiz for a lost parcel?",
+    "documents": [
+     {
+      "name": "Order.txt",
+      "media_type": "text/plain",
+      "sha256": "ca9570982b5533c050ca92f5396c98b110fdde41ff4183b79af5a71fbf042b34",
+      "size": 16
+     }
+    ],
+    "editable": [
+     "amount"
+    ],
+    "approvals_needed": 1,
+    "rules": {
+     "open_all_documents": true,
+     "min_seconds": 0,
+     "reason_required": [
+      "change",
+      "deny"
+     ]
+    },
+    "seal": "59983f693bf617550130739c9d761cbcd15d55b8f660d39b7a11babc02930b25",
+    "ai_says": "Refund the full amount"
+   },
+   "request_digest": "405f309a1ba6542c85b58d03f887497f3c881402d73e2bfcebcf42fc1be414c3"
+  },
+  "answer": {
+   "version": "1.1.0",
+   "approval_type": "webauthn-es256",
+   "request_id": "r1",
+   "request_digest": "405f309a1ba6542c85b58d03f887497f3c881402d73e2bfcebcf42fc1be414c3",
+   "decision": "change",
+   "reason": "1 of 3 items arrived \u2013 I checked \ud83d\udce6",
+   "approver": "Tom Becker",
+   "changes": {
+    "amount": 320
+   },
+   "review": {
+    "opened_at": "2026-12-24T00:49:14.469724+00:00",
+    "decided_at": "2026-12-24T00:50:49.469724+00:00",
+    "seconds": 95,
+    "opened": [
+     "ca9570982b5533c050ca92f5396c98b110fdde41ff4183b79af5a71fbf042b34"
+    ],
+    "documents_total": 1
+   },
+   "origin": "http://localhost:8877",
+   "rp_id": "localhost",
+   "credential_id": "Z3JHL2OvBB9Jwqhw6qyJ7wMFyNup_u00JfAMtuU2-KI",
+   "credential_public_key_jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "IedkEeLopzvCDB7xxPb7HiIra340xW5CahObggQGMbE",
+    "y": "StFdgMBvtGUhMwn_8cuUV3X8y-gDLuEU5QBPYYVCCoo"
+   },
+   "public_key": "9d343c97ff272bfceef7782bfeb44be4cad24b5fa7e21895f62c5a18b016fb71",
+   "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiSDlTQll1emNIdnRUakZwckhraFpUV21HTkNtb2tiWExVdGRwSFJZRXlIQSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODg3NyIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+   "authenticator_data": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAg",
+   "signature": "webauthn-es256:Z3JHL2OvBB9Jwqhw6qyJ7wMFyNup_u00JfAMtuU2-KI:MEQCIFK1kSKzaMG7swlK43qgwMXy3nTl1-gljgMk8E--wySPAiBcjofmJKDB4dt_Rju8O48vphQAXa8yjuNIuirm9V3tlQ",
+   "receipt": {
+    "type": "epi-approval-receipt/v1",
+    "request_id": "r1",
+    "response_signature_hash": "62595461e8b75e0f6be56a96740c8ff803f12b7a3d1410929a7da4138494a2db",
+    "review_digest": "7d62fe4544b87b1d3ef144c0d390712ffc343df50aa9b5d4936af97bae99a6d4",
+    "received_at": "2026-12-24T00:50:49.469724+00:00",
+    "server_public_key": "2163d6e854a54692262dd5c27783454b98b9348ad8b4ea44e0b788a3947c14f4",
+    "signature": "95590430f19fea7f1fc52a355d1e4db4097bb0310bf4ccb0d18cfd5a6cc4b96da2788635392df5a41b8d2dd3b479891ab5c0b30a0f2ef8e0c0a5e351b714490f"
+   }
+  }
+ },
+ "webauthn-rs256": {
+  "card": {
+   "name": "Tom Becker",
+   "key_type": "webauthn-rs256",
+   "credential_id": "DHCU1D-S7dkM6CtpRd85qkZ4aAIbj5OjLNrm9bguleo",
+   "public_key_jwk": {
+    "kty": "RSA",
+    "n": "oDKNnDhfyRFjvMN-hCw3ZDjN-yNtJgP2UyV_646wGyZsgijd6R_aSg5em2vH8N6IZoxjKYLVFwuuoq2tLFl5ZpU1gpUlmydnmfnUeFFus_K9rxhEapTIlfa57oU4Ten_ZXz5P-krDAtBTFuR5wf5qEJsv9mXB1M5sOG-m8Lb6S9DCZPlf79rZvNYvM7A3Gmdr1fyEwlccfxhMwXR9QQjtKS7oE0bIx8GKfNaEF-ZWu93TqVTKoVe329ahT9FlRdDDVyndtAM5cwi93P7lr4Cew28Mkk_t9U8mwYv0adIhJyqZ5blwaXhSJziJmwsx1wtBIqW0dAk4JD1oWZlSDNblQ",
+    "e": "AQAB"
+   },
+   "origin": "http://localhost:8877",
+   "rp_id": "localhost"
+  },
+  "request": {
+   "version": "1.1.0",
+   "request_id": "r1",
+   "nonce": "n1",
+   "workflow_id": "refunds",
+   "agent_host": "agent-1",
+   "tool": "refund",
+   "args_digest": "a029417a4cb64ecddab055c3995e9cdd15078048d54f548cba244a584a5ba433",
+   "args_display": {
+    "amount": 480,
+    "order": "10482"
+   },
+   "redacted_fields": [],
+   "context_digest": null,
+   "vendor_description": null,
+   "release_ref": null,
+   "requested_at": "2026-12-24T00:49:14.620053+00:00",
+   "expires_at": "2026-12-24T00:54:14.620053+00:00",
+   "producer_public_key": null,
+   "review": {
+    "question": "Refund Ana Ruiz for a lost parcel?",
+    "documents": [
+     {
+      "name": "Order.txt",
+      "media_type": "text/plain",
+      "sha256": "ca9570982b5533c050ca92f5396c98b110fdde41ff4183b79af5a71fbf042b34",
+      "size": 16
+     }
+    ],
+    "editable": [
+     "amount"
+    ],
+    "approvals_needed": 1,
+    "rules": {
+     "open_all_documents": true,
+     "min_seconds": 0,
+     "reason_required": [
+      "change",
+      "deny"
+     ]
+    },
+    "seal": "a312de90077cdc587659508fdf7b486358642c15545a2c00dfcea8827d191410",
+    "ai_says": "Refund the full amount"
+   },
+   "request_digest": "bf70f3d0e0f8b40148fc99419a8ac3ae1a39bc09290056884b63ac9e4cc56504"
+  },
+  "answer": {
+   "version": "1.1.0",
+   "approval_type": "webauthn-rs256",
+   "request_id": "r1",
+   "request_digest": "bf70f3d0e0f8b40148fc99419a8ac3ae1a39bc09290056884b63ac9e4cc56504",
+   "decision": "change",
+   "reason": "1 of 3 items arrived \u2013 I checked \ud83d\udce6",
+   "approver": "Tom Becker",
+   "changes": {
+    "amount": 320
+   },
+   "review": {
+    "opened_at": "2026-12-24T00:49:14.620053+00:00",
+    "decided_at": "2026-12-24T00:50:49.620053+00:00",
+    "seconds": 95,
+    "opened": [
+     "ca9570982b5533c050ca92f5396c98b110fdde41ff4183b79af5a71fbf042b34"
+    ],
+    "documents_total": 1
+   },
+   "origin": "http://localhost:8877",
+   "rp_id": "localhost",
+   "credential_id": "DHCU1D-S7dkM6CtpRd85qkZ4aAIbj5OjLNrm9bguleo",
+   "credential_public_key_jwk": {
+    "kty": "RSA",
+    "n": "oDKNnDhfyRFjvMN-hCw3ZDjN-yNtJgP2UyV_646wGyZsgijd6R_aSg5em2vH8N6IZoxjKYLVFwuuoq2tLFl5ZpU1gpUlmydnmfnUeFFus_K9rxhEapTIlfa57oU4Ten_ZXz5P-krDAtBTFuR5wf5qEJsv9mXB1M5sOG-m8Lb6S9DCZPlf79rZvNYvM7A3Gmdr1fyEwlccfxhMwXR9QQjtKS7oE0bIx8GKfNaEF-ZWu93TqVTKoVe329ahT9FlRdDDVyndtAM5cwi93P7lr4Cew28Mkk_t9U8mwYv0adIhJyqZ5blwaXhSJziJmwsx1wtBIqW0dAk4JD1oWZlSDNblQ",
+    "e": "AQAB"
+   },
+   "public_key": "09b50612d9149ec5eed096e7b6460441afa978181cf72a62a00083eee5bda950",
+   "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibGlJWXRhSjF2Tl9xSDFyX0V3SW1nUVJtRTdGdGZxOHc5MkhmTWhYVU93VSIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODg3NyIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+   "authenticator_data": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAAAg",
+   "signature": "webauthn-rs256:DHCU1D-S7dkM6CtpRd85qkZ4aAIbj5OjLNrm9bguleo:SoPDOJNMrzwmxPOJXdpmVyP-esAQXUSiXKKUe9PoQ7lD2JVxYt1b-37HZdwEQvazaoBQGddnWRUMApkwXNHwPGKSJm_TZL9cawILlQsxobECgk8YU9OswKVDlxtMkVhtyAvWRsaTATZ6wtkfbqGFybbX0O1owokDnKRnbat_aOYl0KquafI_vvf2qKwPHyvyrD-iRs5sAzxaV9zSNUl6Cqq_no9QHY3sy9TGvvSc2vfsCRgTS3Lwlgq_6pafS-hBHGPQo3zIiVOB65F1tTosnprc4F5nwWrqEYEVhKvJNlFevIHOrv8tYIrdAJApnE_rdIN5Hql1NndjqifH7meHbw",
+   "receipt": {
+    "type": "epi-approval-receipt/v1",
+    "request_id": "r1",
+    "response_signature_hash": "1237eea7a7e38636155a6d99e5ab8da9fba9b8728c9ce9cc18c1d9377629ecec",
+    "review_digest": "182cb58d103cc5b24233d1b75d16de2028b770333b16097234d908a264c8eab0",
+    "received_at": "2026-12-24T00:50:49.620053+00:00",
+    "server_public_key": "d8970891e07458c63f387782d81058436422beb60bd0c273e851078b83dcd861",
+    "signature": "b76dd91facbb13e75f8e4285afddf4febc1e80f3cdf6a3f9c1598d33ea59e4683727b867bd7a408a2bf5751a882f9c31ba93ec431568555b352ab1443da49a05"
+   }
+  }
+ }
+}

@@ -460,6 +460,10 @@ def resolve_release(
 # ---------------------------------------------------------------------------
 
 
+#: The "tool" of a request to approve a version (see ``_phone_answer``).
+VERSION_APPROVAL_TOOL = "epi.version.approve"
+
+
 def _approver_fingerprint(signature: str) -> str | None:
     parts = str(signature or "").split(":", 2)
     if len(parts) != 3 or parts[0] != "ed25519":
@@ -470,6 +474,44 @@ def _approver_fingerprint(signature: str) -> str | None:
         return key_fingerprint(parts[1], grouped=False)
     except Exception:
         return None
+
+
+def _phone_answer(bundle: Any, release_digest: str, registry: Any) -> dict[str, Any] | None:
+    """What a person signed about this version with a passkey, or ``None``.
+
+    The signed request names the release digest, so the answer cannot be moved
+    to another version.
+    """
+    from epi_core import pre_action
+    from epi_core.passkey import credential_fingerprint
+
+    request, response = bundle["request"], bundle["response"]
+    if request["tool"] != VERSION_APPROVAL_TOOL:
+        return None
+    if request["args_display"]["release_digest"] != release_digest:
+        return None
+    if response["decision"] == "deny":
+        signed, why = pre_action.validate_request(request)
+        if signed:
+            signed, why = pre_action._check_signer(request, response, registry=registry, sealing_key=None)
+    else:
+        signed, why = pre_action.verify_response(
+            request, response, registry=registry, now=pre_action.decided_at(response)
+        )
+        if pre_action.rules_problem(request, response):
+            return None
+    if not signed and "not pinned" not in why:
+        return None
+    return {
+        "approver": pre_action.signer_name(registry, response) or "",
+        "claimed_name": str(response["approver"]),
+        "key_fingerprint": credential_fingerprint(response["credential_public_key_jwk"], grouped=False),
+        "public_key": str(response["public_key"]),
+        "pinned": signed,
+        "signed_at": response["review"]["decided_at"],
+        "decision": response["decision"],
+        "review": response["review"],
+    }
 
 
 def release_approvals(epi_path: Path, release_digest: str, *, registry: Any = None) -> list[dict[str, Any]]:
@@ -504,11 +546,28 @@ def release_approvals(epi_path: Path, release_digest: str, *, registry: Any = No
         # The signature has to cover this text. The hash stored beside it proves
         # nothing: it stays valid when somebody edits the text.
         try:
-            signed_hash = record.content_hash()
+            content_hash = record.content_hash()
         except Exception:
             continue
-        signature_ok, _why = _verify_review_signature(record, signed_hash)
-        if signature_ok is not True or record.review_hash != signed_hash:
+        if record.review_hash != content_hash:
+            continue
+        if entry.get("phone_approval") is not None:
+            try:
+                approval = _phone_answer(entry["phone_approval"], str(release_digest), registry)
+            except Exception:  # an answer that cannot be read approves nothing
+                approval = None
+            if approval is not None:
+                found.append(
+                    {
+                        "review_id": record.review_id,
+                        "approval_hash": content_hash,
+                        "path": str(epi_path),
+                        **approval,
+                    }
+                )
+            continue
+        signature_ok, _why = _verify_review_signature(record, content_hash)
+        if signature_ok is not True:
             continue
         if entry.get("decision") not in ("approve", "deny"):
             continue
@@ -541,11 +600,16 @@ def release_approvals(epi_path: Path, release_digest: str, *, registry: Any = No
                 "path": str(epi_path),
             }
         )
-    # One answer per approver key: the latest wins, so a later "no" takes back
-    # an earlier approval.
+    # One answer per person: the last one they signed wins, so a later "no" takes
+    # back an earlier approval. A person can hold two passkeys (phone and
+    # laptop), so a pinned approver counts by name.
+    long_ago = datetime.min.replace(tzinfo=timezone.utc)
+    found.sort(key=lambda approval: _parse_time(approval.get("signed_at")) or long_ago)
     by_key: dict[str, dict[str, Any]] = {}
     for approval in found:
         key = str(approval.get("public_key") or approval.get("key_fingerprint") or "")
+        if approval.get("pinned"):
+            key = f"pinned:{approval['approver']}"
         by_key[key] = approval
     return [approval for approval in by_key.values() if approval["decision"] == "approve"]
 

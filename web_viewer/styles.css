@@ -1072,6 +1072,30 @@ footer {
 /* ── Utilities ──────────────────────────────────────────── */
 .hidden { display: none !important; }
 
+/* Decisions reviewed by people */
+.dec-note { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; }
+.dec { border: 2px solid var(--border); background: var(--doc-bg); margin-bottom: 12px; }
+.dec-head { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; cursor: pointer; }
+.dec-question { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.dec-question::before { content: "\25B8\00A0"; }
+.dec[open] .dec-question::before { content: "\25BE\00A0"; }
+.dec-outcome { font-size: 11px; font-weight: 700; flex-shrink: 0; padding-top: 3px; }
+.dec-body { border-top: 1px solid var(--border-light); padding: 6px 16px 12px; }
+.dec-row { display: flex; gap: 16px; padding: 7px 0; font-size: 13px; line-height: 1.5; }
+.dec-name { width: 150px; flex-shrink: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+.dec-value { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.dec-value ul { margin: 0; padding-left: 16px; }
+.dec-hash, .dec-small { font-size: 11px; color: var(--text-muted); }
+.dec-reason { font-weight: 700; }
+.dec-check.pass { color: var(--pass); font-weight: 700; }
+.dec-check.warn { color: var(--warn); font-weight: 700; }
+.dec-check.fail { color: var(--fail); font-weight: 700; }
+@media (max-width: 640px) {
+  .dec-head { flex-direction: column; gap: 4px; }
+  .dec-row { flex-direction: column; gap: 0; }
+  .dec-name { width: auto; font-size: 11px; }
+}
+
 .section-separator {
   border: none;
   border-top: 1px solid var(--border-light);
@@ -1151,5 +1175,9 @@ footer {
 
   .ev-kind { min-width: 100px; }
 
-  .ev-row-main { gap: 10px; }
+  .ev-row-main { gap: 4px 10px; flex-wrap: wrap; }
+  .ev-ts, .ev-kind { min-width: 0; }
+  .ev-kind { flex: 1; text-align: right; }
+  .ev-summary { flex: 1 0 100%; }
+  .ev-expand-hint { text-align: left; }
 }

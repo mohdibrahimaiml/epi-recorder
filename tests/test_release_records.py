@@ -15,6 +15,8 @@ from typer.testing import CliRunner
 
 from epi_cli.main import app as cli_app
 from epi_core import release as release_core
+from epi_core.review import ReviewRecord, add_review_to_artifact
+from tests.helpers.approval_writer import Device, Server, answer_version
 
 runner = CliRunner()
 
@@ -588,6 +590,80 @@ def test_the_time_of_an_approval_comes_only_from_a_token_that_checks_out(
     impostor = {**record.to_dict(), "reviewed_by": "alice (old)", "review_hash": older}
     _edit_file(release, lambda members: members.update({"reviews/0.json": json.dumps(impostor).encode()}))
     assert release_status() == "approved_after_use"
+
+
+@pytest.fixture
+def phone(monkeypatch, tmp_path: Path):
+    """A release, the company's approvals server, and two people with a pinned phone."""
+    from epi_core.approvers import ApproverRegistry
+
+    _env(monkeypatch, tmp_path)
+    server, people = Server(), [Device("Tom Becker"), Device("Priya Nair")]
+    for person in people:
+        ApproverRegistry().add_passkey(person.card())
+    document = _document(tmp_path)
+    return SimpleNamespace(
+        release=_seal_release(tmp_path, document), digest=document["release_digest"], server=server, people=people
+    )
+
+
+def _approved_by(path: Path, digest: str) -> list[str]:
+    return [item["approver"] for item in release_core.release_approvals(path, digest) if item["pinned"]]
+
+
+def test_a_version_approved_on_a_phone_counts(phone, tmp_path: Path) -> None:
+    tom, _priya = phone.people
+    answer_version(phone.release, tom, phone.server, seconds=0)
+    assert _approved_by(phone.release, phone.digest) == ["Tom Becker"]
+
+    decision = _decision(tmp_path, phone.release)
+    report, code = _verify(decision, phone.release, "--require-release")
+    assert (report["release"]["status"], code) == ("match", 0), report["release"]
+
+
+def test_the_last_answer_from_a_phone_counts(phone) -> None:
+    tom, priya = phone.people
+    for person in phone.people:
+        answer_version(phone.release, person, phone.server)
+    answer_version(phone.release, tom, phone.server, "deny", seconds=200)
+    assert _approved_by(phone.release, phone.digest) == [priya.name]
+
+    # An approval signed before the "no" does not come back when it is written again.
+    answer_version(phone.release, tom, phone.server, seconds=10)
+    assert _approved_by(phone.release, phone.digest) == [priya.name]
+
+
+def test_a_phone_approval_cannot_be_moved_to_another_version(phone, tmp_path: Path) -> None:
+    answer_version(phone.release, phone.people[0], phone.server)
+    bundle = json.loads(_reviews_of(phone.release)["review.json"])["reviews"][0]["phone_approval"]
+
+    other = _document(tmp_path, version="4.0", models=["anthropic:claude-y"])
+    release = _seal_release(tmp_path, other, name="other.epi")
+    entry = {"entry_type": "release_approval", "release_digest": other["release_digest"], "decision": "approve"}
+    edited = json.loads(json.dumps(bundle))
+    edited["request"]["args_display"]["release_digest"] = other["release_digest"]
+    for moved in (bundle, edited):
+        add_review_to_artifact(release, ReviewRecord("Tom Becker", [{**entry, "phone_approval": moved}]))
+    assert release_core.release_approvals(release, other["release_digest"]) == []
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        *(None, [], "x", 1, {}, {"request": None, "response": None}, {"request": {}, "response": {}}),
+        {"request": {"tool": "epi.version.approve", "args_display": "x"}, "response": {"decision": "approve"}},
+        {"request": {"tool": "epi.version.approve", "args_display": {"release_digest": "HERE"}}, "response": {}},
+        {
+            "request": {"tool": "epi.version.approve", "args_display": {"release_digest": "HERE"}, "review": 5},
+            "response": {"decision": "deny", "approval_type": [], "review": "x", "signature": {}},
+        },
+    ],
+)
+def test_a_broken_phone_approval_approves_nothing_and_crashes_nothing(phone, broken) -> None:
+    broken = json.loads(json.dumps(broken).replace("HERE", phone.digest))
+    entry = {"entry_type": "release_approval", "release_digest": phone.digest, "decision": "approve"}
+    add_review_to_artifact(phone.release, ReviewRecord("Tom Becker", [{**entry, "phone_approval": broken}]))
+    assert release_core.release_approvals(phone.release, phone.digest) == []
 
 
 def test_record_resolves_a_release_by_id(monkeypatch, tmp_path: Path) -> None:

@@ -495,10 +495,9 @@ def add_review_to_artifact(
     to point to the latest review, and review_index.json is regenerated for UI
     navigation. Existing legacy review.json readers remain compatible.
 
-    ``timestamp=True`` with a ``private_key`` (a human approval) asks independent
-    RFC 3161 authorities to stamp the signed review hash and stores the token
-    beside the record. It is off by default so library and test callers never
-    make an implicit network call; ``epi review approve`` turns it on.
+    ``timestamp=True`` (a human approval) asks independent RFC 3161 authorities
+    to stamp the review hash and stores the token beside the record. It is off
+    by default so library and test callers never make an implicit network call.
     Returns that timestamp record, or ``None`` when nothing was stamped.
     """
     if not epi_path.exists():
@@ -523,7 +522,7 @@ def add_review_to_artifact(
     # approver just signed. Failure to reach an authority never blocks the
     # approval; it is recorded so a verifier can see the difference.
     approval_stamp: dict[str, Any] | None = None
-    if private_key is not None and timestamp and review.review_hash:
+    if timestamp and review.review_hash:
         approval_stamp = stamp_review_hash(review.review_hash, tsa_urls=tsa_urls)
         approval_stamp["review_id"] = review.review_id
         approval_stamp["signed_at"] = _approval_signed_at(review)

@@ -40,8 +40,30 @@ All notable changes to EPI Recorder are documented here.
 - Files with approvals sealed by earlier versions verify as before unless one
   of these applies to them.
 
+### Added
+
+- **`epi verify` checks approvals signed on a phone or laptop** with Face ID, a
+  fingerprint or a PIN (passkeys, both kinds of key that phones and Windows
+  laptops make). Checking is free, offline, and needs no account. It confirms:
+  - who said yes, no, or yes with changes, and that they saw exactly this request;
+  - that what ran is what was approved, including the person's changes;
+  - that enough people approved, if the request needed more than one;
+  - that the company's own review rules were met: documents opened, minimum
+    time, a reason given. The times count only if the approvals server signed them;
+  - whether a planted test was caught or missed.
+- `epi verify --release` and `epi release history` count an approval of a version
+  that was signed on a phone or laptop.
+- `epi approvers add` accepts an approver's card, or a company's signed list of
+  approvers, against one fingerprint you compare with them.
+- The viewer opens a file of signed decisions as decisions: the question, the
+  answer, who gave it, what they opened and what ran. It used to show "PENDING"
+  and an unsigned sign-off form. The verify page on epilabs.org checks the same
+  signatures and rules in your browser.
+- The short output of `epi verify` has a line about approvals.
+
 ### Fixed
 
+- The viewer's timeline can be read on a phone. Each line was one letter wide.
 - **A "no" that was respected is no longer reported as a fault.** When a person
   said no, or nobody answered, and nothing ran, `epi verify` reported
   `DENIED BUT EXECUTED` or `ACTION WITHOUT APPROVAL`. It now reports

@@ -475,6 +475,15 @@ def _build_viewer_context(epi_path: Path) -> dict:
             "requests": [],
             "detail": f"human approval not evaluated: {exc}",
         }
+    # The same for decisions people signed before an action ran.
+    try:
+        from epi_core.pre_action import analyze
+
+        report["pre_action"] = analyze(
+            EPIContainer.read_steps(epi_path), sealing_key=getattr(manifest, "public_key", None)
+        )
+    except Exception:  # never break opening the viewer over this
+        pass
     # T4-S4: inject key_binding so the viewer can label contents-only timestamps.
     # _build_timestamps_block is expensive; read imprinted_public_key directly.
     try:

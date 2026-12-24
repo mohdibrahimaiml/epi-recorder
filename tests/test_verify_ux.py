@@ -350,3 +350,24 @@ def test_story_escapes_file_text():
 
 def test_story_empty_file_renders_nothing():
     assert _story_driver("console.log(JSON.stringify(storyHTML(buildStory([],{}),false)));").strip() == '""'
+
+
+def test_signed_decisions_are_shown_with_their_problems_and_never_as_html():
+    hostile = "<img src=x onerror=alert(1)>"
+    decisions = [
+        {"question": "Refund Ana?", "ran": True, "test": None, "problem": None,
+         "answers": [{"line": "Tom Becker approved after 1m 35s", "problem": None}]},
+        {"question": hostile, "ran": True, "test": None, "problem": hostile,
+         "answers": [{"line": hostile, "problem": hostile}]},
+        {"question": "Refund Omar?", "ran": False, "test": "missed", "problem": None, "answers": []},
+    ]
+    html = _story_driver(
+        f"const s=buildStory([],{{}});s.total=3;s.decisions={json.dumps(decisions)};"
+        "console.log(storyHTML(s,false));"
+    )
+    assert "<img" not in html
+    assert "DECISIONS REVIEWED BY PEOPLE" in html
+    assert "2 problems found in these decisions" in html
+    assert "1 of 2 answers are signed and check out" in html
+    assert "(planted test: missed)" in html and "Nobody answered" in html
+    assert "epi approvers add" in html

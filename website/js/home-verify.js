@@ -754,6 +754,7 @@ async function processFile(f){
     }
     report.metadata.steps_count=steps.length;
     report.story=buildStory(steps,manifest);
+    if(typeof epiDecisions==='object')report.story.decisions=await epiDecisions.read(stepsRawText);
     var manifestHashForWitness=null;
     try{manifestHashForWitness=await computeManifestHash(rawManifest);}catch(e){}
     try{
@@ -1067,6 +1068,11 @@ function stepLine(s){
     case'policy.check':return'Rule check'+(c.rule_name?' "'+c.rule_name+'"':'')+(c.status||c.policy_decision?': '+(c.status||c.policy_decision):'');
     case'agent.approval.request':return'Asked a human to approve'+(c.action?' '+c.action:'')+(c.reason?': '+c.reason:'');
     case'agent.approval.response':return approvalStepLine(c);
+    case'approval.request':return'Asked a person'+(c.review&&c.review.question?': '+c.review.question:'');
+    case'approval.response':return'A person answered';
+    case'approval.executed':return'The approved action ran';
+    case'approval.blocked':return'Nothing ran'+(c.reason?': '+c.reason:'');
+    case'approval.check':return'It was a planted test';
     case'agent.decision':return'Decision: '+normalizeVerdict(c.decision||c.verdict||c.outcome)+(c.rationale||c.reason?' — '+(c.rationale||c.reason):'');
     case'security.redaction':return'Hid '+(c.count||'some')+' secret value(s) before sealing';
     case'environment.captured':return'';
@@ -1094,13 +1100,39 @@ function buildStory(steps,manifest){
 
 function trunc(t,n){t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t}
 
+// Decisions people signed, checked by js/decisions.js.
+function decisionsHTML(decisions){
+  if(!decisions||!decisions.length)return'';
+  var h='',shown=decisions.slice(0,20),good=0,all=0,wrong=0;
+  var bad=function(text){return'<div style="color:var(--tamper);font-weight:600">'+esc(text)+'</div>'};
+  decisions.forEach(function(d){
+    if(d.problem)wrong++;
+    d.answers.forEach(function(a){all++;if(a.problem)wrong++;else good++});
+  });
+  shown.forEach(function(d){
+    h+='<div style="margin-top:0.5rem"><strong>'+esc(trunc(d.question,240))+'</strong>'+(d.test?' (planted test: '+esc(d.test)+')':'');
+    if(!d.answers.length)h+='<div>Nobody answered.</div>';
+    d.answers.forEach(function(a){
+      h+='<div>'+esc(trunc(a.line,400))+'</div>';
+      if(a.problem)h+=bad('This answer does not count: '+a.problem+'.');
+    });
+    if(!d.test)h+='<div style="color:var(--ink-dim)">'+(d.ran?'Then it ran.':'Nothing ran.')+'</div>';
+    if(d.problem)h+=bad('Problem: '+d.problem+'.');
+    h+='</div>';
+  });
+  if(decisions.length>shown.length)h+='<div style="margin-top:0.5rem;color:var(--ink-dim)">… '+(decisions.length-shown.length)+' more — open with epi view for all of them</div>';
+  if(wrong)h+=bad(wrong+(wrong===1?' problem':' problems')+' found in these decisions.');
+  if(all)h+='<div style="margin-top:0.5rem"><strong>'+good+' of '+all+' answers are signed and check out.</strong> To know whose devices signed them, ask the company for its approvals fingerprint and run: <code>epi approvers add &lt;file&gt;.epi --fingerprint "&lt;what they read to you&gt;"</code></div>';
+  return h;
+}
+
 // altered: the seal check failed, so everything here may be forged.
 function storyHTML(story,altered){
   if(!story||!story.total)return'';
   var ink='color:var(--ink,inherit)';
   var head=altered
     ?'<div style="font-size:0.72rem;font-weight:600;color:var(--tamper)">WHAT THIS FILE CLAIMS — changed after sealing, may be forged</div>'
-    :'<div style="font-size:0.72rem;font-weight:600;color:var(--ink-dim)">WHAT THE AI DID (as sealed)</div>';
+    :'<div style="font-size:0.72rem;font-weight:600;color:var(--ink-dim)">'+(story.decisions&&story.decisions.length?'DECISIONS REVIEWED BY PEOPLE':'WHAT THE AI DID')+' (as sealed)</div>';
   var h='<div style="margin:0.4rem 0 0.6rem;padding:0.6rem 0.7rem;border:1px solid var(--border);border-radius:6px;font-size:0.8rem;'+ink+'">'+head;
   var title=story.goal||story.workflow;
   if(title)h+='<div style="margin-top:0.35rem"><strong>Task:</strong> '+esc(trunc(title,240))+'</div>';
@@ -1132,6 +1164,7 @@ function storyHTML(story,altered){
       h+='<div style="margin-top:0.35rem"><strong>SIGNED — APPROVER NOT TRUSTED HERE ('+esc(verb)+' '+esc(what)+').</strong> A signature verifies for the key with fingerprint '+esc(a.fingerprint||'')+'. This browser has no pinned approver list, so it cannot confirm that signer is trusted; it is not shown as approved here. To trust it: <code>'+esc(trust)+'</code> then run <code>epi verify --require-human-approval</code> on your machine.'+claimedName+'</div>';
     }
   }
+  h+=decisionsHTML(story.decisions);
   var shown=story.lines.slice(0,15);
   if(shown.length){
     h+='<details style="margin-top:0.45rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Steps ('+story.total+')</summary><ol style="margin:0.35rem 0 0 1.1rem;padding:0;font-size:0.74rem">';

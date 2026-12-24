@@ -123,12 +123,63 @@ class ApproverRegistry:
         path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return path
 
+    def add_passkey(
+        self,
+        card: dict[str, Any],
+        *,
+        name: str | None = None,
+        roles: list[str] | None = None,
+        uv_required: bool = True,
+        allow_backup_eligible: bool = True,
+        pinned_through: str | None = None,
+    ) -> Path:
+        """Pin a person's passkey from their approver card.
+
+        One file per passkey, so a phone and a laptop can both be pinned for the
+        same person. The entry has no ``public_key``: a passkey must never match
+        where an Ed25519 key is expected.
+        """
+        from epi_core import passkey
+
+        checked = passkey.validate_card(card)
+        who = str(name or checked["name"])
+        key_id = passkey.credential_key_id(checked["public_key_jwk"])
+        self.approvers_dir.mkdir(parents=True, exist_ok=True)
+        path = self.approvers_dir / f"{_slug(who)}.passkey-{key_id[:12]}.json"
+        payload = {
+            "approver_version": passkey.CARD_VERSION,
+            **checked,
+            "name": who,
+            "key_fingerprint": passkey.credential_fingerprint(checked["public_key_jwk"], grouped=False),
+            "uv_required": bool(uv_required),
+            "allow_backup_eligible": bool(allow_backup_eligible),
+            "roles": list(roles or [APPROVER_ROLE]),
+            "added_at": _utc_now(),
+        }
+        if pinned_through:
+            payload["pinned_through"] = str(pinned_through)
+        path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return path
+
+    def get_approver_by_credential(self, credential_id: str) -> dict[str, Any] | None:
+        """The passkey pin for a credential, only if it carries the approver role."""
+        want = str(credential_id or "")
+        if not want:
+            return None
+        for entry in self.list():
+            if entry.get("credential_id") == want:
+                roles = {str(role).strip().lower() for role in (entry.get("roles") or [])}
+                return entry if APPROVER_ROLE in roles else None
+        return None
+
     def remove(self, name: str) -> bool:
-        path = self._path_for(name)
-        if not path.exists():
-            return False
-        path.unlink()
-        return True
+        """Unpin every key held under *name* (key file and passkeys)."""
+        paths = {self._path_for(name)}
+        paths.update(self.approvers_dir.glob(f"{_slug(name)}.passkey-*.json"))
+        found = [path for path in paths if path.exists()]
+        for path in found:
+            path.unlink()
+        return bool(found)
 
     def get_by_key(self, public_key_hex: str) -> dict[str, Any] | None:
         """The pinned entry for a key, whatever its roles. Display only.
