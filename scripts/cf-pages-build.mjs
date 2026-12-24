@@ -105,7 +105,9 @@ for (const DEST of DESTINATIONS) {
     console.log(`Removed stale ${DEST}/pricing/ directory`);
   }
 
-  // Ensure CF treats this as a static site (not a Worker-only project)
+  // The functions run for pages (one address) and for the API paths. Pictures,
+  // styles, scripts and fonts go out without them: Cloudflare counts every
+  // request a function sees, and a visit would count a dozen times.
   const routesPath = join(DEST, "_routes.json");
   writeFileSync(
     routesPath,
@@ -113,7 +115,7 @@ for (const DEST of DESTINATIONS) {
       {
         version: 1,
         include: ["/*"],
-        exclude: [],
+        exclude: ["/assets/*", "/css/*", "/js/*", "/fonts/*", "/favicon.ico"],
       },
       null,
       2,

@@ -50,6 +50,11 @@ The website has one address, `https://epilabs.org`. `www.epilabs.org` and `epi-r
 redirect to it (`functions/_middleware.js`), and so do the pages on the host of the Render portal
 (`_one_address` in `verify_portal/main.py`). Addresses that programs call stay where they are.
 
+Cloudflare counts every request that a function sees, together with the requests to
+`cloud.epilabs.org`, and the free plan ends at 100,000 a day. So `site/_routes.json` keeps pictures,
+styles, scripts and fonts away from the functions: a visit counts once, not a dozen times
+(`functions/routes.test.mjs`).
+
 ### Search engines
 
 A new page needs a line in `website/sitemap.xml` and in `website/llms.txt`, a preview picture in
