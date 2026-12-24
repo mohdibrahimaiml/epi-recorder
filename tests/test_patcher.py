@@ -176,24 +176,12 @@ class TestGlobalRecordingContext:
 class TestOpenAIPatcher:
     """Test OpenAI patching functionality."""
     
-    def test_patch_openai_without_openai_installed(self):
-        """Test patching when OpenAI is not installed."""
-        # Save original sys.modules
+    def test_patch_openai_without_openai_installed(self, monkeypatch):
+        """Without the package there is nothing to patch, and that is no error."""
         import sys
-        original_modules = sys.modules.copy()
-        
-        try:
-            # Temporarily remove openai if present
-            if 'openai' in sys.modules:
-                del sys.modules['openai']
-            
-            # Should return False without error
-            result = patch_openai()
-            # Either False (not installed) or True (installed)
-            assert isinstance(result, bool)
-        finally:
-            # Restore sys.modules
-            sys.modules.update(original_modules)
+
+        monkeypatch.setitem(sys.modules, "openai", None)  # "import openai" fails now
+        assert patch_openai() is False
     
     def test_patch_openai_returns_bool(self):
         """Test that patch_openai returns a boolean."""
