@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EU AI Act Evidence Prep — Article 12, 14 &amp; Annex IV (.epi) | EPI Labs</title>
-  <meta name="description" content="Prepare verifiable AI workflow evidence for EU AI Act Article 12 logging, Article 14 human oversight, and Annex IV technical documentation using signed .epi files.">
-  <meta property="og:title" content="EU AI Act Evidence Prep — Article 12, 14 &amp; Annex IV (.epi) | EPI Labs">
-  <meta property="og:description" content="How signed .epi Decision Records support EU AI Act Article 12, Article 14 human oversight, and Annex IV evidence packs—without false compliance claims.">
+  <title>EU AI Act human oversight: articles 14 and 26 in plain words | EPI Labs</title>
+  <meta name="description" content="What the EU AI Act asks of the people who oversee a high-risk AI, from 2 December 2027. Articles 14 and 26 in plain words, what you can show, and what nobody can promise.">
+  <meta property="og:title" content="What the EU AI Act asks of the people who watch your AI">
+  <meta property="og:description" content="Articles 14 and 26 in plain words: from when, for whom, and what you can show.">
   <meta property="og:url" content="https://epilabs.org/guides/eu-ai-act/">
   <meta property="og:type" content="article">
-  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta property="og:image" content="https://epilabs.org/assets/og/epi-approvals.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/guides/eu-ai-act/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Using .epi Artifacts for EU AI Act Evidence Preparation","url":"https://epilabs.org/guides/eu-ai-act/","description":"How portable, Ed25519-signed .epi Decision Records support EU AI Act Article 12, Article 14 human oversight, and Annex IV documentation workflows.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does EPI make an AI system EU AI Act compliant?","acceptedAnswer":{"@type":"Answer","text":"No. EPI is evidence workflow infrastructure, not legal advice or a conformity assessment. A sealed .epi file proves a captured decision record was not altered after sealing; legal compliance depends on your full governance, risk management, and legal review."}},{"@type":"Question","name":"How does EPI support Article 14 human oversight evidence?","acceptedAnswer":{"@type":"Answer","text":"When actions route through EPI's approval gate, the approver signs the exact tool call and arguments with their own key before execution, and the request, response, and execution receipts can be logged to the customer's witness."}}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does a person have to approve every decision of a high-risk AI?", "acceptedAnswer": {"@type": "Answer", "text": "No. Article 14 asks for oversight that fits the risk, how independently the AI works and where it is used. People have to be able to step in. One exception is recognizing people from afar by their face or body: there, two people have to confirm a match before anything is done, with few exceptions."}}, {"@type": "Question", "name": "When do the rules on human oversight apply?", "acceptedAnswer": {"@type": "Answer", "text": "From 2 December 2027 for high-risk uses in Annex III, such as hiring and credit scoring. From 2 August 2028 for AI that is part of a product under EU product law, such as medical devices."}}, {"@type": "Question", "name": "What is the difference between article 14 and article 26?", "acceptedAnswer": {"@type": "Answer", "text": "Article 14 is for whoever makes the AI: it has to be built so that people can oversee it. Article 26 is for whoever uses it: they have to give the oversight to people with the competence, training and authority for it."}}, {"@type": "Question", "name": "How do we show that we take automation bias seriously?", "acceptedAnswer": {"@type": "Answer", "text": "Test it. Put requests with a known mistake between the real ones, never carry them out, and count how many people stop. The EU’s data protection supervisor lists simulated mistakes like these in its checklist for EU institutions."}}, {"@type": "Question", "name": "Does EPI make us compliant with the EU AI Act?", "acceptedAnswer": {"@type": "Answer", "text": "No. It gives you evidence: who decided what, what they saw, whether they looked, and how often the AI is wrong. Whether you comply depends on everything around it, and on a legal review."}}]}</script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -50,6 +50,24 @@
                 <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy template, EU AI Act</span>
+                    </span>
+                  </a>
+                </li>
                 <li>
                   <a href="/decision-record/" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
@@ -150,6 +168,8 @@
     <a href="/plans">Pricing</a>
     <a href="/verify/">Check a file</a>
     <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
     <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
     <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
     <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
@@ -166,55 +186,105 @@
     <div class="z-shell">
       <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
       <div class="z-center">
-      <header class="z-intro-grid__title z-blur-in z-blur-in--d1" style="border-right:0">
-        <span class="z-eyebrow">EU AI Act Evidence Guide</span>
-        <h1 class="z-h1" style="margin-top:1rem">Using <code class="k">.epi</code> artifacts for EU AI Act evidence prep</h1>
-        <p class="z-body" style="margin-top:1.25rem;max-width:40rem">
-          High-risk AI workflows need durable records of what ran, when it happened, which controls fired, and who approved an action. EPI packages captured execution into a portable, Ed25519-signed <code class="k">.epi</code> file verifiable offline.
-        </p>
-      </header>
 
-      <div style="padding:2.5rem clamp(1.5rem, 5vw, 3rem) 4rem">
-        <div style="max-width:46rem">
-          <div class="z-body" style="margin-bottom:2rem;padding:1rem 1.25rem;border:1px solid var(--border-card);background:var(--stage);font-size:0.85rem;line-height:1.6">
-            <strong>Evidence input, not legal advice.</strong> EPI does not guarantee EU AI Act compliance, regulator approval, or conformity. Annex IV templates live in <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/ANNEX-IV.md" style="color:var(--acc)">docs/ANNEX-IV.md</a> as templates you fill with legal counsel.
+        <div class="ap-hero" style="grid-template-columns:minmax(0,1fr)">
+          <div>
+            <span class="z-eyebrow">Guide</span>
+            <h1 class="z-h1" style="margin-top:1rem;max-width:56rem">What the EU AI Act asks of <span style="color:var(--acc-envelope)">the people who watch your AI</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:46rem">If you use a high-risk AI, you have to give its oversight to people with the competence, the training and the authority for it. They have to know its limits, stay aware of trusting it too much, and be able to say no, change its answer or stop it. For most of these systems the rules apply from <strong style="color:var(--foreground);font-weight:500">2 December 2027</strong>.</p>
+            <p class="ap-note">Checked on 24 December 2026. This is a summary to work with, not legal advice.</p>
           </div>
-
-          <h2 class="z-h2">When the record-keeping rules apply</h2>
-          <p class="z-body" style="margin-top:0.85rem">
-            The high-risk obligations, including Article&nbsp;12 record-keeping and the provider and deployer duties to keep logs, sit in Chapter&nbsp;III, Sections&nbsp;1 to&nbsp;3. The Digital Omnibus on AI, <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R1744" target="_blank" rel="noopener" style="color:var(--acc)">Regulation (EU) 2026/1744</a> of 8&nbsp;July 2026, moved their start date:
-          </p>
-          <ul class="z-body" style="margin-top:0.85rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
-            <li><strong>2 December 2027</strong> for systems that are high-risk under Article&nbsp;6(2) and Annex&nbsp;III, such as credit scoring, hiring and life and health insurance pricing.</li>
-            <li><strong>2 August 2028</strong> for systems that are high-risk under Article&nbsp;6(1) and Annex&nbsp;I, AI in products already covered by EU product law.</li>
-          </ul>
-          <p class="z-body" style="margin-top:0.85rem">
-            Logs take time to get right, and a record made at the time of a decision cannot be produced later. Starting early is reasonable; buying now because of a 2026 deadline is not.
-          </p>
-
-          <h2 class="z-h2" style="margin-top:2.75rem">What <code class="k">.epi</code> evidence provides</h2>
-          <ul class="z-body" style="margin-top:0.85rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
-            <li><strong>Article 12 logging support:</strong> hash-chained <code class="k">steps.jsonl</code> timelines with timestamps, inputs, tool calls, model identifiers, and sealed SHA-256 manifests.</li>
-            <li><strong>Article 14 human oversight support:</strong> requests that a person signs before the action runs, on their own phone or with a key you pin (asking and signing is <a href="/approvals">EPI Approvals</a>, checking is free), plus optional customer witness receipts showing request &lt; response &lt; executed order.</li>
-            <li><strong>Independent inspection:</strong> offline CLI checks (<code class="k">epi verify</code>) and zero-upload browser verification at <a href="/verify/" style="color:var(--acc)">epilabs.org/verify/</a>.</li>
-            <li><strong>Microsoft AGT import:</strong> package existing AGT exports via <code class="k">epi import agt ./agt-export --out agt-case.epi</code> with a preserved <code class="k">mapping_report.json</code>.</li>
-          </ul>
-
-          <h2 class="z-h2" style="margin-top:2.75rem">What <code class="k">.epi</code> does not prove</h2>
-          <ul class="z-body" style="margin-top:0.85rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
-            <li>It does not prove every uninstrumented model or tool call was captured.</li>
-            <li>It does not prove the decision was lawful, fair, or safe—or that a human approver read the underlying case deeply enough.</li>
-            <li>See <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" style="color:var(--acc)">Known limitations</a> and <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EU-AI-ACT-EVIDENCE-PREP.md" style="color:var(--acc)">the full Markdown guide</a>.</li>
-          </ul>
-
-          <h2 class="z-h2" style="margin-top:2.75rem">Related pages</h2>
-          <ul class="z-body" style="margin-top:0.85rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
-            <li><a href="/standards" style="color:var(--acc)">Standards support</a> &mdash; Annex IV, AIUC-1, and SCITT receipts.</li>
-            <li><a href="/guides/dora/" style="color:var(--acc)">DORA AI vendor evidence</a> &mdash; ICT third-party evidence for EU banks.</li>
-            <li><a href="/ai-auditability/" style="color:var(--acc)">AI Auditability</a> &amp; <a href="/ai-explainability/" style="color:var(--acc)">AI Explainability</a>.</li>
-          </ul>
         </div>
-      </div>
+
+        <section class="ap-part" aria-labelledby="when">
+          <h2 id="when" class="z-h2">Does it apply to you, and from when?</h2>
+          <p class="z-body ap-lead">The start was moved in July 2026 by the Digital Omnibus on AI, <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R1744" target="_blank" rel="noopener noreferrer">Regulation (EU) 2026/1744</a>.</p>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="when">
+            <table class="z-table">
+              <thead><tr><th scope="col">Your AI</th><th scope="col">Examples</th><th scope="col">Oversight and records from</th></tr></thead>
+              <tbody>
+                <tr><td>High-risk use (Annex III)</td><td data-label="Examples">Choosing applicants, credit scoring, prices of life and health insurance, benefits, education</td><td data-label="Oversight and records from"><strong>2 December 2027</strong></td></tr>
+                <tr><td>Part of a product that EU product law already covers (Annex I)</td><td data-label="Examples">Medical devices, machines</td><td data-label="Oversight and records from"><strong>2 August 2028</strong></td></tr>
+                <tr><td>Everything else</td><td data-label="Examples">Answers to customers, refunds, discounts, invoices</td><td data-label="Oversight and records from">Articles 14 and 26 do not apply. Data protection law can still ask for a person: <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj" target="_blank" rel="noopener noreferrer">GDPR, article 22</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ap-note">Training people and collecting records takes time, and a record made at the time of a decision cannot be made later. So starting early is reasonable. Buying something today because of a 2026 deadline is not.</p>
+        </section>
+
+        <section class="ap-part" aria-labelledby="who">
+          <div class="ap-two" style="margin-top:0">
+            <div>
+              <h2 id="who" class="z-h2">Whoever makes the AI</h2>
+              <p class="z-body" style="margin-top:1rem"><strong style="color:var(--foreground);font-weight:500">Article 14.</strong> The maker has to build it so that people can really oversee it while it is used: see what it does, understand it, and stop it. How much oversight is needed depends on the risk, on how independently it works and on where it is used. (<a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14" target="_blank" rel="noopener noreferrer">the text</a>)</p>
+            </div>
+            <div>
+              <h2 class="z-h2">Whoever uses it</h2>
+              <p class="z-body" style="margin-top:1rem"><strong style="color:var(--foreground);font-weight:500">Article 26.</strong> You choose the people, and they need the competence, the training, the authority and the support for it. You watch how the AI works, keep its logs for at least six months, and tell your employees before you use it at work. (<a href="https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26" target="_blank" rel="noopener noreferrer">the text</a>)</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="show">
+          <h2 id="show" class="z-h2">What you can show</h2>
+          <p class="z-body ap-lead">An authority or a customer will not ask whether you have an approve button. They will ask how you know that the oversight works.</p>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="show">
+            <table class="z-table">
+              <thead><tr><th scope="col">The people who oversee it</th><th scope="col">What shows it</th><th scope="col">How EPI Approvals does it</th></tr></thead>
+              <tbody>
+                <tr><td>Know what it can do and where it fails<br><small>14 (4) a</small></td><td data-label="What shows it">How often it is wrong, for each kind of decision</td><td data-label="How EPI Approvals does it">One number, &ldquo;at most 1 in 29 is wrong, 95% sure&rdquo;, from what people corrected and which planted mistakes they caught</td></tr>
+                <tr><td>Stay aware of trusting it too much<br><small>14 (4) b, automation bias</small></td><td data-label="What shows it">A test whether they still look</td><td data-label="How EPI Approvals does it">Planted mistakes: copies of real requests with one wrong value, never carried out. It counts who stops them. <a href="/human-in-the-loop-test">Try it yourself</a></td></tr>
+                <tr><td>Understand its answer<br><small>14 (4) c</small></td><td data-label="What shows it">What they saw before they decided</td><td data-label="How EPI Approvals does it">The question, the AI&rsquo;s reasons, the facts and the list of documents are inside what the person signed</td></tr>
+                <tr><td>Can say no or change it<br><small>14 (4) d</small></td><td data-label="What shows it">Decisions that were refused or changed</td><td data-label="How EPI Approvals does it">Both, with name and time. If a person corrects the amount, it runs with their amount</td></tr>
+                <tr><td>Can stop it<br><small>14 (4) e</small></td><td data-label="What shows it">Who can stop it, and how fast that works</td><td data-label="How EPI Approvals does it">What the AI may do alone is a signed permission with limits and an end date. An admin can end it at any moment</td></tr>
+                <tr><td>Have the competence, training and authority<br><small>26 (2)</small></td><td data-label="What shows it">Who may decide what, and when they were trained</td><td data-label="How EPI Approvals does it">Only the people you named are asked. Their role, qualification and day of training stand next to their decision</td></tr>
+                <tr><td>Watch how it works, and keep the logs<br><small>26 (5) and (6)</small></td><td data-label="What shows it">Checks after it was let go, and records of at least six months</td><td data-label="How EPI Approvals does it">A person still checks 1 in 20, picked at random. One signed file for each decision, kept as long as you say</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="ap-actions">
+            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+            <a class="z-btn-ghost" href="/ai-agent-approval-policy">Take the free policy template</a>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="records">
+          <div class="ap-two" style="margin-top:0">
+            <div>
+              <h2 id="records" class="z-h2">The records, for free</h2>
+              <p class="z-body" style="margin-top:1rem">Article 12 asks that a high-risk AI writes down by itself what happens while it runs. Our open-source recorder does that: one signed file with each step, its time, the inputs, the tools and the model. Anybody can check the file offline.</p>
+              <ul class="z-body ap-list">
+                <li><a href="/records/">How decision records work</a>, and <a href="/verify/">check a file in your browser</a></li>
+                <li>A template for the technical documentation of <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/ANNEX-IV.md" target="_blank" rel="noopener noreferrer">Annex IV</a>, to fill in with your lawyers</li>
+                <li>Exports of the Microsoft Agent Governance Toolkit become such a file with <code>epi import agt ./agt-export --out agt-case.epi</code></li>
+                <li><a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/EU-AI-ACT-EVIDENCE-PREP.md" target="_blank" rel="noopener noreferrer">The long version for engineers</a>, and <a href="/standards">the standards behind it</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2 class="z-h2">What nobody can promise</h2>
+              <ul class="z-body ap-list">
+                <li>No software makes you comply. That depends on how you work, on your risk management and on your lawyers.</li>
+                <li>A record does not show that a decision was right, lawful or fair.</li>
+                <li>It covers only what was recorded. An AI that acts without asking, or a step that nobody records, is not in it.</li>
+                <li>Planted mistakes show how often people look. They do not show what somebody thought.</li>
+              </ul>
+              <p class="ap-note">All of it: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" target="_blank" rel="noopener noreferrer">known limitations</a>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="questions">
+          <h2 id="questions" class="z-h2">Questions</h2>
+          <div class="ap-faq">
+            <details><summary>Does a person have to approve every decision of a high-risk AI?</summary><p class="z-body">No. Article 14 asks for oversight that fits the risk, how independently the AI works and where it is used. People have to be able to step in. One exception is recognizing people from afar by their face or body: there, two people have to confirm a match before anything is done, with few exceptions.</p></details>
+            <details><summary>When do the rules on human oversight apply?</summary><p class="z-body">From 2 December 2027 for high-risk uses in Annex III, such as hiring and credit scoring. From 2 August 2028 for AI that is part of a product under EU product law, such as medical devices.</p></details>
+            <details><summary>What is the difference between article 14 and article 26?</summary><p class="z-body">Article 14 is for whoever makes the AI: it has to be built so that people can oversee it. Article 26 is for whoever uses it: they have to give the oversight to people with the competence, training and authority for it.</p></details>
+            <details><summary>How do we show that we take automation bias seriously?</summary><p class="z-body">Test it. Put requests with a known mistake between the real ones, never carry them out, and count how many people stop. The EU&rsquo;s data protection supervisor lists simulated mistakes like these in its <a href="https://www.edps.europa.eu/system/files/2026-05/26-05-18_checklist-on-human-intervention-of-adm_en.pdf" target="_blank" rel="noopener noreferrer">checklist for EU institutions</a>.</p></details>
+            <details><summary>Does EPI make us compliant with the EU AI Act?</summary><p class="z-body">No. It gives you evidence: who decided what, what they saw, whether they looked, and how often the AI is wrong. Whether you comply depends on everything around it, and on a legal review.</p></details>
+          </div>
+          <p class="ap-note">More: <a href="/guides/dora/">DORA for AI vendors of banks</a>, <a href="/use-cases#law">other laws that ask for proof</a>, <a href="/guides/">all guides</a></p>
+        </section>
+
       </div>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
     </div>
@@ -243,6 +313,17 @@
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
         <div>

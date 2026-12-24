@@ -33,7 +33,7 @@ WEBSITE = REPO / "website"
 OUTPUTS = [WEBSITE / "blog", REPO / "verify_portal" / "static" / "blog"]
 
 SITE = "https://epilabs.org"
-DEFAULT_IMAGE = f"{SITE}/assets/epi-walkthrough-og.jpg"
+DEFAULT_IMAGE = f"{SITE}/assets/og/records.jpg"
 
 DATE_FORMATS = ("%B %d, %Y", "%B %Y", "%d %B %Y", "%Y-%m-%d")
 

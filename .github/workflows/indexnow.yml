@@ -1,0 +1,43 @@
+# Tells Bing, and the other search engines that use IndexNow, which pages of
+# epilabs.org changed. Google does not take part: it reads sitemap.xml.
+# See scripts/indexnow.py. Start it by hand to send every page.
+name: Tell search engines
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+
+jobs:
+  tell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      # Cloudflare publishes a merge within a minute.
+      - name: Wait until the new pages are online
+        if: github.event_name == 'push'
+        run: sleep 120
+
+      - name: Send the addresses
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$BEFORE" ]; then
+            python3 scripts/indexnow.py --since "$BEFORE"
+          else
+            python3 scripts/indexnow.py --all
+          fi

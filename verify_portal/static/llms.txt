@@ -45,6 +45,15 @@ People approve what the AI does on their own phone or computer, with Face ID, a 
 - [Plans](https://epilabs.org/plans): open source is free; EPI Approvals (the EPI Cloud Startup plan) $500/month with setup help for one workflow; Growth $2,000/month; Enterprise from $40,000/year; an optional AI vendor review service
 - [Free trial](https://cloud.epilabs.org/approvals)
 
+## Guides (free, no email address needed)
+
+- [Human-in-the-loop test](https://epilabs.org/human-in-the-loop-test): approve or stop 12 decisions of an AI, 3 to 5 of them wrong, and see how many you catch. In a published test, 143 of 1,053 paid testers (13.6%) stopped one swapped, dangerous command
+- [Autonomy calculator](https://epilabs.org/ai-autonomy-calculator): how many correct decisions before an AI may act alone. In a row, without a mistake, and if reviewers catch everything: 59 for "wrong at most 1 in 20", 299 for 1 in 100, 2,995 for 1 in 1,000, each 95% sure. If reviewers catch only half of the mistakes, about twice as many
+- [AI agent approval policy](https://epilabs.org/ai-agent-approval-policy): a three-page template with an approval matrix, also [as a Word file](https://epilabs.org/assets/ai-agent-approval-policy.docx)
+- [Human-in-the-loop tools compared](https://epilabs.org/human-in-the-loop-tools): LangGraph, n8n, Zapier, Copilot Studio, Auth0, gotoHuman, your own button and EPI Approvals, with what each costs and records
+- [EU AI Act human oversight](https://epilabs.org/guides/eu-ai-act/): articles 14 and 26 in plain words, from 2 December 2027 for stand-alone high-risk systems
+- [All guides](https://epilabs.org/guides/)
+
 ## Docs
 
 - [Free tools](https://epilabs.org/records/): what the open-source recorder and checker do

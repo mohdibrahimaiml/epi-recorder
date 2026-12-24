@@ -2662,6 +2662,51 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
 .ap-sums strong { color: var(--foreground); font-weight: 500; font-size: 1.05rem; text-align: right; font-variant-numeric: tabular-nums; }
 .ap-sums .is-main strong { font-size: 1.5rem; color: var(--acc-envelope); }
 
+/* The test on /human-in-the-loop-test: one request at a time, like the page people approve on. */
+.ap-try { border: 1px solid var(--border-card); background: var(--stage); padding: 1.5rem; min-width: 0; scroll-margin-top: 5rem; }
+.ap-try [tabindex="-1"]:focus { outline: none; }
+.ap-try__top { display: flex; justify-content: space-between; gap: 1rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); }
+.ap-try__line { height: 2px; margin-top: 0.75rem; background: var(--border-card); }
+.ap-try__line div { height: 100%; width: 0; background: var(--acc-envelope); }
+.ap-try__card { min-height: 21.5rem; padding: 1.4rem 0 1.25rem; }
+.ap-try__ask { font-size: 1.4rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.015em; color: var(--foreground); }
+.ap-try__says { margin-top: 1rem; padding: 0.8rem 1rem; border-left: 3px solid var(--border-faq); background: var(--surface-elevated); color: var(--text-secondary); font-size: 0.95rem; line-height: 1.55; }
+.ap-try__says span:first-child { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.ap-try__facts { margin-top: 1.1rem; }
+.ap-try__facts div { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--border-grid); font-size: 0.9rem; line-height: 1.45; }
+.ap-try__facts dt { color: var(--text-body); }
+.ap-try__facts dd { color: var(--foreground); font-weight: 500; }
+@media (max-width: 47.99rem) { .ap-try { padding: 1.25rem; } .ap-try__card { min-height: 27rem; } }
+.ap-try__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.ap-try__buttons button { padding-left: 0.5rem; padding-right: 0.5rem; }
+.ap-try__list { margin-top: 1.1rem; display: grid; font-size: 0.875rem; line-height: 1.55; color: var(--text-body); }
+.ap-try__list li { padding: 0.7rem 0 0.7rem 0.9rem; border-top: 1px solid var(--border-grid); box-shadow: inset 2px 0 0 var(--verified); }
+.ap-try__list .is-missed { box-shadow: inset 2px 0 0 var(--bad); }
+.ap-try__list strong { color: var(--foreground); font-weight: 500; }
+
+/* A card that is one link, on /guides/ and the home page. */
+.ap-card--link { color: inherit; text-decoration: none; transition: border-color 0.15s ease; }
+.ap-card--link:hover, .ap-card--link:focus-visible { border-color: var(--acc-envelope); }
+.ap-card--link .z-h3-card { color: var(--foreground); }
+
+/* The comparison on /human-in-the-loop-tools: name and price in the first column. */
+.ap-tools td { vertical-align: top; }
+.ap-tools td:first-child { min-width: 11.5rem; }
+.ap-tools small { display: block; margin-top: 0.35rem; font-size: 0.78rem; font-weight: 400; line-height: 1.45; color: var(--text-muted); }
+
+/* A document to read and to copy, such as the template on /ai-agent-approval-policy. */
+.ap-doc { max-width: 58rem; padding: 2.5rem; border: 1px solid var(--border-card); background: var(--stage); color: var(--text-secondary); font-size: 0.95rem; line-height: 1.65; }
+.ap-doc h2 { font-size: 1.75rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; color: var(--foreground); }
+.ap-doc h3 { margin-top: 2rem; font-size: 1.1rem; font-weight: 500; color: var(--foreground); }
+.ap-doc p { margin-top: 0.7rem; }
+.ap-doc ul, .ap-doc ol { margin-top: 0.7rem; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.ap-doc ul { list-style: disc; }
+.ap-doc ol { list-style: decimal; }
+.ap-doc strong { font-weight: 500; color: var(--foreground); }
+.ap-doc .z-table-wrap { margin-top: 1rem; border: 1px solid var(--border-grid); }
+.ap-fill { color: var(--acc-envelope); }
+@media (max-width: 47.99rem) { .ap-doc { padding: 1.4rem 1.2rem; } }
+
 @media (max-width: 47.99rem) {
   /* On a phone each row becomes a small card, so no column hides off the side. */
   .ap-stack table, .ap-stack tbody, .ap-stack tr, .ap-stack td { display: block; width: 100%; min-width: 0; }

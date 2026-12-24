@@ -733,6 +733,26 @@
     });
   }
 
+  /* ── 10. Which page brought a trial ─────────────────────────────────── */
+  // When somebody presses the trial button, the link says which page this is and
+  // what was open before it: "/plans,www.google.com". Nothing is stored in the
+  // browser, and nothing is sent before that. The privacy page says the same.
+  function initTrialLinks() {
+    function mark(e) {
+      var link = e.target.closest && e.target.closest('a[href^="https://cloud.epilabs.org/approvals"]');
+      if (!link || link.pathname !== "/approvals") return;
+      var before = new URLSearchParams(location.search).get("utm_source") || "";
+      if (!before && document.referrer) {
+        var last = new URL(document.referrer);
+        before = last.host === location.host ? last.pathname : last.host;
+      }
+      before = before.replace(/[^\w./-]/g, "");
+      link.search = "?from=" + encodeURIComponent(location.pathname + (before ? "," + before : ""));
+    }
+    document.addEventListener("click", mark);
+    document.addEventListener("auxclick", mark);
+  }
+
   function boot() {
     initNavbar();
     initScrollReveal();
@@ -742,6 +762,7 @@
     initTelemetryStages();
     initVerifierAndTamperLab();
     initFaqAccordion();
+    initTrialLinks();
   }
 
   if (document.readyState !== "loading") boot();

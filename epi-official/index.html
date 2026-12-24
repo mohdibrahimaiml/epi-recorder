@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EPI Labs | Let your AI work alone, as far as you can prove</title>
+  <title>EPI Labs | Human oversight for AI agents that you can prove</title>
   <meta name="description" content="See how often your AI is wrong, sign what it may do alone, and keep proof that anyone can check. On your own server. $500 a month for the whole company, 14 days free.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://epilabs.org/">
@@ -11,13 +11,13 @@
   <meta property="og:description" content="See how often your AI is wrong, sign what it may do alone, and keep proof that anyone can check.">
   <meta property="og:url" content="https://epilabs.org/">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="720">
+  <meta property="og:image" content="https://epilabs.org/assets/og/epi-approvals.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="EPI Labs | Let your AI work alone, as far as you can prove">
   <meta name="twitter:description" content="One number for how far you can trust it, signed limits, and proof that anyone can check.">
-  <meta name="twitter:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:image" content="https://epilabs.org/assets/og/epi-approvals.jpg">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="preload" as="image" href="/assets/logo-white.png">
   <link rel="preload" as="image" href="/assets/logo-trimmed.png">
@@ -83,6 +83,24 @@
                 <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy template, EU AI Act</span>
+                    </span>
+                  </a>
+                </li>
                 <li>
                   <a href="/decision-record/" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
@@ -183,6 +201,8 @@
     <a href="/plans">Pricing</a>
     <a href="/verify/">Check a file</a>
     <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
     <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
     <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
     <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
@@ -251,6 +271,7 @@
           <p class="z-body ap-lead">An approve button cannot tell you. So EPI Approvals plants a mistake now and then: a copy of a real request with one wrong value, that is never carried out. Whoever catches it is really looking. That, and everything people correct, gives you one honest number for each AI and each kind of decision.</p>
           <div class="ap-shot" style="margin-top:1.75rem;max-width:62rem"><picture><source media="(max-width: 47.99rem)" srcset="/assets/approvals/trust-table-phone.webp" width="780" height="1941"><img src="/assets/approvals/trust-table.webp" width="2200" height="1820" loading="lazy" alt="How far you can trust your AI. Refund a lost parcel: wrong at most 1 in 29, allowed alone until 23 March 2027. Reject an applicant: not known yet, 0 of 6 planted mistakes seen. Decline a claim: 1 in 3. Below, the reviewers: Tom Becker caught 18 of 20 planted mistakes and takes 42 seconds. Mei Lin approved all 118 decisions without a change, in 2 seconds each, and approved 6 of 6 planted mistakes."></picture></div>
           <p class="ap-note">Made-up company. The refund AI may work alone, inside limits. The claims AI is corrected too often. And nobody knows how good the AI for applicants is: its reviewer approved all 118 in two seconds each, the planted mistakes too.</p>
+          <p class="ap-more"><a href="/human-in-the-loop-test">Would you catch them? Test yourself in two minutes &rarr;</a></p>
         </section>
 
         <section class="ap-part" aria-labelledby="how-heading">
@@ -372,6 +393,17 @@ epi demo</pre>
           </div>
         </section>
 
+        <section class="ap-part" aria-labelledby="free-heading">
+          <h2 id="free-heading" class="z-h2">Not ready for a trial? Take these</h2>
+          <p class="z-body ap-lead">Free, and without an email address.</p>
+          <div class="ap-grid ap-grid--three">
+            <a class="ap-card ap-card--link" href="/human-in-the-loop-test"><div class="ap-card__who">Two-minute test</div><h3 class="z-h3-card">Would you catch the AI&rsquo;s mistakes?</h3><p class="z-body">Approve or stop 12 decisions of an AI. Some are wrong. See how many you catch.</p></a>
+            <a class="ap-card ap-card--link" href="/ai-autonomy-calculator"><div class="ap-card__who">Calculator</div><h3 class="z-h3-card">How many correct decisions before an AI may act alone?</h3><p class="z-body">59 in a row for 1 in 20, and 299 for 1 in 100. Work it out with your own numbers.</p></a>
+            <a class="ap-card ap-card--link" href="/ai-agent-approval-policy"><div class="ap-card__who">Template</div><h3 class="z-h3-card">An approval policy for your AI</h3><p class="z-body">Three pages with an approval matrix. Copy the text or take the Word file.</p></a>
+          </div>
+          <p class="ap-more"><a href="/guides/">All guides &rarr;</a></p>
+        </section>
+
         <section class="ap-part" aria-labelledby="faq-heading">
           <h2 id="faq-heading" class="z-h2">Short questions, short answers</h2>
           <div class="ap-faq">
@@ -423,6 +455,17 @@ epi demo</pre>
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
         <div>

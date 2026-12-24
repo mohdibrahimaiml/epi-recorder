@@ -13,11 +13,13 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import tempfile
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from pydantic import BaseModel
@@ -102,6 +104,39 @@ app = FastAPI(
     openapi_url=None,
     lifespan=_lifespan,
 )
+
+# Our own old address of the website. This app still answers API calls there, and
+# it also serves a copy of every page. Search engines kept that copy and showed
+# it instead of epilabs.org, so its pages redirect. Portals that other people
+# run have another host name and keep their pages.
+_OLD_ADDRESS = "epi-verify-portal.onrender.com"
+_WEBSITE = "https://epilabs.org"
+
+
+@lru_cache(maxsize=1)
+def _website_pages() -> dict[str, str]:
+    """{"/plans": "/plans", "/faq": "/faq/"}: every page in the sitemap, by its bare path."""
+    try:
+        sitemap = (STATIC_DIR / "sitemap.xml").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    pages = re.findall(rf"<loc>{re.escape(_WEBSITE)}(/[^<]*)</loc>", sitemap)
+    return {page.rstrip("/"): page for page in pages}
+
+
+@app.middleware("http")
+async def _one_address(request: Request, call_next):
+    if (request.url.hostname or "").lower() != _OLD_ADDRESS:
+        return await call_next(request)
+    if request.method in ("GET", "HEAD"):
+        page = _website_pages().get(re.sub(r"(/index)?(\.html)?/?$", "", request.url.path))
+        if page:
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(f"{_WEBSITE}{page}{query}", status_code=301)
+    response = await call_next(request)
+    response.headers.setdefault("X-Robots-Tag", "noindex")
+    return response
+
 
 # 10.1: applied to every response. CSP is report-only on purpose: a strict
 # policy would block this app's own inline scripts, so it starts by reporting

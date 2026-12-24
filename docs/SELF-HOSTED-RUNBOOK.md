@@ -244,7 +244,8 @@ For serverless edge deployments without running Docker or a persistent VM:
 ### Cloudflare Functions (Edge API Workers)
 - Functions are `[[path]].js` catch-alls: `functions/api/[[path]].js`,
   `functions/scitt/[[path]].js`, `functions/v1/[[path]].js` (plus
-  `_middleware.js`, `_proxy.js`). There is no `functions/api/verify.js` —
+  `_proxy.js`, and `_middleware.js`, which sends the copies of the website to
+  `https://epilabs.org`). There is no `functions/api/verify.js` —
   verification stays client-side / CLI; the edge only proxies.
 - Two backends: `/api/*` and `/scitt/*` proxy to the legacy Render portal
   (`epi-verify-portal.onrender.com`); `/v1/trust/*` proxies to EPI Cloud

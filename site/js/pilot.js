@@ -2,7 +2,7 @@
  * "Copy a link" puts the numbers behind the # of the address, and browsers do
  * not send that part to a server.
  *
- * tests/test_pilot_page.py checks the arithmetic.
+ * tests/test_buyer_pages.py checks the arithmetic.
  */
 (function (global) {
   'use strict';

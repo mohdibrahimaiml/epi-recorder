@@ -18,7 +18,7 @@ pip install epi-recorder
 epi demo --no-browser    # record → seal → verify, no API key
 ```
 
-**Do people approve everything your AI does, or does it already act alone?** [EPI Approvals](https://epilabs.org/approvals) shows how often it is wrong, and lets the people responsible sign what it may do alone. Paid, on your own server, [14 days free](https://cloud.epilabs.org/approvals). Recording and checking, in this repository, stay free.
+**Do people approve everything your AI does, or does it already act alone?** [EPI Approvals](https://epilabs.org/approvals) shows how often it is wrong, and lets the people responsible sign what it may do alone. Paid, on your own server, [14 days free](https://cloud.epilabs.org/approvals). Recording and checking, in this repository, stay free. First, two minutes: [would you catch the AI's mistakes?](https://epilabs.org/human-in-the-loop-test) And [how many correct decisions before an AI may act alone?](https://epilabs.org/ai-autonomy-calculator)
 
 **Here for the MCP server?** Claude Desktop: open `epi-recorder-mcp-<version>.mcpb` from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7). Any MCP client: paste `{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}` into its settings (Claude Desktop, Cursor, VS Code) and it fetches EPI from PyPI itself ([details](#use-it-from-an-mcp-client)).
 

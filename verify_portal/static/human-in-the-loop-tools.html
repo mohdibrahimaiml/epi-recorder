@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Human-in-the-loop tools for AI agents: 8 ways compared | EPI Labs</title>
+  <meta name="description" content="How to make an AI agent ask a person first: LangGraph, n8n, Zapier, Copilot Studio, Auth0, gotoHuman and EPI Approvals compared. What fits when, and the price.">
+  <meta property="og:title" content="Eight ways to make an AI agent ask a person first">
+  <meta property="og:description" content="LangGraph, n8n, Zapier, Copilot Studio, Auth0, gotoHuman, your own button and EPI Approvals. Which one fits when, and what stays as proof.">
+  <meta property="og:url" content="https://epilabs.org/human-in-the-loop-tools">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/og/tools.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://epilabs.org/human-in-the-loop-tools">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does human in the loop mean for AI agents?", "acceptedAnswer": {"@type": "Answer", "text": "The agent prepares an action, and a person approves, changes or refuses it before it happens. It is used for actions that cost money, reach customers, change systems or decide something about a person."}}, {"@type": "Question", "name": "Which human-in-the-loop tool is the best?", "acceptedAnswer": {"@type": "Answer", "text": "The one that is already where your work runs. If it runs in n8n, Zapier or Copilot Studio, start with the step that is built in. If you write the agent yourself, start with LangGraph’s interrupts. Take a separate product when you need proof of who approved what, or a number for how often the AI is wrong."}}, {"@type": "Question", "name": "Is there a free way?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. LangGraph’s interrupts are open source, and you build the page and the log yourself. gotoHuman is free for one person. From us, recording what an AI did and checking any file is free and open source. EPI Approvals is free for 14 days, then $500 a month."}}, {"@type": "Question", "name": "What can I use instead of HumanLayer?", "acceptedAnswer": {"@type": "Answer", "text": "HumanLayer began as a service that asked people for approval, later turned to coding agents, and Factory announced in November 2026 that it bought it. (The New Stack) If you used its approval step, LangGraph’s interrupts are close to it in code. In EPI Approvals you write @needs_approval above your function, and the rest is ready."}}, {"@type": "Question", "name": "Can we start with a simple button and change later?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, and for a first trial that is often right. From the first day, log three things: the exact values the person saw, their name, and the time. Without them you cannot show later that the approvals were real, and you have no numbers to let the AI go."}}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy template, EU AI Act</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+
+        <div class="ap-hero" style="grid-template-columns:minmax(0,1fr)">
+          <div>
+            <span class="z-eyebrow">Compared</span>
+            <h1 class="z-h1" style="margin-top:1rem;max-width:56rem">Eight ways to make an AI ask first, <span style="color:var(--acc-envelope)">and which one fits you</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:46rem">An AI agent wants to pay, send or delete something. A person should look at it first. There are good tools for that, and they are made for different jobs.</p>
+            <p class="z-body" style="margin-top:0.9rem;max-width:46rem">We make one of the eight, EPI Approvals, so read this page with that in mind. For many teams one of the others is the better choice, and we say when.</p>
+          </div>
+        </div>
+
+        <section class="ap-part" aria-labelledby="short">
+          <h2 id="short" class="z-h2">The short answer</h2>
+          <ul class="z-body ap-list" style="max-width:52rem">
+            <li><strong>You write the agent yourself, and it only has to pause:</strong> the interrupts in LangGraph.</li>
+            <li><strong>The work already runs in n8n, Zapier or Copilot Studio:</strong> the approval step that is built in there.</li>
+            <li><strong>Your own users have to agree to what an agent does for them:</strong> Auth0 for AI Agents.</li>
+            <li><strong>A team wants to correct what an AI wrote, in a ready inbox in the cloud:</strong> gotoHuman.</li>
+            <li><strong>Little can go wrong, and nobody will ask later:</strong> your own button in Slack.</li>
+            <li><strong>Somebody will ask who allowed it and whether they really looked, or you want to let the AI work alone, with proof:</strong> EPI Approvals.</li>
+          </ul>
+        </section>
+
+        <section class="ap-part" aria-labelledby="table">
+          <h2 id="table" class="z-h2">Side by side</h2>
+          <p class="z-body ap-lead">From the makers&rsquo; own documentation, read on 24 December 2026. Is something wrong or out of date? <a href="/plans#contact">Tell us</a>, and we correct it.</p>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="table">
+            <table class="z-table ap-tools">
+              <thead><tr><th scope="col">Tool and price</th><th scope="col">Take it when</th><th scope="col">Where the person answers</th><th scope="col">What you have afterwards</th></tr></thead>
+              <tbody>
+                <tr><td><a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop" target="_blank" rel="noopener noreferrer">LangGraph interrupts</a><small>Free, open source</small></td><td data-label="Take it when">You write the agent in Python or JavaScript, and it has to stop before some of its tools</td><td data-label="Where the person answers">On a page that you build. They approve, edit, reject or respond</td><td data-label="What you have afterwards">What you store yourself. <a href="https://docs.langchain.com/oss/python/langchain/frontend/human-in-the-loop" target="_blank" rel="noopener noreferrer">Their guide</a> says to log each decision with the time and the user</td></tr>
+                <tr><td><a href="https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools" target="_blank" rel="noopener noreferrer">n8n</a><small>Part of n8n</small></td><td data-label="Take it when">The work already runs in n8n</td><td data-label="Where the person answers">In Slack, Teams, Gmail, WhatsApp and others. They see the tool and its values</td><td data-label="What you have afterwards">The answer inside the workflow. If nobody answers in time, <a href="https://blog.n8n.io/production-ai-playbook-human-oversight/" target="_blank" rel="noopener noreferrer">the workflow goes on</a>, so build a branch for that</td></tr>
+                <tr><td><a href="https://help.zapier.com/hc/en-us/articles/38731463206029-Request-approval-to-keep-your-workflow-running-with-Human-in-the-Loop" target="_blank" rel="noopener noreferrer">Zapier, Human in the Loop</a><small>Part of Zapier&rsquo;s plans</small></td><td data-label="Take it when">The work already runs in Zapier</td><td data-label="Where the person answers">In Zapier. They approve, decline or edit</td><td data-label="What you have afterwards">An entry in Zapier&rsquo;s audit log. If nobody answers in time, the work goes on or ends, as you set it</td></tr>
+                <tr><td><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flows-advanced-approvals" target="_blank" rel="noopener noreferrer">Copilot Studio, multistage approvals</a><small>In preview. AI stages need Copilot Credits</small></td><td data-label="Take it when">You build in Microsoft 365 and want several stages, by people and by AI</td><td data-label="Where the person answers">In Microsoft&rsquo;s approvals. One person or everyone has to approve</td><td data-label="What you have afterwards">The outcome of each stage, inside the flow</td></tr>
+                <tr><td><a href="https://auth0.com/ai/docs/intro/asynchronous-authorization" target="_blank" rel="noopener noreferrer">Auth0 for AI Agents</a><small>Part of Auth0</small></td><td data-label="Take it when">The users of your own app have to agree to what an agent does for them</td><td data-label="Where the person answers">In a push message on their phone, with the details</td><td data-label="What you have afterwards">An agent that gets its access only after the yes</td></tr>
+                <tr><td><a href="https://www.gotohuman.com/pricing" target="_blank" rel="noopener noreferrer">gotoHuman</a><small>Free for 1 person, $79 a month for 5, $350 for 20</small></td><td data-label="Take it when">A team reviews and corrects what an AI wrote, and you want it ready in the cloud</td><td data-label="Where the person answers">In its inbox on the web, with messages in Slack</td><td data-label="What you have afterwards">A history of 7 to 180 days. Audit logs and company sign-in in Enterprise, from $950 a month</td></tr>
+                <tr><td><strong>Your own button</strong><small>Some days of work, then its care</small></td><td data-label="Take it when">Little can go wrong, and nobody will ask later</td><td data-label="Where the person answers">In Slack or Teams, or wherever you build it</td><td data-label="What you have afterwards">A name in your own database</td></tr>
+                <tr><td><a href="/approvals">EPI Approvals</a> (ours)<small>$500 a month for the whole company, any number of people</small></td><td data-label="Take it when">Somebody will ask who allowed it and whether they really looked. Or you want to let the AI work alone, with proof</td><td data-label="Where the person answers">On their own phone or computer. They correct, approve or refuse, and sign with face, fingerprint or PIN</td><td data-label="What you have afterwards">A signed file for each decision, which anybody can check without us. Which planted mistakes people caught. And how often the AI is wrong at most</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="look">
+          <div class="ap-two" style="margin-top:0">
+            <div>
+              <h2 id="look" class="z-h2">What we did not find in the others</h2>
+              <p class="z-body" style="margin-top:1rem">All of them can ask a person. In what we read, none tests whether the person looks. And people often do not: in a test by Anthropic, 13.6% of 1,053 paid testers stopped a clearly dangerous request. (<a href="https://claude.com/resources/articles/auto-mode-default-in-claude-code" target="_blank" rel="noopener noreferrer">Anthropic</a>)</p>
+              <p class="z-body" style="margin-top:1rem">EPI Approvals plants a mistake now and then and counts who catches it. That is the difference between &ldquo;somebody clicked yes&rdquo; and &ldquo;somebody checked&rdquo;.</p>
+              <div class="ap-actions"><a class="z-btn-primary" href="/human-in-the-loop-test">Test yourself in two minutes</a></div>
+            </div>
+            <div>
+              <h2 class="z-h2">When you should not take ours</h2>
+              <ul class="z-body ap-list">
+                <li>You do not want to run a server. Ours runs on your own, or in your own cloud account.</li>
+                <li>Your purchasing needs a SOC 2 report or an ISO 27001 certificate. We have neither yet.</li>
+                <li>You need automatic failover. Ours runs as one copy.</li>
+                <li>You want to draw workflows with the mouse. Ours is a few lines in your code, or two web requests.</li>
+                <li>You need customer stories. The first version came out in December 2026, so there are none yet.</li>
+              </ul>
+              <p class="ap-note">The full list is on the <a href="/security">security page</a>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="ask">
+          <h2 id="ask" class="z-h2">Four questions for any of them</h2>
+          <p class="z-body ap-lead">Also for the button that you build yourself.</p>
+          <div class="ap-grid">
+            <div class="ap-card"><div class="ap-card__who">1</div><h3 class="z-h3-card">What if nobody answers?</h3><p class="z-body">Then the answer has to be no. With some tools the work simply goes on when the time is over.</p></div>
+            <div class="ap-card"><div class="ap-card__who">2</div><h3 class="z-h3-card">What did the person see?</h3><p class="z-body">Only the AI&rsquo;s summary, or the facts from your own system next to it? Without the facts nobody can find a mistake.</p></div>
+            <div class="ap-card"><div class="ap-card__who">3</div><h3 class="z-h3-card">Did it do what was approved?</h3><p class="z-body">Something has to compare what ran with what the person saw. Otherwise the yes was for something else.</p></div>
+            <div class="ap-card"><div class="ap-card__who">4</div><h3 class="z-h3-card">Who can prove the yes?</h3><p class="z-body">A name in a table can be written by anybody who can write to the table. Ask how you show it to somebody who does not trust you.</p></div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="questions">
+          <h2 id="questions" class="z-h2">Questions</h2>
+          <div class="ap-faq">
+            <details><summary>What does human in the loop mean for AI agents?</summary><p class="z-body">The agent prepares an action, and a person approves, changes or refuses it before it happens. It is used for actions that cost money, reach customers, change systems or decide something about a person.</p></details>
+            <details><summary>Which human-in-the-loop tool is the best?</summary><p class="z-body">The one that is already where your work runs. If it runs in n8n, Zapier or Copilot Studio, start with the step that is built in. If you write the agent yourself, start with LangGraph&rsquo;s interrupts. Take a separate product when you need proof of who approved what, or a number for how often the AI is wrong.</p></details>
+            <details><summary>Is there a free way?</summary><p class="z-body">Yes. LangGraph&rsquo;s interrupts are open source, and you build the page and the log yourself. gotoHuman is free for one person. From us, recording what an AI did and checking any file is free and open source. EPI Approvals is free for 14 days, then $500 a month.</p></details>
+            <details><summary>What can I use instead of HumanLayer?</summary><p class="z-body">HumanLayer began as a service that asked people for approval, later turned to coding agents, and Factory announced in November 2026 that it bought it. (<a href="https://thenewstack.io/factory-acquires-humanlayer-agents" target="_blank" rel="noopener noreferrer">The New Stack</a>) If you used its approval step, LangGraph&rsquo;s interrupts are close to it in code. In EPI Approvals you write @needs_approval above your function, and the rest is ready.</p></details>
+            <details><summary>Can we start with a simple button and change later?</summary><p class="z-body">Yes, and for a first trial that is often right. From the first day, log three things: the exact values the person saw, their name, and the time. Without them you cannot show later that the approvals were real, and you have no numbers to let the AI go.</p></details>
+          </div>
+          <div class="ap-actions">
+            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Try EPI Approvals, free</a>
+            <a class="z-btn-ghost" href="/ai-agent-approval-policy">Take the free policy template</a>
+          </div>
+          <p class="ap-note">All product names belong to their owners. None of them pays us, and we are not connected with them.</p>
+        </section>
+
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

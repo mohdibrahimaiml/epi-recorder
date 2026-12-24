@@ -15,6 +15,8 @@ WEBSITE = ROOT / "website"
 TOP_LINKS = ["/approvals", "/use-cases", "/security", "/plans", "/records/", "/verify/"]
 FREE_TOOLS = [
     "/records/",
+    "/human-in-the-loop-test",
+    "/guides/",
     "/decision-record/",
     "/how-it-works",
     "/trust",
