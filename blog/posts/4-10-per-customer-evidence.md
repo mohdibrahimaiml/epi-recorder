@@ -22,9 +22,9 @@ This matters in a sales conversation: a bank does not want a report that leaks i
 A decision is only defensible if you can show what policy and model produced it, and who approved the action before it ran.
 
 - `epi release create` seals the policy, prompts, model ids, tool schemas and code by hash. `required_approvals` is inside the digest.
-- `epi release approve` adds a signature from the approver's own key and reports it to the witness, so approval time is observed outside the vendor's system.
+- `epi release approve` (part of [EPI Approvals](https://epilabs.org/approvals) from 4.13) adds a signature from the approver's own key and reports it to the witness, so approval time is observed outside the vendor's system.
 - `epi verify --release` answers MATCHES, DRIFT, UNAPPROVED RELEASE, APPROVED AFTER USE and the rest.
-- `ApprovalGate` binds one exact tool call and blocks expiry, changed arguments, nonce reuse, the sealing key and unpinned approvers. `--require-pre-action-approval` reports APPROVED BEFORE ACTION only when the witness order is request < response < executed.
+- `ApprovalGate` (also EPI Approvals from 4.13) binds one exact tool call and blocks expiry, changed arguments, nonce reuse, the sealing key and unpinned approvers. `--require-pre-action-approval` reports APPROVED BEFORE ACTION only when the witness order is request < response < executed.
 
 The demo on [epilabs.org/verify](https://epilabs.org/verify) runs those commands against files we ship.
 
@@ -32,7 +32,7 @@ The demo on [epilabs.org/verify](https://epilabs.org/verify) runs those commands
 
 From 4.10.0 the public tool is Apache-2.0, with an explicit patent grant. Versions up to and including 4.9.0 remain MIT, permanently.
 
-Recording, sealing, verification, release and approval records, analysis, oversight, the witness receiver, AGT/TRACE conversion and the reviewer tooling stay free. The paid `epi-enterprise` package is the operational layer: gateway, adapters, guardrails, integrate, and the compliance command surface. The free wheel ships a stub at each moved import path so nothing fails with a parse error.
+Recording, sealing, verification, release records, analysis, the witness receiver, AGT/TRACE conversion and the reviewer tooling stay free. (Updated for 4.13: checking an approval stays free too; asking people and getting their signature, and the oversight report, are now [EPI Approvals](https://epilabs.org/approvals).) The paid `epi-enterprise` package is the operational layer: EPI Approvals, gateway, adapters, guardrails, integrate, and the compliance command surface. The free wheel ships a stub at each moved import path so nothing fails with a parse error.
 
 ## What a reviewer still has to decide
 

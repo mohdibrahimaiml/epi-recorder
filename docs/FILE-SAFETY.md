@@ -210,10 +210,10 @@ tag is in every sealed viewer, that it sits inside `<head>`, that it names exact
 scripts, and that a file with hostile text in every field stays text.
 
 **Before 4.13.0 a file could run its own script in the viewer** (`epi view` and a
-double click, versions from 4.0 on): change what the page says, or lead you to another
-website. A file sealed earlier keeps its old viewer inside. So open files from other
-people with `epi view` of 4.13.0 or later, not with a double click, and trust
-`epi verify`.
+double click, shown for 4.0.0 to 4.12.13): change what the page says, read what you type
+into it, or lead you to another website. A file sealed earlier keeps its old viewer
+inside. So open files from other people with `epi view` of 4.13.0 or later, not with a
+double click, and trust `epi verify`.
 
 Files sealed with 4.12.7 or earlier carry the tag but, opened directly as a `.epi`, the
 browser ignored it: a byte-order mark before `<!DOCTYPE>` pushed it out of

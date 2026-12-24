@@ -80,7 +80,7 @@ epi release create --name credit-policy --version 3.2 \
   --out releases/credit-policy-3.2.epi
 ```
 
-Approvers sign it with their own keys (run this once per approver), and each approval is reported to the witness when it happens:
+Approvers sign it with their own keys (run this once per approver; from 4.13 it is part of [EPI Approvals](https://epilabs.org/approvals)), and each approval is reported to the witness when it happens:
 
 ```bash
 epi release approve releases/credit-policy-3.2.epi --as alice@bank.com

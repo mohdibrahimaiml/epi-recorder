@@ -46,10 +46,13 @@ def test_insurability_claim_is_gone():
     assert not offenders, offenders
 
 
-def test_there_is_one_paid_offer_and_it_has_a_price():
+def test_the_product_and_the_service_each_have_a_price():
     index = _html("index.html")
+    records = _html("records/index.html")
     plans = _html("plans.html")
-    assert "AI vendor review" in index and PRICE in index
+    for page in (index, plans, _html("approvals.html"), _html("pilot.html")):
+        assert "EPI Approvals" in page and "$500 a month" in page
+    assert "AI vendor review" in records and PRICE in records
     assert "AI vendor review" in plans and PRICE in plans
     assert FULL in plans and STANDARD in plans
     assert "one workflow" in plans.lower()

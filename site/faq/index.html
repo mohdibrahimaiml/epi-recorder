@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://epilabs.org/faq/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is EPI, in one sentence?", "acceptedAnswer": {"@type": "Answer", "text": "EPI turns each decision an AI system makes into one sealed file (a .epi file): what the AI was given, what it decided and why, which model and version answered, and who approved it. Anyone can check that file themselves, offline, without trusting whoever made it."}}, {"@type": "Question", "name": "Who is it for?", "acceptedAnswer": {"@type": "Answer", "text": "Two people. AI vendors whose systems make or recommend decisions for regulated customers, such as insurers, lenders and banks. And the reviewers on the customer side (compliance, risk, audit) who have to explain or defend those decisions."}}, {"@type": "Question", "name": "How is this different from logs and observability tools?", "acceptedAnswer": {"@type": "Answer", "text": "Logs and tracing tools (LangSmith, Arize, Datadog and similar) are built for your engineers and live inside your systems, so your customer has to trust you. A .epi file leaves your platform: your customer keeps it and checks it without you."}}, {"@type": "Question", "name": "How is it different from AI governance platforms?", "acceptedAnswer": {"@type": "Answer", "text": "Governance platforms (Credo AI, Monitaur and similar) document your policies, model inventory and risk assessments. EPI produces the record of each individual decision. They work well together: the platform says what should happen, the record shows what did."}}, {"@type": "Question", "name": "Signing a log sounds easy. Why can't we build this ourselves?", "acceptedAnswer": {"@type": "Answer", "text": "Signing is the easy part. What matters is who holds the record and who can check it: the customer keeps the file, checks it offline with an open-source verifier, a reviewer can read it in a browser, and an independent witness exposes a record that was later edited, re-signed or deleted. You can build all of that; EPI is that work already done and open source."}}, {"@type": "Question", "name": "What does a passing check prove?", "acceptedAnswer": {"@type": "Answer", "text": "That the file has not changed since it was sealed, and that its signature matches the key it carries. With a timestamp from a public timestamp service, it also proves the file existed no later than that time."}}, {"@type": "Question", "name": "What does it not prove?", "acceptedAnswer": {"@type": "Answer", "text": "It does not prove the AI's decision was right, that every action of the system was recorded, or who signed it until you pin the signer's key yourself. A .epi file is evidence you can inspect, not a certificate. See the trust model."}}, {"@type": "Question", "name": "What if the vendor edits a record and signs it again?", "acceptedAnswer": {"@type": "Answer", "text": "On its own, a re-signed file would check out. That is what the witness is for: when a record is sealed, its fingerprint is sent to a log the vendor does not control. A re-signed file no longer matches that fingerprint, and a record that disappears shows up as a gap in the numbering. EPI Cloud runs a hosted witness on paid plans, and the customer can run their own witness for free with epi witness serve."}}, {"@type": "Question", "name": "How does the customer know who signed the file?", "acceptedAnswer": {"@type": "Answer", "text": "The key inside a file is only the file's own claim. The customer pins the sender's key once, through a separate channel (for example a fingerprint read out on a call), with epi keys trust. With --policy strict, a check fails until the signer is pinned."}}, {"@type": "Question", "name": "Can we see the record fail?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the verifier, drop in the sample file and use the tamper lab to change one byte: the check fails. The proof page shows the same tests on the command line, including an edited decision inside a properly rebuilt file."}}, {"@type": "Question", "name": "Do you see our data or our customers' data?", "acceptedAnswer": {"@type": "Answer", "text": "Recording, sealing and checking happen on your own machines; your .epi files are not sent to us. The browser check at /verify runs in the browser tab and uploads nothing. A witness receives only a fingerprint (a hash), never the record. EPI Cloud stores only the files you choose to upload. See the privacy policy."}}, {"@type": "Question", "name": "Are secrets and personal data removed?", "acceptedAnswer": {"@type": "Answer", "text": "Redaction is on by default. It removes API keys, tokens, email addresses, phone numbers, card numbers and US social security number patterns. It works by matching patterns, so review what your system records before relying on it."}}, {"@type": "Question", "name": "Is anything sent over the internet when a record is sealed?", "acceptedAnswer": {"@type": "Answer", "text": "By default the tool asks a public timestamp service (freetsa.org, then DigiCert) to timestamp the record. Only a hash is sent, never the contents. Turn it off with EPI_NOTARIZE=0, or use your own timestamp service. Usage telemetry is off unless you turn it on."}}, {"@type": "Question", "name": "Where is EPI Cloud hosted?", "acceptedAnswer": {"@type": "Answer", "text": "On Cloudflare. Card payments for Cloud subscriptions are handled by Paddle, our Merchant of Record."}}, {"@type": "Question", "name": "Can we run everything ourselves?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The recorder, the witness receiver and the verifier run on your own infrastructure, and EPI Cloud is optional. The paid epi-enterprise package (Growth, Enterprise and the full engagement) adds the gateway, adapters, guardrails, private deployment and a licence issued to your organisation."}}, {"@type": "Question", "name": "Do you sign NDAs and data processing agreements?", "acceptedAnswer": {"@type": "Answer", "text": "NDAs: yes, mutual, on your paper or ours. For any work that involves personal data we review your data processing agreement first, and if we cannot accept a term we say so before the engagement starts."}}, {"@type": "Question", "name": "Is it open source?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The recorder, verifier and viewer are open source under Apache-2.0 on GitHub. Releases ship checksums, Sigstore signatures, a software bill of materials, and PyPI build attestations, so you can trace every package to the public build that made it."}}, {"@type": "Question", "name": "Which AI stacks does it work with?", "acceptedAnswer": {"@type": "Answer", "text": "Free: OpenAI and Anthropic clients, LangChain, pytest, and AGT traces. In the paid epi-enterprise package: LiteLLM, LangGraph, OpenTelemetry, Guardrails and a self-hosted gateway. See integrations."}}, {"@type": "Question", "name": "How much code do we have to change?", "acceptedAnswer": {"@type": "Answer", "text": "For an OpenAI-based agent, a few lines: wrap the client and put the run inside with record(\"decision.epi\"):. Startup and Growth include help connecting one workflow. If you want us to do the integration, that is the optional readiness assessment."}}, {"@type": "Question", "name": "Will it slow our system down?", "acceptedAnswer": {"@type": "Answer", "text": "Recording happens in your own process and the file is sealed when the run ends. The overhead depends on your workload, so measure it on one of your real workflows; we help with that during setup rather than quote a number here."}}, {"@type": "Question", "name": "Does the reviewer need to install anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. They open epilabs.org/verify in a browser and drop the file in. Nothing is uploaded. Technical reviewers can also use the free command line (pip install epi-recorder) or the Windows app."}}, {"@type": "Question", "name": "Does EPI make us compliant with the EU AI Act?", "acceptedAnswer": {"@type": "Answer", "text": "No tool does that on its own. EPI gives you evidence: a sealed record of each decision, and (with epi-enterprise) a pack you can use as input to the technical documentation Annex IV asks for. Whether you comply is for your compliance team and regulators to decide. This is not legal advice. See standards."}}, {"@type": "Question", "name": "Does it help with explaining credit or claim decisions?", "acceptedAnswer": {"@type": "Answer", "text": "It keeps a sealed record of the reasons your system gave for each decision, together with the inputs, model and approval, so you can show them later exactly as they were. Whether those reasons meet a specific rule is a judgement for your compliance team."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Recording, sealing and checking are free forever. EPI Cloud has a free workspace; Startup is $500 a month and Growth $2,000 a month, both with help connecting one workflow; Enterprise starts at $40,000 a year. If you want us to do the work, the optional readiness assessment is $5,000 for five working days and is credited toward the full 30-day engagement ($10,000 for our first three customers, then $16,000). Details on plans."}}, {"@type": "Question", "name": "What do you need from us to start?", "acceptedAnswer": {"@type": "Answer", "text": "For Startup: one workflow, an engineer who can change its code, and the name of the customer who will check the records. For the optional review service we also need a test case and access to the agent's code and configuration."}}, {"@type": "Question", "name": "How do we pay?", "acceptedAnswer": {"@type": "Answer", "text": "EPI Cloud subscriptions are paid by card through Paddle in your dashboard. The assessment, the full engagement and Enterprise agreements are invoiced directly by EPI Labs. See the refund policy."}}, {"@type": "Question", "name": "Can we cancel?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Cloud subscriptions can be cancelled any time and have a 14-day refund on the first payment. After cancelling you have 90 days to export everything."}}, {"@type": "Question", "name": "What happens to our records if EPI Labs disappears?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing changes for your files. The format is open, the verifier is open source and runs offline, and the files are yours. Anyone can keep checking them without us."}}, {"@type": "Question", "name": "Who is behind EPI?", "acceptedAnswer": {"@type": "Answer", "text": "EPI Labs is founder-led: you talk directly to the person who built it, Mohd Ibrahim Afridi. See about."}}, {"@type": "Question", "name": "How can we try it?", "acceptedAnswer": {"@type": "Answer", "text": "Look at the sample claim record, check it yourself at /verify, or run pip install epi-recorder then epi demo. To see it on one of your own decisions, book a 30-minute demo."}}, {"@type": "Question", "name": "Can an AI assistant use it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The MCP server exposes five tools: epi_seal_record, epi_verify, epi_export_summary, epi_compare_runs and epi_delete_artifact. It is in the Official MCP Registry as io.github.mohdibrahimaiml/epi-recorder-mcp. In Claude Desktop, open the epi-recorder-mcp-<version>.mcpb file from the latest GitHub release and it installs itself; any other client starts it with one command: uvx epi-recorder-mcp. Hosts that need a URL use epi-mcp-http (Streamable HTTP at /mcp)."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does EPI Approvals do?", "acceptedAnswer": {"@type": "Answer", "text": "It asks a person before your AI acts, collects their signature on their own phone or computer, and shows how often your AI is wrong. When that number is good enough, the people responsible sign what the AI may do alone: up to which amount, how many a day, until when. See how it works."}}, {"@type": "Question", "name": "How do you know how often our AI is wrong?", "acceptedAnswer": {"@type": "Answer", "text": "From your own people. Every time they correct or stop the AI, that counts as a mistake. Planted mistakes show how many they miss. Together they give a number that you can be 95 percent sure of, such as “at most 1 in 20 of these is wrong”. The first number comes after about 50 decisions."}}, {"@type": "Question", "name": "What is a planted mistake?", "acceptedAnswer": {"@type": "Answer", "text": "A proposal that is wrong on purpose: a copy of a real request with one wrong value, or a mistake that your AI really made before. It looks like any other request, and nothing in it is ever carried out. Whoever catches it is really looking. Tell your people that there are some before you switch them on."}}, {"@type": "Question", "name": "Is a fingerprint proof that somebody really checked?", "acceptedAnswer": {"@type": "Answer", "text": "No. It proves which person's device signed exactly this decision. Whether people really look is what the planted mistakes measure."}}, {"@type": "Question", "name": "What if the AI gets worse after we let it work alone?", "acceptedAnswer": {"@type": "Answer", "text": "1 in 20 of the decisions it takes alone still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and asks again. Each permission also ends on a date that you choose, and a new version of the AI starts with no permission at all."}}, {"@type": "Question", "name": "Which decisions should never run alone?", "acceptedAnswer": {"@type": "Answer", "text": "Those where a law or a contract asks for a person, and those that cannot be put right: denying somebody care, rejecting an applicant, deleting data. Keep a person there, and use the number to show that they really look. A table with examples."}}, {"@type": "Question", "name": "Where does it run, and what do you see?", "acceptedAnswer": {"@type": "Answer", "text": "On your own server, as one program or one container. We receive no decisions, no documents and no names. All security answers, also as a file."}}, {"@type": "Question", "name": "Does everybody who approves need a licence or an app?", "acceptedAnswer": {"@type": "Answer", "text": "No. One licence covers your whole company. The people who approve open a link in their browser and confirm with their face, a finger or a PIN."}}, {"@type": "Question", "name": "What is EPI, in one sentence?", "acceptedAnswer": {"@type": "Answer", "text": "EPI shows how far you can trust an AI. The free part turns each decision into one sealed file (a .epi file): what the AI was given, what it decided and why, which model and version answered, and who approved it. Anyone can check that file themselves, offline, without trusting whoever made it. The paid part, EPI Approvals, asks people first and measures how often the AI is wrong."}}, {"@type": "Question", "name": "Who is it for?", "acceptedAnswer": {"@type": "Answer", "text": "Anyone whose AI makes or prepares decisions. Companies that run it in their own work and have to say how far it may go alone. Vendors that sell it to others. And the reviewers (customers, compliance, risk, audit) who have to explain or defend those decisions."}}, {"@type": "Question", "name": "How is this different from logs and observability tools?", "acceptedAnswer": {"@type": "Answer", "text": "Logs and tracing tools (LangSmith, Arize, Datadog and similar) are built for your engineers and live inside your systems, so your customer has to trust you. A .epi file leaves your platform: your customer keeps it and checks it without you."}}, {"@type": "Question", "name": "How is it different from AI governance platforms?", "acceptedAnswer": {"@type": "Answer", "text": "Governance platforms (Credo AI, Monitaur and similar) document your policies, model inventory and risk assessments. EPI produces the record of each individual decision. They work well together: the platform says what should happen, the record shows what did."}}, {"@type": "Question", "name": "Signing a log sounds easy. Why can't we build this ourselves?", "acceptedAnswer": {"@type": "Answer", "text": "Signing is the easy part. What matters is who holds the record and who can check it: the customer keeps the file, checks it offline with an open-source verifier, a reviewer can read it in a browser, and an independent witness exposes a record that was later edited, re-signed or deleted. You can build all of that; EPI is that work already done and open source."}}, {"@type": "Question", "name": "What does a passing check prove?", "acceptedAnswer": {"@type": "Answer", "text": "That the file has not changed since it was sealed, and that its signature matches the key it carries. With a timestamp from a public timestamp service, it also proves the file existed no later than that time."}}, {"@type": "Question", "name": "What does it not prove?", "acceptedAnswer": {"@type": "Answer", "text": "It does not prove the AI's decision was right, that every action of the system was recorded, or who signed it until you pin the signer's key yourself. A .epi file is evidence you can inspect, not a certificate. See the trust model."}}, {"@type": "Question", "name": "What if the vendor edits a record and signs it again?", "acceptedAnswer": {"@type": "Answer", "text": "On its own, a re-signed file would check out. That is what the witness is for: when a record is sealed, its fingerprint is sent to a log the vendor does not control. A re-signed file no longer matches that fingerprint, and a record that disappears shows up as a gap in the numbering. EPI Cloud runs a hosted witness on paid plans, and the customer can run their own witness for free with epi witness serve."}}, {"@type": "Question", "name": "How does the customer know who signed the file?", "acceptedAnswer": {"@type": "Answer", "text": "The key inside a file is only the file's own claim. The customer pins the sender's key once, through a separate channel (for example a fingerprint read out on a call), with epi keys trust. With --policy strict, a check fails until the signer is pinned."}}, {"@type": "Question", "name": "Can we see the record fail?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open the verifier, drop in the sample file and use the tamper lab to change one byte: the check fails. The proof page shows the same tests on the command line, including an edited decision inside a properly rebuilt file."}}, {"@type": "Question", "name": "Do you see our data or our customers' data?", "acceptedAnswer": {"@type": "Answer", "text": "Recording, sealing and checking happen on your own machines; your .epi files are not sent to us. The browser check at /verify runs in the browser tab and uploads nothing. A witness receives only a fingerprint (a hash), never the record. EPI Cloud stores only the files you choose to upload. See the privacy policy."}}, {"@type": "Question", "name": "Are secrets and personal data removed?", "acceptedAnswer": {"@type": "Answer", "text": "Redaction is on by default. It removes API keys, tokens, email addresses, phone numbers, card numbers and US social security number patterns. It works by matching patterns, so review what your system records before relying on it."}}, {"@type": "Question", "name": "Is anything sent over the internet when a record is sealed?", "acceptedAnswer": {"@type": "Answer", "text": "By default the tool asks a public timestamp service (freetsa.org, then DigiCert) to timestamp the record. Only a hash is sent, never the contents. Turn it off with EPI_NOTARIZE=0, or use your own timestamp service. Usage telemetry is off unless you turn it on."}}, {"@type": "Question", "name": "Where is EPI Cloud hosted?", "acceptedAnswer": {"@type": "Answer", "text": "On Cloudflare. Card payments for Cloud subscriptions are handled by Paddle, our Merchant of Record."}}, {"@type": "Question", "name": "Can we run everything ourselves?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. EPI Approvals, the recorder, the witness receiver and the verifier run on your own infrastructure, and EPI Cloud is optional. EPI Approvals comes with every paid plan. The gateway, the framework adapters and the guardrails come with Growth, Enterprise and the full engagement. You get one licence for your organisation."}}, {"@type": "Question", "name": "Do you sign NDAs and data processing agreements?", "acceptedAnswer": {"@type": "Answer", "text": "NDAs: yes, mutual, on your paper or ours. EPI Approvals sends us no data, so there is nothing for us to process. For EPI Cloud there is a data processing addendum. For work that involves personal data we review your agreement first, and if we cannot accept a term we say so before the engagement starts."}}, {"@type": "Question", "name": "Is it open source?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The recorder, verifier and viewer are open source under Apache-2.0 on GitHub. Releases ship checksums, Sigstore signatures, a software bill of materials, and PyPI build attestations, so you can trace every package to the public build that made it."}}, {"@type": "Question", "name": "Which AI stacks does it work with?", "acceptedAnswer": {"@type": "Answer", "text": "Free: OpenAI and Anthropic clients, LangChain, pytest, and AGT traces. In the paid epi-enterprise package: LiteLLM, LangGraph, OpenTelemetry, Guardrails and a self-hosted gateway. See integrations."}}, {"@type": "Question", "name": "Can an AI assistant use it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The MCP server exposes five tools: epi_seal_record, epi_verify, epi_export_summary, epi_compare_runs and epi_delete_artifact. It is in the Official MCP Registry as io.github.mohdibrahimaiml/epi-recorder-mcp. In Claude Desktop, open the epi-recorder-mcp-<version>.mcpb file from the latest release and it installs itself; any other client starts it with one command: uvx epi-recorder-mcp. Hosts that need a URL use epi-mcp-http (Streamable HTTP at /mcp)."}}, {"@type": "Question", "name": "How much code do we have to change?", "acceptedAnswer": {"@type": "Answer", "text": "For an OpenAI-based agent, a few lines: wrap the client and put the run inside with record(\"decision.epi\"):. Startup and Growth include help connecting one workflow. If you want us to do the integration, that is the optional readiness assessment."}}, {"@type": "Question", "name": "Will it slow our system down?", "acceptedAnswer": {"@type": "Answer", "text": "Recording happens in your own process and the file is sealed when the run ends. The overhead depends on your workload, so measure it on one of your real workflows; we help with that during setup rather than quote a number here."}}, {"@type": "Question", "name": "Does the reviewer need to install anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. They open epilabs.org/verify in a browser and drop the file in. Nothing is uploaded. Technical reviewers can also use the free command line (pip install epi-recorder) or the Windows installer (unsigned until SignPath approval, so SmartScreen will warn)."}}, {"@type": "Question", "name": "Does EPI make us compliant with the EU AI Act?", "acceptedAnswer": {"@type": "Answer", "text": "No tool does that on its own. EPI gives you evidence: a sealed record of each decision, and (with epi-enterprise) a pack you can use as input to the technical documentation Annex IV asks for. Whether you comply is for your compliance team and regulators to decide. This is not legal advice. See standards."}}, {"@type": "Question", "name": "Does it help with explaining credit or claim decisions?", "acceptedAnswer": {"@type": "Answer", "text": "It keeps a sealed record of the reasons your system gave for each decision, together with the inputs, model and approval, so you can show them later exactly as they were. Whether those reasons meet a specific rule is a judgement for your compliance team."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Recording, sealing and checking are free forever. EPI Approvals is $500 a month or $5,000 a year for your whole company, with help connecting the first workflow. It is the Startup plan, which also has EPI Cloud for three customers. Growth is $2,000 a month and adds the gateway, the framework adapters and the guardrails; Enterprise starts at $40,000 a year. If you want us to do the work, the optional readiness assessment is $5,000 for five working days and is credited toward the full 30-day engagement ($10,000 for our first three customers, then $16,000). Details on plans."}}, {"@type": "Question", "name": "What do you need from us to start?", "acceptedAnswer": {"@type": "Answer", "text": "For EPI Approvals: one kind of decision that a person checks today, an engineer who can run a program on your server and change one function, and the two or three people who check those decisions. The three-week plan has every step. For the optional review service we also need a test case and access to the agent's code and configuration."}}, {"@type": "Question", "name": "How do we pay?", "acceptedAnswer": {"@type": "Answer", "text": "Startup and Growth are paid by card through Paddle in your dashboard. Does your company pay by invoice? Write to us. The assessment, the full engagement and Enterprise agreements are invoiced directly by EPI Labs. See the refund policy."}}, {"@type": "Question", "name": "Can we cancel?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Cloud subscriptions can be cancelled any time and have a 14-day refund on the first payment. After cancelling you have 90 days to export everything."}}, {"@type": "Question", "name": "What happens to our records if EPI Labs disappears?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing changes for your files. The format is open, the verifier is open source and runs offline, and the files are yours. Anyone can keep checking them without us. The licence for EPI Approvals works offline too, so it goes on until its end date."}}, {"@type": "Question", "name": "Who is behind EPI?", "acceptedAnswer": {"@type": "Answer", "text": "EPI Labs is founder-led: you talk directly to the person who built it, Mohd Ibrahim Afridi. See about."}}, {"@type": "Question", "name": "How can we try it?", "acceptedAnswer": {"@type": "Answer", "text": "EPI Approvals works in full for 14 days on your own server: start the free trial. For the free tools, look at the sample claim record, check it yourself at /verify, or run pip install epi-recorder then epi demo. To see it with one of your own decisions, book a 30-minute demo."}}]}</script>
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://epilabs.org/faq/">
   <meta property="og:title" content="Buyer questions | EPI Labs">
@@ -31,20 +31,23 @@
       </a>
 
       <nav aria-label="Primary" class="z-nav">
-        <a href="/" class="z-nav__link">Platform</a>
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
 
         <div class="z-nav__dropdown-wrap" data-open="false">
-          <a href="/how-it-works" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
-            Architecture
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
             <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m6 9 6 6 6-6"/>
             </svg>
           </a>
           <div class="z-popover" id="arch-menu" role="menu">
             <div class="z-popover__panel">
-              <a href="/how-it-works" role="menuitem" class="z-popover__top">
-                <span>All architecture &amp; modules</span>
-                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Envelope v2 &rarr;</span>
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
                 <li>
@@ -60,8 +63,8 @@
                   <a href="/how-it-works" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Envelope v2 Container</span>
-                      <span class="z-popover__hint">One file: a readable page plus the signed data</span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
                     </span>
                   </a>
                 </li>
@@ -69,7 +72,7 @@
                   <a href="/trust" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Three-Layer Trust</span>
+                      <span class="z-popover__title">Trust model</span>
                       <span class="z-popover__hint">Unchanged, who signed, which rules</span>
                     </span>
                   </a>
@@ -78,26 +81,44 @@
                   <a href="/integrations" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Stack &amp; Gateway Capture</span>
-                      <span class="z-popover__hint">OpenAI, LangChain, LiteLLM, Proxy</span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
                     </span>
                   </a>
                 </li>
                 <li>
-                  <a href="/trust#witness" role="menuitem" class="z-popover__item">
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">EPI Cloud Witness</span>
-                      <span class="z-popover__hint">Independent timestamps and share links</span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
                     </span>
                   </a>
                 </li>
                 <li>
-                  <a href="/how-it-works#policy" role="menuitem" class="z-popover__item">
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Policy &amp; Fault Analyzer</span>
-                      <span class="z-popover__hint">Deterministic rule evaluation</span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
                     </span>
                   </a>
                 </li>
@@ -106,19 +127,14 @@
           </div>
         </div>
 
-        <a href="/use-cases" class="z-nav__link">Use cases</a>
-        <a href="/verify/" class="z-nav__link">Verify</a>
-        <a href="/trust" class="z-nav__link">Trust model</a>
-        <a href="/reviewers" class="z-nav__link">For reviewers</a>
-        <a href="/blog/" class="z-nav__link">Blog</a>
-        <a href="/plans" class="z-nav__link">Pricing</a>
-        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
+        <a href="/verify/" class="z-nav__link">Check a file</a>
       </nav>
 
-      <div style="display:flex;align-items:center;gap:0.5rem">
+      <div style="display:flex;align-items:center;gap:0.75rem">
         <span id="nav-auth-slot" class="z-nav__auth-desktop">
-          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a>
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
         </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
         <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
         <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
       </div>
@@ -128,22 +144,22 @@
 
   <!-- Zenjin-Style Floating Mobile Navigation Card -->
   <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
-    <a href="/">Platform</a>
-    <a href="/how-it-works">Architecture</a>
-    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
-    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span> Envelope v2 Container</a>
-    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span> Three-Layer Trust</a>
-    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span> Stack &amp; Gateway Capture</a>
-    <a href="/trust#witness" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span> EPI Cloud Witness</a>
-    <a href="/how-it-works#policy" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span> Policy &amp; Fault Analyzer</a>
+    <a href="/approvals">EPI Approvals</a>
     <a href="/use-cases">Use cases</a>
-    <a href="/verify/">Verify a .epi file</a>
-    <a href="/trust">Trust model</a>
-    <a href="/reviewers">For reviewers</a>
-    <a href="/blog/">Blog</a>
+    <a href="/security">Security</a>
     <a href="/plans">Pricing</a>
-    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
   </div>
 
   <main id="main-content" style="padding-top:3.5rem">
@@ -158,21 +174,56 @@
           What buyers ask, answered straight.
         </h1>
         <p class="z-body" style="margin-top:1.25rem;max-width:40rem">
-          The questions AI vendors, compliance teams and reviewers ask before they trust a decision record,
-          including what it does <strong>not</strong> prove. If yours is missing, write to
+          What companies ask before they let an AI work alone, and what reviewers ask before they trust a record.
+          Also what EPI does <strong>not</strong> prove. If yours is missing, write to
           <a style="color:var(--acc-envelope)" href="mailto:mohdibrahim@epilabs.org">mohdibrahim@epilabs.org</a>.
         </p>
-        <p class="z-body" style="margin-top:0.75rem;font-size:0.85rem;color:var(--text-secondary)">Last updated: 27 November 2026</p>
-        <p class="z-body" style="margin-top:1rem;font-size:0.9rem"><a style="color:var(--acc-envelope)" href="#s1">What EPI is</a> &middot; <a style="color:var(--acc-envelope)" href="#s2">What a check proves, and what it does not</a> &middot; <a style="color:var(--acc-envelope)" href="#s3">Data, privacy and security</a> &middot; <a style="color:var(--acc-envelope)" href="#s4">Setup</a> &middot; <a style="color:var(--acc-envelope)" href="#s5">Regulation</a> &middot; <a style="color:var(--acc-envelope)" href="#s6">Buying</a></p>
-        <h2 class="z-h2" id="s1" style="margin-top:2.25rem">What EPI is</h2>
+        <p class="z-body" style="margin-top:0.75rem;font-size:0.85rem;color:var(--text-secondary)">Last updated: 24 December 2026</p>
+        <p class="z-body" style="margin-top:1rem;font-size:0.9rem"><a style="color:var(--acc-envelope)" href="#s0">EPI Approvals</a> &middot; <a style="color:var(--acc-envelope)" href="#s1">Decision records</a> &middot; <a style="color:var(--acc-envelope)" href="#s2">What a check proves, and what it does not</a> &middot; <a style="color:var(--acc-envelope)" href="#s3">Data, privacy and security</a> &middot; <a style="color:var(--acc-envelope)" href="#s4">Setup</a> &middot; <a style="color:var(--acc-envelope)" href="#s5">Regulation</a> &middot; <a style="color:var(--acc-envelope)" href="#s6">Buying</a></p>
+        <h2 class="z-h2" id="s0" style="margin-top:2.25rem">EPI Approvals</h2>
+        <div style="margin-top:0.75rem;max-width:46rem">
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">What does EPI Approvals do?</summary>
+            <p class="z-body" style="margin-top:0.75rem">It asks a person before your AI acts, collects their signature on their own phone or computer, and shows how often your AI is wrong. When that number is good enough, the people responsible sign what the AI may do alone: up to which amount, how many a day, until when. <a style="color:var(--acc-envelope)" href="/approvals">See how it works</a>.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">How do you know how often our AI is wrong?</summary>
+            <p class="z-body" style="margin-top:0.75rem">From your own people. Every time they correct or stop the AI, that counts as a mistake. Planted mistakes show how many they miss. Together they give a number that you can be 95 percent sure of, such as &ldquo;at most 1 in 20 of these is wrong&rdquo;. The first number comes after about 50 decisions.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">What is a planted mistake?</summary>
+            <p class="z-body" style="margin-top:0.75rem">A proposal that is wrong on purpose: a copy of a real request with one wrong value, or a mistake that your AI really made before. It looks like any other request, and nothing in it is ever carried out. Whoever catches it is really looking. Tell your people that there are some before you switch them on.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">Is a fingerprint proof that somebody really checked?</summary>
+            <p class="z-body" style="margin-top:0.75rem">No. It proves which person's device signed exactly this decision. Whether people really look is what the planted mistakes measure.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">What if the AI gets worse after we let it work alone?</summary>
+            <p class="z-body" style="margin-top:0.75rem">1 in 20 of the decisions it takes alone still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and asks again. Each permission also ends on a date that you choose, and a new version of the AI starts with no permission at all.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">Which decisions should never run alone?</summary>
+            <p class="z-body" style="margin-top:0.75rem">Those where a law or a contract asks for a person, and those that cannot be put right: denying somebody care, rejecting an applicant, deleting data. Keep a person there, and use the number to show that they really look. <a style="color:var(--acc-envelope)" href="/use-cases">A table with examples</a>.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">Where does it run, and what do you see?</summary>
+            <p class="z-body" style="margin-top:0.75rem">On your own server, as one program or one container. We receive no decisions, no documents and no names. <a style="color:var(--acc-envelope)" href="/security">All security answers, also as a file</a>.</p>
+          </details>
+          <details style="border-top:1px solid var(--line);padding:1rem 0">
+            <summary style="cursor:pointer;color:var(--text);font-weight:500">Does everybody who approves need a licence or an app?</summary>
+            <p class="z-body" style="margin-top:0.75rem">No. One licence covers your whole company. The people who approve open a link in their browser and confirm with their face, a finger or a PIN.</p>
+          </details>
+        </div>
+        <h2 class="z-h2" id="s1" style="margin-top:2.5rem">Decision records</h2>
         <div style="margin-top:0.75rem;max-width:46rem">
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">What is EPI, in one sentence?</summary>
-            <p class="z-body" style="margin-top:0.75rem">EPI turns each decision an AI system makes into one sealed file (a <code>.epi</code> file): what the AI was given, what it decided and why, which model and version answered, and who approved it. Anyone can check that file themselves, offline, without trusting whoever made it.</p>
+            <p class="z-body" style="margin-top:0.75rem">EPI shows how far you can trust an AI. The free part turns each decision into one sealed file (a <code>.epi</code> file): what the AI was given, what it decided and why, which model and version answered, and who approved it. Anyone can check that file themselves, offline, without trusting whoever made it. The paid part, EPI Approvals, asks people first and measures how often the AI is wrong.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">Who is it for?</summary>
-            <p class="z-body" style="margin-top:0.75rem">Two people. <strong>AI vendors</strong> whose systems make or recommend decisions for regulated customers, such as insurers, lenders and banks. And the <strong>reviewers on the customer side</strong> (compliance, risk, audit) who have to explain or defend those decisions.</p>
+            <p class="z-body" style="margin-top:0.75rem">Anyone whose AI makes or prepares decisions. <strong>Companies that run it in their own work</strong> and have to say how far it may go alone. <strong>Vendors</strong> that sell it to others. And the <strong>reviewers</strong> (customers, compliance, risk, audit) who have to explain or defend those decisions.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">How is this different from logs and observability tools?</summary>
@@ -230,11 +281,11 @@
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">Can we run everything ourselves?</summary>
-            <p class="z-body" style="margin-top:0.75rem">Yes. The recorder, the witness receiver and the verifier run on your own infrastructure, and EPI Cloud is optional. The paid epi-enterprise package (Growth, Enterprise and the full engagement) adds the gateway, adapters, guardrails, private deployment and a licence issued to your organisation.</p>
+            <p class="z-body" style="margin-top:0.75rem">Yes. EPI Approvals, the recorder, the witness receiver and the verifier run on your own infrastructure, and EPI Cloud is optional. EPI Approvals comes with every paid plan. The gateway, the framework adapters and the guardrails come with Growth, Enterprise and the full engagement. You get one licence for your organisation.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">Do you sign NDAs and data processing agreements?</summary>
-            <p class="z-body" style="margin-top:0.75rem">NDAs: yes, mutual, on your paper or ours. For any work that involves personal data we review your data processing agreement first, and if we cannot accept a term we say so before the engagement starts.</p>
+            <p class="z-body" style="margin-top:0.75rem">NDAs: yes, mutual, on your paper or ours. EPI Approvals sends us no data, so there is nothing for us to process. For EPI Cloud there is a <a style="color:var(--acc-envelope)" href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/DPA.md">data processing addendum</a>. For work that involves personal data we review your agreement first, and if we cannot accept a term we say so before the engagement starts.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">Is it open source?</summary>
@@ -279,15 +330,15 @@
         <div style="margin-top:0.75rem;max-width:46rem">
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">What does it cost?</summary>
-            <p class="z-body" style="margin-top:0.75rem">Recording, sealing and checking are free forever. EPI Cloud has a free workspace; Startup is $500 a month and Growth $2,000 a month, both with help connecting one workflow; Enterprise starts at $40,000 a year. If you want us to do the work, the optional readiness assessment is $5,000 for five working days and is credited toward the full 30-day engagement ($10,000 for our first three customers, then $16,000). Details on <a style="color:var(--acc-envelope)" href="/plans">plans</a>.</p>
+            <p class="z-body" style="margin-top:0.75rem">Recording, sealing and checking are free forever. EPI Approvals is $500 a month or $5,000 a year for your whole company, with help connecting the first workflow. It is the Startup plan, which also has EPI Cloud for three customers. Growth is $2,000 a month and adds the gateway, the framework adapters and the guardrails; Enterprise starts at $40,000 a year. If you want us to do the work, the optional readiness assessment is $5,000 for five working days and is credited toward the full 30-day engagement ($10,000 for our first three customers, then $16,000). Details on <a style="color:var(--acc-envelope)" href="/plans">plans</a>.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">What do you need from us to start?</summary>
-            <p class="z-body" style="margin-top:0.75rem">For Startup: one workflow, an engineer who can change its code, and the name of the customer who will check the records. For the optional review service we also need a test case and access to the agent's code and configuration.</p>
+            <p class="z-body" style="margin-top:0.75rem">For EPI Approvals: one kind of decision that a person checks today, an engineer who can run a program on your server and change one function, and the two or three people who check those decisions. <a style="color:var(--acc-envelope)" href="/pilot">The three-week plan</a> has every step. For the optional review service we also need a test case and access to the agent's code and configuration.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">How do we pay?</summary>
-            <p class="z-body" style="margin-top:0.75rem">EPI Cloud subscriptions are paid by card through Paddle in your dashboard. The assessment, the full engagement and Enterprise agreements are invoiced directly by EPI Labs. See the <a style="color:var(--acc-envelope)" href="/refund">refund policy</a>.</p>
+            <p class="z-body" style="margin-top:0.75rem">Startup and Growth are paid by card through Paddle in your dashboard. Does your company pay by invoice? Write to us. The assessment, the full engagement and Enterprise agreements are invoiced directly by EPI Labs. See the <a style="color:var(--acc-envelope)" href="/refund">refund policy</a>.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">Can we cancel?</summary>
@@ -295,7 +346,7 @@
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">What happens to our records if EPI Labs disappears?</summary>
-            <p class="z-body" style="margin-top:0.75rem">Nothing changes for your files. The format is open, the verifier is open source and runs offline, and the files are yours. Anyone can keep checking them without us.</p>
+            <p class="z-body" style="margin-top:0.75rem">Nothing changes for your files. The format is open, the verifier is open source and runs offline, and the files are yours. Anyone can keep checking them without us. The licence for EPI Approvals works offline too, so it goes on until its end date.</p>
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">Who is behind EPI?</summary>
@@ -303,7 +354,7 @@
           </details>
           <details style="border-top:1px solid var(--line);padding:1rem 0">
             <summary style="cursor:pointer;color:var(--text);font-weight:500">How can we try it?</summary>
-            <p class="z-body" style="margin-top:0.75rem">Look at the <a style="color:var(--acc-envelope)" href="/insurance/sample-claim-record/">sample claim record</a>, check it yourself at <a style="color:var(--acc-envelope)" href="/verify/">/verify</a>, or run <code>pip install epi-recorder</code> then <code>epi demo</code>. To see it on one of your own decisions, <a style="color:var(--acc-envelope)" href="/plans#contact">book a 30-minute demo</a>.</p>
+            <p class="z-body" style="margin-top:0.75rem">EPI Approvals works in full for 14 days on your own server: <a style="color:var(--acc-envelope)" href="https://cloud.epilabs.org/approvals">start the free trial</a>. For the free tools, look at the <a style="color:var(--acc-envelope)" href="/insurance/sample-claim-record/">sample claim record</a>, check it yourself at <a style="color:var(--acc-envelope)" href="/verify">/verify</a>, or run <code>pip install epi-recorder</code> then <code>epi demo</code>. To see it with one of your own decisions, <a style="color:var(--acc-envelope)" href="/plans#contact">book a 30-minute demo</a>.</p>
           </details>
         </div>
         <div class="z-tri-card" style="margin-top:2.5rem;border-color:var(--acc-envelope)">
@@ -333,11 +384,25 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
-            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
-            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
         <div>
@@ -345,6 +410,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
             <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
@@ -352,13 +418,13 @@
           </div>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Solutions</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
             <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
-            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
           </div>
         </div>
         <div>
@@ -368,8 +434,7 @@
             <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
             <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
             <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
-            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
           </div>
         </div>
         <div>

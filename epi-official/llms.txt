@@ -1,10 +1,10 @@
-# EPI Labs: decision records for AI agents
+# EPI Labs: how far can you trust your AI?
 
-> EPI (epi-recorder) records what an AI agent saw, decided and why, and seals each decision into one signed `.epi` file. Anyone can verify the file offline, with no account or server. Open source (Apache-2.0), Python 3.11+.
+> EPI Approvals (paid, $500 a month for a whole company) shows how often a company's AI is wrong, and lets the people responsible sign what it may do alone, with limits. EPI Recorder (free, Apache-2.0, Python 3.11+) records what an AI agent saw, decided and why, and seals each decision into one signed `.epi` file. Anyone can verify the file offline, with no account or server.
 
 A `.epi` file holds the inputs, tool calls, model requests and responses, the model version, and any human approvals for one run. It is sealed with SHA-256 hashes, an Ed25519 signature and an optional RFC 3161 timestamp. `epi verify` checks it offline and will never need an account, licence, server or network connection.
 
-Who it is for: teams selling AI agents into insurance, lending and banking, and the customers, auditors and regulators who review those agents. The question it answers: "For this case, what did the model see, what did it decide, why, which model answered, and who approved it?"
+Who it is for: any company whose AI makes or prepares decisions (refunds, claims, applications, prices, messages, changes in a system), teams that sell such an AI, and the customers, auditors and regulators who review it. The question a record answers: "For this case, what did the model see, what did it decide, why, which model answered, and who approved it?"
 
 What a sealed file proves: the record has not changed since it was sealed, and it was signed by the key the reviewer pinned. What it does not prove: that the agent captured everything it did, that the decision was correct, or that anyone is compliant. It is evidence, not a certificate.
 
@@ -33,8 +33,21 @@ MCP server: `uvx epi-recorder-mcp`, or in Claude Desktop the one-click `epi-reco
 
 Secrets and common identifiers (API keys, tokens, emails, phone numbers, card numbers) are redacted by default. Names and postal addresses are not.
 
+## EPI Approvals (the paid product)
+
+People approve what the AI does on their own phone or computer, with Face ID, a fingerprint or a PIN. What they correct, and the planted mistakes they catch, give one number: how often the AI is wrong at most. When it is good enough, the people responsible sign what it may do alone, inside limits; 1 in 20 still goes to a person, and one mistake found there stops it. Every decision and every permission is one signed file. It runs on the customer's own server and EPI Labs receives nothing. The trial works in full for 14 days. Checking an approval is free (`epi verify`).
+
+- [What it does](https://epilabs.org/approvals)
+- [Use cases](https://epilabs.org/use-cases): which decisions an AI may take alone later, and which always need a person
+- [Three-week plan](https://epilabs.org/pilot): what it saves with your own numbers, who does what, and how to decide
+- [Security](https://epilabs.org/security): answers for a security questionnaire, also [as CSV](https://epilabs.org/assets/epi-approvals-security-answers.csv), and what is missing (no SOC 2, no ISO 27001, no failover)
+- [IT guide](https://epilabs.org/it-guide): container, company sign-in, connections, log events, backup
+- [Plans](https://epilabs.org/plans): open source is free; EPI Approvals (the EPI Cloud Startup plan) $500/month with setup help for one workflow; Growth $2,000/month; Enterprise from $40,000/year; an optional AI vendor review service
+- [Free trial](https://cloud.epilabs.org/approvals)
+
 ## Docs
 
+- [Free tools](https://epilabs.org/records/): what the open-source recorder and checker do
 - [README](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/README.md): what it is, the 60-second path, CLI, what is free and what is paid
 - [User guide](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/USER-GUIDE.md): how to record, seal, share and verify
 - [Framework integrations](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/FRAMEWORK-INTEGRATIONS-5-MINUTES.md): OpenAI, Anthropic, LangChain, pytest and the paid adapters
@@ -64,7 +77,6 @@ Secrets and common identifiers (API keys, tokens, emails, phone numbers, card nu
 
 ## Optional
 
-- [Plans](https://epilabs.org/plans): open source is free; EPI Cloud Startup $500/month with setup help for one workflow; Growth $2,000/month; Enterprise from $40,000/year; an optional AI vendor review service
 - [Licensing](https://github.com/mohdibrahimaiml/epi-recorder/blob/main/LICENSING.md): the exact open-core boundary
 - [PyPI](https://pypi.org/project/epi-recorder/)
 - [GitHub](https://github.com/mohdibrahimaiml/epi-recorder)

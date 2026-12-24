@@ -3,28 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pricing — EPI Cloud from $500/month, Open Source free | EPI Labs</title>
-  <meta name="description" content="Show your customer what your AI did and who approved it. EPI Cloud Startup is $500 a month with setup help included. Recording and verifying are free and open source.">
-  <meta property="og:title" content="Pricing — EPI Cloud from $500/month, Open Source free | EPI Labs">
-  <meta property="og:description" content="Show your customer what your AI did and who approved it. $500 a month with setup help included. Recording and verifying stay free.">
+  <title>Pricing: EPI Approvals $500 a month for the whole company | EPI Labs</title>
+  <meta name="description" content="EPI Approvals is $500 a month for your whole company: not per person, not per decision. Try it in full for 14 days without a card. Recording and checking are free and open source.">
+  <meta property="og:title" content="Pricing: EPI Approvals $500 a month for the whole company | EPI Labs">
+  <meta property="og:description" content="Not per person, not per decision. 14 days in full, without a card. Recording and checking stay free.">
   <meta property="og:url" content="https://epilabs.org/plans">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/plans">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"EPI Cloud Startup","provider":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"},"url":"https://epilabs.org/plans","description":"Independent witness and reviewer links for signed AI decision records, for up to 3 customer relationships. Setup help for one AI workflow included.","offers":{"@type":"Offer","price":"500","priceCurrency":"USD","description":"Per month"}}</script>
-  <style>
-    .plans-mobile-cards { display: none; }
-    .plans-only-mobile { display: none; }
-    @media (max-width: 48rem) {
-      .plans-compare { display: none; }
-      .plans-mobile-cards { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
-      .plans-mobile-cards .z-tri-card { padding: 1rem; }
-      .plans-only-mobile { display: block; }
-    }
-  </style>
-  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EPI Approvals","applicationCategory":"BusinessApplication","operatingSystem":"Linux, Windows, macOS","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"},"url":"https://epilabs.org/approvals","description":"Shows how often an AI is wrong, lets the people responsible sign what it may do alone, and keeps a signed record of every decision. Runs on the customer's own server.","offers":[{"@type":"Offer","name":"EPI Approvals, monthly","price":"500","priceCurrency":"USD","url":"https://epilabs.org/plans","description":"Per month, for the whole company. 14 days free."},{"@type":"Offer","name":"EPI Approvals, yearly","price":"5000","priceCurrency":"USD","url":"https://epilabs.org/plans","description":"Per year, for the whole company."}]}</script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -41,20 +31,23 @@
       </a>
 
       <nav aria-label="Primary" class="z-nav">
-        <a href="/" class="z-nav__link">Platform</a>
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link" aria-current="page">Pricing</a>
 
         <div class="z-nav__dropdown-wrap" data-open="false">
-          <a href="/how-it-works" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
-            Architecture
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
             <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m6 9 6 6 6-6"/>
             </svg>
           </a>
           <div class="z-popover" id="arch-menu" role="menu">
             <div class="z-popover__panel">
-              <a href="/how-it-works" role="menuitem" class="z-popover__top">
-                <span>All architecture &amp; modules</span>
-                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Envelope v2 &rarr;</span>
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
                 <li>
@@ -70,8 +63,8 @@
                   <a href="/how-it-works" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Envelope v2 Container</span>
-                      <span class="z-popover__hint">One file: a readable page plus the signed data</span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
                     </span>
                   </a>
                 </li>
@@ -79,7 +72,7 @@
                   <a href="/trust" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Three-Layer Trust</span>
+                      <span class="z-popover__title">Trust model</span>
                       <span class="z-popover__hint">Unchanged, who signed, which rules</span>
                     </span>
                   </a>
@@ -88,26 +81,44 @@
                   <a href="/integrations" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Stack &amp; Gateway Capture</span>
-                      <span class="z-popover__hint">OpenAI, LangChain, LiteLLM, Proxy</span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
                     </span>
                   </a>
                 </li>
                 <li>
-                  <a href="/trust#witness" role="menuitem" class="z-popover__item">
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">EPI Cloud Witness</span>
-                      <span class="z-popover__hint">Independent timestamps and share links</span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
                     </span>
                   </a>
                 </li>
                 <li>
-                  <a href="/how-it-works#policy" role="menuitem" class="z-popover__item">
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
                     <span>
-                      <span class="z-popover__title">Policy &amp; Fault Analyzer</span>
-                      <span class="z-popover__hint">Deterministic rule evaluation</span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
                     </span>
                   </a>
                 </li>
@@ -116,19 +127,14 @@
           </div>
         </div>
 
-        <a href="/use-cases" class="z-nav__link">Use cases</a>
-        <a href="/verify/" class="z-nav__link">Verify</a>
-        <a href="/trust" class="z-nav__link">Trust model</a>
-        <a href="/reviewers" class="z-nav__link">For reviewers</a>
-        <a href="/blog/" class="z-nav__link">Blog</a>
-        <a href="/plans" class="z-nav__link" aria-current="page">Pricing</a>
-        <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-nav__link">GitHub</a>
+        <a href="/verify/" class="z-nav__link">Check a file</a>
       </nav>
 
-      <div style="display:flex;align-items:center;gap:0.5rem">
+      <div style="display:flex;align-items:center;gap:0.75rem">
         <span id="nav-auth-slot" class="z-nav__auth-desktop">
-          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="z-nav__cta">Sign In</a>
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
         </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
         <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
         <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
       </div>
@@ -138,353 +144,221 @@
 
   <!-- Zenjin-Style Floating Mobile Navigation Card -->
   <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
-    <a href="/">Platform</a>
-    <a href="/how-it-works">Architecture</a>
-    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
-    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span> Envelope v2 Container</a>
-    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span> Three-Layer Trust</a>
-    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span> Stack &amp; Gateway Capture</a>
-    <a href="/trust#witness" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span> EPI Cloud Witness</a>
-    <a href="/how-it-works#policy" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span> Policy &amp; Fault Analyzer</a>
+    <a href="/approvals">EPI Approvals</a>
     <a href="/use-cases">Use cases</a>
-    <a href="/verify/">Verify a .epi file</a>
-    <a href="/trust">Trust model</a>
-    <a href="/reviewers">For reviewers</a>
-    <a href="/blog/">Blog</a>
+    <a href="/security">Security</a>
     <a href="/plans" aria-current="page">Pricing</a>
-    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Sign In to EPI Cloud</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
   </div>
 
   <main id="main-content" style="padding-top:3.5rem">
     <div class="z-shell">
       <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
-      <section class="z-center" aria-labelledby="plans-heading">
-        <div class="z-intro-grid">
-          <div class="z-intro-grid__title z-blur-in z-blur-in--d1">
+      <div class="z-center">
+
+        <div class="ap-hero">
+          <div class="z-blur-in z-blur-in--d1">
             <span class="z-eyebrow">Pricing</span>
-            <h1 id="plans-heading" class="z-h1" style="margin-top:1rem">
-              Show your customer what your AI did. <span style="color:var(--acc-envelope)">$500 a month</span>.
-            </h1>
-            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">
-              When a bank, insurer or hospital reviews your AI, <strong style="color:var(--foreground);font-weight:500">EPI Cloud</strong> lets you hand them signed records of what it did and who approved it. They check the records themselves, and they can tell if one was changed or held back. Setup help is included. Recording and verifying are free and open source.
-            </p>
-            <div class="plans-paths" role="group" aria-label="Which path fits you" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:0.75rem;margin-top:1.75rem;max-width:40rem;min-width:0">
-              <div style="display:flex;flex-direction:column;border:1px solid var(--border-grid);padding:1.25rem">
-                <div class="z-tri-card__step" style="margin-top:0">A customer is reviewing your AI</div>
-                <p class="z-body" style="margin-top:0.5rem">Startup, <strong style="color:var(--foreground);font-weight:500">$500 a month</strong>. Pay monthly. No setup fee.</p>
-                <p class="z-body" style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)"><strong style="color:var(--foreground);font-weight:500">What happens next:</strong> on a 30-minute call we seal one of your decisions and show how your customer checks it. If it fits, you subscribe by card and we help you connect your first workflow. If EPI doesn&rsquo;t fit, we say so.</p>
-                <p style="margin-top:auto;padding-top:0.9rem"><a href="#contact" class="z-btn-primary">Book a 30-minute demo</a></p>
-              </div>
-              <div style="display:flex;flex-direction:column;border:1px solid var(--border-grid);padding:1.25rem">
-                <div class="z-tri-card__step" style="margin-top:0">You want to try it first</div>
-                <p class="z-body" style="margin-top:0.5rem">You or your engineers want to see a sealed record before talking to anyone.</p>
-                <p class="z-body" style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)"><strong style="color:var(--foreground);font-weight:500">What happens next:</strong> run <code style="font-family:var(--font-mono)">pip install epi-recorder</code>, then <code style="font-family:var(--font-mono)">epi demo</code>. It records a sample AI decision, seals it and verifies it offline. No account, no call, no API key.</p>
-                <p style="margin-top:auto;padding-top:0.9rem"><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-btn-ghost">Install free</a></p>
-              </div>
+            <h1 id="plans-heading" class="z-h1" style="margin-top:1rem">$500 a month. <span style="color:var(--acc-envelope)">For your whole company.</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">Not per person, not per decision. EPI Approvals shows how often your AI is wrong, and lets the people responsible sign what it may do alone. Recording what an AI did, and checking any file, is free and open source.</p>
+            <p class="ap-note">All prices in US dollars, without taxes. Checking a file is free on every plan, for you and for everybody you send one to.</p>
+          </div>
+          <div class="z-blur-in z-blur-in--d2 ap-paths" role="group" aria-label="Two ways to start">
+            <div class="ap-card ap-card--main">
+              <div class="ap-card__who">Try it yourself</div>
+              <p class="z-body">Sign in, copy one install line, sign a sample decision on your own device. It works in full for 14 days. No card, no call.</p>
+              <div class="ap-actions" style="margin-top:1.1rem"><a href="https://cloud.epilabs.org/approvals" class="z-btn-primary">Start the free trial</a></div>
             </div>
-            <p class="z-body" style="margin-top:0.9rem;font-size:0.85rem;color:var(--text-muted)">
-              Ready now? <a href="https://cloud.epilabs.org/" style="color:var(--acc)">Create a workspace</a> and upgrade to Startup in the dashboard. Procurement or a private deployment? <a href="#contact" style="color:var(--acc)">Talk to us about Enterprise</a>.
-            </p>
-            <p class="z-body" style="margin-top:0.9rem;font-size:0.8rem;color:var(--text-muted)">
-              All prices in USD. Verification is free on every plan.
-            </p>
-          </div>
-          <div class="z-intro-grid__aside z-blur-in z-blur-in--d2">
-            <p class="z-body">
-              Open source is Apache-2.0 from 4.10.0: the recorder, sealing, <code style="font-family:var(--font-mono)">.epi</code> files, the viewer, release and approval records, analysis and <code style="font-family:var(--font-mono)">epi verify</code>. Checking a file is never metered or charged. The team gateway, framework adapters and guardrails runtime ship with Growth, Enterprise and the full engagement.
-            </p>
-            <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
-              The free Cloud workspace is 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. No approval step.
-            </p>
+            <div class="ap-card">
+              <div class="ap-card__who">See it first, with your colleagues</div>
+              <p class="z-body">30 minutes with the founder. We show it with one of your own decisions, and your IT and risk people can ask everything. If it does not fit, we say so.</p>
+              <div class="ap-actions" style="margin-top:1.1rem"><a href="#contact" class="z-btn-primary">Book a 30-minute demo</a></div>
+            </div>
           </div>
         </div>
 
-        <section aria-labelledby="offers" style="margin-top:3.5rem;padding-left:1.5rem;padding-right:1.5rem">
-        <span class="z-eyebrow">At a glance</span>
-        <h2 id="offers" class="z-h2" style="margin-top:1rem">A customer is reviewing your AI? Start with Startup.</h2>
-        <div class="plans-compare" style="overflow-x:auto;margin-top:1.75rem">
-          <table style="width:100%;min-width:720px;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
-            <thead>
-              <tr style="text-align:left;border-bottom:1px solid var(--line)">
-                <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)"><span class="sr-only">Plan details</span></th>
-                <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Open Source</th>
-                <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Startup <span style="font-weight:400;color:var(--acc-trust)">(start here)</span></th>
-                <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Growth</th>
-                <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Enterprise</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style="border-bottom:1px solid var(--line)">
-                <td style="padding:0.7rem 0.6rem;color:var(--text-muted)">Price</td>
-                <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">$0 forever</strong></td>
-                <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">$500 / month</strong></td>
-                <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">$2,000 / month</strong></td>
-                <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">From $40,000 / year</strong></td>
-              </tr>
-              <tr style="border-bottom:1px solid var(--line)">
-                <td style="padding:0.7rem 0.6rem;color:var(--text-muted)">Best when</td>
-                <td style="padding:0.7rem 0.6rem">Trying it on your own agent</td>
-                <td style="padding:0.7rem 0.6rem">A customer is reviewing your AI</td>
-                <td style="padding:0.7rem 0.6rem">Many customers, or your AI runs on LangGraph, LiteLLM or OpenAI Agents</td>
-                <td style="padding:0.7rem 0.6rem">Procurement needs a contract or a private deployment</td>
-              </tr>
-              <tr style="border-bottom:1px solid var(--line)">
-                <td style="padding:0.7rem 0.6rem;color:var(--text-muted)">What you get</td>
-                <td style="padding:0.7rem 0.6rem">Record, seal, view and verify on your own computers. Plus a free EPI Cloud workspace.</td>
-                <td style="padding:0.7rem 0.6rem">Independent witness on every decision, reviewer links, 3 customer relationships, 1,000 stored records a year.</td>
-                <td style="padding:0.7rem 0.6rem">Everything in Startup for 15 customer relationships, plus the licensed <code style="font-family:var(--font-mono)">epi-enterprise</code> package: team gateway and framework adapters.</td>
-                <td style="padding:0.7rem 0.6rem">Unlimited relationships, private deployment, a data processing agreement and named support.</td>
-              </tr>
-              <tr style="border-bottom:1px solid var(--line)">
-                <td style="padding:0.7rem 0.6rem;color:var(--text-muted)">Setup</td>
-                <td style="padding:0.7rem 0.6rem">You connect it yourself</td>
-                <td style="padding:0.7rem 0.6rem">Setup help included: one AI workflow in Python, using OpenAI, Anthropic or LangChain</td>
-                <td style="padding:0.7rem 0.6rem">Setup help included: one AI workflow</td>
-                <td style="padding:0.7rem 0.6rem">Agreed in the contract</td>
-              </tr>
-              <tr style="border-bottom:1px solid var(--line)">
-                <td style="padding:0.7rem 0.6rem;color:var(--text-muted)">Next step</td>
-                <td style="padding:0.7rem 0.6rem"><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Install free</a></td>
-                <td style="padding:0.7rem 0.6rem"><a href="#contact" style="color:var(--acc)">Book a demo</a> &middot; <a href="https://cloud.epilabs.org/#billing" style="color:var(--acc)">Subscribe by card</a></td>
-                <td style="padding:0.7rem 0.6rem"><a href="#contact" style="color:var(--acc)">Book a demo</a> &middot; <a href="https://cloud.epilabs.org/#billing" style="color:var(--acc)">Subscribe by card</a></td>
-                <td style="padding:0.7rem 0.6rem"><a href="#contact" style="color:var(--acc)">Talk to us</a></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="plans-mobile-cards">
-          <div class="z-tri-card">
-            <div class="z-tri-card__step" style="margin-top:0">Startup &middot; start here</div>
-            <h3 class="z-h3-card" style="margin-top:0.4rem">$500 / month</h3>
-            <p class="z-body" style="margin-top:0.5rem"><strong style="color:var(--foreground);font-weight:500">A customer is reviewing your AI.</strong> Independent witness on every decision, reviewer links, 3 customer relationships, 1,000 stored records a year.</p>
-            <p class="z-body" style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)">Setup help included: one AI workflow in Python, using OpenAI, Anthropic or LangChain.</p>
-            <p style="margin-top:0.75rem"><a href="#contact" style="color:var(--acc)">Book a demo</a> &middot; <a href="https://cloud.epilabs.org/#billing" style="color:var(--acc)">Subscribe by card</a></p>
-          </div>
-          <div class="z-tri-card">
-            <div class="z-tri-card__step" style="margin-top:0">Open Source</div>
-            <h3 class="z-h3-card" style="margin-top:0.4rem">$0 forever</h3>
-            <p class="z-body" style="margin-top:0.5rem"><strong style="color:var(--foreground);font-weight:500">Trying it on your own agent.</strong> Record, seal, view and verify on your own computers. Plus a free EPI Cloud workspace.</p>
-            <p class="z-body" style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)">You connect it yourself.</p>
-            <p style="margin-top:0.75rem"><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Install free</a></p>
-          </div>
-          <div class="z-tri-card">
-            <div class="z-tri-card__step" style="margin-top:0">Growth</div>
-            <h3 class="z-h3-card" style="margin-top:0.4rem">$2,000 / month</h3>
-            <p class="z-body" style="margin-top:0.5rem"><strong style="color:var(--foreground);font-weight:500">Many customers, or your AI runs on LangGraph, LiteLLM or OpenAI Agents.</strong> Everything in Startup for 15 customer relationships, plus the licensed <code style="font-family:var(--font-mono)">epi-enterprise</code> package: team gateway and framework adapters.</p>
-            <p class="z-body" style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)">Setup help included: one AI workflow.</p>
-            <p style="margin-top:0.75rem"><a href="#contact" style="color:var(--acc)">Book a demo</a> &middot; <a href="https://cloud.epilabs.org/#billing" style="color:var(--acc)">Subscribe by card</a></p>
-          </div>
-          <div class="z-tri-card">
-            <div class="z-tri-card__step" style="margin-top:0">Enterprise</div>
-            <h3 class="z-h3-card" style="margin-top:0.4rem">From $40,000 / year</h3>
-            <p class="z-body" style="margin-top:0.5rem"><strong style="color:var(--foreground);font-weight:500">Procurement needs a contract or a private deployment.</strong> Unlimited relationships, private deployment, a data processing agreement and named support.</p>
-            <p class="z-body" style="margin-top:0.5rem;font-size:0.85rem;color:var(--text-muted)">Agreed in the contract.</p>
-            <p style="margin-top:0.75rem"><a href="#contact" style="color:var(--acc)">Talk to us</a></p>
-          </div>
-        </div>
-        <div id="why-pay" style="margin-top:1.75rem;padding:1.1rem 1.25rem;border:1px solid var(--line)">
-          <h3 class="z-h3-card">Why pay, if recording is free?</h3>
-          <p class="z-body" style="margin-top:0.6rem;max-width:46rem">With the free version you make the records yourself, so your customer has to trust that you showed them everything. On Startup, a party other than you receives and numbers each sealed record. A changed record no longer matches, and a missing number shows. The witness covers what your system seals; it cannot see a decision that was never recorded.</p>
-        </div>
-        <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
-          Setup help means your engineer connects the workflow and we help on a call and by email. Limits and billing are in <a href="#cloud-plans" style="color:var(--acc)">plan details</a>. Want us to do the work? See the <a href="#engagement" style="color:var(--acc)">optional review service</a>.
-        </p>
-      </section>
-
-        <section aria-labelledby="cloud-plans" style="margin-top:4rem;padding-left:1.5rem;padding-right:1.5rem">
-          <span class="z-eyebrow">EPI Cloud &middot; independent witness</span>
-          <h2 id="cloud-plans" class="z-h2" style="margin-top:1rem">Plan details and limits.</h2>
-          <p class="z-body" style="max-width:42rem;margin-top:1rem">
-            Verification is unlimited on every plan. The independent witness comes with Startup and above. We charge per customer relationship, not per AI agent: agents are fair use. Free is self-serve: it is created by signing in. Upgrade to Startup or Growth in your dashboard: pick a plan and pay by card (processed by Paddle, our Merchant of Record). Your workspace moves to the new plan as soon as the payment clears. Moving between Startup and Growth after that: write to us and we switch it the same day. Prefer an invoice? Email us. Not required to record or verify.
-          </p>
-          <p class="plans-only-mobile z-body" style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-muted)">Scroll the table sideways for retention and billing.</p>
-          <div style="overflow-x:auto;margin-top:1.75rem">
-            <table style="width:100%;min-width:900px;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
-              <thead>
-                <tr style="text-align:left;border-bottom:1px solid var(--line)">
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Plan</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Price</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Customer relationships</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Independent witness</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Evidence Room files</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Retention</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">How</th>
-                </tr>
-              </thead>
+        <section class="ap-part" aria-labelledby="offers">
+          <h2 id="offers" class="z-h2">What each plan includes</h2>
+          <div class="z-table-wrap ap-stack ap-plans" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="offers">
+            <table class="z-table">
+              <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">What you get</th><th scope="col">Take it when</th><th scope="col">Next step</th></tr></thead>
               <tbody>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong>Free</strong></td>
-                  <td style="padding:0.7rem 0.6rem"><strong>$0</strong></td>
-                  <td style="padding:0.7rem 0.6rem">1</td>
-                  <td style="padding:0.7rem 0.6rem">&mdash;</td>
-                  <td style="padding:0.7rem 0.6rem">10</td>
-                  <td style="padding:0.7rem 0.6rem">30 days</td>
-                  <td style="padding:0.7rem 0.6rem"><a href="https://cloud.epilabs.org/" style="color:var(--acc)">Sign in &mdash; self-serve</a></td>
+                <tr>
+                  <td>Open Source</td>
+                  <td data-label="Price"><strong>$0 forever</strong></td>
+                  <td data-label="What you get">Record, seal, view and check on your own computers, and check every approval in a file. Apache-2.0.</td>
+                  <td data-label="Take it when">You want a record of what your AI did, or you received a file</td>
+                  <td data-label="Next step"><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer">Install free</a></td>
                 </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong>Startup</strong></td>
-                  <td style="padding:0.7rem 0.6rem"><strong>$500</strong> / month<br><span style="font-size:0.8rem">or $5,000 / year</span></td>
-                  <td style="padding:0.7rem 0.6rem">3</td>
-                  <td style="padding:0.7rem 0.6rem">Every decision</td>
-                  <td style="padding:0.7rem 0.6rem">1,000 / year</td>
-                  <td style="padding:0.7rem 0.6rem">Kept while subscribed</td>
-                  <td style="padding:0.7rem 0.6rem"><a href="https://cloud.epilabs.org/#billing" style="color:var(--acc)">Upgrade in your dashboard</a></td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong>Growth</strong></td>
-                  <td style="padding:0.7rem 0.6rem"><strong>$2,000</strong> / month<br><span style="font-size:0.8rem">or $20,000 / year</span></td>
-                  <td style="padding:0.7rem 0.6rem">15</td>
-                  <td style="padding:0.7rem 0.6rem">Every decision</td>
-                  <td style="padding:0.7rem 0.6rem">10,000 / year</td>
-                  <td style="padding:0.7rem 0.6rem">Kept while subscribed</td>
-                  <td style="padding:0.7rem 0.6rem"><a href="https://cloud.epilabs.org/#billing" style="color:var(--acc)">Upgrade in your dashboard</a></td>
+                <tr class="is-main">
+                  <td>EPI Approvals<br><span class="ap-small">Startup plan</span></td>
+                  <td data-label="Price"><strong>$500 / month</strong><br>or $5,000 / year</td>
+                  <td data-label="What you get">EPI Approvals for one company, on your own server: any number of people, AIs and decisions. Help to connect the first workflow. Also included: EPI Cloud with an independent witness, for up to 3 customers who check your records.</td>
+                  <td data-label="Take it when">People check what your AI does, or it acts alone and somebody will ask who allowed it</td>
+                  <td data-label="Next step"><a href="https://cloud.epilabs.org/approvals">Start the free trial</a><br><a href="https://cloud.epilabs.org/approvals/buy">Subscribe by card</a></td>
                 </tr>
                 <tr>
-                  <td style="padding:0.7rem 0.6rem"><strong>Enterprise</strong></td>
-                  <td style="padding:0.7rem 0.6rem">From <strong>$40,000</strong> / year</td>
-                  <td style="padding:0.7rem 0.6rem">Unlimited</td>
-                  <td style="padding:0.7rem 0.6rem">Every decision</td>
-                  <td style="padding:0.7rem 0.6rem">Custom</td>
-                  <td style="padding:0.7rem 0.6rem">Custom</td>
-                  <td style="padding:0.7rem 0.6rem"><a href="#contact" style="color:var(--acc)">Talk to us</a></td>
+                  <td>Growth</td>
+                  <td data-label="Price"><strong>$2,000 / month</strong><br>or $20,000 / year</td>
+                  <td data-label="What you get">All of EPI Approvals, plus the team gateway that records every model call, adapters for LangGraph, LiteLLM, OpenAI Agents and OpenTelemetry, the guardrails runtime, and EPI Cloud for up to 15 customers.</td>
+                  <td data-label="Take it when">Many AI workflows or teams should be recorded without changing each one</td>
+                  <td data-label="Next step"><a href="#contact">Book a demo</a><br><a href="https://cloud.epilabs.org/#billing">Subscribe by card</a></td>
+                </tr>
+                <tr>
+                  <td>Enterprise</td>
+                  <td data-label="Price"><strong>From $40,000 / year</strong></td>
+                  <td data-label="What you get">All of Growth, with a contract, a data processing agreement (we sign ours or review yours), named support, a private deployment and as many customer relationships as you need.</td>
+                  <td data-label="Take it when">Purchasing needs a contract of its own</td>
+                  <td data-label="Next step"><a href="#contact">Talk to us</a></td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="z-body" style="margin-top:0.9rem;font-size:0.8rem;color:var(--text-muted)">
-            Prices in USD, excluding taxes. On Startup, Growth and Enterprise every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals, stores and shares, but does not witness. File limits count only records stored and shared in EPI Cloud. Retention lasts while the subscription is active; after cancelling, you have 90 days to export everything. Upgrading extends the files you already have, so a payment never shortens their life. Evidence Room files are counted per rolling year. Agents are fair use on every plan. Verification is free and reviewers never pay, on every plan including Free.
-          </p>
-          <p class="z-body" style="margin-top:0.6rem;font-size:0.8rem;color:var(--text-muted)">
-            Growth includes the licensed <code style="font-family:var(--font-mono)">epi-enterprise</code> package (team gateway, framework adapters, guardrails) with an offline licence. We send the package and your licence file by email within 2 working days of payment. It installs with pip from a private index and works offline.
-          </p>
-          <p class="z-body" style="margin-top:0.6rem;font-size:0.8rem;color:var(--text-muted)">
-            Need more customer relationships than your plan allows? We add them by agreement &mdash; talk to us.
-          </p>
-          <div style="margin-top:1.5rem;padding:1.1rem 1.25rem;border:1px solid var(--line)">
-            <strong style="color:var(--text)">Growth and Enterprise include</strong>
-            <ul style="margin-top:0.6rem;display:flex;flex-direction:column;gap:0.35rem;font-size:0.875rem;color:var(--text-secondary)">
-              <li>&#10003; The licensed <code style="font-family:var(--font-mono)">epi-enterprise</code> package</li>
-              <li>&#10003; An offline licence, issued to your organisation</li>
-              <li>&#10003; Private deployment on your infrastructure (Enterprise)</li>
-              <li>&#10003; Named support and a data processing agreement (we sign ours or review yours) (Enterprise)</li>
-            </ul>
+          <p class="ap-note">Setup help means: your engineer connects one workflow, and we help on a call and by email. On the invoice, the EPI Approvals plan is called &ldquo;EPI Cloud Startup&rdquo;.</p>
+          <div id="why-pay" class="ap-card" style="margin-top:1.75rem">
+            <h3 class="z-h3-card">Why pay, if recording is free?</h3>
+            <p class="z-body" style="max-width:46rem">A record shows what happened. It does not ask anybody first, it does not tell you how good the AI is, and nobody signed for it. That is what you pay for: the right person asked in time, their signature, one number for how often the AI is wrong, and signed limits for what it may do alone.</p>
           </div>
-          <div style="margin-top:1.5rem">
+        </section>
+
+        <section class="ap-part" aria-labelledby="buying">
+          <h2 id="buying" class="z-h2">What buying looks like</h2>
+          <div class="ap-grid">
+            <div class="ap-card"><div class="ap-card__who">1. Try</div><h3 class="z-h3-card">14 days in full</h3><p class="z-body">On your own server, without a card. What you sign in that time stays yours.</p></div>
+            <div class="ap-card"><div class="ap-card__who">2. Pay</div><h3 class="z-h3-card">Card or invoice</h3><p class="z-body"><a href="https://cloud.epilabs.org/approvals/buy">By card</a>, by the month or by the year. Your company pays by invoice? Write to us.</p></div>
+            <div class="ap-card"><div class="ap-card__who">3. Go on</div><h3 class="z-h3-card">A licence by email</h3><p class="z-body">One file, within 2 working days of payment. You add it in the browser. EPI Approvals works in full while you wait, and nothing you set up is lost.</p></div>
+            <div class="ap-card"><div class="ap-card__who">4. Stop</div><h3 class="z-h3-card">Any month</h3><p class="z-body">Cancel in the dashboard. Not right for you? The first payment comes back in full if you ask within 14 days.</p></div>
+          </div>
+          <p class="ap-more"><a href="/pilot">A three-week plan with your own numbers, to forward to your boss &rarr;</a></p>
+
+          <h3 class="z-h3-card" style="margin-top:2.75rem">For purchasing and legal</h3>
+          <div class="z-table-wrap ap-stack" style="margin-top:1rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="For purchasing and legal">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>Who sends the invoice?</td><td>For card orders Paddle.com, our reseller. It is the Merchant of Record: it takes the payment, sends the invoice and handles sales tax or VAT. Other invoices come from EPI Labs.</td></tr>
+                <tr><td>What do we sign?</td><td>For card orders, nothing. The <a href="/terms">terms</a> and the short licence inside the package apply. A mutual NDA is no problem, on your paper or ours. Your own contract is part of Enterprise.</td></tr>
+                <tr><td>How long are we bound?</td><td>One month, or one year if you pay by the year. It renews until you cancel. There is no setup fee and no notice period.</td></tr>
+                <tr><td>Do we need a data processing agreement?</td><td>Not for EPI Approvals: it runs on your server and sends us nothing. If you also store files in EPI Cloud, there is <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/DPA.md" target="_blank" rel="noopener noreferrer">one ready</a>.</td></tr>
+                <tr><td>Do people need a licence each?</td><td>No. One licence covers your organisation. The people who approve need a browser, not a licence, and whoever checks a file needs neither.</td></tr>
+                <tr><td>What happens when we stop?</td><td>Everything stays on your server. After the licence ends it goes on for 14 days. Then no new requests go through, and all records stay readable and can be downloaded.</td></tr>
+                <tr><td>What if EPI Labs is gone?</td><td>The licence is a file that works offline, so it goes on until its end date. Your records stay checkable for ever, because the program that checks them is open source.</td></tr>
+                <tr><td>Who helps us?</td><td>The person who built it, by email, within one business day.</td></tr>
+                <tr><td>Our security questionnaire?</td><td>The answers are on the <a href="/security">security page</a>, and there as a file.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="cloud-plans">
+          <span class="z-eyebrow">EPI Cloud &middot; independent witness</span>
+          <h2 id="cloud-plans" class="z-h2" style="margin-top:1rem">When your customer checks your AI</h2>
+          <p class="z-body ap-lead">
+            You sell an AI, and a bank, insurer or hospital reviews it? <strong>EPI Cloud</strong> gives them a link to your signed records. It also keeps an independent witness: a party other than you receives and numbers each sealed record. A changed record no longer matches, and a missing number shows. The witness covers what your system seals; it cannot see a decision that was never recorded.
+          </p>
+          <p class="z-body ap-lead">
+            Verification is unlimited on every plan. The independent witness comes with Startup and above. We charge per customer relationship, not per AI agent. Upgrade to Startup or Growth in your dashboard and pay by card (processed by Paddle, our Merchant of Record). Your workspace moves to the new plan as soon as the payment clears. Moving between Startup and Growth after that: write to us and we switch it the same day. Prefer an invoice? Email us. Not required to record or verify.
+          </p>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cloud-plans">
+            <table class="z-table">
+              <thead><tr><th scope="col">Plan</th><th scope="col">Customer relationships</th><th scope="col">Independent witness</th><th scope="col">Evidence Room files</th><th scope="col">Retention</th></tr></thead>
+              <tbody>
+                <tr><td>Free</td><td data-label="Customer relationships">1</td><td data-label="Independent witness">&mdash;</td><td data-label="Evidence Room files">10 a year</td><td data-label="Retention">30 days</td></tr>
+                <tr><td>Startup (EPI Approvals)</td><td data-label="Customer relationships">3</td><td data-label="Independent witness">Every decision</td><td data-label="Evidence Room files">1,000 a year</td><td data-label="Retention">Kept while subscribed</td></tr>
+                <tr><td>Growth</td><td data-label="Customer relationships">15</td><td data-label="Independent witness">Every decision</td><td data-label="Evidence Room files">10,000 a year</td><td data-label="Retention">Kept while subscribed</td></tr>
+                <tr><td>Enterprise</td><td data-label="Customer relationships">Unlimited</td><td data-label="Independent witness">Every decision</td><td data-label="Evidence Room files">Custom</td><td data-label="Retention">Custom</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ap-note">
+            On Startup, Growth and Enterprise every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals, stores and shares, but does not witness. File limits count only records stored and shared in EPI Cloud, per rolling year. Retention lasts while the subscription is active; after cancelling, you have 90 days to export everything. Upgrading extends the files you already have, so a payment never shortens their life. Reviewers never pay. Need more customer relationships than your plan allows? We add them by agreement.
+          </p>
+          <p class="ap-note">
+            Growth includes the licensed <code>epi-enterprise</code> package in full: <a href="/approvals">EPI Approvals</a>, team gateway, framework adapters and guardrails. Startup includes the same package with EPI Approvals switched on. Both come with an offline licence for your organisation, and install with pip from a private index.
+          </p>
+          <div class="ap-actions">
             <a href="https://cloud.epilabs.org/" class="z-btn-ghost">Create a free workspace</a>
           </div>
         </section>
 
-        <section style="margin-top:3rem;padding:1.25rem 1.4rem;border:1px solid var(--line)">
-          <h2 class="z-h3-card">Open source &mdash; the complete product, not a trial</h2>
-          <p class="z-body" style="margin-top:0.6rem">
-            Apache-2.0 from 4.10.0. Record, seal, view and verify offline; release and approval records, analysis and oversight. No account. Not included: the team gateway, framework adapters and guardrails runtime (those ship with Growth, Enterprise and the full engagement), the hosted witness or support.
+        <section class="ap-part" aria-labelledby="open-source">
+          <h2 id="open-source" class="z-h2">Open source, and not a trial</h2>
+          <p class="z-body ap-lead">
+            Record, seal, view and check offline, for as long as you like. Apache-2.0 from 4.10.0, without an account. Not included: <a href="/approvals">EPI Approvals</a> (asking people and getting their signature), which comes with every paid plan; the team gateway, framework adapters and guardrails runtime (Growth, Enterprise and the full engagement); the hosted witness; support.
           </p>
-          <p class="z-body" style="margin-top:0.75rem">
-            <a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">pip install epi-recorder</a>
-            <span style="color:var(--text-muted)"> &middot; </span>
-            <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">GitHub</a>
-          </p>
-          <p class="z-body" style="margin-top:0.6rem;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-muted)">
-            <code>epi verify FILE --policy strict --witness-log received.jsonl --offline</code>
-          </p>
+          <pre tabindex="0">pip install epi-recorder
+epi demo
+epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
+          <p class="ap-more"><a href="/records/">What the free tools do &rarr;</a></p>
         </section>
 
-      <section id="engagement" aria-labelledby="engagement-heading" style="margin-top:4rem;padding-left:1.5rem;padding-right:1.5rem">
+        <section class="ap-part" id="engagement" aria-labelledby="engagement-heading">
           <span class="z-eyebrow">Optional service &middot; AI vendor review engagement</span>
           <h2 id="engagement-heading" class="z-h2" style="margin-top:1rem">Answer the AI questions in your customer’s review.</h2>
-          <p class="z-body" style="max-width:42rem;margin-top:1rem">
-            For an AI vendor with a named bank, insurer, carrier or auditor review. A service, not software access. You do not need it to use Startup: take it only if you want us to do the instrumentation and write the answers for you.
+          <p class="z-body ap-lead">
+            For an AI vendor with a named bank, insurer, carrier or auditor review. A service, not software access. You do not need it to use EPI Approvals: take it only if you want us to do the instrumentation and write the answers for you.
           </p>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.75rem">
-            <div class="z-tri-card">
-              <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-trust)">Readiness assessment</div>
-              <h3 class="z-h3-card" style="margin-top:0.5rem">$5,000 assessment &middot; 5 days</h3>
-              <p class="z-body" style="margin-top:0.75rem">We instrument one workflow, seal and witness real runs, answer the AI questions in your customer’s review with evidence, and hand their reviewer a pack they can check. Credited toward the full engagement.</p>
+          <div class="ap-two">
+            <div class="ap-card">
+              <div class="ap-card__who">Readiness assessment</div>
+              <h3 class="z-h3-card">$5,000 assessment &middot; 5 days</h3>
+              <p class="z-body">We instrument one workflow, seal and witness real runs, answer the AI questions in your customer’s review with evidence, and hand their reviewer a pack they can check. Credited toward the full engagement.</p>
             </div>
-            <div class="z-tri-card">
-              <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-trust)">Full engagement</div>
-              <h3 class="z-h3-card" style="margin-top:0.5rem">$10,000 founding &middot; 30 days</h3>
-              <p class="z-body" style="margin-top:0.75rem">Everything in the assessment, then rollout across the workflow, a reviewer session, 30 days of email support and 3 months of EPI Cloud Startup for the reviewer pack. $16,000 after the first 3 customers.</p>
+            <div class="ap-card">
+              <div class="ap-card__who">Full engagement</div>
+              <h3 class="z-h3-card">$10,000 founding &middot; 30 days</h3>
+              <p class="z-body">Everything in the assessment, then rollout across the workflow, a reviewer session, 30 days of email support, the <code>epi-enterprise</code> package with an offline licence, and 3 months of EPI Cloud Startup for the reviewer pack. $16,000 after the first 3 customers.</p>
             </div>
           </div>
-          <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
-            Each additional workflow: +$6,500. Invoiced in full at the start. Access within 5 working days of the invoice clearing.
-          </p>
-          <p class="z-body" style="margin-top:0.75rem;font-size:0.9rem;color:var(--text-secondary)">
-            The full engagement includes the licensed <code style="font-family:var(--font-mono)">epi-enterprise</code> package: team gateway, framework adapters and guardrails runtime, with an offline licence.
-          </p>
           <h3 class="z-h3-card" style="margin-top:2.25rem">What you leave with</h3>
-          <ul style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.5rem;font-size:0.9rem;color:var(--text-secondary)">
-            <li>&#10003; A signed release record: policy, prompts, model ids and code pinned by hash.</li>
-            <li>&#10003; A sealed decision record for each case: outcome, reasons, rules, model and approver.</li>
-            <li>&#10003; Your customer keeps their own witness log, so an edited or re-sealed copy no longer matches.</li>
-            <li>&#10003; An answer sheet: each AI question in your customer’s review (logging, explaining a decision, model version, human oversight, audit access), with the evidence that answers it.</li>
-            <li>&#10003; A one-page reviewer guide and a live walkthrough with their reviewer.</li>
+          <ul class="z-body ap-list">
+            <li>A signed release record: policy, prompts, model ids and code pinned by hash.</li>
+            <li>A sealed decision record for each case: outcome, reasons, rules, model and approver.</li>
+            <li>Your customer keeps their own witness log, so an edited or re-sealed copy no longer matches.</li>
+            <li>An answer sheet: each AI question in your customer’s review (logging, explaining a decision, model version, human oversight, audit access), with the evidence that answers it.</li>
+            <li>A one-page reviewer guide and a live walkthrough with their reviewer.</li>
           </ul>
-          <p class="z-body" style="margin-top:1rem;max-width:42rem">
-            Five days: instrument the workflow &middot; seal and witness &middot; build the pack and answer sheet &middot; reviewer session and handover. The full engagement adds rollout across the workflow and 30 days of email support.
-          </p>
-          <p class="z-body" style="margin-top:0.75rem;font-size:0.85rem;color:var(--text-muted)">
-            This is what their reviewer runs: <a href="/verify/" style="color:var(--acc)">open the demo</a> &middot; <a href="/#film" style="color:var(--acc)">watch the 36-second film</a>.
-          </p>
-          <div style="margin-top:1.75rem">
+          <p class="ap-note">Each additional workflow: +$6,500. Invoiced in full at the start. Access within 5 working days of the invoice clearing. We answer the AI-evidence part of the review, not all of it. Not included: security certification (such as SOC 2), model validation, a compliance certificate, or more than one workflow. This is what their reviewer runs: <a href="/verify/">open the demo</a> or <a href="/records/#film">watch the 36-second film</a>.</p>
+          <div class="ap-actions">
             <a href="#contact" class="z-btn-ghost">Ask about the review service</a>
           </div>
-          <p class="z-body" style="margin-top:0.75rem;font-size:0.8rem;color:var(--text-muted)">We answer the AI-evidence part of the review, not all of it. Not included: security certification (such as SOC 2), model validation, a compliance certificate, or more than one workflow. We tell you if EPI is not the right fit.</p>
         </section>
 
-        <section style="margin-top:4rem;padding-left:1.5rem;padding-right:1.5rem" aria-labelledby="faq">
-          <span class="z-eyebrow">Questions</span>
-          <h2 id="faq" class="z-h2" style="margin-top:1rem">What buyers ask before a call.</h2>
-<p class="z-body" style="margin-top:0.5rem"><a href="/faq/" style="color:var(--acc)">Every buyer question, answered in full &rarr;</a></p>
-          <div style="margin-top:1rem">
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">Do I have to buy the $5,000 assessment first?</summary>
-              <p class="z-body" style="margin-top:0.6rem">No. Startup at $500 a month works on its own and includes setup help. The assessment is a separate service for teams that want us to do the work.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">Which plan fits what my AI is built with?</summary>
-              <p class="z-body" style="margin-top:0.6rem">The recorder needs Python 3.11 or newer. OpenAI and Anthropic clients and LangChain work on Startup. The LangGraph, LiteLLM, OpenAI Agents and OpenTelemetry adapters and the team gateway come with Growth. Not sure? Ask us before you pay.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">What is a customer relationship?</summary>
-              <p class="z-body" style="margin-top:0.6rem">One named customer &mdash; a bank, insurer, carrier or auditor &mdash; whose runs, witness and reviewer link are kept separate. Agents are unlimited on every plan; we never charge per agent.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">What counts as a file?</summary>
-              <p class="z-body" style="margin-top:0.6rem">One sealed <code style="font-family:var(--font-mono)">.epi</code> decision record in the Evidence Room. Free keeps 10 a year, Startup 1,000, Growth 10,000. Recording and verifying are unlimited and never counted, and so is witnessing on paid plans.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">Can I self-host?</summary>
-              <p class="z-body" style="margin-top:0.6rem">Yes. The recorder, witness receiver and verifier run on your infrastructure; Cloud is optional. The paid <code style="font-family:var(--font-mono)">epi-enterprise</code> package (Growth, Enterprise and the full engagement) adds the operational layer: gateway, adapters, guardrails, private deployment and a licence issued to your organisation.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">What happens after cancellation?</summary>
-              <p class="z-body" style="margin-top:0.6rem">Retention lasts while the subscription is active. After cancelling you have 90 days to export everything. The free workspace keeps 30 days of storage.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">Do you sign NDAs?</summary>
-              <p class="z-body" style="margin-top:0.6rem">Yes &mdash; mutual, on your paper or ours. We can review a customer MSA too; if we cannot accept a term, we say so before the engagement starts.</p>
-            </details>
-            <details style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1rem 0">
-              <summary style="cursor:pointer;color:var(--text);font-weight:500">What do you need from me?</summary>
-              <p class="z-body" style="margin-top:0.6rem">For Startup: one workflow, an engineer who can change its code, and the name of the customer who will check the records. For the review service we also need access to the agent's code and configuration.</p>
-            </details>
+        <section class="ap-part" aria-labelledby="faq">
+          <h2 id="faq" class="z-h2">Questions about plans</h2>
+          <div class="ap-faq">
+            <details><summary>What exactly is one company?</summary><p class="z-body">One organisation, as named in the licence. All its teams and all its AIs may use it. A group with several legal entities that each run their own server: write to us, or look at Enterprise.</p></details>
+            <details><summary>Does the price go up when we use it more?</summary><p class="z-body">No. There is no count of people, AIs or decisions in EPI Approvals. Only EPI Cloud has limits, for the files you store and share there.</p></details>
+            <details><summary>Which plan fits what my AI is built with?</summary><p class="z-body">EPI Approvals works with anything that can make a web request. In Python it is one line on one function, with Python 3.11 or newer. The automatic adapters for LangGraph, LiteLLM, OpenAI Agents and OpenTelemetry, and the team gateway, come with Growth.</p></details>
+            <details><summary>Can I self-host?</summary><p class="z-body">Yes. EPI Approvals, the recorder, the witness receiver and the checker all run on your infrastructure. EPI Cloud is optional.</p></details>
+            <details><summary>Do I have to buy the $5,000 assessment first?</summary><p class="z-body">No. EPI Approvals at $500 a month works on its own and includes setup help. The assessment is a separate service for teams that want us to do the work.</p></details>
+            <details><summary>What is a customer relationship?</summary><p class="z-body">Only for EPI Cloud: one named customer of yours, such as a bank, insurer, carrier or auditor, whose runs, witness and reviewer link are kept separate. We never charge per agent.</p></details>
+            <details><summary>What counts as a file?</summary><p class="z-body">Only for EPI Cloud: one sealed <code>.epi</code> decision record in the Evidence Room. Free keeps 10 a year, Startup 1,000, Growth 10,000. Recording and verifying are unlimited and never counted, and so is witnessing on paid plans.</p></details>
+            <details><summary>What happens after cancellation?</summary><p class="z-body">EPI Approvals: your server keeps everything, and all records stay readable. EPI Cloud: you have 90 days to export what you stored there.</p></details>
+            <details><summary>What do you need from me to start?</summary><p class="z-body">A machine that can run a container or Python 3.11, an engineer who can change one function of your AI, and one kind of decision that a person approves today.</p></details>
           </div>
-          <p class="z-body" style="margin-top:1rem"><a href="/faq/" style="color:var(--acc-envelope)">All buyer questions: what a record proves, data and security, setup, regulation &rarr;</a></p>
+          <p class="ap-more"><a href="/faq/">All questions: what a record proves, data and security, setup, regulation &rarr;</a></p>
         </section>
 
-        <!-- Contact Form Section -->
-        <div class="z-intro-grid" id="contact">
-          <div class="z-intro-grid__title">
-            <span class="z-eyebrow">Book a demo</span>
-            <h2 class="z-h2" style="margin-top:1rem">30 minutes with the founder.</h2>
-            <p class="z-body" style="margin-top:1rem;max-width:30rem">
-              We take one decision from your workflow, turn it into a sealed record, and show your customer’s reviewer checking it on their own, without us in the room. Tell us the workflow and who needs to be convinced (auditor, bank reviewer, insurer). We reply within one business day with times, and if EPI doesn’t fit, we’ll tell you honestly.
-            </p>
-          </div>
-          <div class="z-intro-grid__aside">
+        <!-- Contact form -->
+        <section class="ap-part" id="contact" aria-labelledby="contact-heading">
+          <div class="ap-two" style="margin-top:0">
+            <div>
+              <h2 id="contact-heading" class="z-h2">30 minutes with the founder</h2>
+              <p class="z-body" style="margin-top:1rem;max-width:30rem">We take one decision your AI makes and show it from start to end: the question on the phone, the signature, the number, the limits, and the file your auditor checks without us. Bring whoever has to say yes. We reply within one business day with times, and if EPI does not fit, we tell you.</p>
+              <p class="ap-note">Rather write? <a href="mailto:mohdibrahim@epilabs.org">mohdibrahim@epilabs.org</a></p>
+            </div>
             <form class="cform z-form" novalidate>
               <div class="z-form__row">
                 <div>
@@ -505,18 +379,19 @@
                   <label for="cf-interest">Interested in</label>
                   <select id="cf-interest" name="interest">
                     <option selected>A 30-minute demo</option>
-                    <option>EPI Cloud Startup ($500/month)</option>
+                    <option>EPI Approvals ($500/month)</option>
+                    <option>EPI Approvals, paid by invoice</option>
                     <option>EPI Cloud Growth ($2,000/month)</option>
+                    <option>Enterprise (from $40,000/year)</option>
                     <option>Readiness assessment ($5,000)</option>
                     <option>Full engagement ($10,000 founding)</option>
-                    <option>EPI Cloud (free workspace)</option>
-                    <option>Enterprise (from $40,000/year)</option>
+                    <option>A security or legal question</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label for="cf-message">What are you trying to prove? *</label>
-                <textarea id="cf-message" name="message" required placeholder="e.g. Our underwriting agent approves claims; we need offline-verifiable evidence for our auditor…"></textarea>
+                <label for="cf-message">What does your AI decide, and who approves it today? *</label>
+                <textarea id="cf-message" name="message" required placeholder="e.g. It proposes refunds, and three people in support approve each one. We want to know which it may do alone."></textarea>
               </div>
               <div style="position:absolute;left:-9999px" aria-hidden="true">
                 <label for="cf-website">Website</label>
@@ -526,16 +401,15 @@
                 <button type="submit" class="z-btn-primary">Send message</button>
               </div>
               <div class="cf-status" role="status" aria-live="polite"></div>
-              <p class="z-body" style="font-size:0.75rem;color:var(--text-muted)">We use what you send only to reply to you. See the <a href="/privacy" style="text-decoration:underline">privacy policy</a>.</p>
+              <p class="z-body" style="font-size:0.75rem;color:var(--text-muted)">We use what you send only to reply to you. See the <a href="/privacy">privacy policy</a>.</p>
             </form>
           </div>
-        </div>
-      </section>
+        </section>
+
+      </div>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
     </div>
-  
-
-</main>
+  </main>
 
   <div class="z-shell" style="margin-top:auto">
     <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
@@ -553,11 +427,25 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/" class="z-footer-col__link" style="font-size:0.8rem">Platform</a>
-            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
-            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
-            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Verify a file</a>
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
         <div>
@@ -565,6 +453,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
             <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
             <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
             <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
             <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
@@ -572,13 +461,13 @@
           </div>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Solutions</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
             <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
             <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
-            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
-            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
           </div>
         </div>
         <div>
@@ -588,8 +477,7 @@
             <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
             <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
             <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
-            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
           </div>
         </div>
         <div>

@@ -11,12 +11,18 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 
 | Page | Role |
 |------|------|
-| `/` (`index.html`) | Product home |
-| `/verify/` | In-browser verify (no upload in the default path) |
-| `/how-it-works`, `/trust`, `/use-cases`, `/enterprise` | Explanatory pages |
+| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, one answer for each kind of buyer |
+| `/approvals` | EPI Approvals, the paid product: people approve what an AI does on their own phone. Real screens of a made-up company; the pictures are in `website/assets/approvals/` |
+| `/use-cases` | Which decisions an AI may take alone later and which always need a person; below, where a law already asks for proof |
+| `/pilot` | The three-week plan to forward, with a calculator. The sums are in `website/js/pilot.js`; nothing typed in leaves the browser |
+| `/security` | Every security answer. The table and `assets/epi-approvals-security-answers.csv` are built from one list in `scripts/build_buyer_pages.py` |
+| `/it-guide` | Built from [APPROVALS-IT-GUIDE.md](./APPROVALS-IT-GUIDE.md) by the same script. The product ships the same guide: change both |
+| `/records/` | The free tools: recorder, checker, EPI Cloud (the homepage until December 2026) |
+| `/verify/` | In-browser verify (no upload in the default path). `/verify/?demo=approval` opens the signed decision shown on `/approvals` |
+| `/how-it-works`, `/trust`, `/reviewers`, `/integrations` | Explanatory pages |
 | `/decision-record` | The category page: what a Decision Record is, why not a log, ten-question checklist, real CLI output |
 | `/blog/` | Articles generated from `blog/posts/*.md` into `website/blog/`; rebuilt by `scripts/build_blog.py` on every Cloudflare build |
-| `/plans` | Pricing: leads with EPI Cloud Startup, $500/month or $5,000/year with setup help for one workflow. Also: open source free under Apache-2.0 from 4.10.0; free workspace (1 customer relationship, 10 files/year, 30 days, 7-day share links), Growth $2,000/month or $20,000/year (upgraded in the dashboard), Enterprise from $40,000/year; optional AI vendor review service ($5,000 readiness assessment, $10,000 founding / $16,000 full engagement). Team gateway, framework adapters and guardrails are paid |
+| `/plans` | Pricing: leads with EPI Approvals, $500/month or $5,000/year for a whole company (the EPI Cloud Startup plan, with setup help for one workflow). Also: open source free under Apache-2.0 from 4.10.0; free workspace (1 customer relationship, 10 files/year, 30 days, 7-day share links), Growth $2,000/month or $20,000/year (adds the gateway, framework adapters and guardrails), Enterprise from $40,000/year; optional AI vendor review service ($5,000 readiness assessment, $10,000 founding / $16,000 full engagement). What purchasing and legal ask is in `#buying` |
 | `/login`, `/account` | Redirect / front door into EPI Cloud |
 | `/status` | Health of EPI Cloud (not Render login) |
 | `/standards` | EU AI Act Annex IV, AIUC-1, SCITT: evidence input, not a certificate |
@@ -40,7 +46,11 @@ that could only ever have served a weaker site.
 **Always edit `website/` only**, then run:
 
 ```bash
-python scripts/sync_website.py
+python scripts/apply_nav.py          # header and footer: website/_nav.html, website/_footer.html
+python scripts/build_blog.py         # articles from blog/posts/*.md
+python scripts/build_buyer_pages.py  # /security and its CSV file, /it-guide, the FAQ for search engines
+python scripts/build_csp_hashes.py   # inline scripts allowed by website/_headers
+python scripts/sync_website.py       # copies to site/, epi-official/, verify_portal/static/
 ```
 
 Do not hand-edit `site/`, `verify_portal/static/*.html` marketing pages, or `epi-official/`. Those copies will be overwritten.
@@ -60,12 +70,21 @@ Match these or the page is wrong:
 - Cloud is priced per **customer relationship**, not per agent. Agents are fair use. The paid limits are customer relationships, Evidence Room files per year, retention and share links. Usage is not metered or blocked. Retention lasts while subscribed, and after cancelling the customer has 90 days to export everything.
 - The seal proves integrity **after sealing**, not completeness of capture.
 - Accounts live on EPI Cloud.
+- EPI Approvals runs on the customer's own server and EPI Labs receives nothing from it. Say what is
+  missing (no SOC 2, no ISO 27001, no outside penetration test, no failover) wherever security is discussed.
+- The number ("at most 1 in 20 is wrong") is an estimate that is right 95 times in 100, from decisions that
+  people checked. Never call it a guarantee, and never say that a law lets an AI act alone.
 - Seals are numbered. A customer's witness audit reports a seal that exists but
   was not reported to them (`MISSING #n`), using heartbeats for the latest
   seals; burned numbers are listed separately, not counted as clean.
 - A decision can be tied to a signed, approved release. `epi verify --release`
   reports **MATCHES**, **DRIFT**, **UNDECLARED**, or **APPROVED AFTER USE**
   (and the other release statuses) for the components EPI observed.
+- Recording and checking is free, including every check of an approval. People signing off
+  (EPI Approvals) is paid. The people who approve need no licence and no account.
+- An approval on a phone shows who signed on which device, what they were shown, which
+  documents they opened and how long the page was open. Never claim that it proves
+  attention or a right decision. The times come from the company's own server.
 - A pre-action approval is a pinned person signing the exact action before it
   runs. With the customer's witness log, the order is proven on the customer's
   clock (`APPROVED BEFORE ACTION`), not the vendor's hash chain.

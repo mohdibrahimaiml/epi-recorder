@@ -19,8 +19,13 @@ from __future__ import annotations
 import html
 import json
 import re
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import apply_nav  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 BLOG = REPO / "blog"
@@ -100,14 +105,35 @@ def _is_block_start(line: str) -> bool:
         or line.startswith("> ")
         or re.match(r"^[-*]\s+", line)
         or re.match(r"^\d+\.\s+", line)
+        or line.startswith("|")
     )
 
 
-def markdown_to_html(text: str) -> str:
-    """Small, deterministic Markdown subset used by the posts.
+def _items(lines: list[str], index: int, marker: str) -> tuple[list[str], int]:
+    """The list items from ``index`` on. An indented line continues its item."""
+    items: list[str] = []
+    while index < len(lines):
+        match = re.match(marker, lines[index])
+        if not match:
+            break
+        text = [match.group(1).strip()]
+        index += 1
+        while index < len(lines) and re.match(r"^\s{2,}\S", lines[index]):
+            text.append(lines[index].strip())
+            index += 1
+        items.append(f"<li>{_inline(' '.join(text))}</li>")
+    return items, index
 
-    Headings, paragraphs, ordered/unordered lists, blockquotes, fenced code
-    and inline code/bold/italic/links. No raw HTML passthrough.
+
+def _cells(line: str) -> list[str]:
+    return [_inline(cell.strip()) for cell in line.strip().strip("|").split("|")]
+
+
+def markdown_to_html(text: str) -> str:
+    """Small, deterministic Markdown subset used by the posts and the IT guide.
+
+    Headings, paragraphs, ordered/unordered lists, tables, blockquotes, fenced
+    code and inline code/bold/italic/links. No raw HTML passthrough.
     """
     lines = text.replace("\r\n", "\n").split("\n")
     out: list[str] = []
@@ -153,28 +179,30 @@ def markdown_to_html(text: str) -> str:
             out.append(f"<blockquote><p>{_inline(' '.join(body))}</p></blockquote>")
             continue
 
-        unordered = re.match(r"^[-*]\s+(.*)$", line)
-        if unordered:
-            items = []
-            while index < len(lines):
-                match = re.match(r"^[-*]\s+(.*)$", lines[index])
-                if not match:
-                    break
-                items.append(f"<li>{_inline(match.group(1).strip())}</li>")
-                index += 1
+        if re.match(r"^[-*]\s+", line):
+            items, index = _items(lines, index, r"^[-*]\s+(.*)$")
             out.append("<ul>" + "".join(items) + "</ul>")
             continue
 
-        ordered = re.match(r"^\d+\.\s+(.*)$", line)
+        ordered = re.match(r"^(\d+)\.\s+", line)
         if ordered:
-            items = []
-            while index < len(lines):
-                match = re.match(r"^\d+\.\s+(.*)$", lines[index])
-                if not match:
-                    break
-                items.append(f"<li>{_inline(match.group(1).strip())}</li>")
+            items, index = _items(lines, index, r"^\d+\.\s+(.*)$")
+            start = "" if ordered.group(1) == "1" else f' start="{ordered.group(1)}"'
+            out.append(f"<ol{start}>" + "".join(items) + "</ol>")
+            continue
+
+        if line.startswith("|") and index + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[index + 1]):
+            head = _cells(line)
+            index += 2
+            rows: list[str] = []
+            while index < len(lines) and lines[index].startswith("|"):
+                rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in _cells(lines[index])) + "</tr>")
                 index += 1
-            out.append("<ol>" + "".join(items) + "</ol>")
+            out.append(
+                '<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr>'
+                + "".join(f'<th scope="col">{cell}</th>' for cell in head)
+                + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>"
+            )
             continue
 
         paragraph = [line.strip()]
@@ -208,18 +236,12 @@ def _shell() -> str:
 
 
 def _header() -> str:
+    """The skip link and the one site header (website/_nav.html), with Blog marked as the current page."""
     shell = _shell()
     start = shell.index('<a href="#main-content"')
     start = shell.rindex("\n", 0, start) + 1
-    end = shell.index('\n\n  <main id="main-content"')
-    header = shell[start:end]
-    # The shell carries the one site nav (website/_nav.html via
-    # scripts/apply_nav.py), which already links the blog. Mark it current.
-    header = header.replace(
-        '<a href="/blog/" class="z-nav__link">', '<a href="/blog/" class="z-nav__link" aria-current="page">'
-    )
-    header = header.replace('    <a href="/blog/">Blog</a>', '    <a href="/blog/" aria-current="page">Blog</a>')
-    return header
+    skip = shell[start:shell.index(apply_nav.START)]
+    return skip + apply_nav.render(apply_nav.nav_block(), "/blog")
 
 
 def _footer() -> str:

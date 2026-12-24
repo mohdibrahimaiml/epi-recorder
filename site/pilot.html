@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A three-week plan to find out how far you can trust your AI | EPI Labs</title>
+  <meta name="description" content="One page to forward to your boss: what EPI Approvals saves with your own numbers, who has to do what in three weeks, and how you decide at the end.">
+  <meta property="og:title" content="Can our AI work alone? A three-week plan to find out">
+  <meta property="og:description" content="Your own numbers, who has to do what, and how you decide at the end. Made to be forwarded.">
+  <meta property="og:url" content="https://epilabs.org/pilot">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://epilabs.org/pilot">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+
+        <div class="ap-hero" style="grid-template-columns:minmax(0,1fr)">
+          <div>
+            <span class="z-eyebrow">Made to be forwarded</span>
+            <h1 class="z-h1" style="margin-top:1rem;max-width:52rem">Can our AI work alone? <span style="color:var(--acc-envelope)">Three weeks to find out.</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:44rem">People check what our AI does. Nobody can say how often it is wrong, so nobody dares to let go. EPI Approvals gives us that number from our own decisions. If it is good, the people responsible sign what the AI may do alone, with limits. If it is not, we know that too, and it cost us nothing.</p>
+            <div class="ap-actions no-print">
+              <a class="z-btn-primary" href="#numbers">Put in our numbers</a>
+              <button type="button" class="z-btn-ghost" id="pilot-print">Print or save as PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="ap-part" aria-labelledby="numbers">
+          <h2 id="numbers" class="z-h2">What it saves</h2>
+          <p class="z-body ap-lead">An example to start with. Change the numbers to yours. They stay in your browser: nothing is sent to anybody.</p>
+          <div class="ap-two">
+            <form class="ap-calc" id="calc" autocomplete="off">
+              <label for="c-n">Decisions a month that a person checks<input id="c-n" type="number" min="1" max="10000000" step="1" value="10000" inputmode="numeric"></label>
+              <label for="c-m">Minutes a person needs for one<input id="c-m" type="number" min="0.1" max="600" step="any" value="1" inputmode="decimal"></label>
+              <label for="c-c">What an hour of that work costs, in dollars<input id="c-c" type="number" min="0" max="10000" step="any" value="40" inputmode="decimal"></label>
+              <label for="c-s">How many of 100 could stay inside signed limits<input id="c-s" type="number" min="0" max="100" step="1" value="80" inputmode="numeric"><small>The routine cases: small amounts, clear rules. The others always go to a person.</small></label>
+              <label for="c-a">The largest amount the AI may decide alone<input id="c-a" type="number" min="0" max="1000000000" step="any" value="200" inputmode="decimal"></label>
+              <label for="c-d">How many it may do alone in one day<input id="c-d" type="number" min="1" max="1000000" step="1" value="60" inputmode="numeric"><small>These two decide what one bad day could cost.</small></label>
+            </form>
+            <div class="ap-sums" aria-live="polite">
+              <div><span>Work now</span><strong id="r-now">167 hours a month</strong></div>
+              <div><span>Work after that</span><strong id="r-then">42 hours a month</strong></div>
+              <div class="is-main"><span>Saved</span><strong id="r-money">$4,987 a month</strong></div>
+              <div><span>EPI Approvals costs</span><strong>$500 a month</strong></div>
+              <div><span>What is left</span><strong id="r-net">$4,487 a month</strong></div>
+              <div><span>The worst single day, if every decision of it were wrong</span><strong id="r-worst">12,000</strong></div>
+              <p class="ap-note" id="r-fit"></p>
+              <p class="ap-note">Work after that = everything outside the limits, plus 1 in 20 of the rest that still goes to a person, plus the planted mistakes. The worst day is the largest amount times the most per day. After one mistake that a person finds, the AI stops acting alone.</p>
+              <p class="no-print"><button type="button" class="z-btn-ghost" id="pilot-link">Copy a link with these numbers</button></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="weeks">
+          <h2 id="weeks" class="z-h2">Three weeks</h2>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="weeks">
+            <table class="z-table">
+              <thead><tr><th scope="col">When</th><th scope="col">What happens</th><th scope="col">Who</th></tr></thead>
+              <tbody>
+                <tr><td>Before you start</td><td data-label="What happens">Choose one kind of decision that comes up at least 10 times a day and that a person checks today. Tell the people who check it that there will be planted mistakes, and why. Ask the works council first where one has a say.</td><td data-label="Who">You, and whoever leads that team</td></tr>
+                <tr><td>Week 1: connect</td><td data-label="What happens">Start the trial and run it on your server. Connect your company sign-in, add two or three people, put one line on one function of your AI. From now on it asks before each of these decisions. Switch the planted mistakes on.</td><td data-label="Who">One engineer, with our help if you like. Then the people who check</td></tr>
+                <tr><td>Week 2: read the number</td><td data-label="What happens">After about 50 decisions the first number appears. After about 100, a good AI is at 1 in 15 to 1 in 20. Look at what people corrected: that is what your AI has to learn. And look at who catches the planted mistakes.</td><td data-label="Who">You, and whoever answers for the risk</td></tr>
+                <tr><td>Week 3: decide</td><td data-label="What happens">Good enough? The people responsible sign a small permission: a low amount, a few a day, for 90 days. 1 in 20 still goes to a person. Then you pay, and the licence comes by email. Not good enough? You stop, and pay nothing.</td><td data-label="Who">Whoever answers for the risk, and whoever pays</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ap-note">The trial works in full for 14 days, and for one more week so that nobody has to stop while the licence is on its way.</p>
+        </section>
+
+        <section class="ap-part" aria-labelledby="decide">
+          <h2 id="decide" class="z-h2">How we decide at the end</h2>
+          <p class="z-body ap-lead">Write these down before week 1. Then nobody argues about the result in week 3.</p>
+          <div class="ap-two">
+            <div class="ap-card ap-card--main">
+              <h3 class="z-h3-card">We go on if</h3>
+              <ul class="z-body ap-list">
+                <li>the AI is wrong at most 1 in <strong>15</strong>. Choose your own number: a stricter one needs more decisions;</li>
+                <li>our people caught at least <strong>8 of 10</strong> planted mistakes;</li>
+                <li>one whole bad day would cost less than <strong id="d-worst">12,000</strong>, and we could live with that;</li>
+                <li>it saves more than it costs.</li>
+              </ul>
+            </div>
+            <div class="ap-card">
+              <h3 class="z-h3-card">We stop, or wait, if</h3>
+              <ul class="z-body ap-list">
+                <li>people correct the AI too often. Then it needs work first, and we know where;</li>
+                <li>nobody catches the planted mistakes. Then our checks are not real checks today, with or without an AI;</li>
+                <li>a law or a contract asks for a person on each decision. Then we keep the person, and use the number to show that they really look.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="cost">
+          <h2 id="cost" class="z-h2">What it costs and what it needs</h2>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cost">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>Price</td><td>Nothing for the trial. Then $500 a month, or $5,000 a year, for the whole company. No setup fee. Stop any month. The first payment comes back within 14 days if it does not fit. <a href="/plans">Prices</a></td></tr>
+                <tr><td>Our data</td><td>Stays on our own server. The maker receives nothing. <a href="/security">Security, with answers for the questionnaire</a></td></tr>
+                <tr><td>Our people</td><td>Approve in the browser of their own phone or computer, with their face, a finger or a PIN. No app.</td></tr>
+                <tr><td>Our engineers</td><td>One command to start it, one line on one function. Not Python? Two web requests. <a href="/it-guide">IT guide</a></td></tr>
+                <tr><td>If we stop later</td><td>All records stay readable, and anyone can check them with free software, also if the maker is gone.</td></tr>
+                <tr><td>What is missing</td><td>No SOC 2 or ISO 27001, no automatic failover, and a small company behind it. <a href="/security#missing">The full list</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ap-part no-print" aria-labelledby="forward">
+          <h2 id="forward" class="z-h2">Forward it</h2>
+          <p class="z-body ap-lead">This message uses the numbers from above. Copy it, change what you like, and send it to whoever has to say yes.</p>
+          <pre id="message" tabindex="0" style="white-space:pre-wrap;max-width:46rem">Subject: Can our AI work alone? A three-week test
+
+Today our people check about 10,000 AI decisions a month. That is about 167 hours, and nobody can say how often the AI is wrong.
+
+EPI Approvals gives us that number from our own decisions. If it is good enough, we sign what the AI may do alone, with limits and with a person on 1 in 20. That could save us about 125 hours a month.
+
+It runs on our own server and the maker receives nothing. The trial is free and complete. After that it is $500 a month for the whole company, and we can stop any month.
+
+I need: one engineer for the connection, the two or three people who check these decisions today, and somebody who may sign the limits.
+
+The plan with our numbers: https://epilabs.org/pilot
+Security answers for IT: https://epilabs.org/security
+
+Shall we start with one kind of decision?</pre>
+          <div class="ap-actions">
+            <button type="button" class="z-btn-primary" id="pilot-copy">Copy the message</button>
+            <a class="z-btn-ghost" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+          </div>
+        </section>
+
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/pilot.js"></script>
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>
