@@ -51,7 +51,7 @@ def changed_since(commit: str) -> set[str]:
         raise SystemExit(f"not a commit: {commit!r}")
     out = subprocess.run(
         ["git", "diff", "--name-only", "--no-renames", "--diff-filter=d", commit, "HEAD", "--", "site/"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
+        cwd=ROOT, capture_output=True, encoding="utf-8", check=True,
     ).stdout
     return {line.removeprefix("site/") for line in out.splitlines()}
 

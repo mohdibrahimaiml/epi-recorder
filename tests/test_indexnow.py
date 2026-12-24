@@ -41,7 +41,7 @@ def test_only_changed_pages_that_are_listed_are_sent(monkeypatch: pytest.MonkeyP
 
 def test_changes_come_from_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     def git(*args: str) -> str:
-        return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, encoding="utf-8", check=True).stdout.strip()
 
     git("init", "-q")
     git("config", "user.name", "t")
