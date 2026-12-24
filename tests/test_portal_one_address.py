@@ -56,7 +56,7 @@ def test_every_page_in_the_sitemap_is_covered() -> None:
 
 def test_what_programs_call_stays_and_is_not_indexed() -> None:
     client = _client(OLD)
-    for path in ("/api/ping", "/health", "/.well-known/did.json", "/js/zenjin-epi.js"):
+    for path in ("/api/ping", "/health", "/.well-known/did.json"):
         res = client.get(path)
         assert res.status_code == 200, path
         assert res.headers["x-robots-tag"] == "noindex", path

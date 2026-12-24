@@ -17,6 +17,7 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 | `/pilot` | The three-week plan to forward, with a calculator. The sums are in `website/js/pilot.js`; nothing typed in leaves the browser |
 | `/security` | Every security answer. The table and `assets/epi-approvals-security-answers.csv` are built from one list in `scripts/build_buyer_pages.py` |
 | `/it-guide` | Built from [APPROVALS-IT-GUIDE.md](./APPROVALS-IT-GUIDE.md) by the same script. The product ships the same guide: change both |
+| `/guides/` | The pages that answer what companies search for: `/human-in-the-loop-test` (would you catch the AI's mistakes? in `website/js/mistakes.js`), `/ai-autonomy-calculator` (how many correct decisions before an AI may act alone, the same sums as the product, in `website/js/autonomy.js`), `/ai-agent-approval-policy` (who approves what, also as a Word file: change both), `/human-in-the-loop-tools` (compared, with sources and the date they were checked) and `/guides/eu-ai-act/`. Everything runs in the browser, nothing is sent or stored. The numbers are tested in `tests/test_guides.py` |
 | `/records/` | The free tools: recorder, checker, EPI Cloud (the homepage until December 2026) |
 | `/verify/` | In-browser verify (no upload in the default path). `/verify/?demo=approval` opens the signed decision shown on `/approvals` |
 | `/how-it-works`, `/trust`, `/reviewers`, `/integrations` | Explanatory pages |
@@ -42,6 +43,23 @@ and no HSTS, and it was never the `epilabs.org` DNS origin. Checked live:
 `epilabs.org` answers with `server: cloudflare` and the `_headers` policy, so
 Cloudflare Pages is the publisher and the GitHub Pages copy was dead weight
 that could only ever have served a weaker site.
+
+### One address
+
+The website has one address, `https://epilabs.org`. `www.epilabs.org` and `epi-recorder.pages.dev`
+redirect to it (`functions/_middleware.js`), and so do the pages on the host of the Render portal
+(`_one_address` in `verify_portal/main.py`). Addresses that programs call stay where they are.
+
+### Search engines
+
+A new page needs a line in `website/sitemap.xml` and in `website/llms.txt`, a preview picture in
+`website/assets/og/`, and a link from the menu, the footer or `/guides/`. After a merge
+`.github/workflows/indexnow.yml` tells Bing and others which pages changed; Google reads the sitemap.
+A page with questions and answers gets its data for search engines from `scripts/build_buyer_pages.py`
+(`FAQ_PAGES`).
+
+The trial button says which page it was on and what was open before it (`?from=/plans,www.google.com`,
+`website/js/zenjin-epi.js`). The founder sees it in the email "Trial started". The privacy page says so.
 
 **Always edit `website/` only**, then run:
 

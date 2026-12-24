@@ -7,7 +7,7 @@ decision"** — with a signature from *that person's own key*. This page says ho
 to check it, what it proves and what it does not.
 
 **Checking an approval is free, for everybody, offline.** Asking a person and
-getting their signature is **EPI Approvals**, part of the licensed
+getting their signature is **[EPI Approvals](https://epilabs.org/approvals)**, part of the licensed
 `epi-enterprise` package ([plans](https://epilabs.org/plans)): people approve on
 their own phone or laptop, or with a key file.
 
