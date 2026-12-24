@@ -19,8 +19,9 @@ import indexnow  # noqa: E402
 def test_the_key_is_on_the_website() -> None:
     # The search engine reads this file to see that the sender runs the site.
     for folder in ("website", "site"):
-        assert (ROOT / folder / f"{indexnow.KEY}.txt").read_text(encoding="utf-8").strip() == indexnow.KEY
-    assert re.fullmatch(r"[0-9a-f]{32}", indexnow.KEY)
+        keys = [file for file in (ROOT / folder).glob("*.txt") if re.fullmatch(r"[0-9a-f]{32}", file.stem)]
+        assert [file.stem for file in keys] == [indexnow.KEY]
+        assert keys[0].read_text(encoding="utf-8").strip() == indexnow.KEY
 
 
 def test_every_page_in_the_sitemap_has_a_file() -> None:

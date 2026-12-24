@@ -9,8 +9,8 @@ reads the sitemap.
     python scripts/indexnow.py --all              # every page in the sitemap
     ... --dry-run                                 # only list them
 
-The key is public on purpose: the same text is a file on the website, which
-proves that whoever sends the list also runs the site.
+The key is public on purpose: it is the name of a text file on the website, and
+that file shows that whoever sends the list also runs the site.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 HOST = "epilabs.org"
-KEY = "e91b7c4a2d8f4e6193b5c7a1d2e4f608"
+KEY = next(file.stem for file in SITE.glob("*.txt") if re.fullmatch(r"[0-9a-f]{32}", file.stem))
 ENDPOINT = "https://api.indexnow.org/indexnow"
 
 

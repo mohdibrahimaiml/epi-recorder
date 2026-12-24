@@ -34,3 +34,8 @@ afb716cc2265e0ca4b9ce5282f1f171b5b5273a0:website/.well-known/epi-witness-key.jso
 881578fa76fe6b9a9738dfa1b205a51223fbc0c1:site/.well-known/epi-witness-key.json:generic-api-key:3
 881578fa76fe6b9a9738dfa1b205a51223fbc0c1:verify_portal/static/.well-known/epi-witness-key.json:generic-api-key:3
 881578fa76fe6b9a9738dfa1b205a51223fbc0c1:website/.well-known/epi-witness-key.json:generic-api-key:3
+
+# The IndexNow key. It is public: it is the name of a text file on epilabs.org,
+# where search engines read it. scripts/indexnow.py now takes it from that file,
+# so only the commit that first added the script needs listing.
+d4902395e944578d7bab65cc87cdf90271a8f5db:scripts/indexnow.py:generic-api-key:30
