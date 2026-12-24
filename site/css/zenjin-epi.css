@@ -1113,6 +1113,14 @@ main dd a:not([class]) {
   mask-image: linear-gradient(270deg, transparent 0%, rgba(0,0,0,0.2) 8%, rgba(0,0,0,0.65) 20%, rgba(0,0,0,0.92) 36%, #000 48%);
 }
 
+/* On a phone the picture starts below the text: no hard edge there. */
+@media (max-width: 63.99rem) {
+  .z-hero-art-mask {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+  }
+}
+
 .z-hero-art-mask img {
   width: 100%;
   height: 100%;

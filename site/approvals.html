@@ -200,7 +200,7 @@
           </div>
           <div class="z-tri-grid">
             <div class="z-tri-card"><h3 class="z-h3-card">1. People decide</h3><p class="z-body" style="margin-top:0.6rem">The right person sees the question, the AI&rsquo;s reasons and the documents. They can correct a value. They sign with Face ID, a fingerprint or a PIN.</p></div>
-            <div class="z-tri-card"><h3 class="z-h3-card">2. You get a number</h3><p class="z-body" style="margin-top:0.6rem">Now and then a planted mistake comes along: one the AI really made, or an old decision with one value changed. Who sees it? That and every correction give you: &ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; The first number comes after about 50 decisions.</p></div>
+            <div class="z-tri-card"><h3 class="z-h3-card">2. You get a number</h3><p class="z-body" style="margin-top:0.6rem">Now and then a planted mistake comes along: one the AI really made, or an old decision with one value changed. Who sees it? That and every correction give you: &ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; With two or more people who decide, the first number comes after about 50 decisions.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">3. People sign the limits</h3><p class="z-body" style="margin-top:0.6rem">Refunds up to 200 euros, 60 a day, for 90 days. They see the numbers, and what it costs if a whole day goes wrong.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">4. Everything else still asks</h3><p class="z-body" style="margin-top:0.6rem">A higher amount, another currency, one too many today: it goes to a person, as before.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">5. It stays watched</h3><p class="z-body" style="margin-top:0.6rem">1 in 20 still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and people decide again.</p></div>
@@ -247,7 +247,7 @@
         </section>
 
         <section class="ap-part" aria-labelledby="ap-start">
-          <h2 id="ap-start" class="z-h2">One command, one line of code</h2>
+          <h2 id="ap-start" class="z-h2">One command, a few lines of code</h2>
           <div class="ap-two">
             <div>
               <h3 class="z-h3-card">Start it on your server</h3>
@@ -257,11 +257,16 @@
             </div>
             <div>
               <h3 class="z-h3-card">Let your AI ask first</h3>
-              <pre tabindex="0">@needs_approval("Refund a customer",
+              <pre tabindex="0">def facts(order_id, amount):  # from your own system
+    paid = shop.order(order_id).paid
+    return {"because": [f"The customer paid {paid} EUR"]}
+
+@needs_approval("Refund a customer",
                 when=lambda amount, **_: amount &gt; 100,
-                change=["amount"])
+                change=["amount"], details=facts)
 def refund(order_id, amount):
     ...  # runs only after a person approved it</pre>
+              <p class="z-body" style="margin-top:0.9rem">The fact is what the person compares the AI&rsquo;s value with. Without one, nobody can see a mistake, planted or real. Documents work too.</p>
               <p class="z-body" style="margin-top:0.9rem">If the person changes the amount, it runs with their amount. If they say no, or nobody answers in time, it never runs. Not Python? Two web requests do the same.</p>
             </div>
           </div>
