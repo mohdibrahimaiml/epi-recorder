@@ -1,7 +1,7 @@
 # Known Limitations
 
 Current release line: **4.12.13**.
-Published on PyPI: **4.12.12** (23 Dec 2026, UTC); **4.12.13 publish pending**.
+Published on PyPI: **4.12.13** (24 Dec 2026, UTC).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -363,8 +363,8 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.12.13**, published on PyPI: **4.12.12** (23 Dec
-2026, UTC); **4.12.13 publish pending**, through **Trusted Publishing**. Both files carry **PEP 740
+Current release line: **4.12.13**, published on PyPI: **4.12.13** (24 Dec
+2026, UTC), through **Trusted Publishing**. Both files carry **PEP 740
 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
 (HTTP 200). The `v4.11.0` tag was created by the Cut release workflow and is
@@ -655,7 +655,7 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
-2026-12-24 — approvals count only for their signer and for the action the person saw (4.12.13). Versions 4.12.8 to 4.12.12 could show an approval that was not one.
+2026-12-24 — approvals count only for their signer and for the action the person saw (4.12.13). Versions 4.10.0 to 4.12.12 could show an approval that was not one.
 2026-12-23 — standard UUIDs are no longer redacted as card or Aadhaar numbers (4.12.12).
 2026-12-23 — card-number redaction uses the Luhn checksum for bare numbers (4.12.11); both remaining kinds of mistake documented.
 2026-10-22 — red-team F-01/F-02: display layer bound to the signed `file_manifest`; viewer no longer paints a verdict it cannot support. Red-team F-13: `--policy strict` FAILs a file with no step hash chain.
