@@ -6,7 +6,7 @@ This guide is for teams that need durable evidence for AI workflows.
 
 It is not legal advice. EPI does not guarantee regulatory compliance, regulator approval, or suitability for a specific legal duty. Use it as evidence workflow infrastructure and review the final process with legal counsel.
 
-For human oversight (articles 14 and 26), read the [guide on our website](https://epilabs.org/guides/eu-ai-act/): what the two articles ask, sentence by sentence, and what you can show for each.
+For human oversight (articles 14 and 26), read the [guide on our website](https://epilabs.org/guides/eu-ai-act/): what the two articles ask, point by point, and what you can show for each.
 
 There is no article-by-article “compliance matrix” in this repo. Annex IV support is **templates you fill**: [ANNEX-IV.md](./ANNEX-IV.md).
 
