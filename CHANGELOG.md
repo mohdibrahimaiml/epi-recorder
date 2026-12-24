@@ -4,6 +4,8 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.0] - 2026-12-24
+
 4.13 checks approvals that were signed on a phone or laptop, and what an AI did alone under a signed permission. Asking people for their approval is now a product of its own, [EPI Approvals](https://epilabs.org/approvals). Recording and checking stay free, and files sealed by earlier versions verify as with 4.12.13.
 
 ### Added

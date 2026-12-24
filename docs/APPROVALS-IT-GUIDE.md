@@ -1,6 +1,6 @@
 # EPI Approvals: guide for IT, security and privacy
 
-**Product version:** 4.12.13 of `epi-recorder`, 1.4 of EPI Approvals. The same guide comes with
+**Product version:** 4.13.0 of `epi-recorder`, 1.4 of EPI Approvals. The same guide comes with
 the product. Short answers for a questionnaire, also as a file:
 [epilabs.org/security](https://epilabs.org/security).
 

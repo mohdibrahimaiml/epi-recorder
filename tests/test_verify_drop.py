@@ -228,3 +228,46 @@ def test_a_human_approved_file_is_not_reported_as_tampered(site, browser) -> Non
         assert "Human approval" in text or "APPROVED" in text, text[:800]
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("start", ["?demo=approval", "button"])
+def test_change_one_byte_really_breaks_the_loaded_file(site, browser, start) -> None:
+    """The page says the checker rejected the changed file, so it must have.
+
+    It used to change byte 200. In a file without a built-in viewer, which is
+    what the recorder makes by default, that is a zip field nobody reads: the
+    page said "rejected" beside "hasn't been changed since it was sealed".
+    """
+    pg = browser.new_page()
+    try:
+        pg.goto(site + "/verify/" + (start if start.startswith("?") else ""))
+        if start == "button":
+            pg.click("#loadSampleValidBtn")
+        pg.wait_for_selector("text=hasn't been changed since it was sealed", timeout=15000)
+        pg.click("#tamperLoadedFileBtn")
+        pg.wait_for_selector("text=/changed after (it was sealed|sealing)/", timeout=15000)
+        assert pg.locator("text=hasn't been changed since it was sealed").count() == 0
+        assert "Flipped 1 byte" in pg.inner_text("#tamperLabStatus")
+        pg.click("#restoreLoadedFileBtn")
+        pg.wait_for_selector("text=hasn't been changed since it was sealed", timeout=15000)
+    finally:
+        pg.close()
+
+
+def test_the_demo_link_shows_a_signed_decision_and_loads_nothing_else(site, browser) -> None:
+    """/approvals links to one signed decision. An address in the link is never loaded."""
+    pg = browser.new_page()
+    asked: list[str] = []
+    pg.on("request", lambda request: asked.append(request.url))
+    try:
+        pg.goto(site + "/verify/?demo=approval")
+        pg.wait_for_selector("text=Tom Becker approved with changes", timeout=15000)
+        shown = pg.inner_text("main")
+        assert "opened 1 of 1 documents" in shown and "Then it ran." in shown
+        for other in ("?demo=https://example.com/x.epi", "?demo=approval-x", "?demo=../../x"):
+            asked.clear()
+            pg.goto(site + "/verify/" + other)
+            pg.wait_for_timeout(500)
+            assert not [url for url in asked if url.split("?")[0].endswith(".epi")], other
+    finally:
+        pg.close()

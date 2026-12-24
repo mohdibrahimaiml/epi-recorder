@@ -1,6 +1,6 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.12.13. Old files still verify — this page says what
+**Product version:** 4.13.0. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
@@ -18,7 +18,8 @@ section below too.
   With `epi-enterprise` 1.4 installed they work as before, under the same names, and
   the import `from epi_recorder.trust import ApprovalGate` does not change.
 - **4.12.13 still has them.** Stay on it if you want to ask and sign without the package.
-  Do not stay on 4.12.12 or earlier: they can count a false approval.
+  Do not stay on 4.12.12 or earlier: they can count a false approval. New fixes go into
+  4.13 ([supported versions](../SECURITY.md)).
 - **A policy still protects without the package.** A rule that needs approval raises,
   and the action does not run.
 - **The old in-memory gate is gone** (`ApprovalTicket`, `ApprovalRequiredError`,

@@ -40,8 +40,8 @@ repository, if it is enabled.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 4.12.x  | ✅ Active support  |
-| < 4.12  | ❌ No longer supported |
+| 4.13.x  | ✅ Active support  |
+| < 4.13  | ❌ No longer supported |
 
 ## 🔐 Security Features
 
