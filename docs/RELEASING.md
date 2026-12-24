@@ -13,11 +13,11 @@ the published wheel holds exactly the files that were tested. The SBOM and
 `epi-recorder-mcp-4.13.0.mcpb` are attached, and the MCP Registry lists 4.13.0
 as latest with a bundle SHA-256 that matches the release asset. The user journey
 passed against PyPI 4.13.0 (`install=pypi`) on Ubuntu, Windows and macOS. The
-Windows installer was still building when this was written; check the release
-page for `epi-setup-4.13.0.exe`. Order: this release first, then
-`epi-enterprise` 1.4.0 and EPI Cloud, then the new website, because its trial
-buttons need both. A private check that starts right after the upload can still
-get the old package list from PyPI; run it again a few minutes later.
+Windows installer `epi-setup-4.13.0.exe` is attached with `SHA256SUMS.txt` and
+the Sigstore bundles of both. `epi-enterprise` 1.4.0 and EPI Cloud followed the
+same day, then the new website, because its trial buttons need both. A private
+check that starts right after the upload can still get the old package list from
+PyPI; run it again a few minutes later.
 
 **4.12.13 status (24 Dec 2026): published.** Security release: an approval
 counts only for the person who signed it and for the action they saw (#480).
