@@ -3316,29 +3316,31 @@ def doctor(
 
 
 # Entry point for CLI
+_ENTERPRISE = "the licensed epi-enterprise package (Growth, Enterprise and the full engagement)"
+_APPROVALS = "EPI Approvals, part of the licensed epi-enterprise package (every paid plan, 14 days free)"
 PAID_COMMANDS: dict[str, str] = {
     # A command that moved into the paid package explains itself instead of
     # disappearing behind Click's bare "No such command". When the
     # epi-enterprise plugin is installed the real command is registered and
     # this hook never fires.
-    "enterprise": "the licensed epi-enterprise package",
-    "gateway": "the licensed epi-enterprise package",
-    "connect": "the licensed epi-enterprise package",
-    "integrate": "the licensed epi-enterprise package",
-    "debug": "the licensed epi-enterprise package",
-    "analyze": "the licensed epi-enterprise package",
-    "export-summary": "the licensed epi-enterprise package",
-    "audit": "the licensed epi-enterprise package",
-    "annex": "the licensed epi-enterprise package",
-    "notify": "the licensed epi-enterprise package",
-    "chat": "the licensed epi-enterprise package",
+    "enterprise": _ENTERPRISE,
+    "gateway": _ENTERPRISE,
+    "connect": _ENTERPRISE,
+    "integrate": _ENTERPRISE,
+    "debug": _ENTERPRISE,
+    "analyze": _ENTERPRISE,
+    "export-summary": _ENTERPRISE,
+    "audit": _ENTERPRISE,
+    "annex": _ENTERPRISE,
+    "notify": _ENTERPRISE,
+    "chat": _ENTERPRISE,
     # Asking people and signing their answers. Checking the answers stays free.
-    "approvals": "EPI Approvals, part of the licensed epi-enterprise package",
-    "approval": "EPI Approvals, part of the licensed epi-enterprise package",
-    "oversight": "EPI Approvals, part of the licensed epi-enterprise package",
+    "approvals": _APPROVALS,
+    "approval": _APPROVALS,
+    "oversight": _APPROVALS,
 }
 
-PAID_COMMAND_HINT = "is in {plan} (Growth, Enterprise and the full engagement). See https://epilabs.org/plans"
+PAID_COMMAND_HINT = "is in {plan}. See https://epilabs.org/plans"
 
 
 def _registered_names() -> set[str]:

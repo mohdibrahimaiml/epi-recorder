@@ -1,6 +1,6 @@
 # EPI - enterprise briefing (v4.12.13)
 
-**Product:** `epi-recorder` (open source) + optional **EPI Cloud** (Free, Startup, Growth and Enterprise plans) + public site **epilabs.org**.  
+**Product:** `epi-recorder` (open source) + **EPI Approvals** (paid, on the customer's own server) + optional **EPI Cloud** (Free, Startup, Growth and Enterprise plans) + public site **epilabs.org**.  
 **Container:** EPI Evidence Format (see [spec/EPI-SPEC.md](./spec/EPI-SPEC.md)).  
 **Name:** EPI = **Evidence Packaged Infrastructure**.
 
@@ -136,7 +136,7 @@ Then create a **customer-scoped** share/trust link on the Cloud dashboard. The r
 
 Witness receipts are hash-only. Full files in the Evidence Room are only what the vendor uploaded. Customer-bucket credentials never go to EPI Cloud ([STORAGE.md](./STORAGE.md), [CLOUD.md](./CLOUD.md)).
 
-Free Cloud plan: **1 customer relationship, 10 stored files a year, 30 days of storage, one 7-day share link**. Startup ($500/month or $5,000/year): 3 customers / 1,000 files a year / kept while subscribed. Growth ($2,000/month or $20,000/year): 15 customers / 10,000 files a year / kept while subscribed. Enterprise: as agreed. Verification is not metered. Startup and Growth are bought by card in the Cloud dashboard, or by invoice on request.
+Free Cloud plan: **1 customer relationship, 10 stored files a year, 30 days of storage, one 7-day share link**. Startup ($500/month or $5,000/year): EPI Approvals for one company / 3 customers / 1,000 files a year / kept while subscribed. Growth ($2,000/month or $20,000/year): the gateway, adapters and guardrails too / 15 customers / 10,000 files a year / kept while subscribed. Enterprise: as agreed. Verification is not metered. Startup and Growth are bought by card in the Cloud dashboard, or by invoice on request.
 
 ---
 

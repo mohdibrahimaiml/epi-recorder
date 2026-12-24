@@ -4,7 +4,6 @@
 <!-- mcp-name: io.github.mohdibrahimaiml/epi-recorder-mcp -->
 
 # Decision records for AI agents
-
 ### One sealed record per AI decision: what the model saw, what it decided and why, which model answered, and who approved it. Your customer can check it offline, without trusting you or us.
 
 Record what an AI agent saw, decided, and why — inputs, tool calls, model version (OpenAI, Anthropic, LangChain, MCP), and human approvals. Go beyond internal AI observability logs: seal each decision into a signed `.epi` artifact (SHA-256, Ed25519, optional RFC 3161 timestamp) for independent [AI auditability](https://epilabs.org/ai-auditability/) and [explainability](https://epilabs.org/ai-explainability/) with no account or server.
@@ -18,6 +17,8 @@ Record what an AI agent saw, decided, and why — inputs, tool calls, model vers
 pip install epi-recorder
 epi demo --no-browser    # record → seal → verify, no API key
 ```
+
+**Do people approve everything your AI does, or does it already act alone?** [EPI Approvals](https://epilabs.org/approvals) shows how often it is wrong, and lets the people responsible sign what it may do alone. Paid, on your own server, [14 days free](https://cloud.epilabs.org/approvals). Recording and checking, in this repository, stay free.
 
 **Here for the MCP server?** Claude Desktop: open `epi-recorder-mcp-<version>.mcpb` from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7). Any MCP client: paste `{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}` into its settings (Claude Desktop, Cursor, VS Code) and it fetches EPI from PyPI itself ([details](#use-it-from-an-mcp-client)).
 
@@ -44,11 +45,11 @@ Release **v4.12.13** — [what changed](https://github.com/mohdibrahimaiml/epi-r
 
 ## Who this is for
 
-AI vendors selling decision-making agents into **insurance, lending and banking**, and the
-carriers, banks and auditors reviewing them. The question that stalls every review is: *"For claim
-4471, what did the model see, decide, why, which version answered, and who overrode it?"* Logs do
-not answer it and a vendor dashboard is what the reviewer trusts least. EPI answers with **one file
-per decision** that leaves your platform and is checkable by the party who does not trust you.
+Anyone whose AI makes or prepares decisions: companies that **run it**, vendors that **sell it**, and
+the customers and auditors who check both. They all get the same question: *"For claim 4471, what did
+the model see, decide, why, which version answered, and who overrode it?"* Logs do not answer it, and
+your own dashboard is what a reviewer trusts least. EPI answers with **one file per decision** that
+leaves your platform and is checkable by the party who does not trust you.
 
 ## 60-second path
 
@@ -231,11 +232,11 @@ repository (Apache-2.0 from 4.10.0; MIT up to 4.9.0): the `.epi` format, `epi ve
 of a person's approval, the viewer, the recorder, the customer-side witness (`epi witness serve` /
 `report`), the policy engine, `epi approvers`, `epi review`, `epi org bundle`, every offline check.
 
-**Paid, and not in this repository:** *EPI Approvals* (people approve what your AI does, and each new
-version of it, on their own phone; the report of who approved what), *EPI Enterprise* (`epi audit`,
-`epi annex`, `epi notify`, `epi chat`, the team gateway and `epi connect`, the framework adapters
-beyond LangChain, regulatory mappings) and *EPI Cloud* (hosted witnessing, trust pages, retention, team
-review). The Cloud client and witness protocol stay open so anyone can build a compatible service.
+**Paid, and not in this repository:** *EPI Approvals* (people approve what your AI does and each new
+version of it, on their phone; how far you can trust it, and signed limits for what it does alone),
+*EPI Enterprise* (`epi audit`, `epi annex`, `epi notify`, `epi chat`, the team gateway and `epi connect`,
+the framework adapters beyond LangChain, regulatory mappings) and *EPI Cloud* (hosted witnessing, trust
+pages, retention, team review). The Cloud client and witness protocol stay open so anyone can build a compatible service.
 
 **The promise that makes the file worth anything:** `epi verify` will never require an account, a
 licence, a server or a network connection. `scripts/audit_wheel.py` and
@@ -252,9 +253,8 @@ epi cloud login     # device code; nothing secret to copy
 epi demo            # record, seal, upload for that customer
 ```
 
-Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **Startup is $500 a month**: 3 customer relationships, 1,000 files a year, every decision independently witnessed, and setup help for one workflow. Growth is $2,000 a month. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly. [Compare plans](https://epilabs.org/plans). Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
-Recording and verification never depend on Cloud.
-Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
+Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **Startup is $500 a month**: [EPI Approvals](https://epilabs.org/approvals) for your whole company, 3 customer relationships, 1,000 files a year, every decision independently witnessed, and setup help for one workflow. Growth is $2,000 a month and adds the gateway, the framework adapters and the guardrails. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly. [Compare plans](https://epilabs.org/plans). Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
+Recording and verification never depend on Cloud. Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
 `epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. Without `--yes` it only lists the files and exits 0; with `--yes` it deletes them. It never deletes keys, trust pins, the seal ledger, witness state or configuration.
 
 ## Security defaults

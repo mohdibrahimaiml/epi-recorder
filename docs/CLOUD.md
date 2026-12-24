@@ -54,6 +54,10 @@ relationship**, not per AI agent: agents are fair use on every plan.
 | Growth | $2,000 / month or $20,000 / year | 15 (more by agreement) | every decision | 10,000 / year | kept while subscribed | card in the dashboard, or invoice |
 | Enterprise | from $40,000 / year | unlimited | every decision | custom | custom | annual contract |
 
+Every paid plan also includes [EPI Approvals](https://epilabs.org/approvals) for
+one company, which runs on the company's own server. Growth and Enterprise add
+the team gateway, the framework adapters and the guardrails.
+
 The hosted witness (EPI Cloud acting as the independent third party) is part
 of the paid plans. A Free workspace's witness reports are refused with HTTP
 402 `plan_required`; the CLI keeps them queued on that computer and delivers
