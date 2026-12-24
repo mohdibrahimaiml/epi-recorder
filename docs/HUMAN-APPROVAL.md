@@ -310,6 +310,34 @@ What the report can say, when something is wrong:
 `TEST DECISION (no action)` is a planted test, a made-up request a company uses to see
 whether its people really look.
 
+### When nobody has to look at each one
+
+A company can sign a **permission**: this software may do this one kind of action alone,
+inside written limits, until a date. It is an ordinary signed request with the tool name
+`epi.permission`, so it is checked like any other approval. An action done under it names
+it (`"permission": "<its request id>"`), and `epi verify` compares the two itself:
+
+| The permission says | The action is covered only if |
+|---|---|
+| `action` | it is that action |
+| `at_most: {"amount": 500}` | the value is a number from 0 to 500 |
+| `only: {"currency": ["EUR"]}` | the value is one of these, of the same kind |
+| `any_value: ["order"]` | these are the only other values there are |
+| `ai_version` | the request names the same version of the AI |
+| `expires_at` | the request was made before then |
+
+If several people have to approve the action, at least as many must have signed the
+permission: one person cannot sign away a rule for two.
+
+One value more, one unknown value, a hidden value, another version, a permission that is
+unsigned, changed, signed too late or already stopped (`approval.ended`): the action is
+`ACTION WITHOUT APPROVAL`. The company's own rule `always_a_person` cannot be covered at all.
+
+The result is `DONE BY THE AI ALONE (no person saw it)`, with the name of who signed the
+permission. **It is never called approved**, and `--require-pre-action-approval` fails on it:
+that flag asks for a person on every action. The daily maximum and the share that still
+goes to a person are part of what was signed, but one file cannot show whether they were kept.
+
 ---
 
 ## What an approval does NOT prove

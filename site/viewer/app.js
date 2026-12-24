@@ -268,13 +268,17 @@ function summarizeStep(step) {
       }
 
       case 'approval.executed':
-        return c.auto ? 'Ran without a person (auto-approve was on)' : 'The approved action ran';
+        if (c.auto) return 'Ran without a person (auto-approve was on)';
+        return c.permission ? 'The AI did this alone, under a signed permission' : 'The approved action ran';
 
       case 'approval.blocked':
         return `Nothing ran: ${trunc(c.reason || 'it was stopped', 180)}`;
 
       case 'approval.args_mismatch':
         return 'Nothing ran: the values changed after the approval';
+
+      case 'approval.ended':
+        return `The permission to act alone was stopped: ${trunc(c.reason || 'no reason given', 160)}`;
 
       case 'approval.check':
         return `Planted test, to see if the person looks. What was wrong: ${trunc(c.what_was_wrong || 'not written down', 160)}`;
@@ -1790,6 +1794,9 @@ function decisionTime(seconds) {
   return total < 60 ? `${total}s` : `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
 }
 
+/** A person allows the AI to do one kind of action alone, inside written limits. */
+const PERMISSION_TOOL = 'epi.permission';
+
 /** Every request in the steps, with the answers to it and what happened next. */
 function decisionsOf(steps) {
   const found = new Map();
@@ -1797,12 +1804,16 @@ function decisionsOf(steps) {
     const kind = step.kind || '';
     const c = step.content || {};
     if (kind === 'approval.request' && c.request_id && !found.has(c.request_id)) {
-      found.set(c.request_id, { id: c.request_id, request: c, answers: [], ran: null, stopped: null, test: null });
+      found.set(c.request_id, { id: c.request_id, request: c, answers: [], ran: null, stopped: null, test: null, ended: null });
     }
     const item = found.get(c.request_id);
     if (!item) return;
-    if (kind === 'approval.response') item.answers.push(c.response || {});
-    else if (kind === 'approval.executed') item.ran = c;
+    if (kind === 'approval.response') {
+      // A permission is written next to every action it covers: show it once.
+      const again = item.request.tool === PERMISSION_TOOL && item.answers.some((a) => a.signature === (c.response || {}).signature);
+      if (!again) item.answers.push(c.response || {});
+    } else if (kind === 'approval.executed') item.ran = c;
+    else if (kind === 'approval.ended') item.ended = c;
     else if (kind === 'approval.blocked') item.stopped = c;
     else if (kind === 'approval.args_mismatch') item.stopped = { reason: 'the values changed after the approval' };
     else if (kind === 'approval.check') item.test = c;
@@ -1816,7 +1827,10 @@ const DECISION_CHECKS = {
   approved_before_action_hash_chain_only: ['pass', 'Signed by a person you trust, before the action ran'],
   blocked_before_action: ['pass', 'Nothing ran'],
   planted_check: ['pass', 'A planted test, sealed as one from the start'],
+  signed_permission: ['pass', 'Signed by a person you trust'],
+  allowed_by_permission: ['pass', 'A signed permission in this file covers it. No person saw this one'],
   unknown_approver: ['warn', 'The signature matches its key, but you have not confirmed whose key it is'],
+  allowed_by_unknown_approver: ['warn', 'No person saw this one. You have not confirmed whose key signed the permission for it'],
 };
 
 /** § 3  Who decided what. Everything here is set as text, never as HTML. */
@@ -1833,7 +1847,10 @@ function renderDecisions(caseData, context) {
     return node;
   };
   const row = (name, ...inside) => el('div', 'dec-row', el('div', 'dec-name', name), el('div', 'dec-value', ...inside));
-  const text = (v) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const text = (v) => {
+    if (Array.isArray(v)) return v.map(text).join(', ');
+    return v !== null && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${text(x)}`).join('; ') : String(v);
+  };
 
   const checked = context && context.authoritative && context.pre_action && Array.isArray(context.pre_action.requests)
     ? new Map(context.pre_action.requests.map((r) => [r.request_id, r])) : null;
@@ -1841,15 +1858,20 @@ function renderDecisions(caseData, context) {
     ? 'Checked on this computer with the free epi tool.'
     : 'What the file says. This page travels inside the file, so it cannot check the signatures itself: run epi verify <file>.epi';
 
+  const found = new Map(items.map((item) => [item.id, item]));
   list.textContent = '';
   items.forEach((item) => {
     const { request, answers } = item;
     const shown = request.review || {};
     const said = answers.map((a) => a.decision);
+    const permission = request.tool === PERMISSION_TOOL;
+    const alone = !answers.length && item.ran && item.ran.permission ? found.get(item.ran.permission) : null;
     const outcome = item.test ? 'PLANTED TEST'
       : said.includes('deny') ? 'REFUSED'
-        : !answers.length ? 'NOBODY ANSWERED'
-          : said.includes('change') ? 'APPROVED WITH CHANGES' : 'APPROVED';
+        : alone ? 'DONE BY THE AI ALONE'
+          : !answers.length ? 'NOBODY ANSWERED'
+            : permission ? 'PERMISSION TO ACT ALONE'
+              : said.includes('change') ? 'APPROVED WITH CHANGES' : 'APPROVED';
     const body = el('div', 'dec-body');
 
     if (shown.about) body.append(row('About', shown.about));
@@ -1895,8 +1917,18 @@ function renderDecisions(caseData, context) {
     if (item.test) body.append(row('What was wrong', item.test.what_was_wrong || 'not written down'));
     const ran = item.ran && item.ran.auto ? 'It ran without a person: auto-approve was on.'
       : said.includes('deny') ? 'It ran anyway.' : 'It ran.';
-    body.append(row('Then', item.ran ? ran
-      : `Nothing ran${item.stopped && item.stopped.reason ? `: ${item.stopped.reason}` : '.'}`));
+    if (alone) {
+      const by = alone.answers.map((a) => a.approver || 'Someone').join(' and ');
+      body.append(row('Who decided', `No person saw this one. ${by} signed a permission for the AI to do it alone.`));
+    }
+    if (permission) {
+      body.append(row('Ends', request.expires_at ? fmtDate(request.expires_at) : 'not written down'));
+      if (item.ended) body.append(row('Stopped', item.ended.reason || 'no reason given'));
+    }
+    if (!permission || item.ran || item.stopped) {
+      body.append(row('Then', item.ran ? ran
+        : `Nothing ran${item.stopped && item.stopped.reason ? `: ${item.stopped.reason}` : '.'}`));
+    }
 
     const result = checked && checked.get(item.id);
     if (checked) {

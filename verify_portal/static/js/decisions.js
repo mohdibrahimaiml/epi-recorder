@@ -12,6 +12,8 @@
   'use strict';
 
   var utf8 = new TextEncoder();
+  // A person allows the AI to do one kind of action alone, inside written limits.
+  var PERMISSION_TOOL = 'epi.permission';
   var REQUEST_FIELDS = ['version', 'request_id', 'nonce', 'workflow_id', 'agent_host', 'tool', 'args_digest',
     'args_display', 'redacted_fields', 'context_digest', 'vendor_description', 'release_ref', 'requested_at',
     'expires_at', 'producer_public_key'];
@@ -184,8 +186,42 @@
     return null;
   }
 
+  /** Why this permission does not cover this request, or null. */
+  function permissionProblem(permission, request) {
+    var terms = permission.args_display || {}, shown = request.args_display || {}, review = request.review || {};
+    var atMost = terms.at_most || {}, only = terms.only || {};
+    if (permission.tool !== PERMISSION_TOOL || list(permission.redacted_fields).length) return 'it cannot be read';
+    if ((review.rules || {}).always_a_person) return 'a person always has to decide this one';
+    if ((review.approvals_needed || 1) > ((permission.review || {}).approvals_needed || 1)) return review.approvals_needed + ' people decide each of these, and fewer had to sign it';
+    if (request.tool !== terms.action) return 'it is for another action';
+    if (terms.ai_version && review.model !== terms.ai_version) return 'it is for another version of the AI';
+    if (list(request.redacted_fields).length) return 'there are hidden values, so nobody can check the limits';
+    var named = new Set(Object.keys(atMost).concat(Object.keys(only), list(terms.any_value))), names = Object.keys(shown);
+    if (named.size !== names.length || names.some(function (n) { return !named.has(n); })) return 'there are other values than it names';
+    var over = Object.keys(atMost).find(function (n) {
+      return typeof shown[n] !== 'number' || typeof atMost[n] !== 'number' || !(shown[n] >= 0 && shown[n] <= atMost[n]);
+    });
+    if (over !== undefined) return over + ' is outside its limit';
+    var other = Object.keys(only).find(function (n) {
+      return ['string', 'boolean'].indexOf(typeof shown[n]) < 0 || list(only[n]).indexOf(shown[n]) < 0;
+    });
+    if (other !== undefined) return other + ' is not one it allows';
+    return Date.parse(request.requested_at) <= Date.parse(permission.expires_at) ? null : 'it had ended';
+  }
+
+  /** It ran and no person answered, but it names the signed permission it ran under. */
+  function aloneProblem(item, run, permissions) {
+    var permission = permissions.get(run.permission);
+    if (!permission) return 'it ran without a person, and the file holds no valid signed permission for it';
+    if (permission.answers.some(function (a) { return a.at > run.at; })) return 'the permission was signed after it ran';
+    if (permission.ended && permission.ended.at < run.at) return 'the permission had already been stopped';
+    var outside = permissionProblem(permission.request, item.request);
+    if (outside) return 'the signed permission does not cover it: ' + outside;
+    return run.args_digest !== item.request.args_digest ? 'it ran with other values than the permission was checked against' : null;
+  }
+
   /** What is wrong with how the decision was used, or null. */
-  async function useProblem(item) {
+  async function useProblem(item, permissions) {
     var request = item.request, shown = request.review || {}, needed = shown.approvals_needed || 1;
     var answers = item.answers.map(function (a) { return a.body; }), run = item.runs[0] || item.call;
     if (item.repeated || item.runs.length > 1 || (needed === 1 && answers.length > 1)) return 'this request was used more than once';
@@ -195,12 +231,14 @@
       return run ? 'something ran on a planted test' : null;
     }
     if (answers.some(function (a) { return a.decision === 'deny'; })) return run ? 'a person said no and it ran anyway' : null;
-    if (!run) return item.stopped ? null : 'the file does not say what happened next';
-    if (!answers.length) return 'it ran and nobody had answered';
     var people = Math.min(
       new Set(answers.map(function (a) { return a.credential_id || a.public_key; })).size,
       new Set(answers.map(function (a) { return a.approver; })).size);
-    if (people < needed) return needed + ' people had to approve, and ' + people + ' did';
+    var few = people < needed ? needed + ' people had to approve, and ' + people + ' did' : null;
+    if (request.tool === PERMISSION_TOOL && !run && !item.stopped) return few;
+    if (!run) return item.stopped ? null : 'the file does not say what happened next';
+    if (!answers.length) return run.permission ? aloneProblem(item, run, permissions) : 'it ran and nobody had answered';
+    if (few) return few;
     if (item.answers.some(function (a) { return a.at > run.at; })) return 'it ran before it was approved';
     var changes = Object.assign.apply(null, [{}].concat(answers.map(function (a) { return a.changes || {}; })));
     var approved = filled(changes) ? await digest({ tool: request.tool, args: Object.assign({}, request.args_display, changes) }) : request.args_digest;
@@ -225,12 +263,16 @@
     }).map(function (step, at) { return { at: at, kind: step && step.kind, c: (step && step.content) || {} }; });
     var found = new Map();
     function add(id, at, request) {
-      found.set(id, { at: at, request: request, answers: [], runs: [], call: null, stopped: false, test: null, repeated: false });
+      found.set(id, { id: id, at: at, request: request, answers: [], runs: [], call: null, stopped: false, test: null, repeated: false, ended: null });
+    }
+    /** The software writes a permission next to every action it covers. That is one permission. */
+    function again(item, first, second) {
+      try { return (item.request || {}).tool === PERMISSION_TOOL && jcs(first) === jcs(second); } catch (e) { return false; }
     }
     steps.forEach(function (s) {
-      var id = String(s.c.request_id || '');
+      var id = String(s.c.request_id || ''), known = found.get(id);
       if (s.kind !== 'approval.request') return;
-      if (found.has(id)) found.get(id).repeated = true; else add(id, s.at, s.c);
+      if (!known) add(id, s.at, s.c); else if (!again(known, known.request, s.c)) known.repeated = true;
     });
     steps.forEach(function (s) {
       var id = String((s.kind === 'tool.call' ? s.c.approval_request_id : s.c.request_id) || '');
@@ -238,9 +280,11 @@
       if ((s.kind === 'approval.response' || s.kind === 'approval.executed') && id && !found.has(id)) add(id, -1, null);
       var item = found.get(id);
       if (!item) return;
-      var run = { at: s.at, args_digest: s.c.args_digest };
-      if (s.kind === 'approval.response' && s.c.response) item.answers.push({ at: s.at, body: s.c.response });
-      else if (s.kind === 'approval.executed') item.runs.push(run);
+      var run = { at: s.at, args_digest: s.c.args_digest, permission: String(s.c.permission || '') };
+      if (s.kind === 'approval.response' && s.c.response) {
+        if (!item.answers.some(function (a) { return again(item, a.body, s.c.response); })) item.answers.push({ at: s.at, body: s.c.response });
+      } else if (s.kind === 'approval.executed') item.runs.push(run);
+      else if (s.kind === 'approval.ended') item.ended = item.ended || { at: s.at, why: String(s.c.reason || 'no reason given') };
       else if (s.kind === 'approval.blocked' || s.kind === 'approval.args_mismatch') item.stopped = true;
       else if (s.kind === 'approval.check') item.test = item.test || s.c;
       else if (s.kind === 'tool.call' && s.at > item.at && !item.call) item.call = run;
@@ -257,26 +301,68 @@
     return line + (answer.reason ? ': ' + answer.reason : '');
   }
 
+  /** What a permission allows, in plain lines. The words of epi verify. */
+  function permissionLines(item) {
+    var request = item.request, terms = request.args_display || {}, atMost = terms.at_most || {}, only = terms.only || {};
+    var limits = Object.keys(atMost).map(function (n) { return n + ' up to ' + atMost[n]; })
+      .concat(Object.keys(only).map(function (n) {
+        return n + ' is ' + list(only[n]).map(function (v) { return v === true ? 'yes' : v === false ? 'no' : v; }).join(' or ');
+      }));
+    var mistakes = terms.stop_after_mistakes;
+    return [
+      (terms.software || 'The AI') + ' may do ' + (terms.action || 'this') + ' alone until ' + String(request.expires_at || '').slice(0, 10),
+      limits.length ? 'only when ' + limits.join(' and ') : 'whatever the values are',
+      limits.length && list(terms.any_value).length ? 'not limited: ' + terms.any_value.join(', ') : '',
+      terms.ai_version ? 'only this version of the AI: ' + terms.ai_version : 'the version of the AI is not checked',
+      terms.most_per_day ? 'at most ' + terms.most_per_day + ' a day' : '',
+      terms.spot_check_one_in ? '1 in ' + terms.spot_check_one_in + ', picked at random, still goes to a person' : '',
+      mistakes ? 'it ends after ' + mistakes + (mistakes === 1 ? ' mistake' : ' mistakes') + ' found that way' : '',
+      item.ended ? 'it was stopped: ' + item.ended.why : ''
+    ].filter(Boolean);
+  }
+
+  function saidNo(item) { return item.answers.some(function (a) { return a.body.decision === 'deny'; }); }
+
+  async function judged(item, permissions) {
+    var request = item.request || {}, shown = request.review || {}, bodies = item.answers.map(function (a) { return a.body; });
+    var counts = !item.test && !saidNo(item), run = item.runs[0], permission = run && permissions.get(run.permission);
+    return {
+      question: String(shown.question || (request.tool ? 'Allow ' + String(request.tool).replace(/_/g, ' ') + '?' : 'Unknown request')),
+      ran: item.runs.length > 0 || !!item.call,
+      test: item.test ? (!bodies.length ? 'nobody answered' : bodies[0].decision === 'approve' ? 'missed' : 'caught') : null,
+      // Done by the AI alone: who allowed that. Never shown as if a person had looked.
+      alone: !bodies.length && permission ? permission.answers.map(function (a) { return a.body.approver; }).join(' and ') : null,
+      permission: request.tool === PERMISSION_TOOL ? permissionLines(item) : null,
+      problem: await checked(async function () { return await requestProblem(request) || useProblem(item, permissions); }),
+      answers: await Promise.all(bodies.map(async function (answer) {
+        return {
+          line: sentence(answer),
+          problem: await checked(async function () {
+            return await signatureProblem(request, answer) || (counts ? rulesProblem(request, answer) : null);
+          })
+        };
+      }))
+    };
+  }
+
   /** Every decision in steps.jsonl: what was asked, who answered, and anything wrong. */
-  function read(text) {
-    return Promise.all(collect(text).map(async function (item) {
-      var request = item.request || {}, shown = request.review || {}, bodies = item.answers.map(function (a) { return a.body; });
-      var counts = !item.test && !bodies.some(function (a) { return a.decision === 'deny'; });
-      return {
-        question: String(shown.question || (request.tool ? 'Allow ' + String(request.tool).replace(/_/g, ' ') + '?' : 'Unknown request')),
-        ran: item.runs.length > 0 || !!item.call,
-        test: item.test ? (!bodies.length ? 'nobody answered' : bodies[0].decision === 'approve' ? 'missed' : 'caught') : null,
-        problem: await checked(async function () { return await requestProblem(request) || useProblem(item); }),
-        answers: await Promise.all(bodies.map(async function (answer) {
-          return {
-            line: sentence(answer),
-            problem: await checked(async function () {
-              return await signatureProblem(request, answer) || (counts ? rulesProblem(request, answer) : null);
-            })
-          };
-        }))
-      };
-    }));
+  async function read(text) {
+    var items = collect(text), permissions = new Map(), results = new Map();
+    // Permissions first: the actions done under one lean on what is found here.
+    var signed = items.filter(function (item) { return (item.request || {}).tool === PERMISSION_TOOL; });
+    var others = items.filter(function (item) { return signed.indexOf(item) < 0; });
+    async function judge(some) {
+      var found = await Promise.all(some.map(function (item) { return judged(item, permissions); }));
+      some.forEach(function (item, n) { results.set(item, found[n]); });
+    }
+    await judge(signed);
+    signed.forEach(function (item) {
+      var result = results.get(item);
+      var holds = !result.problem && result.answers.length && result.answers.every(function (a) { return !a.problem; });
+      if (holds && !saidNo(item) && !item.stopped && !item.runs.length) permissions.set(item.id, item);
+    });
+    await judge(others);
+    return items.map(function (item) { return results.get(item); });
   }
 
   global.epiDecisions = { read: read };

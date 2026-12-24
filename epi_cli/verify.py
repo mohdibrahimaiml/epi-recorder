@@ -896,6 +896,8 @@ _PRE_ACTION_CLEAN = (
     "approved_before_action",
     "blocked_before_action",
     "planted_check",
+    "signed_permission",
+    "allowed_by_permission",
     "not_used",
 )
 
@@ -910,6 +912,9 @@ _PRE_ACTION_LABELS = {
     "approvals_missing": "NOT ENOUGH PEOPLE APPROVED",
     "review_rules_not_met": "APPROVED WITHOUT THE REQUIRED REVIEW",
     "planted_check": "TEST DECISION (no action)",
+    "signed_permission": "SIGNED PERMISSION FOR THE AI TO ACT ALONE",
+    "allowed_by_permission": "DONE BY THE AI ALONE (no person saw it)",
+    "allowed_by_unknown_approver": "DONE BY THE AI ALONE (permission not confirmed yet)",
     "args_changed_after_approval": "ARGS CHANGED AFTER APPROVAL",
     "approval_expired": "APPROVAL EXPIRED",
     "approval_reused": "APPROVAL REUSED",
@@ -945,7 +950,7 @@ def _short_pre_action_line(info: dict) -> str | None:
         if status == "approved_before_action":
             how = "approved with changes" if changed else "approved"
             return f"Approval: {who} {how} before it ran"
-        if status in ("blocked_before_action", "planted_check") and item.get("findings"):
+        if status in ("blocked_before_action", "planted_check", "allowed_by_permission") and item.get("findings"):
             return f"Approval: {item['findings'][0]}"
         label = _PRE_ACTION_LABELS.get(status, status)
         return f"Approval: {label}" + (f" ({who})" if who else "")
@@ -957,6 +962,9 @@ def _short_pre_action_line(info: dict) -> str | None:
         "approved_before_action": "approved before the action",
         "blocked_before_action": "stopped, nothing ran",
         "planted_check": "planted as a test",
+        "signed_permission": "signed permission for the AI to act alone",
+        "allowed_by_permission": "done by the AI alone, no person saw it",
+        "allowed_by_unknown_approver": "done by the AI alone, under a permission you have not confirmed yet",
         "unknown_approver": "signed by people not on your trusted list yet",
     }
     parts = [
@@ -1015,8 +1023,10 @@ def _format_pre_action_lines(info: dict) -> list[str]:
             )
             lines.append(f"  [dim]                {_rich_escape(how)}[/dim]")
         else:
-            # Nobody answered and nothing ran: there is no approver to name.
-            nobody = status == "blocked_before_action" and not item.get("approver")
+            # Nobody answered: there is no approver to name.
+            nobody = status in (
+                "blocked_before_action", "allowed_by_permission", "allowed_by_unknown_approver"
+            ) and not item.get("approver")
             who = "" if nobody else f" ({_rich_escape(approver)})"
             lines.append(f"  [{color}]- Pre-action:  {_rich_escape(label)}{who}[/{color}]")
         lines.append(
@@ -2965,7 +2975,7 @@ def verify_command(
         _pre_chain_only = [
             item
             for item in _pre_requests
-            if item.get("status") == "approved_before_action"
+            if item.get("status") in ("approved_before_action", "allowed_by_permission")
             and not item.get("independent")
         ]
         # The AI's own record of its own order deserves a warning. A record kept

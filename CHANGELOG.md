@@ -51,6 +51,14 @@ All notable changes to EPI Recorder are documented here.
   - that the company's own review rules were met: documents opened, minimum
     time, a reason given. The times count only if the approvals server signed them;
   - whether a planted test was caught or missed.
+- **`epi verify` checks what the AI did alone.** A company can sign a permission: this
+  software may do this one kind of action without asking, inside written limits, until
+  a date. The check compares every such action with the signed limits. A covered one is
+  shown as `DONE BY THE AI ALONE (no person saw it)`, never as approved, and
+  `--require-pre-action-approval` fails on it. An action outside the limits counts as
+  an action nobody approved. If you have not confirmed the person who signed the
+  permission yet, it says exactly that. The website and the viewer show the same. See
+  [When nobody has to look at each one](docs/HUMAN-APPROVAL.md#when-nobody-has-to-look-at-each-one).
 - `epi verify --release` and `epi release history` count an approval of a version
   that was signed on a phone or laptop.
 - `epi approvers add` accepts an approver's card, or a company's signed list of

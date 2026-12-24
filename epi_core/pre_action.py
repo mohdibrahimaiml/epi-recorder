@@ -46,6 +46,12 @@ STEP_BLOCKED = "approval.blocked"
 STEP_CHECK = "approval.check"
 STEP_ARGS_MISMATCH = "approval.args_mismatch"
 
+#: A person allows the AI to do one kind of action alone, inside written limits.
+#: That permission is itself a request, signed like any other, with this tool name.
+PERMISSION_TOOL = "epi.permission"
+#: From here on the permission counts for nothing: a mistake was found, or a person stopped it.
+STEP_ENDED = "approval.ended"
+
 WITNESS_REQUEST = "epi.approval_request"
 WITNESS_RESPONSE = "epi.approval_response"
 WITNESS_EXECUTED = "epi.approval_executed"
@@ -67,6 +73,12 @@ APPROVALS_MISSING = "approvals_missing"
 REVIEW_NOT_DONE = "review_rules_not_met"
 #: A test decision with a known mistake, planted to see whether the person catches it.
 PLANTED_CHECK = "planted_check"
+#: A signed permission. Nothing runs from it directly.
+PERMISSION = "signed_permission"
+#: No person saw this action. A signed permission in the same record covers it.
+ALLOWED = "allowed_by_permission"
+#: The same, but the reader has not confirmed yet who signed that permission.
+ALLOWED_BY_UNKNOWN = "allowed_by_unknown_approver"
 ARGS_CHANGED = "args_changed_after_approval"
 APPROVAL_EXPIRED = "approval_expired"
 APPROVAL_REUSED = "approval_reused"
@@ -77,6 +89,8 @@ EXECUTION_NOT_WITNESSED = "execution_not_witnessed"
 CHAIN_ONLY = "approved_before_action_hash_chain_only"
 BLOCKED = "blocked_before_action"
 NOT_USED = "not_used"
+
+_NOT_PINNED = "approver key is not pinned with the approver role"
 
 
 def parse_time(value: Any) -> datetime | None:
@@ -284,6 +298,69 @@ def rules_problem(request: dict[str, Any], response: dict[str, Any]) -> str | No
     return None
 
 
+def permission_problem(permission: dict[str, Any], request: dict[str, Any]) -> str | None:
+    """Why this permission does not cover this request, or ``None`` when it does.
+
+    The approvals server, the gate next to the AI and this checker share this one
+    answer. Whatever a permission does not name is for a person to decide. Who
+    signed the permission is checked separately, like any other approval.
+    """
+    terms, shown = permission.get("args_display") or {}, request.get("args_display") or {}
+    at_most, only = terms.get("at_most") or {}, terms.get("only") or {}
+    review = request.get("review") or {}
+    if permission.get("tool") != PERMISSION_TOOL or permission.get("redacted_fields"):
+        return "this is not a readable permission"
+    if (review.get("rules") or {}).get("always_a_person"):
+        return "a person always has to decide this one"
+    if _approvals_needed(request) > _approvals_needed(permission):
+        return f"{_approvals_needed(request)} people decide each of these, and fewer had to sign the permission"
+    if request.get("tool") != terms.get("action"):
+        return "the permission is for another action"
+    if terms.get("ai_version") and review.get("model") != terms["ai_version"]:
+        return "the permission is for another version of the AI"
+    if request.get("redacted_fields"):
+        return "it has hidden values, so nobody can check it against the limits"
+    if set(shown) != {*at_most, *only, *(terms.get("any_value") or [])}:
+        return "it has other values than the permission names"
+    for name, most in at_most.items():
+        value = shown[name]
+        if type(value) not in (int, float) or type(most) not in (int, float) or not 0 <= value <= most:
+            return f"{name} is outside the limit of the permission"
+    for name, known in only.items():
+        if type(shown[name]) not in (str, bool) or (type(shown[name]), shown[name]) not in [(type(k), k) for k in known]:
+            return f"{name} is not one the permission allows"
+    asked, ends = parse_time(request.get("requested_at")), parse_time(permission.get("expires_at"))
+    if asked is None or ends is None or asked > ends:
+        return "the permission had ended"
+    return None
+
+
+def describe_permission(permission: dict[str, Any]) -> list[str]:
+    """What a permission allows, in plain lines. The same for whoever signs and whoever checks."""
+    terms = permission.get("args_display") or {}
+    who, action = terms.get("software") or "The AI", terms.get("action") or "this"
+    until = str(permission.get("expires_at") or "")[:10] or "an unknown day"
+    lines = [f"{who} may do {action} alone until {until}"]
+    limits = [f"{name} up to {most}" for name, most in (terms.get("at_most") or {}).items()]
+    limits += [
+        f"{name} is {' or '.join('yes' if k is True else 'no' if k is False else str(k) for k in known)}"
+        for name, known in (terms.get("only") or {}).items()
+    ]
+    lines.append(f"only when {' and '.join(limits)}" if limits else "whatever the values are")
+    if limits and terms.get("any_value"):
+        lines.append(f"not limited: {', '.join(map(str, terms['any_value']))}")
+    version = terms.get("ai_version")
+    lines.append(f"only this version of the AI: {version}" if version else "the version of the AI is not checked")
+    if terms.get("most_per_day"):
+        lines.append(f"at most {terms['most_per_day']} a day")
+    if terms.get("spot_check_one_in"):
+        lines.append(f"1 in {terms['spot_check_one_in']}, picked at random, still goes to a person")
+    if terms.get("stop_after_mistakes"):
+        mistakes = terms["stop_after_mistakes"]
+        lines.append(f"it ends after {mistakes} {'mistake' if mistakes == 1 else 'mistakes'} found that way")
+    return lines
+
+
 def apply_changes(arguments: dict[str, Any], changes: dict[str, Any] | None) -> dict[str, Any]:
     """The arguments after the approver changed some of them (top-level fields)."""
     return {**(arguments or {}), **(changes or {})}
@@ -373,7 +450,7 @@ def _check_signer(
         pin = lookup(str(response.get("credential_id") or "")) if callable(lookup) else None
         ok, why, _facts = passkey.verify_response(request, response, pin or passkey.self_pin(response))
         if ok and pin is None:
-            return False, "approver key is not pinned with the approver role"
+            return False, _NOT_PINNED
         return ok, why
     ok, why = verify_response_signature(response)
     if not ok:
@@ -387,7 +464,7 @@ def _check_signer(
         return False, "the sealing key cannot approve its own action"
     registry = registry if registry is not None else _default_registry()
     if registry is None or not registry.is_approver(public_key):
-        return False, "approver key is not pinned with the approver role"
+        return False, _NOT_PINNED
     return True, "ok"
 
 
@@ -506,6 +583,7 @@ _NOT_ABOUT_ORDER = (
     REVIEW_NOT_DONE,
     DENIED_BUT_EXECUTED,
     PLANTED_CHECK,
+    PERMISSION,
 )
 
 
@@ -543,6 +621,11 @@ def _answer_of(response: dict[str, Any], registry: Any) -> dict[str, Any]:
         elif response.get("receipt") is not None:
             answer["receipt_problem"] = why
     return answer
+
+
+def _same_permission(first: dict[str, Any], again: dict[str, Any]) -> bool:
+    """The software writes the permission next to every action it covers. That is one permission."""
+    return first.get("tool") == PERMISSION_TOOL and first == again
 
 
 def _execution_of(request_id, request_index, executed, tool_calls):
@@ -613,6 +696,40 @@ def _check_status(
     return PLANTED_CHECK
 
 
+def _allowed_status(
+    request: dict[str, Any],
+    execution_item: dict[str, Any],
+    permission: dict[str, Any] | None,
+    findings: list[str],
+) -> str:
+    """An action nobody saw, which names the signed permission it ran under."""
+    if permission is None:
+        findings.append("it ran without a person, and this record holds no valid signed permission for it")
+        return ACTION_WITHOUT_APPROVAL
+    if permission["index"] > execution_item["index"]:
+        findings.append("the permission was signed after the action ran")
+        return ACTION_BEFORE_APPROVAL
+    ended = permission["ended"]
+    if ended is not None and ended["index"] < execution_item["index"]:
+        findings.append(f"it ran without a person after the permission was stopped ({ended['reason']})")
+        return ACTION_WITHOUT_APPROVAL
+    outside = permission_problem(permission["request"], request)
+    if outside:
+        findings.append(f"it ran without a person, and the signed permission does not cover it: {outside}")
+        return ACTION_WITHOUT_APPROVAL
+    if str(execution_item["content"].get("args_digest") or "") != str(request.get("args_digest")):
+        findings.append("arguments at execution differ from the ones the permission was checked against")
+        return ARGS_CHANGED
+    if not permission["confirmed"]:
+        findings.append(
+            f"no person saw this one; the permission for it is signed by {permission['signed_by']}, "
+            "not on your trusted list yet"
+        )
+        return ALLOWED_BY_UNKNOWN
+    findings.append(f"no person saw this one; {permission['signed_by']} signed a permission that covers it")
+    return ALLOWED
+
+
 def _status_of(
     request: dict[str, Any],
     repeated: bool,
@@ -625,6 +742,7 @@ def _status_of(
     registry: Any,
     sealing_key: str | None,
     check: dict[str, Any] | None = None,
+    permissions: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """What the record itself shows for one request, before any witness log."""
     # 1. Is this still the request the person was asked about? Whoever seals the
@@ -665,6 +783,9 @@ def _status_of(
     # 3. Nobody answered.
     if not answers:
         if execution_item is not None:
+            named = str(execution_item["content"].get("permission") or "")
+            if named:
+                return _allowed_status(request, execution_item, (permissions or {}).get(named), findings)
             findings.append("tool ran without an approval response")
             return ACTION_WITHOUT_APPROVAL
         if stops:
@@ -702,6 +823,14 @@ def _status_of(
     people = {str(a.get("credential_id") or a.get("public_key") or "") for a in answers}
     names = {signer_name(registry, a) for a in answers}
     enough = min(len(people), len(names)) >= needed
+
+    # A permission is not an action. It only has to be signed by enough people.
+    if request.get("tool") == PERMISSION_TOOL and not stops:
+        if enough:
+            findings.extend(describe_permission(request))
+            return PERMISSION
+        findings.append(f"{needed} people had to approve; {min(len(people), len(names))} did")
+        return APPROVALS_MISSING
 
     # 5. Did it run, once, after the approval, with the approved values?
     if execution_item is None:
@@ -765,6 +894,7 @@ def analyze(
     tool_calls: list[dict[str, Any]] = []
     blocked: dict[str, list[dict[str, Any]]] = {}
     checks: dict[str, dict[str, Any]] = {}
+    ended: dict[str, dict[str, Any]] = {}
 
     for index, step in indexed:
         kind = _step_kind(step)
@@ -772,15 +902,20 @@ def analyze(
         if kind == STEP_REQUEST:
             request_id = str(content.get("request_id") or "")
             if request_id in requests:
-                repeated.add(request_id)
+                if not _same_permission(requests[request_id]["content"], content):
+                    repeated.add(request_id)
             else:
                 requests[request_id] = {"index": index, "content": content, "step": step}
         elif kind == STEP_RESPONSE:
             request_id = str(content.get("request_id") or "")
             if request_id and isinstance(content.get("response"), dict):
-                responses.setdefault(request_id, []).append(
-                    {"index": index, "content": content, "step": step}
-                )
+                already = responses.setdefault(request_id, [])
+                asked = (requests.get(request_id) or {}).get("content") or {}
+                if asked.get("tool") == PERMISSION_TOOL and any(
+                    entry["content"]["response"] == content["response"] for entry in already
+                ):
+                    continue  # written down again next to another action
+                already.append({"index": index, "content": content, "step": step})
         elif kind == STEP_EXECUTED:
             request_id = str(content.get("request_id") or "")
             if request_id:
@@ -795,6 +930,11 @@ def analyze(
                 )
         elif kind == STEP_CHECK:
             checks.setdefault(str(content.get("request_id") or ""), content)
+        elif kind == STEP_ENDED:
+            ended.setdefault(
+                str(content.get("request_id") or ""),
+                {"index": index, "reason": str(content.get("reason") or "no reason given")},
+            )
         elif kind == "tool.call":
             tool_calls.append({"index": index, "content": content, "step": step})
 
@@ -802,7 +942,12 @@ def analyze(
         requests.setdefault(request_id, {"index": -1, "content": {}, "step": {}})
 
     results: list[dict[str, Any]] = []
-    for request_id, item in requests.items():
+    # Permissions first: the actions done under one lean on what is found here.
+    permissions: dict[str, dict[str, Any]] = {}
+    order = {request_id: position for position, request_id in enumerate(requests)}
+    for request_id, item in sorted(
+        requests.items(), key=lambda pair: pair[1]["content"].get("tool") != PERMISSION_TOOL
+    ):
         request = item["content"]
         request_index = item["index"]
         findings: list[str] = []
@@ -824,6 +969,7 @@ def analyze(
                 registry=registry,
                 sealing_key=sealing_key,
                 check=checks.get(request_id),
+                permissions=permissions,
             )
             answers = [
                 _answer_of(entry["content"].get("response") or {}, registry) for entry in response_items
@@ -834,10 +980,29 @@ def analyze(
             status, answers = UNREADABLE, []
             findings.append("this approval holds a value that cannot be checked")
 
-        by_server = bool(answers) and all(
+        names = " and ".join(str(a["approver"] or "unknown") for a in answers) or None
+        permission = permissions.get(str(execution_item["content"].get("permission"))) if status == ALLOWED else None
+        by_server = permission["by_server"] if permission else bool(answers) and all(
             answer.get("timed_by_server") and answer.get("server_public_key") == sealing_key
             for answer in answers
         )
+        # Signed, but by a key the reader has not confirmed: say that, not "nobody allowed it".
+        unconfirmed = (
+            request.get("tool") == PERMISSION_TOOL
+            and findings == [_NOT_PINNED]
+            and len(answers) >= _approvals_needed(request)
+        )
+        if status == PERMISSION or unconfirmed:
+            permissions[request_id] = {
+                "confirmed": not unconfirmed,
+                "request": request,
+                "index": max(entry["index"] for entry in response_items),
+                "signed_by": names,
+                "by_server": by_server,
+                "ended": ended.get(request_id),
+            }
+            if request_id in ended:
+                findings.append(f"it was stopped: {ended[request_id]['reason']}")
         if by_server:
             basis = "recorded by the company's approvals server, not by the AI"
 
@@ -906,8 +1071,9 @@ def analyze(
                 "basis": basis,
                 "independent": independent,
                 "recorded_by_approvals_server": by_server,
-                "approver": " and ".join(str(a["approver"] or "unknown") for a in answers) or None,
+                "approver": names,
                 "answers": answers,
+                **({"permission_signed_by": permission["signed_by"]} if permission else {}),
                 "arguments_shown": request.get("args_display"),
                 "approver_public_key": (
                     (response_item["content"].get("response") or {}).get("public_key")
@@ -926,11 +1092,9 @@ def analyze(
             }
         )
 
-    problems = [
-        item
-        for item in results
-        if item["status"] not in (APPROVED, CHAIN_ONLY, BLOCKED, PLANTED_CHECK)
-    ]
+    results.sort(key=lambda item: order[item["request_id"]])
+    clean = (APPROVED, CHAIN_ONLY, BLOCKED, PLANTED_CHECK, PERMISSION, ALLOWED)
+    problems = [item for item in results if item["status"] not in clean]
     return {
         "status": "not_used" if not results else ("ok" if not problems else "problems"),
         "requests": results,

@@ -28,6 +28,7 @@ from tests.helpers.approval_writer import (
     steps,
 )
 from tests.test_passkey_approvals import ANSWER_EDITS, FILES, REQUEST_EDITS, VALUES
+from tests.test_permissions import _late, permission_records
 
 REPO = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
@@ -123,7 +124,7 @@ def _records(server, tom, priya, alice, chromium) -> dict[str, list]:
         records[f"! answer: {name}"] = steps(request, _edited(yes, edit), ran=True)
     for name, edit in REQUEST_EDITS.items():
         records[f"! request: {name}"] = steps(_edited(request, edit), yes, ran=True)
-    return records
+    return records | _late(permission_records(tom, priya, server))
 
 
 @pytest.fixture(scope="module")
@@ -175,6 +176,8 @@ def test_what_the_page_says(judged):
         "question": "Refund Ana Ruiz for a lost parcel?",
         "ran": True,
         "test": None,
+        "alone": None,
+        "permission": None,
         "problem": None,
         "answers": [
             {
@@ -190,6 +193,16 @@ def test_what_the_page_says(judged):
     ]
     assert page["! ran after a no"][0]["problem"] == "a person said no and it ran anyway"
     assert page["key file"][0]["question"] == "Allow pay?"
+
+
+def test_the_page_never_shows_an_action_nobody_saw_as_looked_at(judged):
+    records, registry, page = judged
+    permission, action = page["permission: used, then stopped"]
+    command_line = pa.analyze(records["permission: used, then stopped"], registry=registry)["requests"]
+    assert permission["permission"] == command_line[0]["findings"]
+    assert permission["permission"][-1] == "it was stopped: a spot check found a mistake"
+    assert (action["alone"], action["answers"], action["problem"]) == ("Tom Becker", [], None)
+    assert page["! permission: not signed"][1]["alone"] is None
 
 
 def test_the_command_line_and_the_page_use_the_same_words_for_the_format():

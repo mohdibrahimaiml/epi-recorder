@@ -1077,6 +1077,7 @@ function stepLine(s){
     case'approval.executed':return'The approved action ran';
     case'approval.blocked':return'Nothing ran'+(c.reason?': '+c.reason:'');
     case'approval.check':return'It was a planted test';
+    case'approval.ended':return'The permission to act alone was stopped'+(c.reason?': '+c.reason:'');
     case'agent.decision':return'Decision: '+normalizeVerdict(c.decision||c.verdict||c.outcome)+(c.rationale||c.reason?' — '+(c.rationale||c.reason):'');
     case'security.redaction':return'Hid '+(c.count||'some')+' secret value(s) before sealing';
     case'environment.captured':return'';
@@ -1107,25 +1108,27 @@ function trunc(t,n){t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t}
 // Decisions people signed, checked by js/decisions.js.
 function decisionsHTML(decisions){
   if(!decisions||!decisions.length)return'';
-  var h='',shown=decisions.slice(0,20),good=0,all=0,wrong=0;
+  var h='',shown=decisions.slice(0,20),good=0,all=0,wrong=0,alone=0;
   var bad=function(text){return'<div style="color:var(--tamper);font-weight:600">'+esc(text)+'</div>'};
   decisions.forEach(function(d){
-    if(d.problem)wrong++;
+    if(d.problem)wrong++;else if(d.alone)alone++;
     d.answers.forEach(function(a){all++;if(a.problem)wrong++;else good++});
   });
   shown.forEach(function(d){
     h+='<div style="margin-top:0.5rem"><strong>'+esc(trunc(d.question,240))+'</strong>'+(d.test?' (planted test: '+esc(d.test)+')':'');
-    if(!d.answers.length)h+='<div>Nobody answered.</div>';
+    if(d.permission)d.permission.forEach(function(line){h+='<div>'+esc(trunc(line,400))+'</div>'});
+    if(!d.answers.length)h+=d.alone?'<div>No person saw this one. '+esc(trunc(d.alone,200))+' signed a permission for the AI to do it alone.</div>':'<div>Nobody answered.</div>';
     d.answers.forEach(function(a){
       h+='<div>'+esc(trunc(a.line,400))+'</div>';
       if(a.problem)h+=bad('This answer does not count: '+a.problem+'.');
     });
-    if(!d.test)h+='<div style="color:var(--ink-dim)">'+(d.ran?'Then it ran.':'Nothing ran.')+'</div>';
+    if(!d.test&&!d.permission)h+='<div style="color:var(--ink-dim)">'+(d.ran?'Then it ran.':'Nothing ran.')+'</div>';
     if(d.problem)h+=bad('Problem: '+d.problem+'.');
     h+='</div>';
   });
   if(decisions.length>shown.length)h+='<div style="margin-top:0.5rem;color:var(--ink-dim)">… '+(decisions.length-shown.length)+' more — open with epi view for all of them</div>';
   if(wrong)h+=bad(wrong+(wrong===1?' problem':' problems')+' found in these decisions.');
+  if(alone)h+='<div style="margin-top:0.5rem"><strong>'+alone+(alone===1?' was':' were')+' done by the AI alone, under a signed permission. No person saw '+(alone===1?'it':'them')+'.</strong></div>';
   if(all)h+='<div style="margin-top:0.5rem"><strong>'+good+' of '+all+' answers are signed and check out.</strong> To know whose devices signed them, ask the company for its approvals fingerprint and run: <code>epi approvers add &lt;file&gt;.epi --fingerprint "&lt;what they read to you&gt;"</code></div>';
   return h;
 }
@@ -1136,7 +1139,7 @@ function storyHTML(story,altered){
   var ink='color:var(--ink,inherit)';
   var head=altered
     ?'<div style="font-size:0.72rem;font-weight:600;color:var(--tamper)">WHAT THIS FILE CLAIMS — changed after sealing, may be forged</div>'
-    :'<div style="font-size:0.72rem;font-weight:600;color:var(--ink-dim)">'+(story.decisions&&story.decisions.length?'DECISIONS REVIEWED BY PEOPLE':'WHAT THE AI DID')+' (as sealed)</div>';
+    :'<div style="font-size:0.72rem;font-weight:600;color:var(--ink-dim)">'+(story.decisions&&story.decisions.length?(story.decisions.some(function(d){return d.alone||d.permission})?'WHO DECIDED WHAT':'DECISIONS REVIEWED BY PEOPLE'):'WHAT THE AI DID')+' (as sealed)</div>';
   var h='<div style="margin:0.4rem 0 0.6rem;padding:0.6rem 0.7rem;border:1px solid var(--border);border-radius:6px;font-size:0.8rem;'+ink+'">'+head;
   var title=story.goal||story.workflow;
   if(title)h+='<div style="margin-top:0.35rem"><strong>Task:</strong> '+esc(trunc(title,240))+'</div>';
