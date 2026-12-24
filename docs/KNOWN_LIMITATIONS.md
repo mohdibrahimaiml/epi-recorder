@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.12.13**.
-Published on PyPI: **4.12.13** (24 Dec 2026, UTC).
+Current release line: **4.13.0**.
+Published on PyPI: **4.12.13** (24 Dec 2026, UTC); **4.13.0 publish pending**.
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -241,7 +241,8 @@ Cloud has a **free self-serve workspace**. Entitlements, in customer
 relationships: Free 1; Startup 3 / 1,000 files a year (kept while subscribed);
 Growth 15 / 10,000 (kept while subscribed); Enterprise as agreed. Startup is
 $500/month or $5,000/year and Growth $2,000/month or $20,000/year; both are
-bought by card in the dashboard, or by invoice on request. Verification is
+bought by card in the dashboard, or by invoice on request. Both include EPI
+Approvals; Growth adds the gateway, adapters and guardrails. Verification is
 never limited or charged. (The legacy `free` / `hosted` / `team` / `enterprise`
 hosted-check counters still exist in `verify_portal/tier_gating.py` for the
 retired self-serve path; do not quote them as current pricing.) Plan changes go
@@ -363,8 +364,8 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.12.13**, published on PyPI: **4.12.13** (24 Dec
-2026, UTC), through **Trusted Publishing**. Both files carry **PEP 740
+Current release line: **4.13.0**, published on PyPI: **4.12.13** (24 Dec
+2026, UTC); **4.13.0 publish pending**, through **Trusted Publishing**. Both files carry **PEP 740
 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
 (HTTP 200). The `v4.11.0` tag was created by the Cut release workflow and is
@@ -612,6 +613,17 @@ What it does **not** prove:
   agent cannot read is the real separation.
 - **`EPI_AUTO_APPROVE=1` is not a person.** It is recorded as
   `auto (not a person)` and never satisfies human verification.
+- **A phone or laptop does not show what it signs.** With a passkey the device
+  checks its owner (Face ID, fingerprint, PIN) and signs what the page gave it. The
+  request, the answer and the changed values are inside the signature, but the
+  person read them on a page of the company's own approvals server. Somebody who
+  controls that server could show one thing and have another signed.
+- **Reading times are the company's own.** How long a page was open and which
+  documents were opened are counted and signed by the approvals server. They show
+  what was on the screen, not that somebody thought about it.
+- **A missing "no" leaves no trace in one file.** Whoever hands you a file can leave
+  out the newest approval record. Compare with your witness log, or ask for the
+  approvals server's list for the period.
 - **The approver's clock is not independent** unless the response is witnessed
   or carries an RFC 3161 timestamp; verification prints the basis.
 - **The demo is the worked example, with one honest seam.**
@@ -655,6 +667,8 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
+2026-12-24 — text inside a file can no longer change what the viewer page shows, and the page runs no script but its own (4.13.0). `epi view` in versions from 4.0 to 4.12.13 has this weakness; `epi verify` does not.
+2026-12-24 — approvals signed on a phone or laptop, and signed permissions, are checked offline (4.13.0). Asking for an approval is EPI Approvals, in the licensed package.
 2026-12-24 — approvals count only for their signer and for the action the person saw (4.12.13). Versions 4.10.0 to 4.12.12 could show an approval that was not one.
 2026-12-23 — standard UUIDs are no longer redacted as card or Aadhaar numbers (4.12.12).
 2026-12-23 — card-number redaction uses the Luhn checksum for bare numbers (4.12.11); both remaining kinds of mistake documented.

@@ -1,6 +1,6 @@
 # EPI Policy Guide
 
-**Version:** 4.12.13  
+**Version:** 4.13.0  
 **Docs map:** [README.md](./README.md) · **Verifier contract:** [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md)
 
 `epi_policy.json` is the rulebook for an AI workflow.
@@ -296,8 +296,7 @@ engine = RuntimePolicyEngine("epi_policy.json", enable_blocking=True)
 safe_tool = TrustInterceptor(engine).wrap_tool(my_tool, "my_tool")
 ```
 
-(See the `approval_guard` wiring example below for signed pre-action
-approvals.) `epi policy show` calls this out for rules that use those modes.
+(See the `approval_guard` example below for signed pre-action approvals.) `epi policy show` calls this out for rules that use those modes.
 
 ## Prohibition Scope
 
@@ -456,11 +455,14 @@ Example shape:
 #### Wiring `approval_guard` to a pre-action gate
 
 An `approval_guard` rule becomes evidence only when the action runs through the
-interceptor with an approval gate:
+interceptor with an approval gate. The gate is **EPI Approvals**, in the licensed
+`epi-enterprise` package ([plans](https://epilabs.org/plans)). Without one,
+`REQUIRE_APPROVAL` still raises and the tool does not run, so nothing risky slips
+through; there is just nobody to ask.
 
 ```python
 from epi_recorder import record
-from epi_recorder.trust import ApprovalGate, RuntimePolicyEngine, TrustInterceptor
+from epi_recorder.trust import ApprovalGate, RuntimePolicyEngine, TrustInterceptor  # ApprovalGate needs epi-enterprise
 
 with record("run.epi") as epi:
     engine = RuntimePolicyEngine("epi_policy.json", enable_blocking=True)
@@ -469,16 +471,12 @@ with record("run.epi") as epi:
     safe_refund(amount=5000, customer="CUST-1")
 ```
 
-The gate writes a request to `$EPI_HOME/approvals/inbox` (override with
-`EPI_APPROVAL_INBOX_DIR`), records `approval.request`, waits for a response
-signed by a pinned approver, records `approval.response`, and reports
-`epi.approval_executed` to the customer's witness before the tool runs. Without a
-gate, `REQUIRE_APPROVAL` still raises and the tool does not run. `EPI_AUTO_APPROVE=1`
-is for tests only and is recorded as `auto (not a person)`.
+The gate records `approval.request`, waits for a person to sign (on their phone, or
+with a key file on another machine), records `approval.response`, and reports
+`epi.approval_executed` to the customer's witness before the tool runs.
+`EPI_AUTO_APPROVE=1` is for tests only and is recorded as `auto (not a person)`.
 
-Approver workflow: `epi approval list`, `epi approval export <id> --out req.json`,
-`epi approval sign req.json --as <approver> --out resp.json`, `epi approval import
-resp.json`. The key comes from `EPI_APPROVER_KEYS_DIR` only. Verification:
+Checking it is free, for everybody:
 `epi verify run.epi --witness-log received.jsonl --require-pre-action-approval`.
 
 ### `tool_permission_guard`

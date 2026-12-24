@@ -7,6 +7,7 @@ vendor's sealing key can never make it an approver.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -19,10 +20,12 @@ from epi_core.approvers import (
     APPROVER_ROLE,
     ApproverRegistry,
     _resolve_default_approver_keys_dir,
+    name_for_command,
     normalize_fingerprint,
     reserved_key_reason,
 )
 from epi_core.keys import KeyManager, key_fingerprint
+from epi_core.passkey import TEAM_CARD_TYPE, read_team_card
 
 app = typer.Typer(
     help="Human approver registry and approver-held keys.",
@@ -96,13 +99,149 @@ def _refuse_if_not_separate(keys_dir: Path) -> None:
         raise typer.Exit(1)
 
 
+def _read_card(source: str) -> dict | None:
+    """An approver card or team card: a JSON file, or carried in a proof ``.epi``."""
+    path = Path(source)
+    if path.suffix.lower() == ".epi":
+        return read_team_card(path) if path.is_file() else None
+    try:
+        if not path.is_file() or path.stat().st_size > 4_000_000:
+            return None
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    return data if "public_key_jwk" in data or data.get("type") == TEAM_CARD_TYPE else None
+
+
+def _why_the_file_cannot_be_used(source: str) -> str | None:
+    """Say it is the file, before asking for a name or a fingerprint.
+
+    A source may also be a key in hex or the name of a key on this computer, so
+    only something written like a file counts as one.
+    """
+    path = Path(source)
+    written_like_a_file = path.suffix.lower() in {".json", ".epi", ".pub", ".pem"} or any(
+        mark in source for mark in "/\\"
+    )
+    if written_like_a_file and not path.exists():
+        return f"There is no file called {escape(source)}."
+    if path.suffix.lower() == ".json" and path.is_file():
+        return (
+            f"{escape(source)} is not an approver's card or a company's list of approvers. "
+            "Both come from an approvals server."
+        )
+    return None
+
+
+def _pin_card(
+    card: dict, *, source: str, name: str | None, role: list[str], fingerprint: str | None
+) -> None:
+    from epi_core import passkey
+
+    if card.get("type") == TEAM_CARD_TYPE:
+        _pin_team(card, source=source, role=role, fingerprint=fingerprint)
+        return
+    shown = escape(name) if name else name_for_command(card.get("name"))
+    name = name or str(card.get("name") or "")
+    try:
+        checked = passkey.validate_card(card)
+        actual = passkey.credential_fingerprint(checked["public_key_jwk"])
+    except Exception as exc:
+        console.print(f"[red][FAIL] Could not read the approver card:[/red] {escape(str(exc))}")
+        raise typer.Exit(1)
+    if not fingerprint or normalize_fingerprint(fingerprint) != normalize_fingerprint(actual):
+        console.print(
+            "[red][FAIL] Not pinned.[/red] Pin an approver only against the fingerprint "
+            "the person read to you (it is on their approvals page)."
+        )
+        console.print(f"  Passkey fingerprint: [bold]{actual}[/bold]")
+        console.print(
+            f'  If it matches what they read: epi approvers add "{escape(source)}" '
+            f'--name "{shown}" --fingerprint "{actual}"'
+        )
+        raise typer.Exit(1)
+    path = ApproverRegistry().add_passkey(checked, name=name, roles=role)
+    console.print(f"\n[bold green][OK] Pinned approver:[/bold green] {escape(name)} (passkey)")
+    console.print(f"  [cyan]Fingerprint:[/cyan] {actual}")
+    console.print(f"  [cyan]Signs at:[/cyan]    {escape(checked['origin'])}")
+    console.print(f"  [cyan]Registry:[/cyan]    {escape(str(path))}")
+
+
+def _pin_team(card: dict, *, source: str, role: list[str], fingerprint: str | None) -> None:
+    """Pin everyone on a company's signed list against one fingerprint."""
+    from epi_core import passkey
+
+    try:
+        checked = passkey.validate_team_card(card)
+    except ValueError as exc:
+        console.print(f"[red][FAIL] Could not use this team card:[/red] {escape(str(exc))}")
+        raise typer.Exit(1)
+    team = str(checked.get("team") or "this company")
+    actual = key_fingerprint(str(checked["server_public_key"]))
+    if not fingerprint or normalize_fingerprint(fingerprint) != normalize_fingerprint(actual):
+        console.print(
+            f"[red][FAIL] Nobody pinned.[/red] Ask {escape(team)} for their fingerprint another "
+            "way (by phone, or from a contract), and compare."
+        )
+        console.print(f"  This file says: [bold]{actual}[/bold]")
+        console.print(
+            f'  If it matches:  epi approvers add "{escape(source)}" --fingerprint "{actual}"'
+        )
+        raise typer.Exit(1)
+    registry = ApproverRegistry()
+    for person in checked["people"]:
+        registry.add_passkey(person, roles=role, pinned_through=actual)
+    names = sorted({str(person["name"]) for person in checked["people"]})
+    console.print(
+        f"\n[bold green][OK] Pinned {len(names)} "
+        f"{'person' if len(names) == 1 else 'people'} from {escape(team)}:[/bold green] "
+        f"{escape(', '.join(names))}"
+    )
+    console.print(f"  [cyan]Fingerprint:[/cyan] {actual}")
+    console.print(f"  [cyan]Registry:[/cyan]    {escape(str(registry.approvers_dir))}")
+    # The key just confirmed is also the one that seals this company's proof
+    # files. Asking for the same fingerprint twice would add no safety.
+    signer = _trust_server(str(checked["server_public_key"]), team)
+    console.print(f"  [cyan]Also:[/cyan]        {signer}")
+
+
+def _trust_server(public_key: str, team: str) -> str:
+    """Pin the approvals server as a trusted sealer. Returns what happened."""
+    from epi_core.keys import revoked_key_hexes
+    from epi_core.trust import TrustRegistry
+
+    registry = TrustRegistry()
+    if public_key.lower() in revoked_key_hexes(registry.trusted_keys_dir):
+        return "the approvals server's key is REVOKED on this computer, so its files stay untrusted"
+    known = registry._local_pin_name(public_key)
+    if known:
+        return f"files from this company's approvals server were already trusted (as {escape(known)})"
+    name = "".join(c if c.isalnum() or c in " -_." else "-" for c in f"{team} approvals").strip(" .")
+    folder = Path(registry.trusted_keys_dir)
+    if (folder / f"{name}.pub").exists():
+        # Same company, new server key. Keep both: old files must still check.
+        name = f"{name} {key_fingerprint(public_key, grouped=False)[:8]}"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.pub").write_text(public_key.lower(), encoding="utf-8")
+    return f"files from this company's approvals server are now trusted (as {escape(name)})"
+
+
 @app.command("add")
 def add(
     source: str = typer.Argument(
         ...,
-        help="Public key file (.pub / PEM / signed .epi), a 64-hex key, or an agent key name.",
+        help=(
+            "A proof file (.epi) or team card (.json) from an approvals server, a public key file "
+            "(.pub / PEM / signed .epi), a 64-hex key, or an agent key name."
+        ),
     ),
-    name: str = typer.Option(..., "--name", help="Approver identity, e.g. alice@bank.com"),
+    name: str | None = typer.Option(
+        None,
+        "--name",
+        help="Approver identity, e.g. alice@bank.com. Not needed for a card, which carries its names.",
+    ),
     role: list[str] = typer.Option(
         [APPROVER_ROLE],
         "--role",
@@ -123,6 +262,16 @@ def add(
     ),
 ):
     """Pin a person's public key as a human approver."""
+    card = _read_card(source)
+    if card is not None:
+        _pin_card(card, source=source, name=name, role=list(role), fingerprint=fingerprint)
+        return
+    unusable = _why_the_file_cannot_be_used(source)
+    if unusable:
+        console.print(f"[red][FAIL][/red] {unusable}")
+        raise typer.Exit(1)
+    if not name:
+        raise typer.BadParameter("say whose key this is, e.g. --name alice@bank.com", param_hint="--name")
     try:
         public_hex = _load_public_key_hex(source)
     except Exception as exc:
@@ -154,7 +303,7 @@ def add(
         console.print(f"  Key fingerprint: [bold]{actual_fp}[/bold]")
         console.print(
             "  If it matches what they read: epi approvers add "
-            f'"{escape(source)}" --name {escape(name)} '
+            f'"{escape(source)}" --name "{escape(name)}" '
             f'--fingerprint "{actual_fp}"'
         )
         raise typer.Exit(1)
@@ -185,6 +334,17 @@ def add(
     console.print(f"  [cyan]Registry:[/cyan]    {escape(str(path))}")
 
 
+def _entry_fingerprint(entry: dict) -> str:
+    if entry.get("public_key_jwk"):
+        from epi_core import passkey
+
+        try:
+            return passkey.credential_fingerprint(entry["public_key_jwk"]) + " (passkey)"
+        except Exception:
+            return "unreadable passkey"
+    return key_fingerprint(str(entry.get("public_key", "")))
+
+
 @app.command("list")
 def list_approvers():
     """List pinned approvers."""
@@ -203,7 +363,7 @@ def list_approvers():
     for entry in entries:
         table.add_row(
             escape(str(entry.get("name", ""))),
-            key_fingerprint(str(entry.get("public_key", ""))),
+            _entry_fingerprint(entry),
             escape(", ".join(str(r) for r in (entry.get("roles") or []))),
             str(entry.get("added_at", ""))[:19],
         )

@@ -106,35 +106,84 @@ with record(r"{out}", goal="compat plain", with_viewer=False) as epi:
     return out
 
 
-def _demo_seals(head_python: Path, work: Path) -> list[Path]:
-    """Run the shipped demo generator in a temp skeleton (no repo writes)."""
-    skeleton = work / "demo-repo"
-    (skeleton / "scripts").mkdir(parents=True, exist_ok=True)
-    (skeleton / "website" / "assets" / "demo").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(
-        ROOT / "scripts" / "make_decision_example.py",
-        skeleton / "scripts" / "make_decision_example.py",
-    )
+_HELD_RUN = r"""
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+from approval_writer import (
+    build_request, make_approval_entry, public_hex, review_block, sign_version, sign_with_key_file, steps,
+)
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from epi_core.review import ReviewRecord, add_review_to_artifact
+from epi_core.witness_receiver import make_server
+from epi_recorder import record
+
+person = Ed25519PrivateKey.generate()
+policy, version = Path("policy.yaml"), Path("version.epi")
+run = Path("held-for-approval.epi").resolve()  # record() puts a bare name in epi-recordings/
+policy.write_text("water_damage: excluded\n", encoding="utf-8")
+subprocess.run(
+    [sys.executable, "-m", "epi_cli", "release", "create", "--name", "claims", "--version", "1.4",
+     "--policy", f"claims={policy}", "--model", "openai:gpt-4o", "--require-approvals", "1", "--out", str(version)],
+    check=True,
+)
+sign_version(version, person)
+
+witness = make_server("127.0.0.1", 0, out=Path("witness.jsonl"), secret="compat")
+threading.Thread(target=witness.serve_forever, daemon=True).start()
+request = build_request(
+    tool="deny_claim", arguments={"claim_id": "CLM-1", "decision": "deny"},
+    review=review_block("Deny claim CLM-1?", documents={"note.txt": b"burst pipe"})[0],
+)
+with record(
+    run, goal="Decide claim CLM-1", case_id="CLM-1", with_viewer=False, release=str(version),
+    policy={"claims": str(policy)}, witness_url=f"http://127.0.0.1:{witness.server_port}/", witness_secret="compat",
+) as epi:
+    with epi.agent_run("claims-agent", user_input="Claim CLM-1") as agent:
+        agent.tool_call("lookup_claim", {"claim_id": "CLM-1"})
+        agent.tool_result("lookup_claim", {"peril": "water damage", "amount_usd": 4820.5})
+        agent.decision("deny_claim", output={"payable_usd": 0}, confidence=0.93, rationale="Excluded by the policy.")
+        for step in steps(request, sign_with_key_file(request, person), ran=True):
+            epi.log_step(step["kind"], step["content"])
+        epi.approval_request("send the denial letter", approval_id="letter-1")
+entry = make_approval_entry(
+    approval_id="letter-1", decision="approve", action="send the denial letter", reason="checked",
+    approver_name="alice", key_fingerprint_hex=public_hex(person)[:16],
+)
+add_review_to_artifact(run, ReviewRecord(reviewed_by="alice", reviews=[entry]), private_key=person)
+witness.shutdown()
+"""
+
+
+def _held_run_seals(head_python: Path, work: Path) -> list[Path]:
+    """A signed version, and a witnessed run that waited for a person (no repo writes).
+
+    HEAD checks approvals but does not write them, so the test helper answers. It
+    is copied out of the repo: with the repo on the path, Python would import the
+    source tree instead of the build that is installed here.
+    """
+    folder = work / "held-run"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "tests" / "helpers" / "approval_writer.py", folder / "approval_writer.py")
+    (folder / "held_run.py").write_text(_HELD_RUN, encoding="utf-8")
     env = os.environ.copy()
     env.update(
         {
+            "EPI_HOME": str(folder / "home"),
+            "EPI_KEYS_DIR": str(folder / "home" / "keys"),
             "EPI_NOTARIZE": "0",
             "EPI_QUIET": "1",
             "EPI_OVERWRITE": "1",
             "PYTHONIOENCODING": "utf-8",
         }
     )
-    result = _run(
-        [str(head_python), str(skeleton / "scripts" / "make_decision_example.py")],
-        cwd=skeleton,
-        env=env,
-        timeout=1200,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            "demo generator failed:\n" + (result.stdout[-4000:] + result.stderr[-4000:])
-        )
-    return sorted((skeleton / "website" / "assets" / "demo").glob("*.epi"))
+    result = _run([str(head_python), "held_run.py"], cwd=folder, env=env, timeout=600)
+    files = sorted(folder.glob("*.epi"))
+    if result.returncode != 0 or len(files) != 2:
+        raise RuntimeError("held run failed:\n" + result.stdout[-4000:] + result.stderr[-4000:])
+    return files
 
 
 def _last_cli_verify(last_python: Path, files: list[Path]) -> list[str]:
@@ -253,13 +302,13 @@ def main() -> int:
     try:
         plain = _plain_seal(head_python, work)
         print(f"sealed plain: {plain.name}")
-        demo = _demo_seals(head_python, work)
-        print(f"sealed demo: {', '.join(p.name for p in demo)}")
+        held = _held_run_seals(head_python, work)
+        print(f"sealed with approvals: {', '.join(p.name for p in held)}")
     except Exception as exc:
         print(f"FAIL: could not seal with HEAD: {exc}")
         return 1
 
-    files = [plain, *demo]
+    files = [plain, *held]
     failures.extend(_last_cli_verify(last_python, files))
 
     if args.last_website:

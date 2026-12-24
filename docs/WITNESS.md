@@ -1,6 +1,6 @@
 # Customer witness
 
-**Product version:** 4.12.13. Cloud product claims: [CLOUD.md](./CLOUD.md).
+**Product version:** 4.13.0. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
 How a vendor reports every seal to its customer, and how the customer keeps
 and checks those reports. A witness receipt is **hash-only**. It is not a
@@ -379,11 +379,12 @@ One file answers "what did it decide?". A bank asks for a period: how many
 decisions, by outcome; which model versions answered; who approved them; which
 cases were reported but never delivered; which cases you expected that never
 arrived. `epi oversight report` joins your files, this log and your expected-case
-list into one page. See `docs/OVERSIGHT.md`.
+list into one page. It is part of EPI Approvals ([plans](https://epilabs.org/plans)).
+Checking each file against this log stays free:
 
 ```bash
-epi oversight report --cases ./received --log received.jsonl \
-  --since 2026-09-01 --until 2026-10-31 --expect cases.csv --out oversight.html
+epi verify case.epi --witness-log received.jsonl
+epi witness audit received.jsonl
 ```
 
 ## Limits (read these)

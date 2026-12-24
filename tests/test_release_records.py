@@ -15,6 +15,8 @@ from typer.testing import CliRunner
 
 from epi_cli.main import app as cli_app
 from epi_core import release as release_core
+from epi_core.review import ReviewRecord, add_review_to_artifact
+from tests.helpers.approval_writer import Device, Server, answer_version, sign_version
 
 runner = CliRunner()
 
@@ -105,27 +107,20 @@ def _seal_release(tmp_path: Path, document: dict, name: str = "release.epi") -> 
     return out
 
 
-def _pin_approver(name: str = "alice") -> str:
+def _approver_key(name: str = "alice"):
+    """A pinned approver's private key."""
     from epi_core.approvers import ApproverRegistry
-    from epi_core.keys import KeyManager, key_fingerprint
+    from epi_core.keys import KeyManager
 
-    keys_dir = Path(os.environ["EPI_APPROVER_KEYS_DIR"])
-    km = KeyManager(keys_dir=keys_dir)
+    km = KeyManager(keys_dir=Path(os.environ["EPI_APPROVER_KEYS_DIR"]))
     if not km.has_key(name):
         km.generate_keypair(name)
-    public_hex = km.load_public_key(name).hex()
-    ApproverRegistry().add(name, public_hex)
-    return key_fingerprint(public_hex, grouped=False)
+    ApproverRegistry().add(name, km.load_public_key(name).hex())
+    return km.load_private_key(name)
 
 
 def _approve(release_path: Path, *, name: str = "alice", decision: str = "approve") -> None:
-    _pin_approver(name)
-    result = runner.invoke(
-        cli_app,
-        ["release", "approve", str(release_path), "--as", name, "--yes", "--no-timestamp"]
-        + ["--decision", decision],
-    )
-    assert result.exit_code == 0, result.output
+    sign_version(release_path, _approver_key(name), name=name, decision=decision)
 
 
 def _decision(
@@ -590,6 +585,80 @@ def test_the_time_of_an_approval_comes_only_from_a_token_that_checks_out(
     assert release_status() == "approved_after_use"
 
 
+@pytest.fixture
+def phone(monkeypatch, tmp_path: Path):
+    """A release, the company's approvals server, and two people with a pinned phone."""
+    from epi_core.approvers import ApproverRegistry
+
+    _env(monkeypatch, tmp_path)
+    server, people = Server(), [Device("Tom Becker"), Device("Priya Nair")]
+    for person in people:
+        ApproverRegistry().add_passkey(person.card())
+    document = _document(tmp_path)
+    return SimpleNamespace(
+        release=_seal_release(tmp_path, document), digest=document["release_digest"], server=server, people=people
+    )
+
+
+def _approved_by(path: Path, digest: str) -> list[str]:
+    return [item["approver"] for item in release_core.release_approvals(path, digest) if item["pinned"]]
+
+
+def test_a_version_approved_on_a_phone_counts(phone, tmp_path: Path) -> None:
+    tom, _priya = phone.people
+    answer_version(phone.release, tom, phone.server, seconds=0)
+    assert _approved_by(phone.release, phone.digest) == ["Tom Becker"]
+
+    decision = _decision(tmp_path, phone.release)
+    report, code = _verify(decision, phone.release, "--require-release")
+    assert (report["release"]["status"], code) == ("match", 0), report["release"]
+
+
+def test_the_last_answer_from_a_phone_counts(phone) -> None:
+    tom, priya = phone.people
+    for person in phone.people:
+        answer_version(phone.release, person, phone.server)
+    answer_version(phone.release, tom, phone.server, "deny", seconds=200)
+    assert _approved_by(phone.release, phone.digest) == [priya.name]
+
+    # An approval signed before the "no" does not come back when it is written again.
+    answer_version(phone.release, tom, phone.server, seconds=10)
+    assert _approved_by(phone.release, phone.digest) == [priya.name]
+
+
+def test_a_phone_approval_cannot_be_moved_to_another_version(phone, tmp_path: Path) -> None:
+    answer_version(phone.release, phone.people[0], phone.server)
+    bundle = json.loads(_reviews_of(phone.release)["review.json"])["reviews"][0]["phone_approval"]
+
+    other = _document(tmp_path, version="4.0", models=["anthropic:claude-y"])
+    release = _seal_release(tmp_path, other, name="other.epi")
+    entry = {"entry_type": "release_approval", "release_digest": other["release_digest"], "decision": "approve"}
+    edited = json.loads(json.dumps(bundle))
+    edited["request"]["args_display"]["release_digest"] = other["release_digest"]
+    for moved in (bundle, edited):
+        add_review_to_artifact(release, ReviewRecord("Tom Becker", [{**entry, "phone_approval": moved}]))
+    assert release_core.release_approvals(release, other["release_digest"]) == []
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        *(None, [], "x", 1, {}, {"request": None, "response": None}, {"request": {}, "response": {}}),
+        {"request": {"tool": "epi.version.approve", "args_display": "x"}, "response": {"decision": "approve"}},
+        {"request": {"tool": "epi.version.approve", "args_display": {"release_digest": "HERE"}}, "response": {}},
+        {
+            "request": {"tool": "epi.version.approve", "args_display": {"release_digest": "HERE"}, "review": 5},
+            "response": {"decision": "deny", "approval_type": [], "review": "x", "signature": {}},
+        },
+    ],
+)
+def test_a_broken_phone_approval_approves_nothing_and_crashes_nothing(phone, broken) -> None:
+    broken = json.loads(json.dumps(broken).replace("HERE", phone.digest))
+    entry = {"entry_type": "release_approval", "release_digest": phone.digest, "decision": "approve"}
+    add_review_to_artifact(phone.release, ReviewRecord("Tom Becker", [{**entry, "phone_approval": broken}]))
+    assert release_core.release_approvals(phone.release, phone.digest) == []
+
+
 def test_record_resolves_a_release_by_id(monkeypatch, tmp_path: Path) -> None:
     _env(monkeypatch, tmp_path)
     document = _document(tmp_path)
@@ -621,36 +690,14 @@ def test_approval_witness_time_beats_a_backdated_signed_at(
     release = _seal_release(tmp_path, _document(tmp_path))
     decision = _decision(tmp_path, release)  # sealed now
 
-    from cryptography.hazmat.primitives import serialization
-
-    from epi_core.keys import KeyManager, key_fingerprint
-    from epi_core.review import (
-        ReviewRecord,
-        add_review_to_artifact,
-        make_release_approval_entry,
-    )
-
-    _pin_approver("alice")
-    approver_key = KeyManager(
-        keys_dir=Path(os.environ["EPI_APPROVER_KEYS_DIR"])
-    ).load_private_key("alice")
-    approver_hex = approver_key.public_key().public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
-    ).hex()
     from epi_core.container import EPIContainer
+    from epi_core.keys import key_fingerprint
 
+    approver_key = _approver_key("alice")
+    fingerprint = key_fingerprint(approver_key.public_key().public_bytes_raw().hex(), grouped=False)
     document = EPIContainer.read_manifest(release).release.model_dump()
-    entry = make_release_approval_entry(
-        release_id=document["release_id"],
-        release_digest=document["release_digest"],
-        decision="approve",
-        approver_name="alice",
-        key_fingerprint_hex=key_fingerprint(approver_hex, grouped=False),
-        signed_at="2020-01-01T00:00:00+00:00",  # backdated on purpose
-    )
-    record = ReviewRecord(reviewed_by="alice", reviews=[entry])
-    add_review_to_artifact(release, record, private_key=approver_key)
+    backdated = "2020-01-01T00:00:00+00:00"
+    record = sign_version(release, approver_key, signed_at=backdated)
 
     # Without the approval's own witness report, the backdated clock looks
     # early enough and the decision would match.
@@ -669,10 +716,8 @@ def test_approval_witness_time_beats_a_backdated_signed_at(
                 "release_digest": document["release_digest"],
                 "approval_hash": record.review_hash,
                 "approver": "alice",
-                "approver_key_fingerprint": key_fingerprint(
-                    approver_hex, grouped=False
-                ),
-                "signed_at": "2020-01-01T00:00:00+00:00",
+                "approver_key_fingerprint": fingerprint,
+                "signed_at": backdated,
                 "received_at": "2030-01-01T00:00:00+00:00",
             }
         )

@@ -1,12 +1,18 @@
 # Security trust pack
 
-**Product version:** 4.12.13. Last reviewed: 2026-12-06.
+**Product version:** 4.13.0. Last reviewed: 2026-12-06.
 
 Documents for a vendor-risk reviewer, a bank CISO or a healthcare security
 team who is assessing EPI on behalf of an AI vendor's customer. They are
 written to be checked, not to be believed: each factual claim points at a file,
 a command or a public page, and anything EPI cannot prove is marked as a
 limitation.
+
+Looking at **EPI Approvals**, the paid product? It runs on your own server. Its
+answers are on [epilabs.org/security](https://epilabs.org/security) (also as a
+[CSV file](https://epilabs.org/assets/epi-approvals-security-answers.csv)), and the
+[IT guide](../APPROVALS-IT-GUIDE.md) has the container, sign-in and backup. The
+documents below are about the open-source recorder and EPI Cloud.
 
 ## What is here
 

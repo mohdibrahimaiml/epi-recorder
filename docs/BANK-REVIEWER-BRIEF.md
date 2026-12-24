@@ -42,13 +42,17 @@ attacker swaps the file and its key, the pinned fingerprint no longer matches an
 
 ## What each result means
 
-| Exit | Output | Meaning |
+| Exit | The line to read | Meaning |
 |---|---|---|
-| `0` | `DECISION: PASS` | Seal intact, signer pinned, every request signed off by a pinned approver (after sealing). |
-| `1` | `Human approval: INCOMPLETE` | Some requests have no signed approval yet. Do not act on the run. |
-| `1` | `Human approval: DENIED` | A pinned approver said no. Treat as rejected. |
-| `1` | `DECISION: FAIL` / `Signature: Invalid` | The file changed after sealing, or the signature is bad. Do not use it. |
-| `1` | `NOT A KEY YOU TRUST` | Sealed by a key you have not pinned. Confirm the fingerprint by phone. |
+| `0` | `Result: PASS` and `Approval: VERIFIED — 2 of 2 requests` | Seal intact, signer pinned, every request signed off by a pinned approver (after sealing). |
+| `2` | `Result: WARN - No declared capture scope` | Intact, signed and approved, but the vendor did not say what was recorded, so nobody can tell whether something is missing. Ask for it. |
+| `1` | `Approval: INCOMPLETE — 1 of 2 requests` | Some requests have no signed approval yet. Do not act on the run. |
+| `1` | `Approval: DENIED — 1 of 2 requests` | A pinned approver said no. Treat as rejected. |
+| `1` | `Approval: SIGNED, APPROVER NOT PINNED` | Somebody signed, and you have not pinned that person. Confirm their fingerprint by phone. |
+| `1` | `Signer: … — not pinned` | Sealed by a key you have not pinned. Confirm the fingerprint by phone. |
+| `1` | `[FAIL] Verification failed` | The file changed after sealing, or a signature is bad. Do not use it. |
+
+Add `-v` for the full report.
 
 ## Why you can rely on this
 

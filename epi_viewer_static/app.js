@@ -11,10 +11,11 @@ function loadJsonScript(id) {
     }
 }
 
+// Quotes too: some values go into an attribute.
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
 function escapeHtml(value) {
-    const div = document.createElement("div");
-    div.textContent = value == null ? "" : String(value);
-    return div.innerHTML;
+    return value == null ? "" : String(value).replace(/[&<>\u0022\u0027]/g, (c) => HTML_ESCAPES[c]);
 }
 
 function prettyDate(value) {
@@ -603,14 +604,16 @@ function renderTrustSummary(manifest, context, trustState, analysis, policy, pol
         return;
     }
 
+    // A signature made for other content says nothing good about this content.
+    const signatureFits = context && context.signature_valid && context.integrity_ok !== false;
     const signatureValue = context
         ? (context.has_signature
-            ? (context.signature_valid ? "Valid" : "Invalid")
+            ? (signatureFits ? "Valid" : "Invalid")
             : "Missing")
         : (manifest.signature ? "Present (unverified)" : "Missing");
 
     const signatureTone = context && context.has_signature
-        ? (context.signature_valid ? "detail-card detail-card--good" : "detail-card detail-card--bad")
+        ? (signatureFits ? "detail-card detail-card--good" : "detail-card detail-card--bad")
         : "detail-card detail-card--warn";
 
     const details = [
@@ -1004,7 +1007,7 @@ function getStepBadges(step, analysis) {
         `<span class="timeline-badge timeline-badge--step">#${escapeHtml(getDisplayStepNumber(step))}</span>`,
         `<span class="timeline-badge timeline-badge--kind">${escapeHtml(step.kind || "unknown")}</span>`,
         // Verification class: R = recomputable, A = attested_only
-        (function(){var vc = step.verification_class || (step.content && step.content.verification_class) || ""; return vc ? '<span class="ev-vclass ev-vclass-' + vc + '" title="' + (vc === "recomputable" ? "Recomputable" : "Attested only") + '">' + (vc === "recomputable" ? "R" : "A") + '</span>' : "";})(),
+        (function(){var vc = step.verification_class || (step.content && step.content.verification_class) || ""; return vc ? '<span class="ev-vclass ev-vclass-' + (vc === "recomputable" ? vc : "attested_only") + '" title="' + (vc === "recomputable" ? "Recomputable" : "Attested only") + '">' + (vc === "recomputable" ? "R" : "A") + '</span>' : "";})(),
     ];
 
     if (!analysis) {

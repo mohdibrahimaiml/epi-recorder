@@ -2,9 +2,10 @@
 
 A release pins the exact policy, prompts, models, tool schemas, code commit
 and config a version of the decision logic is allowed to use. `create` seals
-it through the normal path (signature + seal sequence + witness), `approve`
-adds a signed approval from the approver's own key, and `history` lists
-versions in seal order. Verification is `epi verify --release`.
+it through the normal path (signature + seal sequence + witness) and `history`
+lists versions in seal order, with who approved them. Verification is
+`epi verify --release`. Asking people to approve a version is EPI Approvals, in
+the licensed epi-enterprise package, which adds `epi release approve`.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-app = typer.Typer(help="Signed release records: create, approve, and list versions.")
+app = typer.Typer(help="Signed release records: create and list versions, and see who approved them.")
 console = Console()
 
 
@@ -147,7 +148,7 @@ def create(
     _plain(f"  Digest:    {document['release_digest']}")
     _plain(f"  Approvals: 0/{require_approvals} (draft)")
     _plain(f"  File:      {out}")
-    _plain(f"  Next:      epi release approve {out} --as <approver>")
+    _plain(f"  Next:      epi release approve {out}   (people approve it, with EPI Approvals)")
 
     urls, secret = _targets(witness_url, witness_secret)
     if urls:
@@ -170,136 +171,6 @@ def create(
             _plain("  Witness:   seal delivered; release detail queued (epi witness flush)")
         else:
             _plain("  Witness:   queued (epi witness flush)")
-
-
-@app.command(name="approve")
-def approve(
-    epi_path: Path = typer.Argument(..., help="The release .epi to approve."),
-    as_: str = typer.Option(
-        ..., "--as", help="Approver name; also the key name in the approver keys dir."
-    ),
-    decision: str = typer.Option("approve", "--decision", help="approve or deny"),
-    reason: str | None = typer.Option(None, "--reason", help="Why (shown to the verifier)."),
-    yes: bool = typer.Option(False, "--yes", help="Skip the typed confirmation (tests)."),
-    no_timestamp: bool = typer.Option(
-        False, "--no-timestamp", help="Skip the RFC 3161 timestamp for this approval."
-    ),
-    witness_url: str | None = typer.Option(
-        None, "--witness-url", envvar="EPI_WITNESS_URL"
-    ),
-    witness_secret: str | None = typer.Option(
-        None, "--witness-secret", envvar="EPI_WITNESS_SECRET"
-    ),
-) -> None:
-    """Sign one release version with an approver's own key.
-
-    The signed review content includes the release digest, so the approval
-    cannot be replayed onto another version. An `epi.release_approval` report
-    is also staged to the witness, so its time is independently observed.
-    """
-    from cryptography.hazmat.primitives import serialization
-    from rich.prompt import Prompt
-
-    from epi_core.approvers import _resolve_default_approver_keys_dir
-    from epi_core.keys import KeyManager, key_fingerprint
-    from epi_core.release import ReleaseError, load_release
-    from epi_core.review import ReviewRecord, add_review_to_artifact, make_release_approval_entry
-    from epi_core.webhook import stage_release_approval
-
-    if decision not in ("approve", "deny"):
-        _plain("--decision must be approve or deny.")
-        raise typer.Exit(2)
-    try:
-        release = load_release(epi_path)
-    except ReleaseError as exc:
-        _plain(f"Refusing to approve: {exc}")
-        raise typer.Exit(1) from exc
-
-    document = release["document"]
-    keys_dir = _resolve_default_approver_keys_dir()
-    try:
-        private_key = KeyManager(keys_dir=keys_dir).load_private_key(as_)
-    except Exception as exc:  # noqa: BLE001
-        _plain(f"No approver key {as_!r} in {keys_dir}: {exc}")
-        _plain("Create one: epi approvers keygen --name <approver>")
-        raise typer.Exit(1) from exc
-
-    approver_hex = private_key.public_key().public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
-    ).hex()
-    sealing_key = str(getattr(release["manifest"], "public_key", "") or "").lower()
-    if approver_hex == sealing_key:
-        _plain("Refusing: separation of duties. That key sealed this release.")
-        raise typer.Exit(1)
-
-    _plain(f"Release:   {document['name']} {document['version']}")
-    _plain(f"Digest:    {document['release_digest']}")
-    _plain(f"Decision:  {decision}")
-    _plain(f"Your fp:   {key_fingerprint(approver_hex)}")
-    if not yes:
-        typed = Prompt.ask(f'Type "{decision}" to sign')
-        if typed.strip().lower() != decision:
-            _plain("Cancelled — nothing was written.")
-            raise typer.Exit(1)
-
-    entry = make_release_approval_entry(
-        release_id=str(document["release_id"]),
-        release_digest=str(document["release_digest"]),
-        decision=decision,
-        approver_name=as_,
-        key_fingerprint_hex=key_fingerprint(approver_hex, grouped=False),
-        reason=reason,
-    )
-    record = ReviewRecord(
-        reviewed_by=as_,
-        reviews=[entry],
-        reviewer_identity={
-            "type": "email" if "@" in as_ else "name",
-            "value": as_,
-            "role": "Approver",
-            "org": "Unknown",
-            "verified": False,
-        },
-    )
-    try:
-        stamp = add_review_to_artifact(
-            epi_path, record, private_key=private_key, timestamp=not no_timestamp
-        )
-    except Exception as exc:  # noqa: BLE001
-        _plain(f"Could not write the approval: {exc}")
-        raise typer.Exit(1) from exc
-
-    _plain(f"Signed release approval written to {epi_path}")
-    _plain(f"  Fingerprint: {key_fingerprint(approver_hex)}")
-    _plain(f"  Review hash: {record.review_hash}")
-    if stamp and stamp.get("status") == "stamped":
-        _plain(f"  Independent time: {stamp.get('gen_time') or 'stamped'}")
-
-    # Report the approval itself so verification can use the receiver's time,
-    # not the approver's clock. Best-effort: never blocks the approval.
-    urls, secret = _targets(witness_url, witness_secret)
-    if urls:
-        try:
-            from epi_core.webhook import deliver_entry, witness_timeout
-
-            queued = stage_release_approval(
-                urls=urls,
-                release_id=str(document["release_id"]),
-                release_digest=str(document["release_digest"]),
-                approval_hash=str(record.review_hash),
-                approver=as_,
-                approver_key_fingerprint=key_fingerprint(approver_hex, grouped=False),
-                signed_at=str(entry["signed_at"]),
-                public_key=approver_hex,
-                key_name=as_,
-                signer=private_key,
-            )
-            if queued is not None:
-                deliver_entry(queued, secret=secret, timeout_seconds=witness_timeout())
-                _plain("  Witness:      approval report sent through the outbox")
-        except Exception:
-            pass
 
 
 @app.command(name="history")

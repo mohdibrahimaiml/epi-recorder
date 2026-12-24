@@ -81,6 +81,9 @@ def test_flip_and_restore_re_render_every_line(request) -> None:
         assert "PASS" not in after["chk2"], after
         assert "FAIL" in after["chk2"], after
         assert "INVALID" in after["chk3"], after
+        # The seal itself still checks out, it is just the seal of other content.
+        assert "made for different content" in after["chk3"], after
+        assert "Signature: VALID" not in page.locator("body").inner_text(), after
 
         page.click("#restoreLoadedFileBtn")
         page.wait_for_function(

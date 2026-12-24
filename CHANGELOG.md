@@ -4,6 +4,95 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.0] - 2026-12-24
+
+4.13 checks approvals that were signed on a phone or laptop, and what an AI did alone under a signed permission. Asking people for their approval is now a product of its own, [EPI Approvals](https://epilabs.org/approvals). Recording and checking stay free, and files sealed by earlier versions verify as with 4.12.13.
+
+### Added
+
+- **`epi verify` checks approvals signed on a phone or laptop** with Face ID, a
+  fingerprint or a PIN (passkeys, both kinds of key that phones and Windows
+  laptops make). Checking is free, offline, and needs no account. It confirms:
+  - who said yes, no, or yes with changes, and that they saw exactly this request;
+  - that what ran is what was approved, including the person's changes;
+  - that enough people approved, if the request needed more than one;
+  - that the company's own review rules were met: documents opened, minimum
+    time, a reason given. The times count only if the approvals server signed them;
+  - whether a planted test was caught or missed.
+- **`epi verify` checks what the AI did alone.** A company can sign a permission: this
+  software may do this one kind of action without asking, inside written limits, until
+  a date. The check compares every such action with the signed limits. A covered one is
+  shown as `DONE BY THE AI ALONE (no person saw it)`, never as approved, and
+  `--require-pre-action-approval` fails on it. An action outside the limits counts as
+  an action nobody approved. If you have not confirmed the person who signed the
+  permission yet, it says exactly that. The website and the viewer show the same. See
+  [When nobody has to look at each one](docs/HUMAN-APPROVAL.md#when-nobody-has-to-look-at-each-one).
+- `epi verify --release` and `epi release history` count an approval of a version
+  that was signed on a phone or laptop.
+- `epi approvers add` accepts an approver's card, or a company's signed list of
+  approvers, against one fingerprint you compare with them.
+- The viewer opens a file of signed decisions as decisions: the question, the
+  answer, who gave it, what they opened and what ran. It used to show "PENDING"
+  and an unsigned sign-off form. The verify page on epilabs.org checks the same
+  signatures and rules in your browser.
+- The short output of `epi verify` has a line about approvals.
+- A sample decision that was signed this way is on the site:
+  [epilabs.org/verify/?demo=approval](https://epilabs.org/verify/?demo=approval).
+
+### Changed
+
+- **Asking people and getting their signature is now a product of its own,
+  [EPI Approvals](https://epilabs.org/approvals), in the licensed `epi-enterprise`
+  package 1.4.** Recording and checking stay free. These need it from now on:
+
+  | Moved to EPI Approvals | Still free |
+  |---|---|
+  | `epi approval export`, `sign`, `import` | `epi verify`, which checks every approval |
+  | `ApprovalGate` | `TrustInterceptor` and the policy engine: rules that allow or block |
+  | `epi release approve` | `epi release create`, `epi release history` |
+  | `epi review FILE approve` | `epi review FILE`, for faults the analysis found |
+  | `epi oversight report` | `epi witness report`, `epi witness audit` |
+
+  A moved command says what it needs and how to go on; nothing fails with a
+  parse error. Files with approvals from any earlier version check as before,
+  and pinned approvers stay pinned. Versions up to 4.12 keep these commands
+  under Apache-2.0. See
+  [Upgrading to 4.13](docs/MIGRATION.md#upgrading-to-413).
+- The older gate inside `TrustInterceptor` that only waited in memory
+  (`ApprovalTicket`, `ApprovalRequiredError`) is gone. Nobody signed anything
+  there. A rule that needs a person now stops the action until `ApprovalGate`
+  has a signature for it.
+
+### Security
+
+- **Text inside a file can no longer change the viewer page.** `epi view` puts the
+  risk level, a severity, the goal and the notes of a file into the page. They were
+  not cleaned everywhere, so a file made for that purpose could run its own script
+  there: change what the page says about the file, or lead you to another website. It
+  could not read your other files. `epi verify` in the terminal was never affected. Now
+  every field is cleaned, and the browser refuses any script on the page that is not
+  EPI's own. We found this ourselves while preparing this release and know of no use of
+  it. Versions from 4.0 on have it, so upgrade. A file sealed earlier keeps its old
+  viewer inside: open files from other people with `epi view`, not with a double click.
+- **The commands EPI prints for you to paste contain only plain names.** The command
+  that pins an approver repeats a name and a key from the file. A name that is not
+  plainly a name is now left for you to fill in, so a file cannot add a second command.
+
+### Fixed
+
+- The verify page's "Flip 1 Byte" button now always changes the recorded steps.
+  For a file without the built-in viewer it changed a byte that no program reads,
+  so the page said "rejected" next to "this file hasn't been changed".
+- A changed file no longer gets credit for its seal or its approvals. The website
+  and the viewer said "Signature VALID" next to "Integrity FAIL" when only the
+  recorded steps were changed, and `epi verify` still said who signed the
+  approval. Such a file was always rejected; only these lines were wrong.
+- `epi approvers add` says when there is no file with that name. It asked for
+  `--name` instead.
+- `examples/witness_pilot` and `examples/pilot_kit` run to the end again. The
+  second one now needs EPI Approvals for the approver's step and says so.
+- The viewer's timeline can be read on a phone. Each line was one letter wide.
+
 ## [4.12.13] - 2026-12-24
 
 4.12.13 is a security release. If you use approvals or signed release records, upgrade: versions 4.10.0 to 4.12.12 could show an approval that was not one. (Corrected on 24 December 2026: this first said 4.12.8 to 4.12.12.) Everything else works as before, and files sealed by earlier versions still verify.

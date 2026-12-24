@@ -10,7 +10,8 @@ and the standing rule for everything else.
 - **Cloud funnel coherence.** The public site and the Cloud app must describe
   the same access model: a free, self-serve workspace with visible limits
   (1 customer relationship, 1 share link, 10 files a year, 30 days), an optional onboarding
-  checklist, and Startup and Growth sold by card in the dashboard.
+  checklist, and Startup and Growth sold by card in the dashboard. EPI Approvals
+  comes with every paid plan.
 - **One plan ladder.** Free / Startup / Growth / Enterprise in `plans.ts`,
   the dashboard, `/plans`, `CLOUD.md` and `DATA-RETENTION.md`. Legacy
   workspace ids are mapped on read, never migrated in place.
@@ -30,7 +31,8 @@ and the standing rule for everything else.
 
 ## Shipped in 4.9.0
 
-- **Open core, corrected.** The checker and approver stay free:
+- **Open core, corrected.** (Changed again in 4.13: checking stays free; asking for
+  and signing approvals is EPI Approvals.) The checker and approver stay free:
   `epi approvers`, `epi review`, single-user `epi oversight report` and
   `epi org bundle` are in the public Apache-2.0 package. `epi audit`, `epi annex`,
   `epi notify`, `epi chat` and the `epi enterprise` kit are the paid layer.

@@ -1,6 +1,6 @@
 # Signed release records
 
-**Product version:** 4.12.13. Product map: [README.md](./README.md).
+**Product version:** 4.13.0. Product map: [README.md](./README.md).
 
 A **release record** is a sealed `.epi` that pins one version of the decision
 logic: the policy file, prompt templates, model ids, tool schemas, code commit
@@ -56,12 +56,12 @@ name, version, threshold and components always get the same id.
 
 ## Approve it
 
-```bash
-epi release approve releases/credit-policy-3.2.epi --as alice@bank.com
-```
+Getting the signatures is **EPI Approvals**, in the licensed `epi-enterprise`
+package ([plans](https://epilabs.org/plans)): each person gets the new version on
+their phone or laptop with only what changed since the last approved one, or signs
+with a key file. Checking who approved a version is free, below.
 
-- The key comes from the **approver** keys directory only, never the agent key,
-  and must differ from the sealing key (separation of duties).
+- The signing key must differ from the sealing key (separation of duties).
 - The signed review content includes `release_digest`, so an approval cannot
   be replayed onto another version: its signature stops matching.
 - An additive `epi.release_approval` report is staged to the witness, so the

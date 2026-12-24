@@ -9,12 +9,16 @@
 
 // ── Utilities ────────────────────────────────────────────────
 
-/** HTML-escape a value for safe insertion via innerHTML. */
+/** HTML-escape a value for innerHTML. Quotes too: some values go into an attribute. */
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 function esc(v) {
-  if (v == null) return '';
-  const d = document.createElement('div');
-  d.textContent = String(v);
-  return d.innerHTML;
+  return v == null ? '' : String(v).replace(/[&<>\u0022\u0027]/g, (c) => HTML_ESCAPES[c]);
+}
+
+/** A severity from the opened file, as a CSS class: one of ours, never the file's own text. */
+function severityClass(v) {
+  const s = String(v || 'medium').toLowerCase();
+  return ['low', 'medium', 'high', 'critical'].includes(s) ? s : 'medium';
 }
 
 /**
@@ -258,6 +262,30 @@ function summarizeStep(step) {
         }
         return `${label}${action ? ': ' + trunc(action, 140) : ''}`;
       }
+
+      case 'approval.request':
+        return `Asked a person: ${trunc(decisionQuestion(c), 180)}`;
+
+      case 'approval.response': {
+        const r = c.response || {};
+        return `${r.approver || 'Someone'} ${decisionWord(r.decision)}${r.reason ? ': ' + trunc(r.reason, 160) : ''}`;
+      }
+
+      case 'approval.executed':
+        if (c.auto) return 'Ran without a person (auto-approve was on)';
+        return c.permission ? 'The AI did this alone, under a signed permission' : 'The approved action ran';
+
+      case 'approval.blocked':
+        return `Nothing ran: ${trunc(c.reason || 'it was stopped', 180)}`;
+
+      case 'approval.args_mismatch':
+        return 'Nothing ran: the values changed after the approval';
+
+      case 'approval.ended':
+        return `The permission to act alone was stopped: ${trunc(c.reason || 'no reason given', 160)}`;
+
+      case 'approval.check':
+        return `Planted test, to see if the person looks. What was wrong: ${trunc(c.what_was_wrong || 'not written down', 160)}`;
 
       case 'agent.run.start': {
         const agentType = c.agent_type || c.type || '';
@@ -610,7 +638,7 @@ function renderHeader(caseData, context) {
       } else {
         reviewPill.className = 'pill warn';
       }
-      reviewPill.innerHTML = `<span class="pill-dot"></span>REVIEW ${rs.toUpperCase()}`;
+      reviewPill.innerHTML = `<span class="pill-dot"></span>REVIEW ${esc(rs.toUpperCase())}`;
     }
     pillsEl.appendChild(reviewPill);
   }
@@ -626,7 +654,7 @@ function renderHeader(caseData, context) {
     if (rl === 'high' || rl === 'critical') riskClass = 'fail';
     if (rl === 'low') riskClass = 'pass';
     riskPill.className = 'pill ' + riskClass;
-    riskPill.innerHTML = `<span class="pill-dot"></span>RISK ${String(riskLevel).toUpperCase()}`;
+    riskPill.innerHTML = `<span class="pill-dot"></span>RISK ${esc(String(riskLevel).toUpperCase())}`;
     pillsEl.appendChild(riskPill);
   }
 }
@@ -1724,14 +1752,24 @@ function approvalState(context) {
   return { kind: 'none' };
 }
 
-/** The exact command a reader runs to trust this signer on their machine. */
+/**
+ * The exact command a reader runs to trust this signer on their machine.
+ *
+ * Key and name come from the opened file, and people paste this into a
+ * terminal. Whatever is not plainly a key, a name or a fingerprint is left for
+ * the reader to fill in, so a file can never add a command of its own.
+ */
 function approverTrustCommand(signer) {
   if (!signer) return '';
-  const fp = groupFingerprint(signer.key_fingerprint);
-  const name = String(signer.approver_name || signer.claimed_approver_name || 'approver');
-  const key = String(signer.signing_key || '').trim();
-  return `epi approvers add ${key || '<their public key>'} --name '${name}' `
-    + `--role approver --fingerprint '${fp}'`;
+  const plain = (value, shape, instead) => {
+    const text = String(value || '').trim();
+    return shape.test(text) ? text : instead;
+  };
+  const key = plain(signer.signing_key, /^[0-9a-f]{64}$/i, '<their public key>');
+  const name = plain(signer.approver_name || signer.claimed_approver_name || 'approver',
+    /^[\p{L}\p{N}][\p{L}\p{M}\p{N} @._+-]{0,79}$/u, '<their name>');
+  const fp = plain(groupFingerprint(signer.key_fingerprint), /^[0-9a-f ]+$/, '<what they read to you>');
+  return `epi approvers add ${key} --name '${name}' --role approver --fingerprint '${fp}'`;
 }
 
 function groupFingerprint(value) {
@@ -1751,6 +1789,181 @@ function aiRecommendationOf(rawDecision) {
   if (approved && !negated) return 'APPROVE';
   if (rejected || (approved && negated)) return 'REJECT';
   return value.replace(/_/g, ' ');
+}
+
+// ── Decisions reviewed by people ─────────────────────────────
+
+function decisionQuestion(request) {
+  const shown = request.review || {};
+  return shown.question || `Allow ${String(request.tool || 'this action').replace(/_/g, ' ')}?`;
+}
+
+function decisionWord(decision) {
+  return { approve: 'approved', change: 'approved with changes', deny: 'said no' }[decision] || 'answered';
+}
+
+/** "45s" or "2m 05s", from the number of seconds a person looked. */
+function decisionTime(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  return total < 60 ? `${total}s` : `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
+}
+
+/** A person allows the AI to do one kind of action alone, inside written limits. */
+const PERMISSION_TOOL = 'epi.permission';
+
+/** Every request in the steps, with the answers to it and what happened next. */
+function decisionsOf(steps) {
+  const found = new Map();
+  (steps || []).forEach((step) => {
+    const kind = step.kind || '';
+    const c = step.content || {};
+    if (kind === 'approval.request' && c.request_id && !found.has(c.request_id)) {
+      found.set(c.request_id, { id: c.request_id, request: c, answers: [], ran: null, stopped: null, test: null, ended: null });
+    }
+    const item = found.get(c.request_id);
+    if (!item) return;
+    if (kind === 'approval.response') {
+      // A permission is written next to every action it covers: show it once.
+      const again = item.request.tool === PERMISSION_TOOL && item.answers.some((a) => a.signature === (c.response || {}).signature);
+      if (!again) item.answers.push(c.response || {});
+    } else if (kind === 'approval.executed') item.ran = c;
+    else if (kind === 'approval.ended') item.ended = c;
+    else if (kind === 'approval.blocked') item.stopped = c;
+    else if (kind === 'approval.args_mismatch') item.stopped = { reason: 'the values changed after the approval' };
+    else if (kind === 'approval.check') item.test = c;
+  });
+  return Array.from(found.values());
+}
+
+/** What the free checker found. The page itself never decides this. */
+const DECISION_CHECKS = {
+  approved_before_action: ['pass', 'Signed by a person you trust, before the action ran'],
+  approved_before_action_hash_chain_only: ['pass', 'Signed by a person you trust, before the action ran'],
+  blocked_before_action: ['pass', 'Nothing ran'],
+  planted_check: ['pass', 'A planted test, sealed as one from the start'],
+  signed_permission: ['pass', 'Signed by a person you trust'],
+  allowed_by_permission: ['pass', 'A signed permission in this file covers it. No person saw this one'],
+  unknown_approver: ['warn', 'The signature matches its key, but you have not confirmed whose key it is'],
+  allowed_by_unknown_approver: ['warn', 'No person saw this one. You have not confirmed whose key signed the permission for it'],
+};
+
+/** § 3  Who decided what. Everything here is set as text, never as HTML. */
+function renderDecisions(caseData, context) {
+  const section = document.getElementById('decisions-section');
+  const list = document.getElementById('decisions-list');
+  const items = decisionsOf(caseData.steps);
+  if (!section || !list || !items.length) return;
+
+  const el = (tag, cls, ...inside) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    inside.flat().forEach((x) => { if (x != null && x !== '') node.append(x); });
+    return node;
+  };
+  const row = (name, ...inside) => el('div', 'dec-row', el('div', 'dec-name', name), el('div', 'dec-value', ...inside));
+  const text = (v) => {
+    if (Array.isArray(v)) return v.map(text).join(', ');
+    return v !== null && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${text(x)}`).join('; ') : String(v);
+  };
+
+  const checked = context && context.authoritative && context.pre_action && Array.isArray(context.pre_action.requests)
+    ? new Map(context.pre_action.requests.map((r) => [r.request_id, r])) : null;
+  document.getElementById('decisions-note').textContent = checked
+    ? 'Checked on this computer with the free epi tool.'
+    : 'What the file says. This page travels inside the file, so it cannot check the signatures itself: run epi verify <file>.epi';
+
+  const found = new Map(items.map((item) => [item.id, item]));
+  list.textContent = '';
+  items.forEach((item) => {
+    const { request, answers } = item;
+    const shown = request.review || {};
+    const said = answers.map((a) => a.decision);
+    const permission = request.tool === PERMISSION_TOOL;
+    const alone = !answers.length && item.ran && item.ran.permission ? found.get(item.ran.permission) : null;
+    const outcome = item.test ? 'PLANTED TEST'
+      : said.includes('deny') ? 'REFUSED'
+        : alone ? 'DONE BY THE AI ALONE'
+          : !answers.length ? 'NOBODY ANSWERED'
+            : permission ? 'PERMISSION TO ACT ALONE'
+              : said.includes('change') ? 'APPROVED WITH CHANGES' : 'APPROVED';
+    const body = el('div', 'dec-body');
+
+    if (shown.about) body.append(row('About', shown.about));
+    if (shown.ai_says) body.append(row('The AI said', shown.ai_says));
+    if (Array.isArray(shown.because) && shown.because.length) {
+      body.append(row('Because', el('ul', '', shown.because.map((line) => el('li', '', String(line))))));
+    }
+    if (shown.model) body.append(row('Model', shown.model));
+
+    const changes = Object.assign({}, ...answers.map((a) => a.changes || {}));
+    Object.entries(request.args_display || {}).forEach(([name, value]) => {
+      const changed = Object.prototype.hasOwnProperty.call(changes, name);
+      body.append(row(name, changed ? [el('s', '', text(value)), ' ', el('strong', '', text(changes[name]))] : text(value)));
+    });
+    if ((request.redacted_fields || []).length) {
+      body.append(row('Hidden', `The person did not see: ${request.redacted_fields.join(', ')}`));
+    }
+
+    const documents = Array.isArray(shown.documents) ? shown.documents : [];
+    if (documents.length) {
+      const opened = new Set(answers.flatMap((a) => (a.review && a.review.opened) || []));
+      body.append(row('Documents', el('ul', '', documents.map((d) => el('li', '',
+        `${d.name}${answers.length ? (opened.has(d.sha256) ? ' (opened)' : ' (not opened)') : ''}`,
+        el('div', 'dec-hash', `SHA-256 ${d.sha256}`))))));
+    }
+
+    answers.forEach((a) => {
+      const facts = a.review || {};
+      const how = [decisionWord(a.decision)];
+      if (a.review) {
+        how.push(`looked at it for ${decisionTime(facts.seconds)}`);
+        if (facts.documents_total) how.push(`opened ${(facts.opened || []).length} of ${facts.documents_total} documents`);
+      }
+      const about = [facts.role, facts.qualification, facts.trained_on ? `trained ${facts.trained_on}` : ''].filter(Boolean);
+      const when = facts.decided_at || a.signed_at;
+      body.append(row(a.approver || 'Someone',
+        el('div', '', how.join(', ')),
+        a.reason ? el('div', 'dec-reason', a.reason) : null,
+        about.length ? el('div', 'dec-small', about.join(', ')) : null,
+        when ? el('div', 'dec-small', fmtDate(when)) : null));
+    });
+
+    if (item.test) body.append(row('What was wrong', item.test.what_was_wrong || 'not written down'));
+    const ran = item.ran && item.ran.auto ? 'It ran without a person: auto-approve was on.'
+      : said.includes('deny') ? 'It ran anyway.' : 'It ran.';
+    if (alone) {
+      const by = alone.answers.map((a) => a.approver || 'Someone').join(' and ');
+      body.append(row('Who decided', `No person saw this one. ${by} signed a permission for the AI to do it alone.`));
+    }
+    if (permission) {
+      body.append(row('Ends', request.expires_at ? fmtDate(request.expires_at) : 'not written down'));
+      if (item.ended) body.append(row('Stopped', item.ended.reason || 'no reason given'));
+    }
+    if (!permission || item.ran || item.stopped) {
+      body.append(row('Then', item.ran ? ran
+        : `Nothing ran${item.stopped && item.stopped.reason ? `: ${item.stopped.reason}` : '.'}`));
+    }
+
+    const result = checked && checked.get(item.id);
+    if (checked) {
+      const [tone, words] = (result && DECISION_CHECKS[result.status])
+        || ['fail', (result && (result.findings || []).join('; ')) || 'This approval does not check out'];
+      body.append(row('Check', el('span', `dec-check ${tone}`, words)));
+    }
+
+    const card = el('details', 'dec', el('summary', 'dec-head',
+      el('span', 'dec-question', decisionQuestion(request)), el('span', 'dec-outcome', outcome)), body);
+    card.open = items.length <= 3;
+    list.append(card);
+  });
+  showSection('decisions-section', 'nav-decisions');
+
+  // A file of reviewed decisions is not a run waiting for a verdict.
+  const other = (caseData.steps || []).some((s) => !/^approval\./.test(s.kind || ''));
+  if (!other && !caseData.analysis && !normalizeReview(caseData.review || caseData)) {
+    hideSection('verdict-section');
+    hideSection('attestation-section');
+  }
 }
 
 /** Does this run hand off to a person after the recorded decision? */
@@ -2203,7 +2416,7 @@ function renderEvidence(caseData) {
     const tone = stepTone(step, awaitingReview);
     const summary = summarizeStep(step);
     const kind = step.kind || 'step';
-    const kindDisplay = kind.toUpperCase().replace(/\./g, '.');
+    const kindDisplay = kind.toUpperCase();
 
     // Timestamp + delta
     const ts = fmtTime(step.timestamp);
@@ -2384,7 +2597,7 @@ function renderGovernance(caseData) {
       return '<div class="policy-item ' + statusClass + '">' +
         '<div class="policy-item-header">' +
         '<span class="policy-item-name">' + esc(ruleId) + ': ' + esc(ruleName) +
-        '<span class="risk-badge ' + ruleSeverity + '">' + esc(ruleSeverity.toUpperCase()) + '</span>' +
+        '<span class="risk-badge ' + severityClass(ruleSeverity) + '">' + esc(ruleSeverity.toUpperCase()) + '</span>' +
         '</span>' +
         '<span class="policy-item-status ' + statusClass + '">' +
         esc(status.toUpperCase()) + '</span>' +
@@ -2402,11 +2615,11 @@ function renderGovernance(caseData) {
     html += baselineResults.map(r => {
       const isPassed = r.status === 'passed' || r.status === 'pass';
       const isFailed = r.status === 'failed' || r.status === 'fail';
-      const sev = (r.severity || 'medium').toLowerCase();
+      const sev = String(r.severity || 'medium').toLowerCase();
       return '<div class="policy-item ' + (isPassed ? 'passed' : isFailed ? 'failed' : '') + '">' +
         '<div class="policy-item-header">' +
         '<span class="policy-item-name">' + esc(r.rule_name || r.rule_id) +
-        '<span class="risk-badge ' + sev + '">' + esc(sev.toUpperCase()) + '</span>' +
+        '<span class="risk-badge ' + severityClass(sev) + '">' + esc(sev.toUpperCase()) + '</span>' +
         '</span>' +
         '<span class="policy-item-status ' + (isPassed ? 'passed' : isFailed ? 'failed' : '') + '">' +
         esc((r.status || 'unknown').toUpperCase()) + '</span>' +
@@ -2506,11 +2719,11 @@ function renderAnalysis(caseData) {
       <div style="font-size:10px; font-weight:900; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; letter-spacing:1px;">Secondary Flags (${flags.length})</div>`;
     flags.forEach(f => {
       const isH = f.category === 'heuristic_observation' || f.fault_type === 'HEURISTIC_OBSERVATION';
-      const sev = isH ? 'ADVISORY' : (f.severity || '').toUpperCase();
+      const sev = isH ? 'ADVISORY' : String(f.severity || '').toUpperCase();
       html += `
         <div class="flag-item">
           <strong>${esc(f.fault_type || f.type || '?')}</strong>
-          ${sev ? ` <span class="risk-badge ${isH ? 'low' : (f.severity || 'medium').toLowerCase()}">${esc(sev)}</span>` : ''}
+          ${sev ? ` <span class="risk-badge ${isH ? 'low' : severityClass(f.severity)}">${esc(sev)}</span>` : ''}
           ${f.step_index != null ? ` · Step ${esc(Number(f.step_index) + 1)}` : ''}
           ${f.description ? `<br><span style="font-size:10px; color:#555;">${esc(f.description)}</span>` : ''}
         </div>`;
@@ -3126,6 +3339,7 @@ async function init() {
     renderAnalysis(caseData);
     renderAttestation(caseData, context);
     renderAppendix(caseData);
+    renderDecisions(caseData, context);
     applyRecordMode(caseData, context);
     renumberSections();
     setupSidebarHighlight();

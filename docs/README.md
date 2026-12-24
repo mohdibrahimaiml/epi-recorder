@@ -1,6 +1,6 @@
 # EPI documentation
 
-**Product version:** 4.12.13.  
+**Product version:** 4.13.0.  
 PyPI can lag the git tag — confirm with `pip index versions epi-recorder` or `epi --version`.
 
 **License:** Apache-2.0 from 4.10.0; versions up to 4.9.0 are MIT (root `LICENSE`, `NOTICE`).  
@@ -84,6 +84,7 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) | Honest product boundaries |
 | [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md) | Exact meaning of a verify result |
 | [HUMAN-APPROVAL.md](./HUMAN-APPROVAL.md) | What a human-signed approval proves (and doesn't) |
+| [APPROVALS-IT-GUIDE.md](./APPROVALS-IT-GUIDE.md) | Running EPI Approvals, the paid product, on your own server: container, company sign-in, rights, backup |
 | [AUDITORS-GUIDE.md](./AUDITORS-GUIDE.md) | Offline independent check |
 | [THREAT_MODEL.md](./THREAT_MODEL.md) | In-scope / out-of-scope attacks |
 | [FILE-SAFETY.md](./FILE-SAFETY.md) | Is a `.epi` safe to open? (receiver guide) |
@@ -92,7 +93,6 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [FRAMEWORK-INTEGRATIONS-5-MINUTES.md](./FRAMEWORK-INTEGRATIONS-5-MINUTES.md) | SDK wrappers |
 | [ACTIONS.md](./ACTIONS.md) | Composite GitHub Actions that actually exist in this repo |
 | [STANDALONE-VERIFIER.md](./STANDALONE-VERIFIER.md) | Verify a `.epi` with no Python installed (`epi-verify` binary) |
-| [OVERSIGHT.md](./OVERSIGHT.md) | `epi oversight report`: decisions by outcome, model and approval over a period |
 | [BANK-REVIEWER-BRIEF.md](./BANK-REVIEWER-BRIEF.md) | One page for a bank's security or risk reviewer |
 | [BYTE-SWEEP-APPENDIX.md](./BYTE-SWEEP-APPENDIX.md) | Full byte-flip sweep behind the seal-scope summary in KNOWN_LIMITATIONS |
 

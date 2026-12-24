@@ -1,6 +1,6 @@
 # EPI Verification Contract
 
-**Product version:** 4.12.13. Product map: [README.md](./README.md).
+**Product version:** 4.13.0. Product map: [README.md](./README.md).
 
 ## What This Document Is
 

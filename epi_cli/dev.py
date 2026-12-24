@@ -554,7 +554,13 @@ def _sign_demo_approval(epi_path: Path) -> tuple[str, str] | None:
     try:
         from epi_core.approvers import ApproverRegistry
         from epi_core.keys import KeyManager, key_fingerprint
-        from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+        from epi_core.review import (
+            APPROVAL_ENTRY_TYPE,
+            APPROVAL_VERSION,
+            ReviewRecord,
+            add_review_to_artifact,
+        )
+        from epi_core.time_utils import utc_now_iso
 
         keys_dir, approvers_dir = _demo_approver_paths()
         keys_dir.mkdir(parents=True, exist_ok=True)
@@ -572,15 +578,21 @@ def _sign_demo_approval(epi_path: Path) -> tuple[str, str] | None:
             and (step.get("content") or {}).get("approval_id") == DEMO_APPROVAL_ID
             for step in EPIContainer.read_steps(epi_path)
         )
-        entry = make_approval_entry(
-            approval_id=DEMO_APPROVAL_ID if has_demo_request else None,
-            decision="approve",
-            action="approve_refund" if has_demo_request else "refund $900 for order ORD-9001",
-            reason="Demo manager: refund exceeds the $500 auto-approval threshold.",
-            approver_name=DEMO_APPROVER_NAME,
-            key_fingerprint_hex=key_fingerprint(public_hex, grouped=False),
-            case_level=not has_demo_request,
-        )
+        entry = {
+            "entry_type": APPROVAL_ENTRY_TYPE,
+            "approval_version": APPROVAL_VERSION,
+            "approval_id": DEMO_APPROVAL_ID if has_demo_request else None,
+            "case_level": not has_demo_request,
+            "decision": "approve",
+            "action": "approve_refund" if has_demo_request else "refund $900 for order ORD-9001",
+            "reason": "Demo manager: refund exceeds the $500 auto-approval threshold.",
+            "signed_at": utc_now_iso(),
+            "approver": {
+                "name": DEMO_APPROVER_NAME,
+                "key_fingerprint": key_fingerprint(public_hex, grouped=False),
+            },
+            "demo_key": True,  # a throwaway key, so nobody takes it for a person's
+        }
         record = ReviewRecord(
             reviewed_by=DEMO_APPROVER_NAME,
             reviews=[entry],
@@ -1149,6 +1161,11 @@ def _run_fast_demo(
         )
         console.print(
             f"  [cyan]EPI_TRUSTED_APPROVERS_DIR=\"{_demo_approvers}\" epi verify <file> --require-human-approval[/cyan]",
+            soft_wrap=True,
+        )
+        console.print(
+            "  [dim]In real work a person answers on their own phone, before the action runs: "
+            "EPI Approvals, https://epilabs.org/plans[/dim]",
             soft_wrap=True,
         )
 

@@ -7,9 +7,14 @@ them what happened and where the plan is.
 
 from __future__ import annotations
 
-import pytest
+import os
+import subprocess
+import sys
 
-from epi_cli.main import PAID_COMMANDS, _paid_command_hint, _registered_names
+import pytest
+from typer.testing import CliRunner
+
+from epi_cli.main import PAID_COMMANDS, _paid_command_hint, _registered_names, app
 
 
 def test_moved_command_explains_itself(capsys: pytest.CaptureFixture[str]):
@@ -51,6 +56,97 @@ def test_gateway_and_connect_moved_to_epi_enterprise(capsys: pytest.CaptureFixtu
         assert moved in out
         assert "epi-enterprise package" in out
         assert "https://epilabs.org/plans" in out
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["approvals", "start"],
+        ["approval", "sign", "request.json", "--as", "alice"],
+        ["oversight", "report", "--cases", "cases"],
+    ],
+    ids=lambda command: command[0],
+)
+def test_approvals_moved_to_epi_enterprise(command, capsys: pytest.CaptureFixture[str]):
+    names = _registered_names()
+    assert command[0] not in names, f"{command[0]} is still in the free CLI"
+    with pytest.raises(SystemExit) as stop:
+        _paid_command_hint(command, known=names)
+    assert stop.value.code == 2
+    out = " ".join(capsys.readouterr().out.split())
+    assert command[0] in out and "EPI Approvals" in out and "https://epilabs.org/plans" in out
+
+
+@pytest.mark.parametrize(
+    ("command", "where"),
+    [
+        (["release", "approve", "release.epi", "--as", "alice", "--decision", "approve"], "release approve"),
+        (["review", "run.epi", "approve", "--approval-id", "a1"], "review approve"),
+    ],
+    ids=["release", "review"],
+)
+def test_approving_says_where_it_went(command, where, tmp_path, monkeypatch):
+    """Whatever options yesterday's script used, the answer is one plain line."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "run.epi").write_bytes(b"")
+    result = CliRunner().invoke(app, command)
+    out = " ".join(result.output.split())
+    assert result.exit_code == 2, out
+    assert where in out and "EPI Approvals" in out and "https://epilabs.org/plans" in out
+
+
+@pytest.mark.parametrize("module", ["epi_recorder.trust", "epi_recorder.trust.approval"])
+@pytest.mark.parametrize("name", ["ApprovalGate", "PreActionApprovalBlocked", "PreActionGrant"])
+def test_importing_the_gate_says_where_it_went(module, name):
+    """In a new process: once, the gate as the very first import never came to an end."""
+    code = (
+        "import sys; sys.modules['epi_enterprise'] = None\n"
+        f"try:\n    from {module} import {name}\n"
+        "except ImportError as why:\n    print(why)\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env={**os.environ, "NO_COLOR": "1"}
+    )
+    assert done.stdout.startswith(f"{name} is in EPI Approvals"), done.stdout + done.stderr[-600:]
+    assert "https://epilabs.org/plans" in done.stdout
+
+
+def test_the_free_names_of_the_trust_package_still_import():
+    import epi_recorder.trust as trust
+
+    everything: dict = {}
+    exec("from epi_recorder.trust import *", everything)
+    assert {"RuntimePolicyEngine", "TrustInterceptor", "EnforcementAction"} <= everything.keys()
+    assert "ApprovalGate" not in trust.__all__
+    for module in (trust, trust.approval):
+        with pytest.raises(AttributeError):
+            getattr(module, "NoSuchName")
+
+
+def test_a_rule_that_needs_a_person_stops_the_action_and_says_how_to_ask(tmp_path):
+    """Without EPI Approvals the free engine still protects: the action does not run."""
+    import json
+
+    from epi_recorder.trust import RuntimePolicyEngine, TrustInterceptor
+    from epi_recorder.trust.engine import TrustEnforcementError
+
+    rule = {
+        "id": "R1", "name": "Approval required", "severity": "critical", "description": "A person approves it first.",
+        "type": "approval_guard", "mode": "require_approval", "approval_action": "refund", "approval_policy_ref": "a1",
+    }
+    policy = {
+        "policy_format_version": "2.0", "policy_id": "p", "system_name": "claims", "system_version": "1.0",
+        "policy_version": "1.0", "rules": [rule],
+    }
+    (tmp_path / "policy.json").write_text(json.dumps(policy), encoding="utf-8")
+    ran = []
+    engine = RuntimePolicyEngine(str(tmp_path / "policy.json"), enable_blocking=True)
+    refund = TrustInterceptor(engine).wrap_tool(lambda amount: ran.append(amount), "refund")
+    with pytest.raises(TrustEnforcementError) as stop:
+        refund(amount=5000)
+    assert ran == []
+    assert stop.value.violation.rule_id == "R1"
+    assert "needs a person's approval first" in str(stop.value) and "https://epilabs.org/plans" in str(stop.value)
 
 
 def test_the_gateway_package_is_gone_from_the_public_tree():

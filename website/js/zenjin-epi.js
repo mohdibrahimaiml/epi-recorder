@@ -607,27 +607,62 @@
       });
     }
 
+    async function openDemo(url) {
+      if (typeof window.epiVerifyDroppedFile !== "function") return;
+      try {
+        var res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        activeOriginalBytes = new Uint8Array(await res.arrayBuffer());
+        activeOriginalName = url.split("/").pop();
+        var file = new File([activeOriginalBytes], activeOriginalName, {
+          type: "application/vnd.epi+zip"
+        });
+        window.epiVerifyDroppedFile(file);
+        activateTamperLab(activeOriginalBytes, activeOriginalName, false, null);
+      } catch (err) {
+        console.error("Sample load failed:", err);
+      }
+    }
+
     // Helper button: Load demo sample.epi
     if (loadDemoBtn) {
-      loadDemoBtn.addEventListener("click", async function (e) {
+      loadDemoBtn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
-        if (typeof window.epiVerifyDroppedFile !== "function") return;
-        try {
-          var res = await fetch("/assets/sample.epi");
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          var buf = await res.arrayBuffer();
-          activeOriginalBytes = new Uint8Array(buf.slice(0));
-          activeOriginalName = "sample.epi";
-          var file = new File([activeOriginalBytes], activeOriginalName, {
-            type: "application/vnd.epi+zip"
-          });
-          window.epiVerifyDroppedFile(file);
-          activateTamperLab(activeOriginalBytes, activeOriginalName, false, null);
-        } catch (err) {
-          console.error("Sample load failed:", err);
-        }
+        openDemo("/assets/sample.epi");
       });
+    }
+
+    // /verify/?demo=approval opens the signed decision shown on /approvals.
+    // Only names on this list are loaded, never an address from the link.
+    if (dropZone && /[?&]demo=approval(&|$)/.test(window.location.search)) {
+      openDemo("/assets/demo/demo-approval-refund.epi");
+    }
+
+    // Where to change one byte: in the middle of the sealed steps. The first
+    // bytes of a file can be zip bookkeeping that holds nothing, and changing
+    // those proves nothing.
+    function byteInsideSteps(u8) {
+      try {
+        var zip = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        var end = u8.length - 22;
+        while (end >= 0 && zip.getUint32(end, true) !== 0x06054b50) end--;
+        var at = end - zip.getUint32(end + 12, true);
+        var start = at - zip.getUint32(end + 16, true);
+        for (var left = zip.getUint16(end + 10, true); left > 0; left--) {
+          var nameLength = zip.getUint16(at + 28, true);
+          var name = new TextDecoder().decode(u8.subarray(at + 46, at + 46 + nameLength));
+          if (name === "steps.jsonl") {
+            var local = start + zip.getUint32(at + 42, true);
+            return local + 30 + zip.getUint16(local + 26, true) + zip.getUint16(local + 28, true) +
+              Math.floor(zip.getUint32(at + 20, true) / 2);
+          }
+          at += 46 + nameLength + zip.getUint16(at + 30, true) + zip.getUint16(at + 32, true);
+        }
+      } catch (err) {
+        /* not a readable zip: any byte will do */
+      }
+      return Math.floor(u8.length / 2);
     }
 
     // Flip 1 byte in the currently loaded file
@@ -640,7 +675,7 @@
         }
         var copy = new Uint8Array(activeOriginalBytes.length);
         copy.set(activeOriginalBytes);
-        var pos = Math.min(200, Math.max(0, copy.length - 64));
+        var pos = byteInsideSteps(copy);
         var before = copy[pos];
         var after = before ^ 0xff;
         copy[pos] = after;

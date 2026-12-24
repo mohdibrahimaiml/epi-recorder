@@ -495,10 +495,9 @@ def add_review_to_artifact(
     to point to the latest review, and review_index.json is regenerated for UI
     navigation. Existing legacy review.json readers remain compatible.
 
-    ``timestamp=True`` with a ``private_key`` (a human approval) asks independent
-    RFC 3161 authorities to stamp the signed review hash and stores the token
-    beside the record. It is off by default so library and test callers never
-    make an implicit network call; ``epi review approve`` turns it on.
+    ``timestamp=True`` (a human approval) asks independent RFC 3161 authorities
+    to stamp the review hash and stores the token beside the record. It is off
+    by default so library and test callers never make an implicit network call.
     Returns that timestamp record, or ``None`` when nothing was stamped.
     """
     if not epi_path.exists():
@@ -523,7 +522,7 @@ def add_review_to_artifact(
     # approver just signed. Failure to reach an authority never blocks the
     # approval; it is recorded so a verifier can see the difference.
     approval_stamp: dict[str, Any] | None = None
-    if private_key is not None and timestamp and review.review_hash:
+    if timestamp and review.review_hash:
         approval_stamp = stamp_review_hash(review.review_hash, tsa_urls=tsa_urls)
         approval_stamp["review_id"] = review.review_id
         approval_stamp["signed_at"] = _approval_signed_at(review)
@@ -769,78 +768,6 @@ def make_review_entry(fault: dict, outcome: str, notes: str, reviewer: str) -> d
 # never report a false tamper. `reviewer_identity.verified` is always False on
 # records we write: it is the writer's claim, and only the verifier decides.
 # ---------------------------------------------------------------------------
-
-
-def make_approval_entry(
-    *,
-    approval_id: str | None,
-    decision: str,
-    action: str,
-    reason: str | None,
-    approver_name: str,
-    key_fingerprint_hex: str,
-    case_level: bool = False,
-    signed_at: str | None = None,
-    demo_key: bool = False,
-) -> dict[str, Any]:
-    """Build the single ``reviews[]`` entry that carries a human approval.
-
-    ``signed_at`` is the approver's clock, inside the payload the approver's key
-    signs. It proves the approver asserted a time, not that the time was true;
-    that is what the RFC 3161 token beside the record is for.
-
-    ``demo_key`` marks a signature made with a throwaway key in a sample file,
-    so nobody mistakes the demo for a real person's sign-off.
-    """
-    entry: dict[str, Any] = {
-        "entry_type": APPROVAL_ENTRY_TYPE,
-        "approval_version": APPROVAL_VERSION,
-        "approval_id": None if case_level else approval_id,
-        "case_level": bool(case_level),
-        "decision": decision,
-        "action": str(action or ""),
-        "reason": str(reason or ""),
-        "signed_at": str(signed_at or _utc_now()),
-        "approver": {
-            "name": str(approver_name or ""),
-            "key_fingerprint": str(key_fingerprint_hex or ""),
-        },
-    }
-    if demo_key:
-        entry["demo_key"] = True
-    return entry
-
-
-def make_release_approval_entry(
-    *,
-    release_id: str,
-    release_digest: str,
-    decision: str,
-    approver_name: str,
-    key_fingerprint_hex: str,
-    reason: str | None = None,
-    signed_at: str | None = None,
-) -> dict[str, Any]:
-    """The ``reviews[]`` entry that signs one release version.
-
-    ``release_digest`` is inside the signed review content, so an approval
-    cannot be moved to another release version: its signature stops matching.
-    ``entry_type`` is not ``approval``, so decision-level human-approval
-    verification never mistakes it for an approval of a run.
-    """
-    return {
-        "entry_type": "release_approval",
-        "approval_version": "1.0.0",
-        "release_id": str(release_id),
-        "release_digest": str(release_digest),
-        "decision": str(decision),
-        "reason": str(reason or ""),
-        "signed_at": str(signed_at or _utc_now()),
-        "approver": {
-            "name": str(approver_name or ""),
-            "key_fingerprint": str(key_fingerprint_hex or ""),
-        },
-    }
 
 
 def approval_entry_of(record: ReviewRecord) -> dict[str, Any] | None:

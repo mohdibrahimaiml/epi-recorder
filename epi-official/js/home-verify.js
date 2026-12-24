@@ -13,6 +13,9 @@ var EPI_MIMETYPE='application/vnd.epi+zip',EPI_ENVELOPE_MAGIC='<!--';
 function damagedHtml(e){var m=String((e&&e.message)||e||'').replace(/^\s*Bug\s*:\s*/i,'');return '<strong>This file is damaged or was changed after sealing. Don&rsquo;t rely on it.</strong>'+'<br><span style="opacity:.7;font-size:.85em">Ask the sender for the original file. Technical detail: '+esc(m)+'</span>';}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+// A signature made for other content says nothing good about this content.
+function signatureFits(f){return f.signature_valid===true&&f.integrity_ok!==false}
+
 function reportDOM(report){
   var f=report.facts,i=report.identity,m=report.metadata;
   var idStatus=(i&&i.status)||'UNKNOWN';
@@ -36,7 +39,8 @@ function reportDOM(report){
   if(f.completeness_ok===false)chks.push('<span style="color:var(--warn)">Capture completeness: gaps (not a broken seal)</span>');
   if(f.chain_ok===false)chks.push('<span style="color:var(--tamper)">Step chain: broken</span>');
   if(f.has_signature){
-    if(f.signature_valid===true)chks.push('Signature: VALID (Ed25519) — proves consistency, not who');
+    if(signatureFits(f))chks.push('Signature: VALID (Ed25519) — proves consistency, not who');
+    else if(f.signature_valid===true)chks.push('<span style="color:var(--tamper)">Signature: INVALID for this content</span>');
     else if(f.signature_valid===false)chks.push('<span style="color:var(--tamper)">Signature: INVALID</span>');
     else chks.push('Signature: UNVERIFIED (browser Ed25519 limited — use epi verify)');
   }else{chks.push('Unsigned')}
@@ -74,7 +78,7 @@ function updateChecks(report){
   set('chk2',f.integrity_ok,'02 · Integrity '+(f.integrity_ok?'PASS — all file hashes match':'<span style="color:var(--tamper)">FAIL — '+Object.keys(f.mismatches||{}).length+' mismatch(es)</span>'));
   if(f.has_signature){
     // Only mark pass when crypto actually returned true — null is not a green check
-    set('chk3',f.signature_valid===true,'03 · Signature '+(f.signature_valid===true?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — tampered</span>'));
+    set('chk3',signatureFits(f),'03 · Signature '+(signatureFits(f)?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — '+(f.signature_valid===true?'made for different content':'tampered')+'</span>'));
   }else{set('chk3',false,'03 · Signature — none present (unsigned)')}
   set('chk4',f.chain_ok!==false,'04 · Chain '+(f.chain_ok!==false?'INTACT':'<span style="color:var(--tamper)">BROKEN</span>'));
   // Identity is not org-pinned in the browser — never claim KNOWN/HIGH here
@@ -754,6 +758,7 @@ async function processFile(f){
     }
     report.metadata.steps_count=steps.length;
     report.story=buildStory(steps,manifest);
+    if(typeof epiDecisions==='object')report.story.decisions=await epiDecisions.read(stepsRawText);
     var manifestHashForWitness=null;
     try{manifestHashForWitness=await computeManifestHash(rawManifest);}catch(e){}
     try{
@@ -1067,6 +1072,12 @@ function stepLine(s){
     case'policy.check':return'Rule check'+(c.rule_name?' "'+c.rule_name+'"':'')+(c.status||c.policy_decision?': '+(c.status||c.policy_decision):'');
     case'agent.approval.request':return'Asked a human to approve'+(c.action?' '+c.action:'')+(c.reason?': '+c.reason:'');
     case'agent.approval.response':return approvalStepLine(c);
+    case'approval.request':return'Asked a person'+(c.review&&c.review.question?': '+c.review.question:'');
+    case'approval.response':return'A person answered';
+    case'approval.executed':return'The approved action ran';
+    case'approval.blocked':return'Nothing ran'+(c.reason?': '+c.reason:'');
+    case'approval.check':return'It was a planted test';
+    case'approval.ended':return'The permission to act alone was stopped'+(c.reason?': '+c.reason:'');
     case'agent.decision':return'Decision: '+normalizeVerdict(c.decision||c.verdict||c.outcome)+(c.rationale||c.reason?' — '+(c.rationale||c.reason):'');
     case'security.redaction':return'Hid '+(c.count||'some')+' secret value(s) before sealing';
     case'environment.captured':return'';
@@ -1094,13 +1105,44 @@ function buildStory(steps,manifest){
 
 function trunc(t,n){t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t}
 
+// Decisions people signed, checked by js/decisions.js.
+function decisionsHTML(decisions){
+  if(!decisions||!decisions.length)return'';
+  var h='',shown=decisions.slice(0,20),good=0,all=0,wrong=0,alone=0;
+  var bad=function(text){return'<div style="color:var(--tamper);font-weight:600">'+esc(text)+'</div>'};
+  decisions.forEach(function(d){
+    if(d.problem)wrong++;else if(d.alone)alone++;
+    d.answers.forEach(function(a){all++;if(a.problem)wrong++;else good++});
+  });
+  shown.forEach(function(d){
+    h+='<div style="margin-top:0.5rem"><strong>'+esc(trunc(d.question,240))+'</strong>'+(d.test?' (planted test: '+esc(d.test)+')':'');
+    if(d.permission)d.permission.forEach(function(line){h+='<div>'+esc(trunc(line,400))+'</div>'});
+    if(!d.answers.length)h+=d.alone?'<div>No person saw this one. '+esc(trunc(d.alone,200))+' signed a permission for the AI to do it alone.</div>':'<div>Nobody answered.</div>';
+    d.answers.forEach(function(a){
+      h+='<div>'+esc(trunc(a.line,400))+'</div>';
+      if(a.problem)h+=bad('This answer does not count: '+a.problem+'.');
+    });
+    if(!d.test&&!d.permission)h+='<div style="color:var(--ink-dim)">'+(d.ran?'Then it ran.':'Nothing ran.')+'</div>';
+    if(d.problem)h+=bad('Problem: '+d.problem+'.');
+    h+='</div>';
+  });
+  if(decisions.length>shown.length)h+='<div style="margin-top:0.5rem;color:var(--ink-dim)">… '+(decisions.length-shown.length)+' more — open with epi view for all of them</div>';
+  if(wrong)h+=bad(wrong+(wrong===1?' problem':' problems')+' found in these decisions.');
+  if(alone)h+='<div style="margin-top:0.5rem"><strong>'+alone+(alone===1?' was':' were')+' done by the AI alone, under a signed permission. No person saw '+(alone===1?'it':'them')+'.</strong></div>';
+  if(all)h+='<div style="margin-top:0.5rem"><strong>'+good+' of '+all+' answers are signed and check out.</strong> To know whose devices signed them, ask the company for its approvals fingerprint and run: <code>epi approvers add &lt;file&gt;.epi --fingerprint "&lt;what they read to you&gt;"</code></div>';
+  return h;
+}
+
+// For a command people paste into a terminal: a value from the file only if it is plainly what it should be.
+function plainOr(value,shape,instead){var text=String(value||'').trim();return shape.test(text)?text:instead}
+
 // altered: the seal check failed, so everything here may be forged.
 function storyHTML(story,altered){
   if(!story||!story.total)return'';
   var ink='color:var(--ink,inherit)';
   var head=altered
     ?'<div style="font-size:0.72rem;font-weight:600;color:var(--tamper)">WHAT THIS FILE CLAIMS — changed after sealing, may be forged</div>'
-    :'<div style="font-size:0.72rem;font-weight:600;color:var(--ink-dim)">WHAT THE AI DID (as sealed)</div>';
+    :'<div style="font-size:0.72rem;font-weight:600;color:var(--ink-dim)">'+(story.decisions&&story.decisions.length?(story.decisions.some(function(d){return d.alone||d.permission})?'WHO DECIDED WHAT':'DECISIONS REVIEWED BY PEOPLE'):'WHAT THE AI DID')+' (as sealed)</div>';
   var h='<div style="margin:0.4rem 0 0.6rem;padding:0.6rem 0.7rem;border:1px solid var(--border);border-radius:6px;font-size:0.8rem;'+ink+'">'+head;
   var title=story.goal||story.workflow;
   if(title)h+='<div style="margin-top:0.35rem"><strong>Task:</strong> '+esc(trunc(title,240))+'</div>';
@@ -1128,10 +1170,11 @@ function storyHTML(story,altered){
       // A valid signature this page cannot make green: it has no pinned
       // approver list, so it can only say the signer is not trusted HERE.
       var who=a.claimed_name||'an approver';
-      var trust='epi approvers add '+String(a.key||'<their public key>')+" --name '"+who+"' --role approver --fingerprint '"+(a.fingerprint||'')+"'";
+      var trust='epi approvers add '+plainOr(a.key,/^[0-9a-f]{64}$/i,'<their public key>')+" --name '"+plainOr(who,/^[\p{L}\p{N}][\p{L}\p{M}\p{N} @._+-]{0,79}$/u,'<their name>')+"' --role approver --fingerprint '"+plainOr(a.fingerprint,/^[0-9a-f ]+$/i,'<what they read to you>')+"'";
       h+='<div style="margin-top:0.35rem"><strong>SIGNED — APPROVER NOT TRUSTED HERE ('+esc(verb)+' '+esc(what)+').</strong> A signature verifies for the key with fingerprint '+esc(a.fingerprint||'')+'. This browser has no pinned approver list, so it cannot confirm that signer is trusted; it is not shown as approved here. To trust it: <code>'+esc(trust)+'</code> then run <code>epi verify --require-human-approval</code> on your machine.'+claimedName+'</div>';
     }
   }
+  h+=decisionsHTML(story.decisions);
   var shown=story.lines.slice(0,15);
   if(shown.length){
     h+='<details style="margin-top:0.45rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Steps ('+story.total+')</summary><ol style="margin:0.35rem 0 0 1.1rem;padding:0;font-size:0.74rem">';

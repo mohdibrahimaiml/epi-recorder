@@ -34,6 +34,7 @@ from pathlib import Path
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 OUT_DIR = ROOT / "docs" / "assets"
 SITE_DEMO_DIR = ROOT / "site" / "assets" / "demo"
 WEBSITE_DEMO_DIR = ROOT / "website" / "assets" / "demo"
@@ -140,7 +141,8 @@ def _sign_demo_approval(
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     from epi_core.keys import key_fingerprint
-    from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+    from epi_core.review import ReviewRecord, add_review_to_artifact
+    from tests.helpers.approval_writer import make_approval_entry
 
     key = Ed25519PrivateKey.generate()
     pub_hex = key.public_key().public_bytes(

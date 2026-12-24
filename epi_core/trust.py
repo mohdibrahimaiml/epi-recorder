@@ -7,6 +7,7 @@ through digital signatures.
 
 import base64
 import hashlib
+import re
 from enum import StrEnum
 from pathlib import Path
 
@@ -1521,7 +1522,8 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
         _did_hint = (
             f" Pin it with: epi keys trust --from-did {_did} --name <sender>, "
             "then confirm its fingerprint by phone."
-            if isinstance(_did, str) and _did.startswith("did:web:")
+            # From the file, and people paste this command: only a plain address.
+            if isinstance(_did, str) and re.fullmatch(r"did:web:\w[\w.:%-]*", _did)
             else ""
         )
         if facts["signature_valid"] is None:
@@ -1556,9 +1558,8 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
             decision["status"] = "WARN"
             decision["reason"] = (
                 "Awaiting human approval — the approval request has no in-run "
-                "response by design. Add the person's signed decision with "
-                "epi review <file.epi> approve --approval-id <id> --as <name>, "
-                "then verify with --require-human-approval."
+                "response by design. Add the person's signed decision (EPI Approvals "
+                "collects it), then verify with --require-human-approval."
             )
         elif not facts["completeness_ok"]:
             decision["reason"] = (

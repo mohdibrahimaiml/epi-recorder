@@ -1,9 +1,31 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.12.13. Old files still verify — this page says what
+**Product version:** 4.13.0. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.13
+
+**Old `.epi` files verify as with 4.12.13.** If you come from an earlier version, read the
+section below too.
+
+- **Checking approvals is free. Asking for them moved.** These are now
+  **EPI Approvals**, in the licensed `epi-enterprise` package
+  ([plans](https://epilabs.org/plans)): `epi approval list|export|sign|import`,
+  `epi review <file> approve`, `epi release approve`, `epi oversight report`, and
+  `ApprovalGate` in Python. Each says so in one line and stops with exit code 2.
+  With `epi-enterprise` 1.4 installed they work as before, under the same names, and
+  the import `from epi_recorder.trust import ApprovalGate` does not change.
+- **4.12.13 still has them.** You can stay on it to ask and sign without the package, but
+  new fixes go into 4.13 ([supported versions](../SECURITY.md)). One is missing there: a
+  file made for that purpose can change what `epi view` shows. So on 4.12.13, check files
+  from other people with `epi verify`, which was never affected. Do not stay on 4.12.12 or
+  earlier: they can also count a false approval.
+- **A policy still protects without the package.** A rule that needs approval raises,
+  and the action does not run.
+- **The old in-memory gate is gone** (`ApprovalTicket`, `ApprovalRequiredError`,
+  `gate.request()`, `gate.resolve()`). It never signed anything.
 
 ## Upgrading to 4.12.13
 

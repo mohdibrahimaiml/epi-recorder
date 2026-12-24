@@ -20,10 +20,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from epi_core.container import EPIContainer
 from epi_core.keys import key_fingerprint
-from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+from epi_core.review import ReviewRecord, add_review_to_artifact
 from epi_core.schemas import ManifestModel
 from epi_core.time_utils import utc_now
 from epi_core.trust import sign_manifest
+from tests.helpers.approval_writer import make_approval_entry
 from tests.helpers.artifacts import rewrite_legacy_member
 
 pytestmark = pytest.mark.browser
@@ -213,45 +214,6 @@ def test_signed_approval_shows_fingerprint_and_claimed_name(site, browser, tmp_p
     assert "epi verify --require-human-approval" in text, text
     assert "(claimed name: alice@bank.com)" in text, text
     assert "no person has signed" not in text.lower(), text
-
-
-def test_cli_written_approval_is_labelled(site, browser, tmp_path):
-    """The signed-approval label must work on a record the real CLI wrote."""
-    import os
-    import subprocess
-    import sys
-
-    epi = _agent_run(tmp_path, "cli.epi", {})
-    home = tmp_path / "approver-home"
-    env = dict(
-        os.environ,
-        EPI_HOME=str(home),
-        EPI_KEYS_DIR=str(home / "keys"),
-        EPI_APPROVER_KEYS_DIR=str(home / "approver_keys"),
-        EPI_TRUSTED_APPROVERS_DIR=str(home / "trusted_approvers"),
-        EPI_KEY_PASSWORD="test-password",
-        EPI_NOTARIZE="0",
-        PYTHONPATH=str(REPO),
-    )
-    keygen = subprocess.run(
-        [sys.executable, "-m", "epi_cli", "approvers", "keygen", "--name", "alice@bank.com"],
-        env=env, capture_output=True, text=True,
-    )
-    assert keygen.returncode == 0, keygen.stdout + keygen.stderr
-    approve = subprocess.run(
-        [
-            sys.executable, "-m", "epi_cli", "review", str(epi), "approve",
-            "--approval-id", "refund-7", "--decision", "approve",
-            "--as", "alice@bank.com", "--yes",
-        ],
-        env=env, capture_output=True, text=True,
-    )
-    assert approve.returncode == 0, approve.stdout + approve.stderr
-
-    text = _render(site, browser, epi)
-    assert 'SIGNED — APPROVER NOT TRUSTED HERE (approve approval' in text, text
-    assert "epi approvers add " in text, text
-    assert "(claimed name: alice@bank.com)" in text, text
 
 
 def test_embedded_name_is_only_a_claim(site, browser, tmp_path):

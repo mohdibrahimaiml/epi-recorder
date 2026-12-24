@@ -10,8 +10,10 @@ nothing more:
 
 * A plugin is discovered through the ``epi.plugins`` entry-point group.
 * A plugin can either **add a Typer command group** or provide a
-  ``register(app)`` hook that adds top-level commands. It can only **add**;
-  it cannot replace, gate or alter an existing command.
+  ``register(app)`` hook that adds commands. It is there to **add**: the only
+  commands it puts its own in place of are the ones the free CLI merely
+  announces as paid (``PAID_COMMANDS`` and ``_announce_paid`` in
+  ``epi_cli/main.py``). Nothing in the free CLI waits for, or asks, a plugin.
 * There is no licence check anywhere in this module or in ``epi verify``. With
   zero plugins installed the CLI is complete; plugins are additive.
 * A broken or missing plugin never stops the CLI from starting. It is skipped,

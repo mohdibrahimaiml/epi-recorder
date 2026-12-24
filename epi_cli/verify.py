@@ -891,6 +891,16 @@ def _check_pre_action_approval(
     )
 
 
+#: Statuses that are a correct outcome, not a fault.
+_PRE_ACTION_CLEAN = (
+    "approved_before_action",
+    "blocked_before_action",
+    "planted_check",
+    "signed_permission",
+    "allowed_by_permission",
+    "not_used",
+)
+
 _PRE_ACTION_LABELS = {
     "approved_before_action": "APPROVED BEFORE ACTION",
     "action_before_approval": "ACTION BEFORE APPROVAL",
@@ -898,6 +908,13 @@ _PRE_ACTION_LABELS = {
     "denied_but_executed": "DENIED BUT EXECUTED",
     "request_altered": "APPROVAL IS NOT FOR THIS ACTION",
     "approval_unreadable": "APPROVAL CANNOT BE CHECKED",
+    "unknown_approval_type": "UNKNOWN KIND OF APPROVAL (update epi-recorder)",
+    "approvals_missing": "NOT ENOUGH PEOPLE APPROVED",
+    "review_rules_not_met": "APPROVED WITHOUT THE REQUIRED REVIEW",
+    "planted_check": "TEST DECISION (no action)",
+    "signed_permission": "SIGNED PERMISSION FOR THE AI TO ACT ALONE",
+    "allowed_by_permission": "DONE BY THE AI ALONE (no person saw it)",
+    "allowed_by_unknown_approver": "DONE BY THE AI ALONE (permission not confirmed yet)",
     "args_changed_after_approval": "ARGS CHANGED AFTER APPROVAL",
     "approval_expired": "APPROVAL EXPIRED",
     "approval_reused": "APPROVAL REUSED",
@@ -910,7 +927,74 @@ _PRE_ACTION_LABELS = {
 }
 
 
+def _pre_action_reason(item: dict) -> str:
+    """Why an approval is not clean, for the one-line result."""
+    if item.get("status") == "approved_before_action" and not item.get("approver_key_colocated"):
+        said = f"approved, but no outside witness confirms the order ({item.get('basis')})"
+    else:
+        said = "; ".join(item.get("findings") or [])
+    return f"pre-action approval: {said or item.get('status')}"
+
+
+def _short_pre_action_line(info: dict) -> str | None:
+    """The approvals in one line for the short output, or ``None``."""
+    items = info.get("requests") or []
+    if not items:
+        return "Approval: none is recorded in this file" if info.get("requested") else None
+    if len(items) == 1:
+        item = items[0]
+        status, who = str(item.get("status") or ""), item.get("approver")
+        changed = any(a.get("changes") for a in item.get("answers") or [])
+        if status == "unknown_approver":
+            return f"Approval: signed by {who or 'someone'}, who is not on your trusted list yet"
+        if status == "approved_before_action":
+            how = "approved with changes" if changed else "approved"
+            return f"Approval: {who} {how} before it ran"
+        if status in ("blocked_before_action", "planted_check", "allowed_by_permission") and item.get("findings"):
+            return f"Approval: {item['findings'][0]}"
+        label = _PRE_ACTION_LABELS.get(status, status)
+        return f"Approval: {label}" + (f" ({who})" if who else "")
+    counts: dict[str, int] = {}
+    for item in items:
+        status = str(item.get("status") or "")
+        counts[status] = counts.get(status, 0) + 1
+    words = {
+        "approved_before_action": "approved before the action",
+        "blocked_before_action": "stopped, nothing ran",
+        "planted_check": "planted as a test",
+        "signed_permission": "signed permission for the AI to act alone",
+        "allowed_by_permission": "done by the AI alone, no person saw it",
+        "allowed_by_unknown_approver": "done by the AI alone, under a permission you have not confirmed yet",
+        "unknown_approver": "signed by people not on your trusted list yet",
+    }
+    parts = [
+        f"{count} {words.get(status, _PRE_ACTION_LABELS.get(status, status))}"
+        for status, count in counts.items()
+    ]
+    return f"Approvals: {len(items)} decisions ({'; '.join(parts)})"
+
+
+def _team_pin_hint(epi_file: Path, sealer: str | None) -> tuple[str | None, bool]:
+    """How to trust the people in a file from an approvals server.
+
+    Returns the instruction and whether that server also sealed the file.
+    """
+    from epi_core.passkey import read_team_card
+
+    card = read_team_card(epi_file)
+    if card is None:
+        return None, False
+    team = str(card.get("team") or "the company")
+    same = str(card.get("server_public_key") or "").lower() == str(sealer or "").lower()
+    return (
+        f"ask {team} for their approvals fingerprint by phone (not from this file), then: "
+        f'epi approvers add "{epi_file}" --fingerprint "<what they read to you>"'
+    ), same
+
+
 def _format_pre_action_lines(info: dict) -> list[str]:
+    from epi_core.approvers import name_for_command
+
     if not info or info.get("status") == "not_used":
         return ["  [dim]- Pre-action:  not used[/dim]"]
     lines: list[str] = []
@@ -926,7 +1010,7 @@ def _format_pre_action_lines(info: dict) -> list[str]:
             and not item.get("approver_key_colocated")
             else (
                 "red"
-                if status not in ("approved_before_action", "not_used", "blocked_before_action")
+                if status not in _PRE_ACTION_CLEAN
                 else "yellow"
             )
         )
@@ -935,19 +1019,28 @@ def _format_pre_action_lines(info: dict) -> list[str]:
             lines.append(
                 f"  [{color}]- Pre-action:  signed by {_rich_escape(approver)} - APPROVER NOT PINNED[/{color}]"
             )
-            lines.append(
-                "  [dim]                signature is valid; pin the approver to count it: "
-                "epi approvers add <their-key-file> --name '"
-                f"{_rich_escape(approver)}'[/dim]"
+            how = info.get("pin_hint") or (
+                "signature is valid; pin the approver to count it: "
+                f"epi approvers add <their-key-file> --name '{name_for_command(approver)}'"
             )
+            lines.append(f"  [dim]                {_rich_escape(how)}[/dim]")
         else:
-            # Nobody answered and nothing ran: there is no approver to name.
-            nobody = status == "blocked_before_action" and not item.get("approver")
+            # Nobody answered: there is no approver to name.
+            nobody = status in (
+                "blocked_before_action", "allowed_by_permission", "allowed_by_unknown_approver"
+            ) and not item.get("approver")
             who = "" if nobody else f" ({_rich_escape(approver)})"
             lines.append(f"  [{color}]- Pre-action:  {_rich_escape(label)}{who}[/{color}]")
         lines.append(
             f"  [dim]                basis: {_rich_escape(item.get('basis') or '')}[/dim]"
         )
+        for answer in item.get("answers") or []:
+            if answer.get("method") != "passkey":
+                continue
+            from epi_core.passkey import describe
+
+            for text in describe(answer, before=item.get("arguments_shown")):
+                lines.append(f"  [dim]                {_rich_escape(text)}[/dim]")
         for finding in item.get("findings") or []:
             lines.append(f"  [dim]                {_rich_escape(finding)}[/dim]")
     return lines
@@ -2805,6 +2898,11 @@ def verify_command(
             report["pre_action_approval"]["requested"] = bool(
                 require_pre_action_approval
             )
+            if report["pre_action_approval"]["requests"]:
+                _hint, _own_seal = _team_pin_hint(epi_file, getattr(manifest, "public_key", None))
+                if _hint:
+                    report["pre_action_approval"]["pin_hint"] = _hint
+                    report["pre_action_approval"]["pin_hint_covers_signer"] = _own_seal
         except Exception as _pre_err:
             # An unfinished check is a problem to show, not a file without approvals.
             _pre_detail = f"the approval check could not finish ({_pre_err})"
@@ -2871,7 +2969,7 @@ def verify_command(
         _pre_bad = [
             item
             for item in _pre_requests
-            if item.get("status") not in ("approved_before_action", "blocked_before_action")
+            if item.get("status") not in _PRE_ACTION_CLEAN
         ]
         _pre_colocated = [
             item for item in _pre_requests if item.get("approver_key_colocated")
@@ -2879,30 +2977,28 @@ def verify_command(
         _pre_chain_only = [
             item
             for item in _pre_requests
-            if item.get("status") == "approved_before_action"
+            if item.get("status") in ("approved_before_action", "allowed_by_permission")
             and not item.get("independent")
+        ]
+        # The AI's own record of its own order deserves a warning. A record kept
+        # by the company's approvals server, which the AI cannot write to, is
+        # shown with its basis. --require-pre-action-approval accepts neither.
+        _pre_ai_wrote_it = [
+            item for item in _pre_chain_only if not item.get("recorded_by_approvals_server")
         ]
         if _pre_bad or _pre_colocated or _pre_chain_only:
             try:
                 if require_pre_action_approval:
                     report["decision"]["status"] = "FAIL"
-                    first = (_pre_bad or _pre_colocated or _pre_chain_only)[0]
-                    report["decision"]["reason"] = (
-                        "pre-action approval: "
-                        + (
-                            "; ".join(first.get("findings") or [])
-                            or first.get("status")
-                        )
+                    report["decision"]["reason"] = _pre_action_reason(
+                        (_pre_bad or _pre_colocated or _pre_chain_only)[0]
                     )
-                elif report["decision"].get("status") == "PASS":
+                elif report["decision"].get("status") == "PASS" and (
+                    _pre_bad or _pre_colocated or _pre_ai_wrote_it
+                ):
                     report["decision"]["status"] = "WARN"
-                    first = (_pre_bad or _pre_colocated or _pre_chain_only)[0]
-                    report["decision"]["reason"] = (
-                        "pre-action approval: "
-                        + (
-                            "; ".join(first.get("findings") or [])
-                            or first.get("status")
-                        )
+                    report["decision"]["reason"] = _pre_action_reason(
+                        (_pre_bad or _pre_colocated or _pre_ai_wrote_it)[0]
                     )
             except Exception as exc:
                 _fail_closed(report, f"pre-action approval check: {exc}")
@@ -3282,8 +3378,14 @@ def verify_command(
 
 
 def _single_line(text: object, limit: int | None = None) -> str:
-    """One-line text: control characters (incl. ESC/newlines) become spaces."""
-    cleaned = "".join(" " if (ord(ch) < 32 or ord(ch) == 127) else ch for ch in str(text))
+    """One-line text: control characters (incl. ESC/newlines) become spaces.
+
+    So do the characters that make a terminal show text in another order.
+    """
+    cleaned = "".join(
+        " " if ch < " " or "\x7f" <= ch <= "\x9f" or ch in "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069" else ch
+        for ch in str(text)
+    )
     if limit is not None and len(cleaned) > limit:
         cleaned = cleaned[:limit].rstrip() + "…"
     return cleaned
@@ -3367,6 +3469,7 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     signer = identity.get("name") or identity.get("public_key_id") or "unknown signer"
     fingerprint = identity.get("fingerprint") or identity.get("public_key_fingerprint") or ""
     timestamp_ok = bool(facts.get("timestamp_verified"))
+    _pre = report.get("pre_action_approval") or {}
 
     if not integrity_ok:
         verdict = "✘ Changed after sealing — do not rely on it"
@@ -3417,6 +3520,11 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         # key; the next step must use it, not the pin-the-sender line.
         _own = identity.get("local_key_name") or identity.get("name") or "default"
         next_step = f"Next step: pin your own key (epi keys trust {_own})"
+    elif _pre.get("pin_hint") and (
+        any(item.get("status") == "unknown_approver" for item in _pre.get("requests") or [])
+        or (id_status not in ("KNOWN",) and _pre.get("pin_hint_covers_signer"))
+    ):
+        next_step = f"Next step: {_pre['pin_hint']}"
     elif id_status not in ("KNOWN",) or pin_source == "did_web":
         # Never point at pinning from the file itself.
         next_step = (
@@ -3430,33 +3538,39 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
 
     # Wrap rather than ellipsize: on a narrow terminal the reason/next step
-    # must stay readable whole (the -v panel is unchanged).
-    console.print(verdict, markup=False)
-    console.print(signer_line, markup=False)
-    console.print(
-        f"Result: {status} - {reason}" if reason else f"Result: {status}",
-        markup=False,
-    )
-    console.print(
-        "Timestamp: verified" if timestamp_ok else "Timestamp: none",
-        markup=False,
-    )
+    # must stay readable whole (the -v panel is unchanged). Names and reasons
+    # can come from the file, so no line may carry terminal codes.
+    def say(line: str) -> None:
+        console.print(_single_line(line), markup=False)
+
+    say(verdict)
+    say(signer_line)
+    say(f"Result: {status} - {reason}" if reason else f"Result: {status}")
+    say("Timestamp: verified" if timestamp_ok else "Timestamp: none")
     _wit = report.get("witness") if isinstance(report.get("witness"), dict) else {}
     _wit_status = str(_wit.get("status") or "")
     if _wit_status and _wit_status != "NOT CHECKED":
         if _wit_status == "WITNESSED":
             _received = _wit.get("received_at") or "unknown time"
-            console.print(f"Witness: WITNESSED (received {_received})", markup=False)
+            say(f"Witness: WITNESSED (received {_received})")
         elif _wit_status == "NOT IN WITNESS LOG":
-            console.print("Witness: NOT IN YOUR LOG", markup=False)
+            say("Witness: NOT IN YOUR LOG")
         elif _wit_status == "MISMATCH":
-            console.print("Witness: DIFFERENT VERSION", markup=False)
+            say("Witness: DIFFERENT VERSION")
         elif _wit_status == "NOT CONFIRMED":
-            console.print("Witness: STAMP NOT CONFIRMED", markup=False)
+            say("Witness: STAMP NOT CONFIRMED")
         else:
-            console.print(f"Witness: {_wit_status}", markup=False)
-    _human = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else None
-    if _human and (_human.get("present") or _human.get("required")):
+            say(f"Witness: {_wit_status}")
+    _pre_line = _short_pre_action_line(_pre)
+    _human = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else {}
+    _has_human = bool(_human.get("present") or _human.get("required"))
+    if (_pre_line or _has_human) and (not integrity_ok or signature_valid is False):
+        # Whatever a changed file says about its approvals proves nothing.
+        say("Approval: not counted, because the seal is broken")
+        _pre_line, _has_human = None, False
+    if _pre_line:
+        say(_pre_line)
+    if _has_human:
         _h_status = str(_human.get("status") or "none").upper()
         _reqs = _human.get("requests") or []
         _approvals = [
@@ -3470,21 +3584,15 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         ):
             # Signed, but by a key this machine has not pinned: that is not
             # a missing sign-off, so don't read INCOMPLETE (0 of N).
-            console.print(
-                "Approval: SIGNED, APPROVER NOT PINNED — pin with: epi approvers add",
-                markup=False,
-            )
+            say("Approval: SIGNED, APPROVER NOT PINNED — pin with: epi approvers add")
         elif _reqs:
             _approved = sum(1 for r in _reqs if r.get("status") == "approved")
-            console.print(
-                f"Approval: {_h_status} — {_approved} of {len(_reqs)} requests",
-                markup=False,
-            )
+            say(f"Approval: {_h_status} — {_approved} of {len(_reqs)} requests")
         elif _human.get("detail"):
-            console.print(f"Approval: {_h_status} — {_human['detail']}", markup=False)
+            say(f"Approval: {_h_status} — {_human['detail']}")
         else:
-            console.print(f"Approval: {_h_status}", markup=False)
-    console.print(next_step, markup=False)
+            say(f"Approval: {_h_status}")
+    say(next_step)
     console.print("[dim]Full detail: add -v[/dim]", markup=True)
 
 

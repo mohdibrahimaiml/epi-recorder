@@ -1,13 +1,26 @@
 # Human approval
 
-**Product version:** 4.12.13. Product map: [README.md](./README.md).
+**Product version:** 4.13.0. Product map: [README.md](./README.md).
 
 A sealed `.epi` can prove **"a specific, known person approved this exact
-decision"** — with a signature from *that person's own key*. This page says
-exactly what that proves and what it does not.
+decision"** — with a signature from *that person's own key*. This page says how
+to check it, what it proves and what it does not.
+
+**Checking an approval is free, for everybody, offline.** Asking a person and
+getting their signature is **EPI Approvals**, part of the licensed
+`epi-enterprise` package ([plans](https://epilabs.org/plans)): people approve on
+their own phone or laptop, or with a key file.
 
 Read it with [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md) (what a
 verify result means) and [THREAT_MODEL.md](./THREAT_MODEL.md).
+
+There are three moments a person can sign, and each proves something different:
+
+| When | What it proves | How to require it |
+|---|---|---|
+| **Before the action ran** | this person approved exactly this call, and it ran after that, with those values | `--require-pre-action-approval` |
+| **After the run was sealed** | this person read this record and signed off on it | `--require-human-approval` |
+| **For a version of the AI** | this person approved this prompt, policy, model and code | `epi verify run.epi --release version.epi` |
 
 ---
 
@@ -43,7 +56,27 @@ an approver never makes them a trusted sealer.
 
 ---
 
-## Onboarding an approver
+## Trust the people first
+
+A file can name anybody. Only people you pinned count.
+
+### A company with an approvals server
+
+One fingerprint covers everybody on the company's signed list. Ask for it by
+phone or take it from a contract, never from the file itself:
+
+```bash
+epi approvers add proof.epi --fingerprint "7582 cd54 0e90 5819"
+```
+
+```text
+[OK] Pinned 2 people from Northwind: Alice Chen, Bob Diaz
+```
+
+The source can be a proof file or the list the company downloads from its People
+page (`team.json`).
+
+### A person with a key file
 
 The person keeps their own key. The verifier pins its public half.
 
@@ -79,31 +112,11 @@ person. `--force` overrides it and prints a warning.
 
 ---
 
-## Approving a decision
+## An approval after the run
 
-```bash
-epi review run.epi approve --approval-id refund-7 --decision approve --as alice@bank.com
-```
-
-`epi review approve`:
-
-1. verifies the file first (integrity + seal signature) and refuses otherwise;
-2. shows the person the goal, the decision, the matching
-   `agent.approval.request` step, the action, the manifest and the sealing key
-   fingerprint;
-3. requires a typed confirmation (`--yes` skips it for scripted tests and prints
-   a warning);
-4. refuses an `--approval-id` that is not a sealed `agent.approval.request`,
-   refuses a decision other than `approve`/`deny`, and refuses to sign with the
-   sealing key (separation of duties);
-5. loads the signing key from the approver keys directory **only** — a missing
-   entry is an error, never a silent fallback to the agent key.
-
-Add `--case-level` to approve the whole run when there is no request step.
-
-Adding an approval does **not** change the sealed evidence: the manifest,
-`steps.jsonl` and the seal signature are untouched, so the original seal still
-verifies byte-for-byte. Reviews (and therefore approvals) are additive.
+The person's signature is added to the finished file. That does **not** change the
+sealed evidence: the manifest, `steps.jsonl` and the seal signature are untouched,
+so the original seal still verifies byte-for-byte.
 
 ### What the record carries
 
@@ -210,7 +223,7 @@ A release record uses the same approver keys and registry, with one difference:
 the signed review content includes the release digest.
 
 ```bash
-epi release approve releases/credit-policy-3.2.epi --as alice@bank.com
+epi release history releases/                       # who approved which version, and what changed
 epi verify claim.epi --release releases/credit-policy-3.2.epi
 ```
 
@@ -233,39 +246,97 @@ after the decision was sealed. It never calls that a clean match.
 
 The review approval above is a **post-seal sign-off**: a named person reviewed
 the record after it was sealed. A **pre-action approval** is different: a risky
-tool call waits until a pinned approver signs *that exact call*, and the gate
-refuses to run it otherwise.
+tool call waits until a pinned approver signs *that exact call*, and does not run
+otherwise.
 
 ```bash
-# The agent's gate writes a request; the approver signs it on their machine.
-epi approval list
-epi approval export <request_id> --out request.json
-epi approval sign request.json --as alice@bank.com --out response.json
-epi approval import response.json
-
+epi verify run.epi -v                          # who decided, on what, and what then ran
 epi verify run.epi --witness-log received.jsonl --require-pre-action-approval
 ```
 
-- The signed request binds the tool, the canonical arguments (`args_digest`), a
-  nonce, the expiry and the redacted argument display. Changing the arguments
-  after approval blocks the call and records `approval.args_mismatch`; one
-  approval runs once.
-- The approver key must not live on the agent host. If the key's private half is
-  readable from the agent's approver keys directory, the gate records
+```text
+Pre-action:  APPROVED BEFORE ACTION (Alice Chen)
+             basis: recorded by the company's approvals server, not by the AI
+             Alice Chen approved with changes, signed on their own device (Face ID, fingerprint or PIN)
+             looked at it for 1m 35s, opened 2 of 2 documents
+             changed amount: 480 -> 300
+             reason: Only one of two items was broken
+```
+
+What the check does:
+
+- **It recomputes what was signed.** The signature covers the tool, the canonical
+  arguments (`args_digest`), a nonce, the expiry, what the person was shown, their
+  decision, their reason and any changed values. An approval copied to another
+  request, or shown with other values, does not count.
+- **What ran must be what was approved.** Changed arguments stop the call and are
+  recorded as `approval.args_mismatch`; one approval runs once.
+- **On a phone or laptop**, the device signs only after it has checked its owner
+  (Face ID, fingerprint or PIN). ES256 and RS256 keys are accepted; the address the
+  person was on is part of what is signed.
+- **With a key file**, the key must not live on the agent host. If its private half is
+  readable from the agent's approver keys directory, the record says
   `approver_key_colocated: true`; verification labels the result *approver key
   on agent host — not independent* and it does **not** satisfy
   `--require-pre-action-approval`.
-- Order is anchored by the customer's witness: the gate reports
-  `epi.approval_executed` before the tool runs, so the customer holds request,
-  response and execution receipts on their own clock. With `--witness-log`,
+- **The company's own review rules must hold**: enough people, every document opened,
+  a minimum time, a reason. An approval that skipped them does not count.
+- **The order is anchored by the customer's witness.** `epi.approval_executed` is
+  reported before the tool runs, so the customer holds request, response and
+  execution receipts on their own clock. With `--witness-log`,
   `APPROVED BEFORE ACTION` requires the received order request < response <
   executed and prints `basis: witness received_at (independent)`. Without it,
-  the same status is labelled `basis: hash chain only (vendor-written, not
-  independent)`, and the strict flag fails it.
-- Statuses: `ACTION BEFORE APPROVAL`, `ACTION WITHOUT APPROVAL`,
-  `DENIED BUT EXECUTED`, `ARGS CHANGED AFTER APPROVAL`, `APPROVAL EXPIRED`,
-  `APPROVAL REUSED`, `SIGNED BY SEALING KEY`, `UNKNOWN APPROVER`,
-  `AUTO-APPROVED (NOT HUMAN)`, `EXECUTION NOT WITNESSED`.
+  the basis is either `recorded by the company's approvals server, not by the AI` or
+  `hash chain only (vendor-written, not independent)`, and the strict flag fails both.
+
+What the report can say, when something is wrong:
+
+| Words | Meaning |
+|---|---|
+| `ACTION BEFORE APPROVAL` | it ran first, and was approved later |
+| `ACTION WITHOUT APPROVAL` | it ran, and nobody approved it |
+| `DENIED BUT EXECUTED` | the person said no, and it ran anyway |
+| `APPROVAL IS NOT FOR THIS ACTION` | the signature belongs to another request, or the request was changed |
+| `ARGS CHANGED AFTER APPROVAL` | it ran with other values than the person signed |
+| `NOT ENOUGH PEOPLE APPROVED` | two had to say yes, and one did |
+| `APPROVED WITHOUT THE REQUIRED REVIEW` | a document was not opened, or a rule of the company was skipped |
+| `APPROVAL EXPIRED`, `APPROVAL REUSED` | signed too late, or used for more than one action |
+| `APPROVER NOT PINNED` | a good signature by somebody you have not pinned |
+| `SIGNED BY SEALING KEY`, `AUTO-APPROVED (NOT HUMAN)` | not a person |
+| `EXECUTION NOT WITNESSED` | the customer's log never heard that it ran |
+| `APPROVAL CANNOT BE CHECKED` | the file holds a value the check cannot read |
+
+`BLOCKED BEFORE ACTION (nothing ran)` is a good outcome: nobody approved, and nothing ran.
+`TEST DECISION (no action)` is a planted test, a made-up request a company uses to see
+whether its people really look.
+
+### When nobody has to look at each one
+
+A company can sign a **permission**: this software may do this one kind of action alone,
+inside written limits, until a date. It is an ordinary signed request with the tool name
+`epi.permission`, so it is checked like any other approval. An action done under it names
+it (`"permission": "<its request id>"`), and `epi verify` compares the two itself:
+
+| The permission says | The action is covered only if |
+|---|---|
+| `action` | it is that action |
+| `at_most: {"amount": 500}` | the value is a number from 0 to 500 |
+| `only: {"currency": ["EUR"]}` | the value is one of these, of the same kind |
+| `any_value: ["order"]` | these are the only other values there are |
+| `ai_version` | the request names the same version of the AI |
+| `expires_at` | the request was made before then |
+
+If several people have to approve the action, at least as many must have signed the
+permission: one person cannot sign away a rule for two.
+
+One value more, one unknown value, a hidden value, another version, a permission that is
+unsigned, changed, signed too late or already stopped (`approval.ended`): the action is
+`ACTION WITHOUT APPROVAL`. The company's own rule `always_a_person` cannot be covered at all.
+
+The result is `DONE BY THE AI ALONE (no person saw it)`, with the name of who signed the
+permission. **It is never called approved**, and `--require-pre-action-approval` fails on it:
+that flag asks for a person on every action. The daily maximum and the share that still
+goes to a person are part of what was signed, but one file cannot show whether they were kept.
 
 ---
 
@@ -289,6 +360,9 @@ epi verify run.epi --witness-log received.jsonl --require-pre-action-approval
   or carries an RFC 3161 timestamp; verification prints the basis it used.
 - **Not that the person saw the truth.** It proves they signed *this* artifact's
   decision; the run's contents are still whatever the recorder wrote.
+- **Not that the person thought about it.** The file can show how long a page was open and
+  which documents were opened, on the company's own clock. That is a fact about the
+  screen, not about attention.
 - **Not identity beyond the pin.** It says "the key you pinned as
   alice@bank.com signed this". Verifying that the key really belongs to Alice is
   a human step, done out of band.
@@ -305,14 +379,14 @@ user changes what *analysis* may say about it — never what verification says.
 
 | Kind of approval | Who can write it | Counts for "approval required" in `epi analyze`? | Counts for `--require-human-approval`? |
 |---|---|---|---|
-| Signed with the approver's key (`epi review … approve`, 3a) | only the approver's key | yes | **yes** (only this) |
+| Signed with the approver's key | only the approver's key | yes | **yes** (only this) |
 | Click by a logged-in gateway user (`gateway_link_authenticated`) | the gateway — or anything that writes steps in an SDK recording | **yes**, labelled "gateway-attested (logged-in user), not a signed approval" | no |
 | Anonymous link click (`gateway_link_unsigned`) | the gateway — or anything that writes steps in an SDK recording | no, labelled self-reported | no |
 | Old `gateway_human` events from before 3b | the gateway (pre-3b) — or anything that writes steps in an SDK recording | yes, unchanged, with a note that anyone with the URL could trigger them | no |
 
 So a gateway customer who has login turned on keeps their "approval required"
-checks passing, while a claim that needs a *signature* still needs
-`epi review … approve`.
+checks passing, while a claim that needs a *signature* still needs a person to
+sign.
 
 **`approval_source` is a claim, not a proof.** It is a plain string in the
 step content, so anything that records a step can write it. At the gateway's
@@ -333,8 +407,9 @@ Anyone who can edit the file can append a review record. If they append a
 does not match the signing key, a broken chain — the file's human-approval
 status becomes **FAILED** and `epi verify` exits non-zero. That is deliberate:
 a tampered ledger can **block** a run, but it can never **forge** an approval.
-Deleting a review record entirely is likewise visible: the chain no longer
-matches, and the approval is simply absent.
+Deleting an older record breaks the chain and fails the check. **Deleting the
+newest one leaves no trace in the file**: whoever hands you a file can leave out the
+last "no". Your own witness log, or the approvals server's list, is what shows it.
 
 What an attacker *cannot* do without the approver's private key is produce a
 record that classifies as `human_signed`.
@@ -345,7 +420,7 @@ record that classifies as `human_signed`.
 
 - [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md) — what a verify result means.
 - [THREAT_MODEL.md](./THREAT_MODEL.md) — agent self-approval and gateway-link forgery.
-- [CLI.md](./CLI.md) — `epi approvers`, `epi review approve`, `--require-human-approval`.
+- [CLI.md](./CLI.md) — `epi approvers`, `--require-human-approval`, `--require-pre-action-approval`.
 - The gateway approval link records an **unsigned** click, never a human-signed
   approval. The link is a single-use, expiring token: `GET` shows a
   confirmation page (mail scanners pre-open links) and records nothing; only

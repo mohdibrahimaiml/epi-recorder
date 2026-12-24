@@ -145,7 +145,8 @@ def test_resigned_with_a_random_key_is_no_break(checker, tmp_path):
 
 def test_forged_approval_signed_by_a_random_key_is_no_break(checker, tmp_path):
     from epi_core.keys import key_fingerprint
-    from epi_core.review import ReviewRecord, add_review_to_artifact, make_approval_entry
+    from epi_core.review import ReviewRecord, add_review_to_artifact
+    from tests.helpers.approval_writer import make_approval_entry
 
     target = tmp_path / "forged-approval.epi"
     target.write_bytes(ORIGINAL.read_bytes())

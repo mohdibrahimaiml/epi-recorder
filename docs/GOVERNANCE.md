@@ -1,7 +1,8 @@
 # Governance (how this project is run)
 
-**Status:** founder-led. EPI Cloud has a free workspace (storage and sharing)
-and paid plans (Startup, Growth, Enterprise) that include the hosted witness.
+**Status:** founder-led. The paid product is EPI Approvals, which runs on the
+customer's own server. EPI Cloud has a free workspace (storage and sharing).
+The paid plans (Startup, Growth, Enterprise) include both, with the hosted witness.
 Verifying a file is free on every plan. This page states the current reality,
 not an aspiration. It changes when reality does.
 

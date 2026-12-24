@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- The viewer is sealed HTML from inside the file: it must never fetch anything.
      Enforced here so "no network calls" is a browser guarantee, not just a
-     property of the shipped code. Everything it needs is inlined at seal time. -->
+     property of the shipped code. Everything it needs is inlined at seal time, and
+     'unsafe-inline' for scripts then becomes the hashes of exactly those scripts
+     (epi_core/viewer_assets.py). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>EPI Forensic Artifact Viewer</title>
 <link rel="stylesheet" href="styles.css">
@@ -31,6 +33,7 @@
   <a href="#doc-header">§0 Summary</a>
   <a href="#integrity-status">§1 Integrity</a>
   <a href="#case-context" id="nav-context" class="hidden">§2 Context</a>
+  <a href="#decisions-section" id="nav-decisions" class="hidden">§3 Decisions</a>
   <a href="#verdict-section">§3 Verdict</a>
   <a href="#evidence-trace">§4 Evidence</a>
   <a href="#governance-basis" id="nav-governance" class="hidden">§5 Governance</a>
@@ -208,6 +211,13 @@
     <div class="status-box">
       <div id="context-inner"></div>
     </div>
+  </section>
+
+  <!-- Decisions reviewed by people (hidden when the file holds none) -->
+  <section id="decisions-section" class="hidden">
+    <div class="section-label">3.0 Decisions_Reviewed_By_People</div>
+    <p id="decisions-note" class="dec-note"></p>
+    <div id="decisions-list"></div>
   </section>
 
   <!-- § 3 — Verdict / Decision -->

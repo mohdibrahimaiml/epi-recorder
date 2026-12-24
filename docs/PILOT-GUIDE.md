@@ -4,10 +4,10 @@ How to run a bank pilot in a day. Two pages, no jargon. Everything here is
 checkable against `examples/pilot_kit/run_pilot_demo.sh` (which runs the same
 steps as a script, offline, with no API key).
 
-> **No licence is needed for the pilot.** `epi approvers`, `epi review`,
-> `epi verify`, the customer witness and `epi oversight report` are in the free
-> package. EPI Enterprise is only for `audit`, `annex`, `notify`, `chat` and the
-> enterprise kit.
+> **What needs a licence.** Recording, `epi verify`, pinning keys and the
+> customer's own witness are free. The approver's signature (step 4) is EPI
+> Approvals, in the licensed `epi-enterprise` package; the script needs it too.
+> See [plans](https://epilabs.org/plans).
 
 ## 1. Install
 
@@ -91,8 +91,11 @@ attempt left `default.key` behind, delete it before linking.
 
 ## 4. Set up approvers
 
-Each approver makes their **own** key. The private half never leaves their
-machine, and you never hold it.
+With EPI Approvals (`epi approvals start`) an approver answers on their own phone
+or laptop, with Face ID, a fingerprint or a PIN. There is no key file to make.
+
+On a machine without a browser each approver makes their **own** key file. The
+private half never leaves their machine, and you never hold it.
 
 ```bash
 epi approvers keygen --name alice@bank.com     # the approver runs this

@@ -138,6 +138,19 @@ def _short_summary(report: dict, capsys) -> str:
     return capsys.readouterr().out
 
 
+def test_a_changed_file_gets_no_credit_for_its_approvals(capsys):
+    """"Changed after sealing" and "signed by Tom" on one screen: people read the second line."""
+    asked = {"requests": [{"status": "approved_before_action", "approver": "Tom Becker", "answers": []}]}
+    human = {"present": True, "status": "verified", "requests": [{"status": "approved"}]}
+    for facts in ({"integrity_ok": False, "signature_valid": True}, {"integrity_ok": True, "signature_valid": False}):
+        for extra in ({"pre_action_approval": asked}, {"human_approval": human}):
+            out = _short_summary(_base_report(facts=facts, **extra), capsys)
+            assert "Approval: not counted, because the seal is broken" in out, out
+            assert "Tom" not in out and "VERIFIED" not in out, out
+    assert "Approval: Tom Becker approved before it ran" in _short_summary(_base_report(pre_action_approval=asked), capsys)
+    assert "Approval" not in _short_summary(_base_report(facts={"integrity_ok": False, "signature_valid": True}), capsys)
+
+
 def _base_report(**overrides) -> dict:
     report = {
         "facts": {"integrity_ok": True, "signature_valid": True, "timestamp_verified": False},

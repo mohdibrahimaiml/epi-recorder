@@ -1,6 +1,6 @@
 # EPI Cloud
 
-**Product version:** 4.12.13.  
+**Product version:** 4.13.0.  
 **Status:** free self-serve workspace at `https://cloud.epilabs.org`.  
 **Not:** a paywall on verification, a self-serve hosted-verification product, or a place that must hold every `.epi`.
 
@@ -53,6 +53,10 @@ relationship**, not per AI agent: agents are fair use on every plan.
 | Startup | $500 / month or $5,000 / year | 3 (more by agreement) | every decision | 1,000 / year | kept while subscribed | card in the dashboard, or invoice |
 | Growth | $2,000 / month or $20,000 / year | 15 (more by agreement) | every decision | 10,000 / year | kept while subscribed | card in the dashboard, or invoice |
 | Enterprise | from $40,000 / year | unlimited | every decision | custom | custom | annual contract |
+
+Every paid plan also includes [EPI Approvals](https://epilabs.org/approvals) for
+one company, which runs on the company's own server. Growth and Enterprise add
+the team gateway, the framework adapters and the guardrails.
 
 The hosted witness (EPI Cloud acting as the independent third party) is part
 of the paid plans. A Free workspace's witness reports are refused with HTTP

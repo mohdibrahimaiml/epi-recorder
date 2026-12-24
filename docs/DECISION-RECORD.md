@@ -61,7 +61,7 @@ review or timing are incomplete. **4-7:** observability data. **0-3:** logs.
 - **Policy at decision time:** the runtime policy engine and interceptor can
   pause or block before the action.
 - **Reviewer output:** `epi export-summary` writes the one-page record;
-  `epi view` opens it in a browser; `epi oversight report` aggregates a period.
+  `epi view` opens it in a browser; `epi oversight report` (EPI Approvals) aggregates a period.
 - **Gap detection:** `epi_core.evidence_profile` and `fault_analyzer` show what a
   reviewer would find missing.
 

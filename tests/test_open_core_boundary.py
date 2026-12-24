@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import re
 import tomllib
 from pathlib import Path
 
@@ -66,22 +67,24 @@ PREMIUM_COMMAND_MODULES = (
     "epi_core/annex_report_template.py",
     "epi_core/annex_schemas.py",
     "epi_core/eu_notification.py",
+    "epi_cli/approval.py",
+    "epi_cli/oversight.py",
 )
 
-# The checker and the approver must never need a licence. These are the
-# commands the customer and their reviewer run on a free install.
+# Asking for and signing an approval is EPI Approvals (paid). Checking one is
+# free for ever: a proof that nobody can check for free is worth nothing.
 FREE_TRUST_MODULES = (
     "epi_cli/approvers.py",
     "epi_cli/review.py",
-    "epi_cli/oversight.py",
     "epi_cli/org_cmd.py",
+    "epi_core/pre_action.py",
+    "epi_core/passkey.py",
     "epi_core/org_bundle.py",
 )
 
 FREE_TRUST_COMMANDS = {
     "approvers",
     "review",
-    "oversight",
     "org",
 }
 
@@ -191,10 +194,13 @@ def test_public_cli_has_no_premium_command_names():
     names |= {g.name for g in app.registered_groups if g.name}
     premium = {
         "annex",
+        "approval",
+        "approvals",
         "audit",
         "chat",
         "enterprise",
         "notify",
+        "oversight",
     }
     leaked = sorted(names & premium)
     assert not leaked, (
@@ -216,7 +222,7 @@ def test_free_trust_commands_are_registered_without_a_licence():
     missing = sorted(FREE_TRUST_COMMANDS - names)
     assert not missing, (
         f"trust-critical commands missing from the free CLI: {missing}. "
-        "The checker and approver must not need a licence."
+        "Whoever checks a file must not need a licence."
     )
 
 
@@ -224,6 +230,19 @@ def test_verify_keeps_the_free_human_approval_checks():
     text = VERIFIER.read_text(encoding="utf-8")
     for option in ("--require-human-approval", "--witness-log", "--policy"):
         assert option in text, f"epi verify lost {option}"
+
+
+def test_the_free_package_checks_approvals_and_does_not_make_them():
+    """The code that signs is in one place: the paid package."""
+    makes = re.compile(r"\bdef (sign_response|make_approval_entry|make_release_approval_entry|request_signed)\b")
+    found = [
+        str(path.relative_to(REPO))
+        for package in ("epi_core", "epi_cli", "epi_recorder")
+        for path in (REPO / package).rglob("*.py")
+        if makes.search(path.read_text(encoding="utf-8"))
+    ]
+    assert not found, f"approval signing code is back in the public tree: {found}"
+
 
 def test_licensing_document_states_the_boundary():
     text = (REPO / "LICENSING.md").read_text(encoding="utf-8")

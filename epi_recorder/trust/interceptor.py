@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import inspect
+from dataclasses import replace
 from typing import Any, Callable, Dict, List, Optional
 
 from epi_recorder.trust.engine import (
@@ -22,9 +23,9 @@ from epi_recorder.trust.engine import (
 class TrustInterceptor:
     """Wraps callable tools with policy evaluation.
 
-    With a configured :class:`~epi_recorder.trust.approval.ApprovalGate`, a
-    REQUIRE_APPROVAL rule does not just raise: the gate builds a signed
-    pre-action request, waits for a pinned approver to sign that exact call,
+    A REQUIRE_APPROVAL rule raises, unless there is a gate that can ask a person:
+    the ``ApprovalGate`` of EPI Approvals (in the licensed epi-enterprise package).
+    It builds a pre-action request, waits for a person to sign that exact call,
     verifies it, and only then lets the tool run. ``approval.request``,
     ``approval.response`` and ``approval.executed`` are written to the active
     recording session (or persisted to the approvals inbox when there is none).
@@ -58,18 +59,24 @@ class TrustInterceptor:
         return violations[0].to_dict()
 
     def _request_grant(self, tool_name: str, context: dict, violations: list[Violation]):
-        from epi_recorder.trust.approval import PreActionApprovalBlocked
-
         if self.gate is None:
-            if violations:
-                raise TrustEnforcementError(violations[0])
+            rule = violations[0] if violations else Violation(
+                rule_id="TRUST-APPROVAL",
+                rule_name="Approval Required",
+                rule_type="approval_guard",
+                severity="critical",
+                intervention_point="tool_call",
+                action=EnforcementAction.REQUIRE_APPROVAL,
+                reason="",
+            )
             raise TrustEnforcementError(
-                type("V", (), {
-                    "rule_id": "TRUST-APPROVAL",
-                    "rule_name": "Approval Required",
-                    "severity": "critical",
-                    "reason": f"Tool '{tool_name}' requires approval and no approval gate is configured",
-                })()
+                replace(
+                    rule,
+                    reason=(
+                        f"'{tool_name}' needs a person's approval first, and there is no gate to ask one. "
+                        "EPI Approvals adds it: https://epilabs.org/plans"
+                    ),
+                )
             )
         from epi_recorder.trust.context import current_step_sink
 
@@ -87,34 +94,6 @@ class TrustInterceptor:
             getattr(sink, "case_id", None) if sink is not None else None
         )
         return gate, release_ref, workflow_id
-
-    def _run_gated_sync(self, tool_name: str, context: dict, violations: list[Violation], fn: Callable, args: tuple, kwargs: dict):
-        gate, release_ref, workflow_id = self._request_grant(tool_name, context, violations)
-        grant = gate.request_signed(
-            tool=tool_name,
-            arguments=context["input"],
-            reason=(violations[0].reason if violations else ""),
-            rule=self._rule(violations),
-            release_ref=release_ref,
-            workflow_id=workflow_id,
-            vendor_description=(violations[0].reason if violations else None),
-        )
-        grant.release(arguments=context["input"])
-        return fn(*args, **kwargs)
-
-    async def _run_gated_async(self, tool_name: str, context: dict, violations: list[Violation], fn: Callable, args: tuple, kwargs: dict):
-        gate, release_ref, workflow_id = self._request_grant(tool_name, context, violations)
-        grant = await gate.async_request_signed(
-            tool=tool_name,
-            arguments=context["input"],
-            reason=(violations[0].reason if violations else ""),
-            rule=self._rule(violations),
-            release_ref=release_ref,
-            workflow_id=workflow_id,
-            vendor_description=(violations[0].reason if violations else None),
-        )
-        grant.release(arguments=context["input"])
-        return await fn(*args, **kwargs)
 
     def wrap_tool(
         self,

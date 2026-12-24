@@ -1,5 +1,14 @@
 # Releasing epi-recorder
 
+**4.13.0 status (24 Dec 2026): prepared, publish pending.** Checks approvals
+signed on a phone or laptop and what an AI did alone under a signed permission.
+Asking people for their approval moves to EPI Approvals, in the licensed
+`epi-enterprise` 1.4, which needs this version. Tag `v4.13.0` on the release
+commit creates the GitHub Release and publishes `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing. Order: this release first, then
+`epi-enterprise` 1.4.0 and EPI Cloud, then the new website, because its trial
+buttons need both.
+
 **4.12.13 status (24 Dec 2026): published.** Security release: an approval
 counts only for the person who signed it and for the action they saw (#480).
 **Affected: 4.10.0 to 4.12.12**, checked by running the attacks against every
