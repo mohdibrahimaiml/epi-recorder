@@ -667,7 +667,7 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
-2026-12-24 — text inside a file can no longer change what the viewer page shows, and the page runs no script but its own (4.13.0). `epi view` in versions from 4.0 to 4.12.13 has this weakness; `epi verify` does not.
+2026-12-24 — text inside a file can no longer change what the viewer page shows, and the page runs no script but its own (4.13.0). `epi view` before 4.13.0 has this weakness; `epi verify` does not.
 2026-12-24 — approvals signed on a phone or laptop, and signed permissions, are checked offline (4.13.0). Asking for an approval is EPI Approvals, in the licensed package.
 2026-12-24 — approvals count only for their signer and for the action the person saw (4.12.13). Versions 4.10.0 to 4.12.12 could show an approval that was not one.
 2026-12-23 — standard UUIDs are no longer redacted as card or Aadhaar numbers (4.12.12).

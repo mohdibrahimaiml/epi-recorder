@@ -157,7 +157,9 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          "Not by an outside company yet. The licence does not stop you from testing your own copy."),
         ("How do we report a weakness?",
          "To security@epilabs.org. We confirm it within 5 business days and give a first assessment within 7 days. "
-         f"Fixes are listed in the [changelog]({GITHUB}/blob/main/CHANGELOG.md)."),
+         f"Fixes are listed in the [changelog]({GITHUB}/blob/main/CHANGELOG.md). The last two we "
+         "found ourselves and fixed on 24 December 2026: one in how approvals were checked, one in "
+         "the viewer page."),
         ("SOC 2 or ISO 27001?",
          "Neither yet. Nothing of yours is on our systems, so most vendor questions become questions about your own "
          "server."),

@@ -421,11 +421,14 @@ file with hostile text in every field, and also puts a script into the page by h
 The viewer has had **no independent penetration test**. Treat this as
 defense-in-depth, not a proven boundary.
 
-**This attack worked before 4.13.0** (versions from 4.0 on). A crafted risk level or
-severity ran its own script on the `epi view` page and in the double-click page: it
-could change what the page says about the file, or lead the reader to another website.
-It could not send data in the background or read other files. `epi verify` was not
-affected. Files sealed earlier keep their old viewer inside.
+**This attack worked in 4.0.0 to 4.12.13.** A crafted risk level, severity or rule name
+ran its own script on the `epi view` page and in the double-click page. It could change
+what the page says about the file, read what the reader types into it, and lead the
+reader to another website. It could not read other files. `epi verify` was not affected.
+Files sealed earlier keep their old viewer inside. How the range was found: every wheel
+published since 4.0.3 has the same incomplete cleaning, and the attack was run against
+4.0.0, 4.0.1, 4.0.2, 4.0.3, 4.1.0, 4.4.0, 4.8.0 and 4.12.13. Older viewers clean text in
+the same way; treat them as affected.
 
 **Mitigation:** verify-before-render (CLI first), open files from other people with
 `epi view` of 4.13.0 or later and not with a double click, prefer the data-only form

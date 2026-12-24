@@ -68,12 +68,13 @@ All notable changes to EPI Recorder are documented here.
 - **Text inside a file can no longer change the viewer page.** `epi view` puts the
   risk level, a severity, the goal and the notes of a file into the page. They were
   not cleaned everywhere, so a file made for that purpose could run its own script
-  there: change what the page says about the file, or lead you to another website. It
-  could not read your other files. `epi verify` in the terminal was never affected. Now
-  every field is cleaned, and the browser refuses any script on the page that is not
-  EPI's own. We found this ourselves while preparing this release and know of no use of
-  it. Versions from 4.0 on have it, so upgrade. A file sealed earlier keeps its old
-  viewer inside: open files from other people with `epi view`, not with a double click.
+  there: change what the page says about the file, read what you type into it, or lead
+  you to another website. It could not read your other files. `epi verify` in the
+  terminal was never affected. Now every field is cleaned, and the browser refuses any
+  script on the page that is not EPI's own. We found this ourselves while preparing this
+  release and know of no use of it. Every version before 4.13.0 may have it, so upgrade. A file
+  sealed earlier keeps its old viewer inside: open files from other people with
+  `epi view`, not with a double click.
 - **The commands EPI prints for you to paste contain only plain names.** The command
   that pins an approver repeats a name and a key from the file. A name that is not
   plainly a name is now left for you to fill in, so a file cannot add a second command.
