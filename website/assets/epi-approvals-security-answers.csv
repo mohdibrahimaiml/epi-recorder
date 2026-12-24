@@ -1,0 +1,43 @@
+﻿Topic,Question,Answer
+The product,What does it do?,"It asks a person before an AI acts, collects their signature, and shows how often the AI is wrong. The people responsible can then sign what the AI may do alone, inside limits."
+The product,Is it a cloud service?,"No. You run it yourself: one program or one container, on your own server or in your own cloud account."
+The product,Who makes it?,"EPI Labs, a company run by its founder, Mohd Ibrahim Afridi. Contact: mohdibrahim@epilabs.org. About us (https://epilabs.org/about)."
+Data,Where is our data?,In one folder on your server. We have no access to it and no copy of it.
+Data,What does EPI Labs receive?,"Nothing from the program. For the trial we store your name, your email address and your company, when you asked for the install line and when the package was downloaded. Paddle.com handles payments. Privacy policy (https://epilabs.org/privacy)."
+Data,Which personal data does it store?,"The names of your people and, if you enter them, their work email, role, qualification and day of training. Who answered what and when, which documents they opened and how long the page was open. And whatever your AI writes into its questions, so send as little as you can."
+Data,What does it not store?,"Passwords, faces, fingerprints, PINs, IP addresses and browser details."
+Data,Does it process biometric data?,"No. The person's own phone or computer checks the face, finger or PIN. Only a signature leaves the device."
+Data,Is our data used to train AI?,No. We never receive it.
+Data,How long is data kept?,As long as you decide. One command deletes everything that ended before a day you choose. Requests that are waiting and permissions in force stay. Older backups still contain what was deleted.
+Data,Which subprocessors do you use?,"None for EPI Approvals, because no data reaches us. For the website, the trial sign-in and EPI Cloud there is a public list: subprocessors (https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/SUBPROCESSORS.md)."
+Data,Do we need a data processing agreement?,"Not for EPI Approvals: there is no data of yours that we process. If you also store files in EPI Cloud, there is one ready: data processing addendum (https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/DPA.md)."
+Data,In which country is the data?,Where your server is. EPI Approvals sends it nowhere.
+Who can do what,How do people sign in?,"With your company account over OpenID Connect: Microsoft Entra ID, Okta, Google Workspace, Keycloak and others. Without one, people sign in with their own device."
+Who can do what,Is there a second factor?,"The rules of your own sign-in provider apply. On top of that, every decision is signed on the person's own device (a passkey), which checks their face, finger or PIN each time."
+Who can do what,Which roles are there?,"Two. A person sees only what was sent to them. An admin also sees all records and manages people, devices, keys and tests. There are no finer roles yet."
+Who can do what,"Somebody leaves, or loses a device?","Disable the company account and they are out within 12 hours, or remove the person and they are out at once. An admin removes a lost device. What it signed before stays valid."
+Who can do what,Can the AI approve itself?,"No. An approval needs a signature from a person's device, and your side checks that signature before the action runs. An action that your code never sends to EPI Approvals is not covered, so give your AI no other way to do it."
+Who can do what,Can an admin change a decision afterwards?,"Not without it showing. Each decision is signed on the person's device, and anybody can check that with free, open-source software."
+Who can do what,Whom do we have to trust?,"Whoever controls the server: for the list of people who may approve, for the times, and that no record is left out. They cannot sign for a person who is already on that list."
+Who can do what,Is there an audit log?,"Yes: sign-ins, people, devices, keys, permissions, tests, exports, deletions and backups. One JSON line for each event, for Splunk, Sentinel, Datadog or any other collector."
+Who can do what,Can EPI Labs get into our system?,"No. There is no remote access and no support account, and the program never updates itself."
+Running it,What does it need?,"One machine or container with Python 3.11 or newer, a local disk and an https address. The IT guide (https://epilabs.org/it-guide) has the Dockerfile and the exact commands."
+Running it,Which connections does it need?,"In: https from your people's browsers and from your AI. Out: none, unless you switch on company sign-in, email, Slack or Teams. The installation needs pypi.org and pypi.epilabs.org."
+Running it,Is data encrypted?,On the way: by the https proxy you already use. On the disk: by the disk encryption you already use. The program does not encrypt its folder itself.
+Running it,How is the container locked down?,"It runs without root rights and without extra capabilities, on a read-only file system, with one folder it may write to."
+Running it,How are updates done?,"When you decide. Make a backup, install the new version, start it. The data is brought up to date by itself, and the backup takes you back."
+Running it,How do we back it up?,"One command, also while it runs. A restore takes minutes. The backup holds your documents and the server's own key, so protect it like the server."
+Running it,Is there automatic failover?,No. One copy runs at a time. A restart takes seconds.
+Running it,What happens when it is down?,"Nothing that needs an approval runs. Your AI gets an error instead, so it cannot act without one."
+Running it,How much can it take?,"We tested it with 20,000 decisions on one server. The slowest page took 1.4 seconds."
+How it is built,Can we look inside?,"Yes. The package is plain Python, so your team can read all of it before you install it. The recorder and the program that checks the files are open source (https://github.com/mohdibrahimaiml/epi-recorder)."
+How it is built,How are releases protected?,"Open-source releases are built on GitHub from public code and published to PyPI with a signed statement of where they were built. Each release (https://github.com/mohdibrahimaiml/epi-recorder/releases) has checksums and a list of its components (SBOM). The EPI Approvals package comes from our own package server, over https, with a key of your own."
+How it is built,Which cryptography is used?,"Standard methods from a widely used library: SHA-256, Ed25519 for the files, and P-256 or RSA keys that phones and computers make for passkeys."
+How it is built,How do you test it?,"Automatic tests run on every change, also in real browsers. Before a release we walk through it the way a customer does, on Linux and on Windows. The open-source part is also scanned with CodeQL and for known weaknesses in the parts it uses."
+How it is built,Was there a penetration test?,Not by an outside company yet. The licence does not stop you from testing your own copy.
+How it is built,How do we report a weakness?,To security@epilabs.org. We confirm it within 5 business days and give a first assessment within 7 days. Fixes are listed in the changelog (https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md).
+How it is built,SOC 2 or ISO 27001?,"Neither yet. Nothing of yours is on our systems, so most vendor questions become questions about your own server."
+People and works councils,Does it measure our staff?,"Yes. Admins see for each person how long they took, which documents they opened and which planted mistakes they caught. Tell people before you start. In some countries the works council has to agree first, in Germany under § 87 (1) no. 6 BetrVG."
+"Leaving, and if we are gone",Can we take everything with us?,"Yes. Each decision is a file that anybody can check. There is a table of all decisions for a spreadsheet, and a backup of everything."
+"Leaving, and if we are gone",What happens when the licence ends?,It goes on for 14 days. After that no new requests go through. All records stay readable and can be downloaded.
+"Leaving, and if we are gone",What if EPI Labs is gone?,"The licence is a file that works offline, so everything goes on until its end date. Your records stay checkable for ever: the program that checks them is open source."

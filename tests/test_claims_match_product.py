@@ -97,8 +97,8 @@ def test_witness_is_a_paid_feature_and_startup_keeps_files_while_subscribed() ->
     assert "Recording and verifying are unlimited and never counted, and so is witnessing on paid plans." in plans
     assert "Every decision witnessed, unlimited." not in plans
     assert ">Independent witness</th>" in plans
-    home = _read(SITE / "index.html")
-    assert "hosted witness, which comes with Startup and above" in home
+    records = _read(SITE / "records" / "index.html")
+    assert "hosted witness, which comes with Startup and above" in records
     readme = _read(REPO / "README.md")
     assert "Free records, seals and shares but does not witness" in readme
     # Startup and Growth both keep files while subscribed; no plan row says "1 year".
@@ -122,11 +122,22 @@ def test_readme_release_line_does_not_go_stale_on_pypi() -> None:
     assert "publish pending" not in readme
 
 
-def test_book_a_demo_is_the_main_ask() -> None:
-    """Buyers at banks and insurers book a working session; the site leads with it."""
+def test_a_buyer_can_start_alone_or_book_a_demo() -> None:
+    """Most buyers want to try it without talking to anyone; the others book a session.
+
+    Both ways are on the first screen of the pages where somebody decides.
+    """
     home = _read(SITE / "index.html")
     plans = _read(SITE / "plans.html")
-    assert '<a href="/plans#contact" class="z-btn-primary">Book a 30-minute demo</a>' in home
+    approvals = _read(SITE / "approvals.html")
+    trial = 'href="https://cloud.epilabs.org/approvals"'
+    for page in (home, plans, approvals):
+        body = page[page.index("<main") : page.index("</main>")]
+        first_screen = body[: body.index("<h2")]
+        assert trial in first_screen
+        assert body.count(trial) >= 2, "and again where the price is"
+        assert "Book a 30-minute demo</a>" in body
+    assert '<a href="/plans#contact" class="z-btn-ghost">Book a 30-minute demo</a>' in home
     assert '<a href="#contact" class="z-btn-primary">Book a 30-minute demo</a>' in plans
     assert "<option selected>A 30-minute demo</option>" in plans
     # The verifier stays one click away: checking a file never needs us.

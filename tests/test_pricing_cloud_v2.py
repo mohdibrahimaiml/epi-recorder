@@ -42,6 +42,11 @@ def test_home_teaser_is_not_hosted_team_checkout():
     assert "Hosted \u00b7 Team" not in text
     assert "$199" not in text
     assert "$799" not in text
-    assert "AI vendor review" in text
-    assert PRICE in text
-    assert "free workspace" in text.lower()
+    # One product with one price; the other offers are one click away.
+    assert "$500 a month" in text and f"{PRICE} a year" in text
+    assert 'href="/plans"' in text
+    records = (WEBSITE / "records" / "index.html").read_text(encoding="utf-8")
+    assert "Hosted \u00b7 Team" not in records and "$199" not in records and "$799" not in records
+    assert "AI vendor review" in records
+    assert PRICE in records
+    assert "free workspace" in records.lower()

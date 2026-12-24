@@ -38,11 +38,15 @@ def test_the_demo_is_real_output_from_the_cli():
     assert 'href="/assets/demo/decision-record-example"' in PAGE.read_text(encoding="utf-8")
 
 
-def test_homepage_leads_with_decision_record_not_cryptography():
+def test_homepage_leads_with_what_a_company_gets_not_cryptography():
     home = (SITE / "index.html").read_text(encoding="utf-8")
-    assert "Every AI decision needs a" in home
-    assert "Decision Record." in home
+    assert home.index("Let your AI work alone.") < home.index("Decision Record", home.index("<main"))
     assert 'href="/decision-record/"' in home
+    records = (SITE / "records" / "index.html").read_text(encoding="utf-8")
+    assert "Every AI decision needs a" in records and "Decision Record." in records
+    first_screen = home[home.index("<main") : home.index("<h2")].lower()
+    for word in ("ed25519", "sha-256", "hash", "cryptograph"):
+        assert word not in first_screen, word
     # The old front-door promise and its signer caveat moved to /trust and /verify.
     assert "hand them a file they can check" not in home
     assert "signer unknown" not in home

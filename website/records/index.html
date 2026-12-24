@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Decision records for AI agents, free and open source | EPI Labs</title>
+  <meta name="description" content="Record what an AI saw, decided and why, and seal it into one signed .epi file. Your customer or auditor checks it offline, without an account. Free, Apache-2.0.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://epilabs.org/records/">
+  <meta property="og:title" content="Decision records for AI agents, free and open source | EPI Labs">
+  <meta property="og:description" content="What an AI saw, decided and why, in one signed .epi file that anyone can check offline.">
+  <meta property="og:url" content="https://epilabs.org/records/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:video" content="https://epilabs.org/assets/epi-walkthrough.mp4">
+  <meta property="og:video:secure_url" content="https://epilabs.org/assets/epi-walkthrough.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1920">
+  <meta property="og:video:height" content="1080">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Every AI decision needs a Decision Record | EPI Labs">
+  <meta name="twitter:description" content="One sealed Decision Record per AI decision: signed, independently verifiable, and checkable offline. Open source.">
+  <meta name="twitter:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="preload" as="image" href="/assets/logo-white.png">
+  <link rel="preload" as="image" href="/assets/logo-trimmed.png">
+  <link rel="preload" as="image" type="image/webp" href="/assets/cryptographic_visual.webp" fetchpriority="high">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SoftwareApplication",
+          "name": "EPI Recorder",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Cross-platform",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0",
+          "url": "https://epilabs.org/records/",
+          "downloadUrl": "https://pypi.org/project/epi-recorder/",
+          "codeRepository": "https://github.com/mohdibrahimaiml/epi-recorder",
+          "description": "Open-source Python SDK and CLI that seals AI agent runs into signed, offline-verifiable .epi Decision Records using SHA-256, Ed25519, and RFC 3161 timestamps.",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "publisher": { "@id": "https://epilabs.org/#organization" }
+        },
+        {
+          "@type": "VideoObject",
+          "name": "EPI Labs — Don't argue with auditors. Hand them a file.",
+          "description": "Why immutable cloud logs are incomplete evidence, and how EPI seals an AI agent run into a portable .epi file that any auditor can verify offline.",
+          "thumbnailUrl": ["https://epilabs.org/assets/epi-walkthrough-og.jpg"],
+          "uploadDate": "2026-10-24T09:00:00+05:30",
+          "duration": "PT60S",
+          "contentUrl": "https://epilabs.org/assets/epi-walkthrough.mp4",
+          "publisher": { "@id": "https://epilabs.org/#organization" }
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ═══ FIXED ARCHITECTURAL NAVBAR (1fr_minmax(0,90rem)_1fr) ═══ -->
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu" aria-current="page">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top" aria-current="page">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/" aria-current="page">Free tools</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <!-- ═══ MAIN ARCHITECTURAL SPINE ═══ -->
+  <main id="main-content">
+
+    <!-- 1. HERO SECTION (Matches Zenjin 100dvh Split + Masked Artwork) -->
+    <div class="z-shell z-hero-wrap">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="hero-heading">
+        <div class="z-hero-grid">
+          <div class="z-hero-copy">
+            <div class="z-eyebrow z-blur-in z-blur-in--d1">
+              <span class="z-eyebrow__dot" aria-hidden="true"></span>
+              <span>AI decision records · Open source</span>
+            </div>
+
+            <h1 id="hero-heading" class="z-h1 z-blur-in z-blur-in--d1" style="margin-top:1.25rem">
+              Every AI decision needs a
+              <span style="color:var(--acc-envelope)">Decision Record.</span>
+            </h1>
+
+            <p class="z-body z-blur-in z-blur-in--d2" style="margin-top:1.5rem;max-width:32rem">
+              EPI records what your agent saw, what it decided and why, which approved version of your logic made the call, and who signed off — before the action ran, for any action you gate. Your customer gets one readable <strong style="color:var(--foreground);font-weight:500">Decision Record</strong> they can open and check without asking you to log in.
+            </p>
+
+            <div class="z-hero-actions z-blur-in z-blur-in--d3">
+              <a href="/plans#contact" class="z-btn-primary">Book a 30-minute demo</a>
+              <a href="/decision-record/" class="z-btn-ghost">See a Decision Record</a>
+              <a href="/assets/demo/decision-example.epi" download class="z-btn-ghost">Download a sample .epi</a>
+            </div>
+            <p class="z-body" style="margin-top:0.9rem;font-size:0.8rem;color:var(--text-muted);max-width:33rem">
+              The sample is a real Decision Record. Open the summary, or download the <code style="font-family:var(--font-mono)">.epi</code> file and check it offline. Technical trust details live on the <a href="/trust" style="color:var(--acc);text-decoration:underline;text-underline-offset:2px">trust model</a> page.
+            </p>
+
+            <div class="z-cli-pill z-blur-in z-blur-in--d4">
+              <span class="z-cli-pill__prompt">$</span>
+              <code>pip install epi-recorder</code>
+              <button type="button" class="z-cli-pill__copy" data-copy-text="pip install epi-recorder">Copy</button>
+            </div>
+            <p class="z-body" style="margin-top:0.6rem;font-size:0.78rem;color:var(--text-muted)">
+              <a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" style="color:inherit">v4.13.0 on PyPI</a>
+            </p>
+          </div>
+
+          <!-- Right Column: Masked Cryptographic Artwork + Live 3-Layer Monolith -->
+          <div class="z-hero-visual z-blur-in z-blur-in--d2" role="region" aria-label="Interactive EPI verification layer inspector">
+            <div class="z-hero-art-mask" aria-hidden="true">
+              <img src="/assets/cryptographic_visual.webp" alt="" width="1024" height="1024" fetchpriority="high" decoding="async">
+            </div>
+            <div class="z-hero-scrim-r" aria-hidden="true"></div>
+            <div class="z-hero-scrim-t" aria-hidden="true"></div>
+
+            <div id="decisionCard" class="z-hero-monolith" role="region" aria-label="Three example decision records produced by EPI from sealed files">
+              <div class="z-decision-tabs">
+                <div role="tablist" aria-label="Example decision outcomes" style="display:contents">
+                <button type="button" class="z-decision-tab" role="tab" id="tab-denied" aria-controls="panel-denied" aria-selected="true" data-panel="panel-denied">Denied</button>
+                <button type="button" class="z-decision-tab" role="tab" id="tab-approved" aria-controls="panel-approved" aria-selected="false" data-panel="panel-approved">Approved</button>
+                <button type="button" class="z-decision-tab" role="tab" id="tab-escalated" aria-controls="panel-escalated" aria-selected="false" data-panel="panel-escalated">Escalated</button>
+                </div>
+                <button type="button" class="z-decision-pause" id="decisionPause" aria-pressed="false" aria-label="Pause the example rotation">Pause</button>
+              </div>
+
+              <div class="z-hero-monolith__panel" id="panel-denied" role="tabpanel" aria-labelledby="tab-denied">
+                <div class="z-hero-monolith__bar">
+                  <span class="z-hero-monolith__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span style="color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">EPI Decision Record &middot; CLM-1001</span>
+                  <span class="z-hero-monolith__badge" style="background:rgba(239,68,68,.12);color:#ef4444;border-color:rgba(239,68,68,.35)">DENIED &middot; SIGNED</span>
+                </div>
+
+                <div class="z-hero-monolith__body">
+                  <div style="font-family:var(--font-mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-muted)">What the AI decided</div>
+                  <div style="font-family:var(--font-mono);font-size:0.95rem;margin-top:0.3rem;color:var(--foreground)">deny_claim({claim_id: CLM-1001})</div>
+
+                  <div style="margin-top:0.85rem;display:grid;gap:0.6rem;font-size:0.78rem;line-height:1.5">
+                    <div>
+                      <span style="color:var(--text-muted)">Case</span><br>
+                      Adjudicate claim CLM-1001
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Principal reasons</span><br>
+                      Water damage exclusion HO3-4.2 applies to this peril.
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Rules and data relied on</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">policy HO3-4.2 &middot; claim CLM-1001 &middot; peril water damage</span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Model</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">gpt-4o-2024-08-06 <span style="color:var(--text-muted)">(requested gpt-4o)</span></span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Release</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">claims-policy 1.4 <span style="color:#10b981">MATCHES</span></span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Approved</span><br>
+                      DEMO APPROVER
+                      <span style="color:#10b981;font-family:var(--font-mono);font-size:0.68rem">before the action</span>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:0.9rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.68rem;color:var(--text-muted);border-top:1px solid var(--border-grid);padding-top:0.7rem">
+                    <span>Rendered from the sealed file</span>
+                    <span style="display:inline-flex;gap:0.75rem">
+                      <a href="/assets/demo/decision-example.epi" download style="color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px">Download</a>
+                      <a href="/verify/" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Check it yourself &rarr;</a>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="z-hero-monolith__panel" id="panel-approved" role="tabpanel" aria-labelledby="tab-approved" hidden>
+                <div class="z-hero-monolith__bar">
+                  <span class="z-hero-monolith__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span style="color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">EPI Decision Record &middot; CLM-1002</span>
+                  <span class="z-hero-monolith__badge" style="background:rgba(16,185,129,.12);color:#10b981;border-color:rgba(16,185,129,.35)">APPROVED &middot; SIGNED</span>
+                </div>
+
+                <div class="z-hero-monolith__body">
+                  <div style="font-family:var(--font-mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-muted)">What the AI decided</div>
+                  <div style="font-family:var(--font-mono);font-size:0.95rem;margin-top:0.3rem;color:var(--foreground)">approve_claim({claim_id: CLM-1002, payable_usd: 4820})</div>
+
+                  <div style="margin-top:0.85rem;display:grid;gap:0.6rem;font-size:0.78rem;line-height:1.5">
+                    <div>
+                      <span style="color:var(--text-muted)">Case</span><br>
+                      Approve claim CLM-1002
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Principal reasons</span><br>
+                      Covered peril under HO3-2.0 and the invoice is inside the limit.
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Rules and data relied on</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">policy HO3-2.0 &middot; claim CLM-1002 &middot; invoice INV-8841</span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Model</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">gpt-4o-2024-08-06 <span style="color:var(--text-muted)">(requested gpt-4o)</span></span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Release</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">claims-policy 1.4 <span style="color:#10b981">MATCHES</span></span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Approved by</span><br>
+                      DEMO KEY &middot; Claims Adjuster
+                      <span style="color:#10b981;font-family:var(--font-mono);font-size:0.68rem">signed &middot; 2026-11-01</span>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:0.9rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.68rem;color:var(--text-muted);border-top:1px solid var(--border-grid);padding-top:0.7rem">
+                    <span>Rendered from the sealed file</span>
+                    <span style="display:inline-flex;gap:0.75rem">
+                      <a href="/assets/demo/decision-example-approved.epi" download style="color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px">Download</a>
+                      <a href="/verify/" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Check it yourself &rarr;</a>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="z-hero-monolith__panel" id="panel-escalated" role="tabpanel" aria-labelledby="tab-escalated" hidden>
+                <div class="z-hero-monolith__bar">
+                  <span class="z-hero-monolith__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span style="color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">EPI Decision Record &middot; CLM-1003</span>
+                  <span class="z-hero-monolith__badge" style="background:rgba(245,158,11,.12);color:#f59e0b;border-color:rgba(245,158,11,.35)">ESCALATED &middot; HUMAN</span>
+                </div>
+
+                <div class="z-hero-monolith__body">
+                  <div style="font-family:var(--font-mono);font-size:0.62rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text-muted)">What the AI decided</div>
+                  <div style="font-family:var(--font-mono);font-size:0.95rem;margin-top:0.3rem;color:var(--foreground)">escalate_claim({claim_id: CLM-1003, route: senior adjuster})</div>
+
+                  <div style="margin-top:0.85rem;display:grid;gap:0.6rem;font-size:0.78rem;line-height:1.5">
+                    <div>
+                      <span style="color:var(--text-muted)">Case</span><br>
+                      Escalate claim CLM-1003
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Principal reasons</span><br>
+                      Coverage is ambiguous: the loss sits between the seepage exclusion and the sudden-discharge wording.
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Rules and data relied on</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">policy HO3-4.2 / HO3-3.1 &middot; claim CLM-1003 &middot; inspection INS-2207</span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Model</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">gpt-4o-2024-08-06 <span style="color:var(--text-muted)">(requested gpt-4o)</span></span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Release</span><br>
+                      <span style="font-family:var(--font-mono);font-size:0.72rem">claims-policy 1.4 <span style="color:#10b981">MATCHES</span></span>
+                    </div>
+                    <div>
+                      <span style="color:var(--text-muted)">Approved by</span><br>
+                      DEMO KEY &middot; Claims Adjuster
+                      <span style="color:#10b981;font-family:var(--font-mono);font-size:0.68rem">signed &middot; 2026-11-01</span>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:0.9rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.68rem;color:var(--text-muted);border-top:1px solid var(--border-grid);padding-top:0.7rem">
+                    <span>Rendered from the sealed file</span>
+                    <span style="display:inline-flex;gap:0.75rem">
+                      <a href="/assets/demo/decision-example-escalated.epi" download style="color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px">Download</a>
+                      <a href="/verify/" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Check it yourself &rarr;</a>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 1b. The other reason to be here: own people who approve -->
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+        <p class="z-body z-section-note" style="margin:0">
+          Do your own people approve what your AI does, or should they? That is <a href="/approvals">EPI Approvals</a>. It uses the same files, and it shows how far you can trust the AI.
+        </p>
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 2. WHO ASKS FOR THIS (the buyer's reason, with sources) -->
+    <div class="z-shell" id="who-asks">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="who-asks-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Who asks for this</span>
+            <h2 id="who-asks-heading" class="z-h2" style="margin-top:1rem">
+              Your customers already have to <span class="z-serif-accent" style="color:var(--acc-envelope)">explain</span> these decisions.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              EPI is for <strong style="color:var(--foreground);font-weight:500">AI companies selling decision-making agents to insurers, lenders and banks</strong>. When an applicant is turned down, a claim is refused or care is denied, your customer has to say why &mdash; and these rules do not accept &ldquo;the vendor&rsquo;s model is proprietary&rdquo; as the answer.
+            </p>
+          </div>
+        </div>
+
+        <div class="z-quad-grid">
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">US health insurance</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">A licensed reviewer denies care, not the algorithm</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              In Washington, AI &ldquo;shall not be the sole means used to deny, delay, or modify health care services&rdquo;, and a carrier that uses AI, itself or through a vendor, must keep its AI policies open to audit by the insurance commissioner. Arizona requires a medical director to review each medical-necessity denial personally.
+            </p>
+            <p class="z-body" style="margin-top:0.875rem;font-size:0.8rem">
+              <a href="https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/Senate/5395-S2.SL.pdf" target="_blank" rel="noopener" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Washington SB 5395 (2026) &middot; RCW 48.43.830(3)</a>
+            </p>
+          </div>
+
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">US lending</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Specific reasons, even when a model decides</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              A lender that denies credit must give the applicant the specific, principal reasons. A vague statement or &ldquo;didn&rsquo;t meet our score&rdquo; is not enough, and the rule has no exception for decisions made by a model.
+            </p>
+            <p class="z-body" style="margin-top:0.875rem;font-size:0.8rem">
+              <a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002/subpart-A/section-1002.9" target="_blank" rel="noopener" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">ECOA &middot; Regulation B, 12 CFR 1002.9(b)(2)</a>
+            </p>
+          </div>
+
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">New York insurance</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">The vendor&rsquo;s secrecy is not a defence</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              For underwriting and pricing, insurers must keep documentation of the AI systems they use, including vendors&rsquo;, and give the specific reasons behind an adverse decision. They may not rely on a vendor&rsquo;s proprietary algorithm to avoid being specific.
+            </p>
+            <p class="z-body" style="margin-top:0.875rem;font-size:0.8rem">
+              <a href="https://www.dfs.ny.gov/industry-guidance/circular-letters/cl2024-07" target="_blank" rel="noopener" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">NYDFS Insurance Circular Letter No. 7 (2024)</a>
+            </p>
+          </div>
+
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">European Union</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">An explanation of the decision itself</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              A person affected by an automated decision is entitled to an explanation of the procedure and principles actually applied to them. Trade secrets do not automatically override that right.
+            </p>
+            <p class="z-body" style="margin-top:0.875rem;font-size:0.8rem">
+              <a href="https://curia.europa.eu/juris/liste.jsf?num=C-203/22" target="_blank" rel="noopener" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">CJEU, Dun &amp; Bradstreet Austria (C-203/22), 27 Feb 2025</a>
+            </p>
+          </div>
+        </div>
+
+        <p class="z-body z-reveal z-section-note">
+          EPI does not make anyone compliant. It gives your customer the record they need to answer the question &mdash; and you the proof that you handed it over. See <a href="/standards" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Standards</a> for what a record is, and is not.
+        </p>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 3. WHAT'S IN A DECISION RECORD (the six fields, from the real example) -->
+    <div class="z-shell" id="decision-record">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="decision-record-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">What&rsquo;s in a Decision Record</span>
+            <h2 id="decision-record-heading" class="z-h2" style="margin-top:1rem">
+              Seven answers in <span class="z-serif-accent" style="color:var(--acc-envelope)">one Decision Record</span>.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              Every case your agent decides becomes one Decision Record, stored in a single <code style="font-family:var(--font-mono)">.epi</code> file. Here is the example on this page, claim CLM-1001, field by field. Change a single byte and the file no longer checks out.
+            </p>
+            <div style="margin-top:1.75rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+              <a href="/assets/demo/decision-example.epi" download class="z-btn-ghost">Download the example</a>
+              <a href="/verify/" class="z-btn-ghost">Check it in your browser</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="z-tri-grid">
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">01 &middot; Outcome</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">What the AI decided</h3>
+            <p class="z-body" style="margin-top:0.875rem">The action the agent actually took, as it took it: <code style="font-family:var(--font-mono);color:var(--text-secondary)">deny_claim</code> on claim CLM-1001.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">02 &middot; Case</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Which case it was</h3>
+            <p class="z-body" style="margin-top:0.875rem">The case the run was about, so a reviewer can find it among thousands.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">03 &middot; Reasons</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">The principal reasons</h3>
+            <p class="z-body" style="margin-top:0.875rem">In words a customer can pass on: water damage is excluded under HO3-4.2 for this peril.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">04 &middot; Basis</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Rules and data relied on</h3>
+            <p class="z-body" style="margin-top:0.875rem">The policy clause, the claim and the facts the decision rested on &mdash; the &ldquo;source&rdquo; regulators ask for.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">05 &middot; Model</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Which model answered</h3>
+            <p class="z-body" style="margin-top:0.875rem">The exact version that served the request, next to the one that was asked for &mdash; so a silent model change shows up.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">06 &middot; Approval</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Who approved it, and when</h3>
+            <p class="z-body" style="margin-top:0.875rem">A person&rsquo;s approval, signed with their own key. For risky actions, the approval is signed <em>before</em> the action runs, for that exact action, and your customer&rsquo;s own log shows it came first. If the agent claims an approval itself, it is labelled as just that.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">07 &middot; Release</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Which approved version decided it</h3>
+            <p class="z-body" style="margin-top:0.875rem">The exact policy, prompts, model and tools your team approved, pinned in a signed release. The check says whether what ran <strong style="color:var(--foreground);font-weight:500">matches</strong> it, or names what <strong style="color:var(--foreground);font-weight:500">drifted</strong>.</p>
+          </div>
+          <div class="z-tri-card z-reveal z-answers-cta">
+            <div class="z-tri-card__step">Next</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">See the checks for yourself</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              <a href="/reviewers" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">See what a reviewer runs &rarr;</a>
+            </p>
+            <p class="z-body" style="margin-top:0.75rem">
+              <a href="/blog/posts/verifiable-not-just-immutable" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Why &ldquo;immutable&rdquo; isn&rsquo;t enough &rarr;</a>
+            </p>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 4. YOUR CUSTOMER KEEPS A COPY (the witness, in plain words) -->
+    <div class="z-shell" id="customer-copy">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="customer-copy-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Your customer keeps a copy</span>
+            <h2 id="customer-copy-heading" class="z-h2" style="margin-top:1rem">
+              A record you <span class="z-serif-accent" style="color:var(--acc-envelope)">can&rsquo;t</span> quietly rewrite.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              A signature protects the file &mdash; but you, the vendor, hold the signing key. So when each case is sealed, EPI also sends a short fingerprint of it to <strong style="color:var(--foreground);font-weight:500">your customer&rsquo;s own log</strong>. Only the fingerprint: no prompts, no personal data.
+            </p>
+            <p class="z-body" style="margin-top:1rem">
+              If a record is ever rewritten and signed again, the signature still checks out &mdash; but it no longer matches what your customer recorded on the day.
+            </p>
+            <p class="z-body" style="margin-top:1rem">
+              Every sealed record is also numbered. If one is sealed but never reported, your customer&rsquo;s log shows the gap: <strong style="color:var(--foreground);font-weight:500">MISSING #42</strong>.
+            </p>
+            <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+              Your customer can run the log themselves for free, or you can use EPI Cloud&rsquo;s hosted witness, which comes with Startup and above, from $500 a month. A free workspace stores and shares files (1 customer, 1 share link, 10 files a year, 30 days) but does not witness.
+            </p>
+          </div>
+        </div>
+
+        <div class="z-quad-grid">
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">On the day</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">The case is sealed</h3>
+            <p class="z-body" style="margin-top:0.875rem">Your agent decides; the file is sealed and its fingerprint lands in your customer&rsquo;s log.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Months later</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Someone edits the record</h3>
+            <p class="z-body" style="margin-top:0.875rem">The reason is changed and the file is re-signed with the vendor&rsquo;s own, perfectly valid key.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">At review</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">The forgery is caught</h3>
+            <p class="z-body" style="margin-top:0.875rem">Your customer drops the file and their log on <a href="/verify/" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">/verify</a>: <strong style="color:var(--foreground);font-weight:500">&ldquo;This is not the version your witness recorded.&rdquo;</strong></p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Any day</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">A record goes missing</h3>
+            <p class="z-body" style="margin-top:0.875rem">Seal #42 is never reported. Your customer runs <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi witness audit</code> on their own log: <em>&ldquo;MISSING #42.&rdquo;</em></p>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 4b. WHAT YOUR CUSTOMER'S REVIEWER WILL ASK -->
+    <div class="z-shell" id="verifiable">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="reviewer-questions-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">What your customer&rsquo;s reviewer will ask</span>
+            <h2 id="reviewer-questions-heading" class="z-h2" style="margin-top:1rem">
+              &ldquo;Immutable&rdquo; is a promise. <span class="z-serif-accent" style="color:var(--acc-envelope)">Verifiable</span> is a check.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              Any vendor can say its audit trail can&rsquo;t be changed. Your customer&rsquo;s reviewer will ask four questions that a promise can&rsquo;t answer. EPI answers each one with a check they run themselves, on their own machine, against their own log.
+            </p>
+          </div>
+        </div>
+
+        <div class="z-quad-grid">
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">1 &middot; Can I check it without you?</div>
+            <p class="z-body" style="margin-top:0.875rem">Every record is a signed file. It verifies offline with the open-source verifier: no account, no login, no call to the vendor.</p>
+            <div style="margin-top:1rem;background:#080b0d;border:1px solid var(--border-grid);border-left:3px solid var(--acc-envelope);padding:0.7rem 0.85rem;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap"><span style="color:var(--text-muted)">$</span> epi verify decision.epi
+<span style="color:#10b981">Integrity:    Verified</span>
+<span style="color:#10b981">Signature:    Valid</span></div>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">2 &middot; If you held one back, would I know?</div>
+            <p class="z-body" style="margin-top:0.875rem">Records are numbered and reported to your customer&rsquo;s log when sealed. A signed heartbeat covers the most recent ones.</p>
+            <div style="margin-top:1rem;background:#080b0d;border:1px solid var(--border-grid);border-left:3px solid var(--acc-envelope);padding:0.7rem 0.85rem;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap"><span style="color:var(--text-muted)">$</span> epi witness audit received.jsonl
+<span style="color:#ef4444">MISSING #42</span></div>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">3 &middot; Was this the version we approved?</div>
+            <p class="z-body" style="margin-top:0.875rem">Each decision points to a signed release of your logic. Approvals made after the decision never count.</p>
+            <div style="margin-top:1rem;background:#080b0d;border:1px solid var(--border-grid);border-left:3px solid var(--acc-envelope);padding:0.7rem 0.85rem;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">Release: credit-policy 3.2  <span style="color:#10b981">MATCHES</span>
+Release: credit-policy 3.2  <span style="color:#ef4444">APPROVED AFTER USE</span></div>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">4 &middot; Did a person approve it before it ran?</div>
+            <p class="z-body" style="margin-top:0.875rem">The approver signs the exact action on their own machine. Your customer&rsquo;s log records request, approval and execution in that order. Run first and approve later, and the check says so.</p>
+            <div style="margin-top:1rem;background:#080b0d;border:1px solid var(--border-grid);border-left:3px solid var(--acc-envelope);padding:0.7rem 0.85rem;font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">Pre-action: <span style="color:#10b981">APPROVED BEFORE ACTION</span> (carol@bank.com)
+Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
+          </div>
+        </div>
+
+        <p class="z-body section-link">
+          Read the full argument: <a href="/blog/posts/verifiable-not-just-immutable" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Verifiable, Not Just Immutable &rarr;</a>
+        </p>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 5. OVERSIGHT REPORT (the periodic review) -->
+    <div class="z-shell" id="oversight">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="oversight-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Oversight report</span>
+            <h2 id="oversight-heading" class="z-h2" style="margin-top:1rem">
+              The quarterly review, <span class="z-serif-accent" style="color:var(--acc-envelope)">answered</span>.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              Banks and insurers don&rsquo;t review one case at a time. They ask: over these three months, what did your AI decide, which model answered, who approved it &mdash; and what is missing? <code style="font-family:var(--font-mono)">epi oversight report</code> reads the Decision Records and your customer&rsquo;s own log for the period and writes one page they can keep.
+            </p>
+            <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">The report is part of <a href="/approvals">EPI Approvals</a>. Checking a file is free.</p>
+          </div>
+        </div>
+
+        <div class="z-tri-grid">
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Decisions</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">By outcome</h3>
+            <p class="z-body" style="margin-top:0.875rem">How many approved, denied or referred in the period.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Models</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">The model change log</h3>
+            <p class="z-body" style="margin-top:0.875rem">Every model version that answered, first and last seen &mdash; read from the records, not from a vendor&rsquo;s slide.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Approvals</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Who signed off</h3>
+            <p class="z-body" style="margin-top:0.875rem">Approved by a named person, signed by an unknown key, or no approval at all &mdash; kept apart, never blended.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Gaps</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Reported, never delivered</h3>
+            <p class="z-body" style="margin-top:0.875rem">Cases in your customer&rsquo;s log with no file handed over.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Gaps</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Expected, never recorded</h3>
+            <p class="z-body" style="margin-top:0.875rem">Cases your customer expected that have neither a file nor a report.</p>
+          </div>
+          <div class="z-tri-card z-reveal">
+            <div class="z-tri-card__step">Mismatches</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Files that don&rsquo;t match the log</h3>
+            <p class="z-body" style="margin-top:0.875rem">Each one named, with the reason: never reported, or a different version of the same case.</p>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 6. HOW IT WORKS: WALKTHROUGH FILM -->
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="why-epi-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">How it works</span>
+            <h2 id="why-epi-heading" class="z-h2" style="margin-top:1rem">
+              For the engineers: record, seal, check.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              Watch a run being recorded, sealed and checked offline in half a minute. No server is needed to check a file: it carries Ed25519 signatures and SHA-256 hashes, and changing one byte breaks the seal. The full specification is in <a href="/how-it-works" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">How it works</a> and the <a href="/trust" style="color:var(--acc-envelope);text-decoration:underline;text-underline-offset:3px">Trust model</a>.
+            </p>
+          </div>
+        </div>
+
+        <div id="film" class="z-video-stage z-reveal z-reveal--media">
+          <video id="walkthroughVideo" preload="metadata" playsinline poster="/assets/epi-walkthrough-poster.jpg?v=3" aria-label="EPI launch film: one decision, sealed and checked offline" width="1920" height="1080">
+            <source src="/assets/epi-walkthrough.mp4?v=6" type="video/mp4">
+            <track kind="captions" src="/assets/epi-launch.vtt" srclang="en" label="English" />
+          </video>
+          <button type="button" id="walkthroughPlayBtn" class="z-video-overlay" aria-label="Play walkthrough film">
+            <span class="z-video-play-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" style="width:1.75rem;height:1.75rem;margin-left:3px" fill="currentColor">
+                <polygon points="8,5 19,12 8,19"/>
+              </svg>
+            </span>
+            <span style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.16em;color:#fafafa;background:rgba(0,0,0,0.65);padding:0.3rem 0.75rem;border:1px solid rgba(255,255,255,0.2)">
+              Play walkthrough film
+            </span>
+          </button>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 7. HOW IT WORKS: RECORD, SEAL, CHECK ("Record it, seal it, verify it.") -->
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="pillars-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <h2 id="pillars-heading" class="z-h2">
+              Record it, seal it, <span class="z-serif-accent" style="color:var(--acc-envelope)">prove</span> it.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              A dashboard log stays with whoever runs the dashboard. EPI turns each run into a file that leaves your systems and that anyone can check offline &mdash; your customer, their auditor, or a regulator.
+            </p>
+            <div style="margin-top:1.75rem">
+              <a href="/how-it-works" class="z-btn-ghost">Read the wire spec</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="z-tri-grid">
+          <div class="z-tri-card z-reveal">
+            <svg class="z-tri-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>
+            </svg>
+            <div class="z-tri-card__step">Step 01 · Capture</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Record it</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              Wrap OpenAI, Anthropic or LangChain in the free open-source recorder, or use the LiteLLM callback and the <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi gateway serve</code> proxy with the <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi-enterprise</code> package (Growth, Enterprise and the full engagement). Every step is hash-chained as it executes, with secrets redacted by default.
+            </p>
+          </div>
+
+          <div class="z-tri-card z-reveal">
+            <svg class="z-tri-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <div class="z-tri-card__step">Step 02 · Seal</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Seal it</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              At run close, EPI seals the run into one file. By default a <code style="font-family:var(--font-mono);color:var(--text-secondary)">.epi</code> is data-only: a plain ZIP of hash-linked steps and a manifest signed with Ed25519. Sealed with <code style="font-family:var(--font-mono);color:var(--text-secondary)">--with-viewer</code>, the same file also opens in any browser.
+            </p>
+          </div>
+
+          <div class="z-tri-card z-reveal">
+            <svg class="z-tri-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+            </svg>
+            <div class="z-tri-card__step">Step 03 · Independent Check</div>
+            <h3 class="z-h3-card" style="margin-top:0.5rem">Prove it</h3>
+            <p class="z-body" style="margin-top:0.875rem">
+              Auditors, underwriters, and bank reviewers check the file offline via <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi verify --policy strict</code> or inside a browser tab. Verification is Apache-2.0 and free forever.
+            </p>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 7b. INTEGRATIONS GRID -->
+    <div class="z-shell" id="integrations">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="integrations-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Integrations</span>
+            <h2 id="integrations-heading" class="z-h2" style="margin-top:1rem">
+              Your stack stays. The <span class="z-serif-accent" style="color:var(--acc-envelope)">proof</span> is new.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              Connect EPI to the models, frameworks and tests you already use. They all work with the same signed <code style="font-family:var(--font-mono)">.epi</code> record.
+            </p>
+          </div>
+        </div>
+        <ul class="z-int-grid" role="list">
+          <li><a class="z-int-cell" href="/integrations#openai">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#openai"/></svg>OpenAI</span>
+            <span class="z-int-cell__desc">Client wrapper</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#anthropic">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#anthropic"/></svg>Anthropic</span>
+            <span class="z-int-cell__desc">Client wrapper</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#langchain">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#langchain"/></svg>LangChain</span>
+            <span class="z-int-cell__desc">Callback handler</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#mcp">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#mcp"/></svg>MCP</span>
+            <span class="z-int-cell__desc">Server for Claude Desktop and other clients</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#pytest">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#pytest"/></svg>pytest</span>
+            <span class="z-int-cell__desc">One record per failing test</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#github-actions">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#github-actions"/></svg>GitHub Actions</span>
+            <span class="z-int-cell__desc">Create and verify records in CI</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#agt">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#agt"/></svg>Microsoft AGT</span>
+            <span class="z-int-cell__desc">Import and export</span>
+            <span class="z-int-cell__tag z-int-cell__tag--free">Free</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#langgraph">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#langgraph"/></svg>LangGraph</span>
+            <span class="z-int-cell__desc">Checkpoint capture</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#litellm">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#litellm"/></svg>LiteLLM</span>
+            <span class="z-int-cell__desc">Callback for many providers</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#agents">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#agents"/></svg>OpenAI Agents</span>
+            <span class="z-int-cell__desc">Agent run capture</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#opentelemetry">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#opentelemetry"/></svg>OpenTelemetry</span>
+            <span class="z-int-cell__desc">Span exporter</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+          <li><a class="z-int-cell" href="/integrations#gateway">
+            <span class="z-int-cell__name"><svg aria-hidden="true" focusable="false"><use href="/assets/integrations.svg#gateway"/></svg>HTTP gateway</span>
+            <span class="z-int-cell__desc">Proxy capture, no SDK needed</span>
+            <span class="z-int-cell__tag">Paid plan</span>
+          </a></li>
+        </ul>
+        <div class="z-int-foot">
+          <p class="z-int-foot__note">Product names and marks belong to their owners. They show compatibility, not partnership or endorsement.</p>
+          <a href="/integrations" class="z-btn-ghost">View all integrations</a>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 8. LIVE IN-BROWSER .EPI VERIFIER INSTRUMENT (#verify) -->
+    <div class="z-shell" id="verify">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="verifier-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Live Browser Verifier · Zero Upload</span>
+            <h2 id="verifier-heading" class="z-h2" style="margin-top:1rem">
+              Drop a <code style="font-family:var(--font-mono);font-size:0.9em;color:var(--acc-envelope)">.epi</code> file — watch the seal resolve.
+            </h2>
+            <p class="z-body" style="margin-top:1rem;max-width:38rem">
+              Runs 100% locally in your browser via WebCrypto (SHA-256 + Ed25519). <strong style="color:var(--foreground);font-weight:500">Your file never leaves this tab.</strong> Amber <code style="font-family:var(--font-mono);color:var(--acc-trust)">SEAL VALID · IDENTITY NOT PINNED</code> is expected for an unpinned key.
+            </p>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-muted)">
+              No .epi file on your device yet?
+            </p>
+            <p class="z-body" style="margin-top:0.5rem">
+              Load our sealed <code style="font-family:var(--font-mono)">sample.epi</code> directly into the browser verifier. Once a file is loaded (yours or the sample), you can also test flipping 1 byte to see how the seal fails closed.
+            </p>
+            <div style="margin-top:1.25rem">
+              <button type="button" id="loadSampleValidBtn" class="z-btn-primary" style="padding:0.65rem 1.25rem;font-size:0.8125rem">
+                Load demo sample.epi
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="z-verifier-grid">
+          <div class="z-drop-cell">
+            <div class="drop" id="dropZoneEl" aria-label="Drop or choose a .epi file to verify offline in this browser">
+              <svg style="width:2rem;height:2rem;margin:0 auto 0.75rem;color:var(--acc-envelope)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <p class="drop-title">Drop a .epi file here</p>
+              <p>or click to browse · verified locally via WebCrypto · <a href="/assets/sample.epi" download style="color:var(--acc-envelope);text-decoration:underline">download sample.epi</a></p>
+              <button type="button" id="dropChooseFileBtn" class="z-btn-primary" style="margin-top:0.75rem;padding:0.55rem 1rem;font-size:0.75rem">Choose a file</button>
+              <input type="file" id="fileInput" accept=".epi,.zip" style="display:none">
+              <div id="dropResult" style="display:none" aria-live="polite" role="status"></div>
+            </div>
+
+            <!-- Post-Upload Tamper Lab (Hidden until a user uploads a .epi file or clicks Load demo sample.epi) -->
+            <div id="tamperLabBar" class="z-tamper-lab" role="region" aria-label="Tamper simulation lab for loaded file">
+              <div class="z-tamper-lab__head">
+                <span>LOADED FILE: <strong id="tamperFileName" style="color:var(--foreground)">—</strong></span>
+                <span style="color:var(--text-muted)">Try changing one byte</span>
+              </div>
+              <p style="margin-top:0.35rem;color:var(--text-body);font-family:var(--font-sans);font-size:0.8125rem">
+                Want to verify that a single modified byte breaks the seal? Flip 1 byte in this loaded file in memory and re-run WebCrypto:
+              </p>
+              <div class="z-tamper-lab__actions">
+                <button type="button" id="tamperLoadedFileBtn" class="z-tamper-lab__btn">
+                  Flip 1 Byte in This File &amp; Re-Verify
+                </button>
+                <button type="button" id="restoreLoadedFileBtn" class="z-tamper-lab__btn z-tamper-lab__btn--restore" style="display:none">
+                  Restore Original Unmodified File
+                </button>
+              </div>
+              <p id="tamperLabStatus" style="display:none;margin-top:0.6rem;font-size:0.72rem;line-height:1.5"></p>
+            </div>
+          </div>
+
+          <div class="z-checks-cell">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.875rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">
+              <span>VERIFICATION PIPELINE</span>
+              <span id="enginePill" style="color:var(--acc-envelope)">WebCrypto Ed25519 Ready</span>
+            </div>
+            <div class="checks">
+              <div class="chk" id="chk1"><span class="cd"></span> 01 · Structure</div>
+              <div class="chk" id="chk2"><span class="cd"></span> 02 · File hashes</div>
+              <div class="chk" id="chk3"><span class="cd"></span> 03 · Signature</div>
+              <div class="chk" id="chk4"><span class="cd"></span> 04 · Step chain</div>
+              <div class="chk" id="chk5"><span class="cd"></span> 05 · Identity (browser)</div>
+              <div class="chk" id="chk6"><span class="cd"></span> 06 · Full audit &rarr; CLI</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 9. EVIDENCE COMPARED MATRIX & KNOWN LIMITATIONS -->
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center" aria-labelledby="compare-heading">
+        <div class="z-intro-grid">
+          <div class="z-intro-grid__title z-reveal">
+            <span class="z-eyebrow">Evidence Compared</span>
+            <h2 id="compare-heading" class="z-h2" style="margin-top:1rem">
+              What holds up under <span class="z-serif-accent" style="color:var(--acc-trust)">adverse</span> review.
+            </h2>
+          </div>
+          <div class="z-intro-grid__aside z-reveal">
+            <p class="z-body">
+              The <code style="font-family:var(--font-mono)">.epi</code> column follows from the open file format, its signatures and your customer&rsquo;s own log, so anyone can check it without trusting EPI Labs or the vendor.
+            </p>
+          </div>
+        </div>
+
+        <div class="z-table-wrap z-reveal">
+          <table class="z-table z-table--compare">
+            <thead>
+              <tr>
+                <th>Verification Property</th>
+                <th>Application Logs</th>
+                <th>Vendor Observability Dashboard</th>
+                <th>Vendor &ldquo;Immutable&rdquo; Audit Trail</th>
+                <th>Sealed .epi Artifact</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Independent offline verification</td>
+                <td>&#10007; No</td>
+                <td>&#10007; Requires vendor login</td>
+                <td>&#10007; Inside the vendor&rsquo;s platform</td>
+                <td class="is-epi">&#10003; Offline CLI &amp; browser (Apache-2.0)</td>
+              </tr>
+              <tr>
+                <td>A changed record is caught</td>
+                <td>&#10007; No signature to check</td>
+                <td>&#9888; Controlled by host</td>
+                <td>&#9888; The vendor says so</td>
+                <td class="is-epi">&#10003; 1 altered byte breaks Ed25519</td>
+              </tr>
+              <tr>
+                <td>Survives if the vendor disappears</td>
+                <td>Partial</td>
+                <td>&#10007; Dies with SaaS</td>
+                <td>&#10007; Lives in the vendor&rsquo;s system</td>
+                <td class="is-epi">&#10003; Open ZIP format, Apache-2.0 verifier (optional browser-openable copy with <code>--with-viewer</code>)</td>
+              </tr>
+              <tr>
+                <td>Separates Seal vs. Identity vs. Policy</td>
+                <td>&#10007; None</td>
+                <td>&#10007; Single status badge</td>
+                <td>&#9888; Varies</td>
+                <td class="is-epi">&#10003; Enforced in code (--policy strict)</td>
+              </tr>
+              <tr>
+                <td>Your customer or auditor needs an account</td>
+                <td>Sometimes</td>
+                <td>Always</td>
+                <td>Usually</td>
+                <td class="is-epi">&#10003; Never (verifier is free, $0)</td>
+              </tr>
+              <tr>
+                <td>A sealed record that was withheld shows up</td>
+                <td>&#10007; No</td>
+                <td>&#10007; No</td>
+                <td>&#10007; Only the vendor can tell</td>
+                <td class="is-epi">&#10003; Numbered seals, your customer&rsquo;s log</td>
+              </tr>
+              <tr>
+                <td>Each decision tied to an approved version</td>
+                <td>&#10007; No</td>
+                <td>&#9888; Sometimes</td>
+                <td>&#9888; Inside the vendor&rsquo;s platform</td>
+                <td class="is-epi">&#10003; Signed release, checked offline</td>
+              </tr>
+              <tr>
+                <td>Proves approval came before the action</td>
+                <td>&#10007; No</td>
+                <td>&#10007; No</td>
+                <td>&#9888; Vendor&rsquo;s own timestamps</td>
+                <td class="is-epi">&#10003; Order on your customer&rsquo;s clock</td>
+              </tr>
+              <tr>
+                <td>Time from a clock the vendor doesn&rsquo;t control</td>
+                <td>&#10007; No</td>
+                <td>&#10007; No</td>
+                <td>&#10007; No</td>
+                <td class="is-epi">&#10003; Customer witness or timestamp authority</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Honest Known Limitations Band -->
+        <div style="padding:2.25rem 1.5rem;border-bottom:1px solid var(--border-grid);background:rgba(245,158,11,0.04);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.5rem">
+          <div style="max-width:46rem">
+            <div style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--acc-trust)">
+              Honest Trust Boundary · Read Before Production
+            </div>
+            <p class="z-body" style="margin-top:0.35rem">
+              <strong style="color:var(--foreground);font-weight:500">The seal proves integrity after sealing, not completeness of capture.</strong> Numbered seals reveal records that were sealed and withheld, not decisions that were never recorded. Release checks cover only the components EPI observes at runtime; anything else is shown as &ldquo;NOT FULLY OBSERVED&rdquo;, never as a match. In-process <code style="font-family:var(--font-mono)">record()</code> is self-attestation; use <code style="font-family:var(--font-mono)">epi gateway serve</code> for proxy-level capture. A <code style="font-family:var(--font-mono)">.epi</code> file is evidence input, not a regulatory certificate.
+            </p>
+          </div>
+          <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" target="_blank" rel="noopener noreferrer" class="z-btn-ghost" style="border-color:rgba(245,158,11,0.5);color:var(--acc-trust)">
+            Read KNOWN_LIMITATIONS.md
+          </a>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- 10. FAQ ACCORDION (ZENJIN 12-COLUMN SPLIT) -->
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <section class="z-center z-faq-section" aria-labelledby="faq-heading">
+        <div class="z-faq-grid">
+          <div class="z-faq-grid__title z-reveal">
+            <h2 id="faq-heading" class="z-h2 z-h2--display">FAQ</h2>
+<p class="z-body" style="margin-top:0.75rem"><a href="/faq/" style="color:var(--acc)">Every buyer question, answered in full &rarr;</a></p>
+          </div>
+
+          <div class="z-faq-grid__list">
+            <ul class="z-faq-list">
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p1" id="faq-b1">
+                    <span>What is EPI Recorder?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p1" role="region" aria-labelledby="faq-b1" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    EPI is open-source software that records what an AI agent saw, what it decided and why, which model answered and who approved it, and seals that into a portable <code>.epi</code> file signed with Ed25519. Anyone can check the file offline, without an account or a server.
+                  </div>
+                </div>
+              </li>
+
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p2" id="faq-b2">
+                    <span>What does a sealed .epi file prove — and what does it not prove?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p2" role="region" aria-labelledby="faq-b2" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    A sealed <code>.epi</code> proves that after sealing, none of the member files or outer viewer HTML were altered, and the canonical manifest was signed by the Ed25519 private key matching the embedded public key. It does <strong>not</strong> by itself prove that every real-world call was captured, or who the signer is until you pin their key out of band (<code>epi keys trust</code>).
+                  </div>
+                </div>
+              </li>
+
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p3" id="faq-b3">
+                    <span>Why does first-run verification show WARN / NOT_PINNED identity?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p3" role="region" aria-labelledby="faq-b3" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    Because anyone can generate a fresh keypair and sign a file. A valid signature proves internal consistency, not identity. Until an auditor pins the vendor’s key fingerprint out of band with <code>epi keys trust</code> and runs <code>epi verify --policy strict</code>, EPI honestly reports <code>NOT_PINNED</code> (amber) rather than a misleading green checkmark.
+                  </div>
+                </div>
+              </li>
+
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p4" id="faq-b4">
+                    <span>How is this different from LangSmith, Arize, or vendor observability dashboards?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p4" role="region" aria-labelledby="faq-b4" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    Observability dashboards are hosted by the party being audited and require a login. EPI produces a portable, cryptographically sealed file that leaves your infrastructure and can be verified offline five years later by an insurer, bank reviewer, or regulator with open-source Apache-2.0 tooling.
+                  </div>
+                </div>
+              </li>
+
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p4b" id="faq-b4b">
+                    <span>How is this different from an &ldquo;immutable&rdquo; audit trail in a decision platform?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p4b" role="region" aria-labelledby="faq-b4b" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    An immutable audit trail is kept inside the vendor&rsquo;s platform, so only the vendor can vouch for it. EPI gives your customer a signed file and their own log of every seal, so they can check, without you, that no sealed record was changed or withheld, that the decision came from an approved version, and that a person approved risky actions before they ran.
+                  </div>
+                </div>
+              </li>
+
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p4c" id="faq-b4c">
+                    <span>Can EPI prove a person approved an action before the AI took it?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p4c" role="region" aria-labelledby="faq-b4c" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    Yes, for actions routed through EPI&rsquo;s approval gate. The approver signs the exact action, including its arguments, with their own key on their own machine. The request, the approval and the execution are each reported to your customer&rsquo;s log, so the order is on their clock, not yours. Actions that bypass the gate are not covered.
+                  </div>
+                </div>
+              </li>
+
+              <li class="z-faq-item">
+                <h3>
+                  <button type="button" class="z-faq-btn" aria-expanded="false" aria-controls="faq-p5" id="faq-b5">
+                    <span>How do we get started?</span>
+                    <svg class="z-faq-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                </h3>
+                <div id="faq-p5" role="region" aria-labelledby="faq-b5" class="z-faq-panel">
+                  <div class="z-faq-panel__inner">
+                    Run <code>pip install epi-recorder &amp;&amp; epi demo --no-browser</code> to record, seal and verify your first decision offline in 60 seconds — it is free. If a customer is reviewing your AI, <strong style="color:var(--foreground);font-weight:500">EPI Cloud Startup</strong> is $500 a month: their reviewer can check your records and tell if one was changed or held back, and we help you connect your first workflow. <a href="/plans#contact" style="color:var(--acc-envelope);text-decoration:underline">Book a 30-minute demo</a> or see <a href="/plans" style="color:var(--acc-envelope);text-decoration:underline">Pricing</a>. Want us to do the work? The AI vendor review service is optional and starts at $5,000.
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+
+  </main>
+
+  <!-- ═══ ARCHITECTURAL FOOTER (Matches Zenjin Oversized Statement Logo + 12-Col Grid) ═══ -->
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <!-- Real Browser Verifier & Zenjin-EPI Telemetry Scripts -->
+  <script src="/js/jszip.min.js"></script>
+  <script src="/js/epi-manifest-preimage.js"></script>
+  <script src="/js/epi-verify-core.js"></script>
+  <script src="/js/decisions.js"></script>
+  <script src="/js/home-verify.js"></script>
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/decision-tabs.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

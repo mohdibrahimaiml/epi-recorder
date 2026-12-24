@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security and data: EPI Approvals runs on your own server | EPI Labs</title>
+  <meta name="description" content="Where your data is, who can sign in, what connects to what, and what is missing. Every answer for your security questionnaire, on one page and as a file.">
+  <meta property="og:title" content="Security and data: EPI Approvals runs on your own server">
+  <meta property="og:description" content="Every answer your IT, security and legal teams ask for, on one page and as a file. Also what is missing.">
+  <meta property="og:url" content="https://epilabs.org/security">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://epilabs.org/security">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link" aria-current="page">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security" aria-current="page">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+
+        <div class="ap-hero" style="grid-template-columns:minmax(0,1fr)">
+          <div class="z-blur-in z-blur-in--d1">
+            <span class="z-eyebrow">Security</span>
+            <h1 class="z-h1" style="margin-top:1rem;max-width:52rem">Your decisions stay on your server. <span style="color:var(--acc-envelope)">We never receive them.</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:44rem">This page is for whoever has to say yes: IT, security, privacy and legal. It answers what they ask about EPI Approvals, and it says what is missing.</p>
+            <div class="ap-actions no-print">
+              <a class="z-btn-primary" href="/assets/epi-approvals-security-answers.csv" download>Download the answers (CSV)</a>
+              <a class="z-btn-ghost" href="/it-guide">Read the IT guide</a>
+            </div>
+            <p class="ap-note">The file opens in Excel, ready to copy into your own questionnaire.</p>
+          </div>
+        </div>
+
+        <section class="ap-part" aria-labelledby="short">
+          <h2 id="short" class="z-h2">The short version</h2>
+          <div class="ap-grid ap-grid--three">
+            <div class="ap-card"><h3 class="z-h3-card">It runs at your place</h3><p class="z-body">One program or one container on your own server. All its data is in one folder there.</p></div>
+            <div class="ap-card"><h3 class="z-h3-card">It connects to nothing</h3><p class="z-body">Unless you switch on your company sign-in, your mail server, Slack or Teams.</p></div>
+            <div class="ap-card"><h3 class="z-h3-card">Your company sign-in decides who comes in</h3><p class="z-body">Microsoft Entra ID, Okta, Google or any other OpenID Connect provider. Whoever leaves you is out.</p></div>
+            <div class="ap-card"><h3 class="z-h3-card">A person&rsquo;s own device signs</h3><p class="z-body">It checks the face, finger or PIN itself. We never see them, and neither do you.</p></div>
+            <div class="ap-card"><h3 class="z-h3-card">If it stops, nothing slips through</h3><p class="z-body">Whatever needs an approval does not run while the server is down.</p></div>
+            <div class="ap-card"><h3 class="z-h3-card">No certificate yet</h3><p class="z-body">No SOC 2, no ISO 27001, no outside penetration test. <a href="#missing">Everything that is missing</a></p></div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="flow">
+          <h2 id="flow" class="z-h2">What goes where</h2>
+          <div class="ap-flow">
+            <div class="ap-flow__zone">
+              <div class="ap-card__who">Inside your company</div>
+              <div class="ap-flow__row">
+                <div class="ap-flow__box"><strong>Your AI</strong><span>asks before it acts, with a key that can only ask</span></div>
+                <div class="ap-flow__arrow" aria-hidden="true"><span>https</span></div>
+                <div class="ap-flow__box ap-flow__box--main"><strong>EPI Approvals</strong><span>on your server: questions, documents, signatures, log, all in one folder</span></div>
+                <div class="ap-flow__arrow" aria-hidden="true"><span>https</span></div>
+                <div class="ap-flow__box"><strong>Your people</strong><span>read, correct and sign in the browser of their own phone or computer</span></div>
+              </div>
+              <p class="ap-note">Only if you switch them on: your sign-in provider, your mail server, Slack or Teams. A message says that something is waiting, not what.</p>
+            </div>
+            <div class="ap-flow__zone ap-flow__zone--out">
+              <div class="ap-card__who">Outside</div>
+              <div class="ap-flow__row">
+                <div class="ap-flow__box"><strong>Your auditor or customer</strong><span>gets a file when you send one, and checks it without any of us</span></div>
+                <div class="ap-flow__box"><strong>EPI Labs</strong><span>receives nothing. The licence is a file and works offline</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="answers">
+          <h2 id="answers" class="z-h2">Every question, one answer</h2>
+          <p class="z-body ap-lead">All of this is about EPI Approvals. <a href="/assets/epi-approvals-security-answers.csv" download>The same answers as a file</a></p>
+          <!-- answers:start -->
+          <h3 id="a-the-product" class="z-h3-card" style="margin-top:2.25rem">The product</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-the-product">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>What does it do?</td><td>It asks a person before an AI acts, collects their signature, and shows how often the AI is wrong. The people responsible can then sign what the AI may do alone, inside limits.</td></tr>
+                <tr><td>Is it a cloud service?</td><td>No. You run it yourself: one program or one container, on your own server or in your own cloud account.</td></tr>
+                <tr><td>Who makes it?</td><td>EPI Labs, a company run by its founder, Mohd Ibrahim Afridi. Contact: mohdibrahim@epilabs.org. <a href="/about">About us</a>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="a-data" class="z-h3-card" style="margin-top:2.25rem">Data</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-data">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>Where is our data?</td><td>In one folder on your server. We have no access to it and no copy of it.</td></tr>
+                <tr><td>What does EPI Labs receive?</td><td>Nothing from the program. For the trial we store your name, your email address and your company, when you asked for the install line and when the package was downloaded. Paddle.com handles payments. <a href="/privacy">Privacy policy</a>.</td></tr>
+                <tr><td>Which personal data does it store?</td><td>The names of your people and, if you enter them, their work email, role, qualification and day of training. Who answered what and when, which documents they opened and how long the page was open. And whatever your AI writes into its questions, so send as little as you can.</td></tr>
+                <tr><td>What does it not store?</td><td>Passwords, faces, fingerprints, PINs, IP addresses and browser details.</td></tr>
+                <tr><td>Does it process biometric data?</td><td>No. The person's own phone or computer checks the face, finger or PIN. Only a signature leaves the device.</td></tr>
+                <tr><td>Is our data used to train AI?</td><td>No. We never receive it.</td></tr>
+                <tr><td>How long is data kept?</td><td>As long as you decide. One command deletes everything that ended before a day you choose. Requests that are waiting and permissions in force stay. Older backups still contain what was deleted.</td></tr>
+                <tr><td>Which subprocessors do you use?</td><td>None for EPI Approvals, because no data reaches us. For the website, the trial sign-in and EPI Cloud there is a public list: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/SUBPROCESSORS.md" target="_blank" rel="noopener noreferrer">subprocessors</a>.</td></tr>
+                <tr><td>Do we need a data processing agreement?</td><td>Not for EPI Approvals: there is no data of yours that we process. If you also store files in EPI Cloud, there is one ready: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/DPA.md" target="_blank" rel="noopener noreferrer">data processing addendum</a>.</td></tr>
+                <tr><td>In which country is the data?</td><td>Where your server is. EPI Approvals sends it nowhere.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="a-who-can-do-what" class="z-h3-card" style="margin-top:2.25rem">Who can do what</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-who-can-do-what">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>How do people sign in?</td><td>With your company account over OpenID Connect: Microsoft Entra ID, Okta, Google Workspace, Keycloak and others. Without one, people sign in with their own device.</td></tr>
+                <tr><td>Is there a second factor?</td><td>The rules of your own sign-in provider apply. On top of that, every decision is signed on the person's own device (a passkey), which checks their face, finger or PIN each time.</td></tr>
+                <tr><td>Which roles are there?</td><td>Two. A person sees only what was sent to them. An admin also sees all records and manages people, devices, keys and tests. There are no finer roles yet.</td></tr>
+                <tr><td>Somebody leaves, or loses a device?</td><td>Disable the company account and they are out within 12 hours, or remove the person and they are out at once. An admin removes a lost device. What it signed before stays valid.</td></tr>
+                <tr><td>Can the AI approve itself?</td><td>No. An approval needs a signature from a person's device, and your side checks that signature before the action runs. An action that your code never sends to EPI Approvals is not covered, so give your AI no other way to do it.</td></tr>
+                <tr><td>Can an admin change a decision afterwards?</td><td>Not without it showing. Each decision is signed on the person's device, and anybody can check that with free, open-source software.</td></tr>
+                <tr><td>Whom do we have to trust?</td><td>Whoever controls the server: for the list of people who may approve, for the times, and that no record is left out. They cannot sign for a person who is already on that list.</td></tr>
+                <tr><td>Is there an audit log?</td><td>Yes: sign-ins, people, devices, keys, permissions, tests, exports, deletions and backups. One JSON line for each event, for Splunk, Sentinel, Datadog or any other collector.</td></tr>
+                <tr><td>Can EPI Labs get into our system?</td><td>No. There is no remote access and no support account, and the program never updates itself.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="a-running-it" class="z-h3-card" style="margin-top:2.25rem">Running it</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-running-it">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>What does it need?</td><td>One machine or container with Python 3.11 or newer, a local disk and an https address. The <a href="/it-guide">IT guide</a> has the Dockerfile and the exact commands.</td></tr>
+                <tr><td>Which connections does it need?</td><td>In: https from your people's browsers and from your AI. Out: none, unless you switch on company sign-in, email, Slack or Teams. The installation needs pypi.org and pypi.epilabs.org.</td></tr>
+                <tr><td>Is data encrypted?</td><td>On the way: by the https proxy you already use. On the disk: by the disk encryption you already use. The program does not encrypt its folder itself.</td></tr>
+                <tr><td>How is the container locked down?</td><td>It runs without root rights and without extra capabilities, on a read-only file system, with one folder it may write to.</td></tr>
+                <tr><td>How are updates done?</td><td>When you decide. Make a backup, install the new version, start it. The data is brought up to date by itself, and the backup takes you back.</td></tr>
+                <tr><td>How do we back it up?</td><td>One command, also while it runs. A restore takes minutes. The backup holds your documents and the server's own key, so protect it like the server.</td></tr>
+                <tr><td>Is there automatic failover?</td><td>No. One copy runs at a time. A restart takes seconds.</td></tr>
+                <tr><td>What happens when it is down?</td><td>Nothing that needs an approval runs. Your AI gets an error instead, so it cannot act without one.</td></tr>
+                <tr><td>How much can it take?</td><td>We tested it with 20,000 decisions on one server. The slowest page took 1.4 seconds.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="a-how-it-is-built" class="z-h3-card" style="margin-top:2.25rem">How it is built</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-how-it-is-built">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>Can we look inside?</td><td>Yes. The package is plain Python, so your team can read all of it before you install it. The recorder and the program that checks the files are <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer">open source</a>.</td></tr>
+                <tr><td>How are releases protected?</td><td>Open-source releases are built on GitHub from public code and published to PyPI with a signed statement of where they were built. Each <a href="https://github.com/mohdibrahimaiml/epi-recorder/releases" target="_blank" rel="noopener noreferrer">release</a> has checksums and a list of its components (SBOM). The EPI Approvals package comes from our own package server, over https, with a key of your own.</td></tr>
+                <tr><td>Which cryptography is used?</td><td>Standard methods from a widely used library: SHA-256, Ed25519 for the files, and P-256 or RSA keys that phones and computers make for passkeys.</td></tr>
+                <tr><td>How do you test it?</td><td>Automatic tests run on every change, also in real browsers. Before a release we walk through it the way a customer does, on Linux and on Windows. The open-source part is also scanned with CodeQL and for known weaknesses in the parts it uses.</td></tr>
+                <tr><td>Was there a penetration test?</td><td>Not by an outside company yet. The licence does not stop you from testing your own copy.</td></tr>
+                <tr><td>How do we report a weakness?</td><td>To security@epilabs.org. We confirm it within 5 business days and give a first assessment within 7 days. Fixes are listed in the <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">changelog</a>.</td></tr>
+                <tr><td>SOC 2 or ISO 27001?</td><td>Neither yet. Nothing of yours is on our systems, so most vendor questions become questions about your own server.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="a-people-and-works-councils" class="z-h3-card" style="margin-top:2.25rem">People and works councils</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-people-and-works-councils">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>Does it measure our staff?</td><td>Yes. Admins see for each person how long they took, which documents they opened and which planted mistakes they caught. Tell people before you start. In some countries the works council has to agree first, in Germany under § 87 (1) no. 6 BetrVG.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="a-leaving-and-if-we-are-gone" class="z-h3-card" style="margin-top:2.25rem">Leaving, and if we are gone</h3>
+          <div class="z-table-wrap ap-stack ap-answers" style="margin-top:0.9rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="a-leaving-and-if-we-are-gone">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+              <tbody>
+                <tr><td>Can we take everything with us?</td><td>Yes. Each decision is a file that anybody can check. There is a table of all decisions for a spreadsheet, and a backup of everything.</td></tr>
+                <tr><td>What happens when the licence ends?</td><td>It goes on for 14 days. After that no new requests go through. All records stay readable and can be downloaded.</td></tr>
+                <tr><td>What if EPI Labs is gone?</td><td>The licence is a file that works offline, so everything goes on until its end date. Your records stay checkable for ever: the program that checks them is open source.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <!-- answers:end -->
+        </section>
+
+        <section class="ap-part" aria-labelledby="missing">
+          <h2 id="missing" class="z-h2">What is missing today</h2>
+          <p class="z-body ap-lead">So that you do not find it out in week three.</p>
+          <ul class="z-body ap-list">
+            <li><strong>Certificates:</strong> no SOC 2 and no ISO 27001, and no penetration test by an outside company.</li>
+            <li><strong>Failover:</strong> it runs as one copy. A restart takes seconds, a restore takes minutes.</li>
+            <li><strong>Adding people by itself:</strong> people are added by hand (no SCIM). Leaving works by itself with your company sign-in.</li>
+            <li><strong>Finer rights:</strong> there are two kinds, person and admin.</li>
+            <li><strong>Very large numbers:</strong> it is tested with 20,000 decisions on one server. Do you need more? Tell us.</li>
+            <li><strong>A big company behind it:</strong> EPI Labs is run by its founder. That is why it runs on your server, and why your records can be checked without us.</li>
+          </ul>
+        </section>
+
+        <section class="ap-part" aria-labelledby="cloud">
+          <h2 id="cloud" class="z-h2">EPI Cloud is separate, and optional</h2>
+          <p class="z-body ap-lead">EPI Cloud is our hosted service for sharing records with your customers. You do not need it for EPI Approvals. If you use it, the files you upload there do reach us. What we keep, for how long, and who hosts it: <a href="/privacy">privacy policy</a>, <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/DATA-RETENTION.md" target="_blank" rel="noopener noreferrer">data retention</a>, <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/SUBPROCESSORS.md" target="_blank" rel="noopener noreferrer">subprocessors</a> and the <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/DPA.md" target="_blank" rel="noopener noreferrer">data processing addendum</a>.</p>
+        </section>
+
+        <section class="ap-part no-print" aria-labelledby="ask-us">
+          <h2 id="ask-us" class="z-h2">Your security team wants to talk to somebody?</h2>
+          <p class="z-body ap-lead">They get the person who wrote the code. Bring the questionnaire, and we go through it together in 30 minutes. Found a weakness? Write to <a href="mailto:security@epilabs.org">security@epilabs.org</a>.</p>
+          <div class="ap-actions">
+            <a class="z-btn-primary" href="/plans#contact">Ask a security question</a>
+            <a class="z-btn-ghost" href="/approvals">Back to EPI Approvals</a>
+          </div>
+        </section>
+
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

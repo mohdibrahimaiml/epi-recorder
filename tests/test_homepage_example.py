@@ -1,4 +1,5 @@
-"""The homepage shows three real decision records, and the copy matches them.
+"""The page about the free tools shows three real decision records, and the copy matches them.
+The homepage quotes a fourth one, a signed approval.
 
 The cards in the hero are hand-written markup; the artifacts they describe are
 sealed and shipped. If either drifts, the page is advertising records that do
@@ -15,6 +16,7 @@ from epi_core.container import EPIContainer
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 HOME = REPO / "website" / "index.html"
+RECORDS = REPO / "website" / "records" / "index.html"
 EXAMPLE_DIR = REPO / "website" / "assets" / "demo"
 
 # file, badge word, whether the record carries a human approval
@@ -51,7 +53,7 @@ def test_the_examples_are_shipped_everywhere_they_are_linked():
 
 
 def test_the_hero_cards_match_the_sealed_records():
-    html = HOME.read_text(encoding="utf-8")
+    html = RECORDS.read_text(encoding="utf-8")
     assert "Every AI decision needs a" in html
     assert "Decision Record." in html
     assert "EPI records what your agent saw" in html
@@ -71,7 +73,7 @@ def test_the_hero_cards_match_the_sealed_records():
 
 
 def test_the_three_outcomes_are_offered_as_tabs():
-    html = HOME.read_text(encoding="utf-8")
+    html = RECORDS.read_text(encoding="utf-8")
     assert 'role="tablist"' in html
     for label in ("Denied", "Approved", "Escalated"):
         assert f">{label}</button>" in html, f"missing tab: {label}"
@@ -82,7 +84,7 @@ def test_the_three_outcomes_are_offered_as_tabs():
 
 def test_the_rotation_advances_and_can_be_paused():
     """Three seconds per outcome, and an off switch the visitor controls."""
-    html = HOME.read_text(encoding="utf-8")
+    html = RECORDS.read_text(encoding="utf-8")
     js = (REPO / "website" / "js" / "decision-tabs.js").read_text(encoding="utf-8")
     assert "AUTO_MS = 3000" in js
     assert "setInterval" in js
@@ -96,7 +98,7 @@ def test_the_rotation_advances_and_can_be_paused():
 def test_the_approver_on_each_card_is_the_signed_one():
     from epi_core.review import verify_human_approvals
 
-    html = HOME.read_text(encoding="utf-8")
+    html = RECORDS.read_text(encoding="utf-8")
     for name, _badge, must_have_approval in VARIANTS:
         example = _example(name)
         state = verify_human_approvals(example)
@@ -110,8 +112,28 @@ def test_the_approver_on_each_card_is_the_signed_one():
 
 
 def test_the_page_does_not_call_a_demo_approval_a_real_person():
-    html = HOME.read_text(encoding="utf-8")
+    html = RECORDS.read_text(encoding="utf-8")
     assert "DEMO KEY" in html
     assert "Claims Adjuster" in html
     # The card must not present the demo signature as a named real approver.
     assert "not a real person" in html or "DEMO KEY" in html
+
+
+def test_the_homepage_quotes_the_signed_approval_as_it_is():
+    """The box "Check one" repeats what the browser says about the sample approval."""
+    html = " ".join(HOME.read_text(encoding="utf-8").replace("&ldquo;", '"').replace("&rdquo;", '"').split())
+    example = _example("demo-approval-refund.epi")
+    steps = {step["kind"]: step["content"] for step in _steps(example)}
+    request, answer = steps["approval.request"], steps["approval.response"]["response"]
+    facts = answer["review"]
+    minutes, seconds = divmod(facts["seconds"], 60)
+    assert request["review"]["question"] in html
+    assert (
+        f"{answer['approver']} approved with changes after {minutes}m {seconds}s, "
+        f"opened {len(facts['opened'])} of {facts['documents_total']} documents: \"{answer['reason']}\""
+    ) in html
+    assert f"The AI wanted to refund {request['args_display']['amount']}." in html
+    assert "corrected it to 160" in html and "160" in answer["reason"]
+    assert "approval.executed" in steps and "Then it ran." in html
+    assert 'href="/verify/?demo=approval"' in html
+    assert "/assets/demo/demo-approval-refund.epi" in (REPO / "website" / "js" / "zenjin-epi.js").read_text(encoding="utf-8")

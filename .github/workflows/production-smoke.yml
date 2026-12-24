@@ -49,7 +49,11 @@ jobs:
           # tests/test_production_smoke_anchors.py fails a PR that removes any
           # of these phrases, so the daily run is not the first to notice.
           check https://epilabs.org/ "Decision Record"
-          check https://epilabs.org/verify/ "Verify a .epi file"
+          check https://epilabs.org/approvals "EPI Approvals"
+          check https://epilabs.org/pilot "Three weeks to find out"
+          check https://epilabs.org/security "We never receive them"
+          check https://epilabs.org/it-guide "docker"
+          check https://epilabs.org/verify/ "Verify a .epi File Offline"
           check https://epilabs.org/plans "Create a free workspace"
           check https://epilabs.org/reviewers "Needs epi-recorder"
           check https://epilabs.org/.well-known/did.json '"id"'
@@ -62,6 +66,16 @@ jobs:
           test "$code" = "200"
           body=$(curl -fsS https://cloud.epilabs.org/)
           grep -qF "no approval step" <<<"$body"
+
+      # Where "Start free trial" on every page leads, and where the install line
+      # it gives gets the package. The index answers 401 without a token.
+      - name: The free trial of EPI Approvals can be started
+        run: |
+          set -euo pipefail
+          body=$(curl -fsS https://cloud.epilabs.org/approvals)
+          grep -qF "Try EPI Approvals free for 14 days" <<<"$body"
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://pypi.epilabs.org/simple/epi-enterprise/)
+          test "$code" = "401"
 
       - name: Legacy verify host redirects
         run: |
@@ -76,8 +90,8 @@ jobs:
         run: |
           {
             echo "### Production smoke passed"
-            echo "- epilabs.org, /verify, /plans, /reviewers"
+            echo "- epilabs.org, /approvals, /pilot, /security, /it-guide, /verify, /plans, /reviewers"
             echo "- .well-known/did.json and security.txt"
-            echo "- cloud.epilabs.org/health"
+            echo "- cloud.epilabs.org/health, the trial page and the package index"
             echo "- verify.epilabs.org -> epilabs.org/verify (301)"
           } >> "$GITHUB_STEP_SUMMARY"

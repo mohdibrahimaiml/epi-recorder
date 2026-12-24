@@ -2539,3 +2539,138 @@ html[data-theme="light"] .z-stage__pill {
 
 /* Contact form validation (plans page loads only this stylesheet) */
 .cform input.invalid,.cform select.invalid,.cform textarea.invalid{border-color:var(--bad,#f43f5e);box-shadow:0 0 0 1px var(--bad,#f43f5e)}
+
+/* js/auth-ui.js puts its Sign In / Dashboard link here with this class. */
+.nav-cta {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.nav-cta:hover { color: var(--foreground); }
+
+/* ── Pages for a company that buys: /, /approvals, /plans, /security, /pilot ── */
+.ap-hero { display: grid; gap: 2.5rem; padding: 3.25rem 1.5rem; }
+.ap-phones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; align-items: start; max-width: 34rem; }
+.ap-phones img, .ap-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border-grid); }
+.ap-phones img { border-radius: 1rem; }
+.ap-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.ap-note { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); margin-top: 0.75rem; }
+.ap-note strong, .ap-lead strong, .ap-list strong, .ap-card strong { color: var(--foreground); font-weight: 500; }
+.ap-note a, .ap-card a:not([class]) { text-decoration: underline; text-underline-offset: 3px; }
+.ap-lead { margin-top: 1rem; max-width: 46rem; }
+.ap-part { padding: 3.25rem 1.5rem; border-top: 1px solid var(--border-grid); }
+.ap-part pre { margin-top: 1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; color: var(--text-secondary); background: var(--stage); padding: 1rem; border: 1px solid var(--border-grid); }
+.ap-two { display: grid; gap: 2rem; margin-top: 1.75rem; }
+.ap-two > * { min-width: 0; }
+.ap-list { margin-top: 0.75rem; padding-left: 1.4rem; display: grid; gap: 0.6rem; list-style: disc; max-width: 46rem; }
+.ap-list--steps { list-style: decimal; }
+.ap-grid { display: grid; gap: 1rem; margin-top: 1.75rem; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+@media (min-width: 64rem) { .ap-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ap-card { border: 1px solid var(--border-grid); padding: 1.5rem; }
+.ap-card__who { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+.ap-card__who + .z-h3-card { margin-top: 0.6rem; }
+.ap-card .z-body { margin-top: 0.6rem; }
+.ap-card--main { border-color: var(--acc-envelope); }
+.ap-more { margin-top: 0.9rem; font-size: 0.875rem; }
+.ap-more a, .ap-text a { color: var(--acc-envelope); text-decoration: underline; text-underline-offset: 3px; }
+.ap-part > .z-h2 { max-width: 46rem; }
+.ap-price { font-size: 2.25rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; margin-top: 0.6rem; }
+.ap-price span { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--text-body); }
+
+.ap-faq { margin-top: 1.25rem; border-bottom: 1px solid var(--border-grid); }
+.ap-faq details { border-top: 1px solid var(--border-grid); padding: 1rem 0; }
+.ap-faq summary { cursor: pointer; font-weight: 500; color: var(--foreground); }
+.ap-faq .z-body { margin-top: 0.6rem; max-width: 46rem; }
+
+.ap-paths { display: grid; gap: 1rem; }
+.ap-small { font-size: 0.75rem; color: var(--text-muted); font-weight: 400; }
+@media (min-width: 48rem) {
+  .ap-plans td strong { white-space: nowrap; }
+  .ap-plans td:first-child, .ap-plans td:last-child { min-width: 9.5rem; }
+}
+.ap-plans .is-main > td { background: var(--surface-elevated); }
+.ap-plans .is-main > td:first-child { box-shadow: inset 2px 0 0 var(--acc-envelope); }
+
+/* Two bars: work now, work later. */
+.ap-bars { display: grid; gap: 1.1rem; margin-top: 1.75rem; }
+.ap-bar__label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; font-size: 0.875rem; color: var(--text-body); }
+.ap-bar__label strong { color: var(--foreground); font-weight: 500; }
+.ap-bar__line { height: 0.85rem; margin-top: 0.4rem; background: var(--stage); border: 1px solid var(--border-grid); }
+.ap-bar__fill { height: 100%; width: 100%; background: var(--text-muted); }
+.ap-bar__fill--later { background: var(--acc-envelope); }
+
+/* What a check shows. */
+.ap-check { border: 1px solid var(--border-grid); background: var(--stage); padding: 1.25rem; font-size: 0.875rem; line-height: 1.6; color: var(--text-secondary); }
+.ap-check > * + * { margin-top: 0.8rem; }
+.ap-check .is-ok { color: var(--verified); font-weight: 500; }
+
+/* What goes where: two zones, boxes and arrows. */
+.ap-flow { display: grid; gap: 1rem; margin-top: 1.75rem; }
+.ap-flow__zone { border: 1px solid var(--border-grid); padding: 1.5rem; }
+.ap-flow__zone--out { border-style: dashed; }
+.ap-flow__row { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.ap-flow__box { border: 1px solid var(--border-card); background: var(--stage); padding: 1rem; font-size: 0.875rem; line-height: 1.5; color: var(--text-body); }
+.ap-flow__box strong { display: block; color: var(--foreground); font-weight: 500; margin-bottom: 0.25rem; }
+.ap-flow__box--main { border-color: var(--acc-envelope); }
+.ap-flow__arrow { display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.ap-flow__arrow::before { content: "\2195"; font-size: 1.1rem; }
+@media (min-width: 64rem) {
+  .ap-flow__row { grid-template-columns: 1fr 5rem 1.25fr 5rem 1fr; align-items: stretch; }
+  .ap-flow__zone--out .ap-flow__row { grid-template-columns: 1fr 1fr; }
+  .ap-flow__arrow { align-content: center; }
+  .ap-flow__arrow::before { content: "\2194"; }
+}
+@media (min-width: 48rem) { .ap-answers .z-table td:first-child { width: 17rem; } }
+
+/* A guide made from Markdown (docs/APPROVALS-IT-GUIDE.md). */
+.ap-guide { padding: 0 1.5rem 3.25rem; max-width: 62rem; }
+.ap-guide h2 { margin-top: 2.75rem; font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; color: var(--foreground); }
+.ap-guide h3 { margin-top: 1.75rem; font-weight: 500; color: var(--foreground); }
+.ap-guide p, .ap-guide ul, .ap-guide ol, .ap-guide .z-table-wrap { margin-top: 0.9rem; }
+.ap-guide ul { padding-left: 1.4rem; list-style: disc; display: grid; gap: 0.5rem; }
+.ap-guide ol { padding-left: 1.4rem; list-style: decimal; display: grid; gap: 0.5rem; }
+.ap-guide strong { color: var(--foreground); font-weight: 500; }
+.ap-guide code { font-family: var(--font-mono); font-size: 0.85em; color: var(--text-secondary); }
+.ap-guide pre { margin-top: 0.9rem; overflow-x: auto; background: var(--stage); border: 1px solid var(--border-grid); padding: 1rem; font-size: 0.8rem; line-height: 1.6; }
+.ap-guide .z-table-wrap { border: 1px solid var(--border-grid); }
+.ap-guide .z-table { min-width: 0; }
+@media (min-width: 40rem) { .ap-guide { padding: 0 2.5rem 4.5rem; } }
+@media (min-width: 64rem) { .ap-guide { padding: 0 3rem 5rem; } }
+
+/* Numbers people type in on /pilot. */
+.ap-calc { display: grid; gap: 1.1rem; }
+.ap-calc label { display: grid; gap: 0.4rem; font-size: 0.875rem; color: var(--text-secondary); }
+.ap-calc input { width: 100%; padding: 0.6rem 0.75rem; font: inherit; color: var(--foreground); background: var(--surface); border: 1px solid var(--border-faq); border-radius: 0.25rem; }
+.ap-calc input:focus-visible { outline: 2px solid var(--acc-envelope); outline-offset: 1px; }
+.ap-calc small { color: var(--text-muted); font-size: 0.75rem; line-height: 1.5; }
+.ap-sums { display: grid; gap: 0.75rem; align-content: start; }
+.ap-sums div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 1px solid var(--border-grid); padding-bottom: 0.6rem; font-size: 0.875rem; color: var(--text-body); }
+.ap-sums strong { color: var(--foreground); font-weight: 500; font-size: 1.05rem; text-align: right; font-variant-numeric: tabular-nums; }
+.ap-sums .is-main strong { font-size: 1.5rem; color: var(--acc-envelope); }
+
+@media (max-width: 47.99rem) {
+  /* On a phone each row becomes a small card, so no column hides off the side. */
+  .ap-stack table, .ap-stack tbody, .ap-stack tr, .ap-stack td { display: block; width: 100%; min-width: 0; }
+  .ap-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ap-stack .z-table tr { padding: 1rem 0; border-bottom: 1px solid var(--border-grid); }
+  .ap-stack .z-table tr:last-child { border-bottom: 0; }
+  .ap-stack .z-table td { border: 0; padding: 0.3rem 1rem; }
+  .ap-stack td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--text-muted); margin-top: 0.35rem; }
+}
+@media (min-width: 40rem) { .ap-hero, .ap-part { padding: 4.5rem 2.5rem; } }
+@media (min-width: 64rem) {
+  .ap-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; padding: 5rem 3rem; }
+  .ap-part { padding: 5rem 3rem; }
+  .ap-two { grid-template-columns: 1fr 1fr; }
+}
+
+/* Printed or saved as a PDF: the content alone, black on white. */
+@media print {
+  html, html[data-theme] { --background: #fff; --stage: #fff; --surface: #fff; --foreground: #000; --text-primary: #000; --text-secondary: #111; --text-body: #222; --text-muted: #444; --border-grid: #bbb; --border-card: #bbb; --acc-envelope: #047857; }
+  .z-header, .z-mobile-menu, .z-footer, .z-gutter, .skip-link, .no-print { display: none !important; }
+  .z-reveal, .z-blur-in { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; }
+  main { padding-top: 0 !important; }
+  .ap-hero, .ap-part { padding: 1.25rem 0; }
+  .ap-card, .ap-stack tr, .z-tri-card { break-inside: avoid; }
+}
