@@ -1,13 +1,23 @@
 # Releasing epi-recorder
 
-**4.13.0 status (24 Dec 2026): prepared, publish pending.** Checks approvals
-signed on a phone or laptop and what an AI did alone under a signed permission.
-Asking people for their approval moves to EPI Approvals, in the licensed
-`epi-enterprise` 1.4, which needs this version. Tag `v4.13.0` on the release
-commit creates the GitHub Release and publishes `epi-recorder` and
-`epi-recorder-mcp` through Trusted Publishing. Order: this release first, then
+**4.13.0 status (24 Dec 2026): published.** Checks approvals signed on a phone
+or laptop and what an AI did alone under a signed permission. Asking people for
+their approval moves to EPI Approvals, in the licensed `epi-enterprise` 1.4,
+which needs this version. Also a security release for the viewer page: text
+inside a file can no longer change it, and it runs no script but its own.
+**Affected: 4.0.0 to 4.12.13**, checked by opening the attack in the published
+wheels. Tag `v4.13.0` on `98817fab`, created by **Cut release** (not signed with
+the maintainer key); `epi-recorder` 4.13.0 and `epi-recorder-mcp` 4.13.0 are on
+PyPI through Trusted Publishing (all four provenance endpoints return 200), and
+the published wheel holds exactly the files that were tested. The SBOM and
+`epi-recorder-mcp-4.13.0.mcpb` are attached, and the MCP Registry lists 4.13.0
+as latest with a bundle SHA-256 that matches the release asset. The user journey
+passed against PyPI 4.13.0 (`install=pypi`) on Ubuntu, Windows and macOS. The
+Windows installer was still building when this was written; check the release
+page for `epi-setup-4.13.0.exe`. Order: this release first, then
 `epi-enterprise` 1.4.0 and EPI Cloud, then the new website, because its trial
-buttons need both.
+buttons need both. A private check that starts right after the upload can still
+get the old package list from PyPI; run it again a few minutes later.
 
 **4.12.13 status (24 Dec 2026): published.** Security release: an approval
 counts only for the person who signed it and for the action they saw (#480).

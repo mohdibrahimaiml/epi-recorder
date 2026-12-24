@@ -2551,6 +2551,11 @@ html[data-theme="light"] .z-stage__pill {
 
 /* ── Pages for a company that buys: /, /approvals, /plans, /security, /pilot ── */
 .ap-hero { display: grid; gap: 2.5rem; padding: 3.25rem 1.5rem; }
+/* The masked artwork behind the screens: under the text on a phone, beside it on a desktop. */
+.ap-hero--art { position: relative; overflow: hidden; }
+.ap-hero--art > :not(.ap-art) { position: relative; z-index: 1; }
+.ap-art { position: absolute; inset: 50% 0 0; }
+html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(to top, var(--background) 0%, transparent 35%); }
 .ap-phones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; align-items: start; max-width: 34rem; }
 .ap-phones img, .ap-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border-grid); }
 .ap-phones img { border-radius: 1rem; }
@@ -2661,6 +2666,7 @@ html[data-theme="light"] .z-stage__pill {
 @media (min-width: 40rem) { .ap-hero, .ap-part { padding: 4.5rem 2.5rem; } }
 @media (min-width: 64rem) {
   .ap-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; padding: 5rem 3rem; }
+  .ap-art { inset: 0 0 0 46%; }
   .ap-part { padding: 5rem 3rem; }
   .ap-two { grid-template-columns: 1fr 1fr; }
 }
