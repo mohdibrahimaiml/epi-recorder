@@ -359,3 +359,78 @@ def test_other_bracketed_trust_input_is_shown_literally(
     _assert_refused_on_purpose(res)
     assert typed in _flat(res.output)
     assert _pins(tmp_path) == []
+
+
+# -- follow-ups: nothing on disk when refused, and say when it matched --------
+
+
+def test_trust_key_creates_no_trust_folder_when_refused(tmp_path: Path) -> None:
+    _p, hex_key = _keypair_for("fp-core")
+    key_file = tmp_path / "vendor.pub"
+    key_file.write_text(hex_key, encoding="utf-8")
+    trusted = tmp_path / "trusted"
+    km = KeyManager(keys_dir=tmp_path / "keys")
+
+    with pytest.raises(FingerprintMismatchError):
+        km.trust_key(key_file, trusted_keys_dir=trusted, expected_fingerprint=WRONG)
+    assert not trusted.exists(), "a refused pin must not touch the trust registry"
+
+    km.trust_key(key_file, trusted_keys_dir=trusted, expected_fingerprint=key_fingerprint(hex_key))
+    assert (trusted / "vendor.pub").is_file()
+
+
+def test_a_refused_pin_on_a_new_machine_leaves_no_trust_folder(monkeypatch, tmp_path: Path) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    source, _hex = _sources(tmp_path)["hex .pub"]
+    res = runner.invoke(
+        cli_app, ["keys", "trust", source, "--name", "vendor", "--fingerprint", WRONG]
+    )
+    assert res.exit_code == 1, res.output
+    assert not _trusted(tmp_path).exists()
+
+
+def test_a_matched_fingerprint_is_reported_as_matched(monkeypatch, tmp_path: Path) -> None:
+    """With --fingerprint the key was checked, so don't ask to read it back."""
+    _hermetic(monkeypatch, tmp_path)
+    source, hex_key = _sources(tmp_path)["hex .pub"]
+
+    res = runner.invoke(
+        cli_app,
+        ["keys", "trust", source, "--name", "checked", "--fingerprint", key_fingerprint(hex_key)],
+    )
+    assert res.exit_code == 0, res.output
+    assert f"{key_fingerprint(hex_key)} (matches the fingerprint you typed)" in _flat(res.output)
+    assert "read it to the sender" not in _flat(res.output)
+
+    # Without --fingerprint nothing was checked: keep asking to confirm it.
+    res = runner.invoke(cli_app, ["keys", "trust", source, "--name", "unchecked"])
+    assert res.exit_code == 0, res.output
+    assert "read it to the sender by phone" in _flat(res.output)
+    assert "matches the fingerprint you typed" not in _flat(res.output)
+
+
+def test_from_did_reports_a_matched_fingerprint(monkeypatch, tmp_path: Path) -> None:
+    _hermetic(monkeypatch, tmp_path)
+    _p, hex_key = _keypair_for("fp-did")
+    _mock_resolve(monkeypatch, _did_doc(VENDOR_DID, hex_key))
+
+    res = runner.invoke(
+        cli_app,
+        [
+            "keys", "trust", "--from-did", VENDOR_DID, "--name", "vendor",
+            "--fingerprint", key_fingerprint(hex_key),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert f"{key_fingerprint(hex_key)} (matches the fingerprint you typed)" in _flat(res.output)
+
+    res = runner.invoke(cli_app, ["keys", "trust", "--from-did", VENDOR_DID, "--name", "other"])
+    assert res.exit_code == 0, res.output
+    assert "Fingerprint (confirm with the vendor)" in _flat(res.output)
+
+
+def test_recipient_card_says_fingerprint_checks_every_form() -> None:
+    card = Path(__file__).resolve().parents[1] / "docs" / "RECIPIENT-CARD.md"
+    text = _flat(card.read_text(encoding="utf-8"))
+    assert "Add the same `--fingerprint` to the first two forms" in text
+    assert "a key that does not match it is refused and nothing is pinned" in text

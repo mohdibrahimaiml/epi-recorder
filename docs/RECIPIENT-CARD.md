@@ -72,7 +72,9 @@ epi keys trust case.epi --name vendor --fingerprint "6090 c0d9 4782 bb06"
 
 The third form is only allowed with `--fingerprint`: the value the sender reads
 to you **by phone or another channel** — not the fingerprint printed on the
-file. The command refuses if they differ.
+file. The command refuses if they differ. Add the same `--fingerprint` to the
+first two forms if the sender read it to you: a key that does not match it is
+refused and nothing is pinned.
 
 ## 6. What it proves — and what it does not
 

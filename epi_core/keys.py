@@ -743,7 +743,6 @@ class KeyManager:
             ValueError: If the source file does not contain an Ed25519 public key.
         """
         trusted_keys_dir = Path(trusted_keys_dir)
-        trusted_keys_dir.mkdir(parents=True, exist_ok=True)
 
         source_path = Path(source)
         if source_path.exists():
@@ -771,6 +770,8 @@ class KeyManager:
                 f"Trusted key '{name}' already exists. Use --overwrite to replace."
             )
 
+        # Created only now: a refused pin leaves the trust registry untouched.
+        trusted_keys_dir.mkdir(parents=True, exist_ok=True)
         target.write_text(raw_bytes.hex(), encoding="utf-8")
         return target
 
