@@ -3550,10 +3550,15 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         else:
             say(f"Witness: {_wit_status}")
     _pre_line = _short_pre_action_line(_pre)
+    _human = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else {}
+    _has_human = bool(_human.get("present") or _human.get("required"))
+    if (_pre_line or _has_human) and (not integrity_ok or signature_valid is False):
+        # Whatever a changed file says about its approvals proves nothing.
+        say("Approval: not counted, because the seal is broken")
+        _pre_line, _has_human = None, False
     if _pre_line:
         say(_pre_line)
-    _human = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else None
-    if _human and (_human.get("present") or _human.get("required")):
+    if _has_human:
         _h_status = str(_human.get("status") or "none").upper()
         _reqs = _human.get("requests") or []
         _approvals = [

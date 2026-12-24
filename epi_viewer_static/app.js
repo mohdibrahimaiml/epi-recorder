@@ -603,14 +603,16 @@ function renderTrustSummary(manifest, context, trustState, analysis, policy, pol
         return;
     }
 
+    // A signature made for other content says nothing good about this content.
+    const signatureFits = context && context.signature_valid && context.integrity_ok !== false;
     const signatureValue = context
         ? (context.has_signature
-            ? (context.signature_valid ? "Valid" : "Invalid")
+            ? (signatureFits ? "Valid" : "Invalid")
             : "Missing")
         : (manifest.signature ? "Present (unverified)" : "Missing");
 
     const signatureTone = context && context.has_signature
-        ? (context.signature_valid ? "detail-card detail-card--good" : "detail-card detail-card--bad")
+        ? (signatureFits ? "detail-card detail-card--good" : "detail-card detail-card--bad")
         : "detail-card detail-card--warn";
 
     const details = [

@@ -13,6 +13,9 @@ var EPI_MIMETYPE='application/vnd.epi+zip',EPI_ENVELOPE_MAGIC='<!--';
 function damagedHtml(e){var m=String((e&&e.message)||e||'').replace(/^\s*Bug\s*:\s*/i,'');return '<strong>This file is damaged or was changed after sealing. Don&rsquo;t rely on it.</strong>'+'<br><span style="opacity:.7;font-size:.85em">Ask the sender for the original file. Technical detail: '+esc(m)+'</span>';}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+// A signature made for other content says nothing good about this content.
+function signatureFits(f){return f.signature_valid===true&&f.integrity_ok!==false}
+
 function reportDOM(report){
   var f=report.facts,i=report.identity,m=report.metadata;
   var idStatus=(i&&i.status)||'UNKNOWN';
@@ -36,7 +39,8 @@ function reportDOM(report){
   if(f.completeness_ok===false)chks.push('<span style="color:var(--warn)">Capture completeness: gaps (not a broken seal)</span>');
   if(f.chain_ok===false)chks.push('<span style="color:var(--tamper)">Step chain: broken</span>');
   if(f.has_signature){
-    if(f.signature_valid===true)chks.push('Signature: VALID (Ed25519) — proves consistency, not who');
+    if(signatureFits(f))chks.push('Signature: VALID (Ed25519) — proves consistency, not who');
+    else if(f.signature_valid===true)chks.push('<span style="color:var(--tamper)">Signature: INVALID for this content</span>');
     else if(f.signature_valid===false)chks.push('<span style="color:var(--tamper)">Signature: INVALID</span>');
     else chks.push('Signature: UNVERIFIED (browser Ed25519 limited — use epi verify)');
   }else{chks.push('Unsigned')}
@@ -74,7 +78,7 @@ function updateChecks(report){
   set('chk2',f.integrity_ok,'02 · Integrity '+(f.integrity_ok?'PASS — all file hashes match':'<span style="color:var(--tamper)">FAIL — '+Object.keys(f.mismatches||{}).length+' mismatch(es)</span>'));
   if(f.has_signature){
     // Only mark pass when crypto actually returned true — null is not a green check
-    set('chk3',f.signature_valid===true,'03 · Signature '+(f.signature_valid===true?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — tampered</span>'));
+    set('chk3',signatureFits(f),'03 · Signature '+(signatureFits(f)?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — '+(f.signature_valid===true?'made for different content':'tampered')+'</span>'));
   }else{set('chk3',false,'03 · Signature — none present (unsigned)')}
   set('chk4',f.chain_ok!==false,'04 · Chain '+(f.chain_ok!==false?'INTACT':'<span style="color:var(--tamper)">BROKEN</span>'));
   // Identity is not org-pinned in the browser — never claim KNOWN/HIGH here

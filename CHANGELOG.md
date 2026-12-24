@@ -92,6 +92,10 @@ All notable changes to EPI Recorder are documented here.
 - The verify page's "Flip 1 Byte" button now always changes the recorded steps.
   For a file without the built-in viewer it changed a byte that no program reads,
   so the page said "rejected" next to "this file hasn't been changed".
+- A changed file no longer gets credit for its seal or its approvals. The website
+  and the viewer said "Signature VALID" next to "Integrity FAIL" when only the
+  recorded steps were changed, and `epi verify` still said who signed the
+  approval. Such a file was always rejected; only these lines were wrong.
 - `epi approvers add` says when there is no file with that name. It asked for
   `--name` instead.
 - `examples/witness_pilot` and `examples/pilot_kit` run to the end again. The
