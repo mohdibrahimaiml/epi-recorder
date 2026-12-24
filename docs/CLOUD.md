@@ -1,6 +1,6 @@
 # EPI Cloud
 
-**Product version:** 4.12.12.  
+**Product version:** 4.12.13.  
 **Status:** free self-serve workspace at `https://cloud.epilabs.org`.  
 **Not:** a paywall on verification, a self-serve hosted-verification product, or a place that must hold every `.epi`.
 

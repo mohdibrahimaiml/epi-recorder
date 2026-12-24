@@ -50,12 +50,16 @@ APPROVED = "approved_before_action"
 ACTION_BEFORE_APPROVAL = "action_before_approval"
 ACTION_WITHOUT_APPROVAL = "action_without_approval"
 DENIED_BUT_EXECUTED = "denied_but_executed"
+#: The approver signed a different request than the one in this record.
+REQUEST_ALTERED = "request_altered"
 ARGS_CHANGED = "args_changed_after_approval"
 APPROVAL_EXPIRED = "approval_expired"
 APPROVAL_REUSED = "approval_reused"
 SIGNED_BY_SEALING_KEY = "signed_by_sealing_key"
 UNKNOWN_APPROVER = "unknown_approver"
 AUTO_APPROVED = "auto_approved"
+#: The record holds a value that breaks the check. Reported, never skipped.
+UNREADABLE = "approval_unreadable"
 EXECUTION_NOT_WITNESSED = "execution_not_witnessed"
 CHAIN_ONLY = "approved_before_action_hash_chain_only"
 BLOCKED = "blocked_before_action"
@@ -236,6 +240,13 @@ def build_request(
 def validate_request(request: dict[str, Any]) -> tuple[bool, str]:
     if not isinstance(request, dict):
         return False, "request is not a JSON object"
+    try:
+        return _validate_request(request)
+    except Exception:  # canonical JSON refuses some values, such as huge numbers
+        return False, "it holds a value that cannot be checked"
+
+
+def _validate_request(request: dict[str, Any]) -> tuple[bool, str]:
     recomputed = request_digest(request)
     if recomputed != str(request.get("request_digest") or ""):
         return False, "request_digest does not match the request contents"
@@ -243,6 +254,12 @@ def validate_request(request: dict[str, Any]) -> tuple[bool, str]:
         return False, f"unsupported pre-action version {request.get('version')!r}"
     if not request.get("args_digest") or not request.get("nonce"):
         return False, "request is missing args_digest or nonce"
+    if not request.get("redacted_fields"):
+        # Nothing is hidden, so the values the person saw must be the values the
+        # digest covers.
+        shown = args_digest(str(request.get("tool") or ""), request.get("args_display") or {})
+        if shown != str(request.get("args_digest")):
+            return False, "the displayed arguments do not match the approved digest"
     return True, "ok"
 
 
@@ -329,6 +346,43 @@ def verify_response_signature(response: dict[str, Any]) -> tuple[bool, str]:
         return False, f"response signature could not be verified ({exc})"
 
 
+def _about_another_request(request: dict[str, Any], response: dict[str, Any]) -> str | None:
+    if str(response.get("request_id")) != str(request.get("request_id")):
+        return "response is for a different request"
+    if str(response.get("request_digest")) != str(request.get("request_digest")):
+        return "response does not sign this request digest"
+    return None
+
+
+def _check_signer(
+    request: dict[str, Any],
+    response: dict[str, Any],
+    *,
+    registry: Any,
+    sealing_key: str | None,
+) -> tuple[bool, str]:
+    """Did a pinned person sign this response about this request? Any decision."""
+    elsewhere = _about_another_request(request, response)
+    if elsewhere:
+        return False, elsewhere
+    ok, why = verify_response_signature(response)
+    if not ok:
+        return False, why
+    public_key = str(response.get("public_key") or "").lower()
+    if not public_key:
+        return False, "response has no approver public key"
+    # The pin below is looked up by the key the response *names*. It must be the
+    # key that signed, or anyone could sign and name someone else.
+    if str(response.get("signature") or "").split(":", 2)[1].lower() != public_key:
+        return False, "response was signed by a different key than it names"
+    if sealing_key and public_key == str(sealing_key).lower():
+        return False, "the sealing key cannot approve its own action"
+    registry = registry if registry is not None else _default_registry()
+    if registry is None or not registry.is_approver(public_key):
+        return False, "approver key is not pinned with the approver role"
+    return True, "ok"
+
+
 def verify_response(
     request: dict[str, Any],
     response: dict[str, Any],
@@ -342,29 +396,19 @@ def verify_response(
         return False, "no approval response"
     if response.get("auto"):
         return False, "auto-approval is not a person"
-    if str(response.get("request_id")) != str(request.get("request_id")):
-        return False, "response is for a different request"
-    if str(response.get("request_digest")) != str(request.get("request_digest")):
-        return False, "response does not sign this request digest"
+    elsewhere = _about_another_request(request, response)
+    if elsewhere:
+        return False, elsewhere
+    # The digest above is only a copy. Recompute it, so an approval cannot be
+    # attached to a request whose contents were changed afterwards.
+    intact, why = validate_request(request)
+    if not intact:
+        return False, f"request altered: {why}"
     if str(response.get("decision") or "") != "approve":
         return False, f"approver decision was {response.get('decision')!r}"
-    ok, why = verify_response_signature(response)
+    ok, why = _check_signer(request, response, registry=registry, sealing_key=sealing_key)
     if not ok:
         return False, why
-    public_key = str(response.get("public_key") or "").lower()
-    if not public_key:
-        return False, "response has no approver public key"
-    if sealing_key and public_key == str(sealing_key).lower():
-        return False, "the sealing key cannot approve its own action"
-    if registry is None:
-        try:
-            from epi_core.approvers import ApproverRegistry
-
-            registry = ApproverRegistry()
-        except Exception:
-            registry = None
-    if registry is None or not registry.is_approver(public_key):
-        return False, "approver key is not pinned with the approver role"
     expires = parse_time(request.get("expires_at"))
     signed = parse_time(response.get("signed_at"))
     current = now or datetime.now(timezone.utc)
@@ -373,6 +417,25 @@ def verify_response(
     if expires and signed and signed > expires:
         return False, "the approval was signed after the request expired"
     return True, "ok"
+
+
+def _default_registry() -> Any:
+    try:
+        from epi_core.approvers import ApproverRegistry
+
+        return ApproverRegistry()
+    except Exception:
+        return None
+
+
+def _pinned_name(registry: Any, public_key: Any) -> str | None:
+    """The name this verifier pinned for a key. The signer cannot choose it."""
+    lookup = getattr(registry, "name_for_key", None)
+    try:
+        name = lookup(str(public_key or "")) if callable(lookup) else None
+    except Exception:
+        return None
+    return str(name) if name else None
 
 
 def response_signature_hash(response: dict[str, Any]) -> str:
@@ -437,7 +500,9 @@ def analyze(
     the order is decided by their ``received_at``, never by the vendor chain.
     """
     entries = list(witness_entries or [])
+    registry = registry if registry is not None else _default_registry()
     indexed = list(enumerate(steps or []))
+    repeated: set[str] = set()
     requests: dict[str, dict[str, Any]] = {}
     responses: dict[str, list[dict[str, Any]]] = {}
     executed: dict[str, list[dict[str, Any]]] = {}
@@ -449,7 +514,9 @@ def analyze(
         content = _step_content(step)
         if kind == STEP_REQUEST:
             request_id = str(content.get("request_id") or "")
-            if request_id:
+            if request_id in requests:
+                repeated.add(request_id)
+            else:
                 requests[request_id] = {"index": index, "content": content, "step": step}
         elif kind == STEP_RESPONSE:
             request_id = str(content.get("request_id") or "")
@@ -472,6 +539,9 @@ def analyze(
         elif kind == "tool.call":
             tool_calls.append({"index": index, "content": content, "step": step})
 
+    for request_id in (*responses, *executed):  # an answer or an action without its request
+        requests.setdefault(request_id, {"index": -1, "content": {}, "step": {}})
+
     results: list[dict[str, Any]] = []
     for request_id, item in requests.items():
         request = item["content"]
@@ -487,11 +557,49 @@ def analyze(
         if len(response_items) > 1 or len(executed_items) > 1:
             status = APPROVAL_REUSED
             findings.append("more than one response or execution for this request")
+        elif request_id in repeated:
+            status = APPROVAL_REUSED
+            findings.append("this request id is used by more than one request")
         response_item = response_items[0] if response_items else None
         execution_item = executed_items[0] if executed_items else None
-        if response_item is None:
+        approver = (
+            (response_item["content"].get("response") or {}).get("approver")
+            if response_item
+            else None
+        )
+        ran = execution_item is not None or any(
+            call["index"] > request_index
+            and str(call["content"].get("approval_request_id") or "") == request_id
+            for call in tool_calls
+        )
+        intact, altered = validate_request(request)
+        if not request:
+            status = REQUEST_ALTERED
+            findings.append("the request itself is not in this record")
+        elif not intact:
+            # Whoever seals the record writes this step, so it is recomputed.
+            status = REQUEST_ALTERED
+            findings.append(f"this is not the request the approver was shown ({altered})")
+        elif response_item is None and not ran and blocked.get(request_id):
+            stop = str(blocked[request_id][0]["content"].get("reason") or "blocked by the gate")
+            status = BLOCKED
+            findings.append(f"no approval arrived ({stop}); nothing ran")
+        elif response_item is None:
             status = ACTION_WITHOUT_APPROVAL
             findings.append("tool ran without an approval response")
+        elif (
+            status != APPROVAL_REUSED
+            and not ran
+            and str((response_item["content"].get("response") or {}).get("decision") or "") == "deny"
+        ):
+            # Someone said no and nothing ran: the correct outcome, not a fault.
+            status = BLOCKED
+            findings.append(f"{approver or 'the approver'} said no; nothing ran")
+            signed, unproven = _check_signer(
+                request, response_item["content"]["response"], registry=registry, sealing_key=sealing_key
+            )
+            if not signed:
+                findings.append(f"the no itself is not proven: {unproven}")
         elif status != APPROVAL_REUSED:
             response = response_item["content"].get("response") or {}
             ok, why = verify_response(
@@ -512,10 +620,16 @@ def analyze(
                     status = APPROVAL_EXPIRED
                 elif "decision" in why:
                     status = DENIED_BUT_EXECUTED
+                elif "different request" in why or "this request digest" in why:
+                    status = REQUEST_ALTERED
                 else:
                     status = ACTION_WITHOUT_APPROVAL
                 findings.append(why)
             else:
+                claimed = str(response.get("approver") or "")
+                approver = _pinned_name(registry, response.get("public_key")) or claimed
+                if claimed and approver != claimed:
+                    findings.append(f"signed as '{claimed}', but this key is pinned as '{approver}'")
                 if response_item["content"].get("approver_key_colocated"):
                     findings.append("approver key is on the agent host (not independent)")
                 if execution_item is None:
@@ -549,7 +663,12 @@ def analyze(
                 else:
                     expected = str(request.get("args_digest") or "")
                     actual = str(execution_item["content"].get("args_digest") or "")
-                    if actual and expected and actual != expected:
+                    if not actual:
+                        status = ACTION_WITHOUT_APPROVAL
+                        findings.append(
+                            "the record does not say which values it ran with, so no approval covers it"
+                        )
+                    elif actual != expected:
                         status = ARGS_CHANGED
                         findings.append("arguments at execution differ from the approved arguments")
 
@@ -558,7 +677,10 @@ def analyze(
             witness_request = _find_witness(entries, WITNESS_REQUEST, request_id)
             witness_response = _find_witness(entries, WITNESS_RESPONSE, request_id)
             witness_executed = _find_witness(entries, WITNESS_EXECUTED, request_id)
-            if witness_entries is not None and status == BLOCKED:
+            if status == REQUEST_ALTERED:
+                # The order of reports cannot repair what was signed.
+                pass
+            elif witness_entries is not None and status == BLOCKED:
                 if witness_executed:
                     status = ACTION_WITHOUT_APPROVAL
                     findings.append(
@@ -620,11 +742,7 @@ def analyze(
                 "status": status,
                 "basis": basis,
                 "independent": independent,
-                "approver": (
-                    (response_item["content"].get("response") or {}).get("approver")
-                    if response_item
-                    else None
-                ),
+                "approver": approver,
                 "approver_public_key": (
                     (response_item["content"].get("response") or {}).get("public_key")
                     if response_item

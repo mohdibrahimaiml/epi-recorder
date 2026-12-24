@@ -33,8 +33,8 @@
     {
       "path": "/assets/sample.epi",
       "label": "Website sample run (DEMO)",
-      "claimed_sha256": "4c411862920cace032049b9e5d73c2f74be43184e390d4e878b6f9668b100424",
-      "size_bytes": 533951,
+      "claimed_sha256": "395bed900771fec6636e7eb0200564101190120f61b290283114afe6e0ede3bb",
+      "size_bytes": 533926,
       "workflow_id": "3c9dfcf6-94ed-43ec-945d-d9be89b36a1c",
       "goal": "Website sample.epi for browser verify",
       "created_at": "2026-10-23 06:38:09.365675+00:00",
@@ -43,8 +43,8 @@
     {
       "path": "/assets/demo/demo-lending-affordability.epi",
       "label": "Mortgage refinance evaluation (DEMO)",
-      "claimed_sha256": "3b29069fa42ef17137aebefbef4fef41b7af94590fadcc80c25f0cafdac8b5f0",
-      "size_bytes": 18180,
+      "claimed_sha256": "d899f5cd727fa5acca312deea9f1d06646b17ea25261893b42e546ed43b0393a",
+      "size_bytes": 18184,
       "workflow_id": "0ba490bf-4f53-4a94-9574-95b065cb80c3",
       "goal": "Evaluate mortgage refinance application MORT-55102 for borrower affordability",
       "created_at": "2026-11-11 18:49:13.868889+00:00",
@@ -53,8 +53,8 @@
     {
       "path": "/assets/demo/demo-finance-loan-underwriter.epi",
       "label": "Consumer loan underwriting (DEMO)",
-      "claimed_sha256": "1ed083f510e084639812f08459da053e072dd33c5e46fc25411f425f5e513d07",
-      "size_bytes": 19534,
+      "claimed_sha256": "99428746cfc90cad80dabd12f6a5dde1021e39af310a57b5e657a6ef76d01a20",
+      "size_bytes": 19542,
       "workflow_id": "03e80c5d-c92e-46dc-9c1c-c1cc714eb741",
       "goal": "Underwrite consumer loan application APP-78421",
       "created_at": "2026-11-11 18:48:55.404737+00:00",

@@ -155,6 +155,21 @@ def make_decision_epi(
     return output_path, key
 
 
+def change_one_byte(source: Path, target: Path | None = None) -> Path:
+    """Change one byte of the recorded steps.
+
+    Not simply the middle byte of the file: a ZIP repeats some sizes and dates
+    that no reader looks at, and a change there leaves the content as it was.
+    """
+    raw = bytearray(source.read_bytes())
+    with zipfile.ZipFile(source) as archive:
+        steps = archive.getinfo("steps.jsonl")
+    raw[steps.header_offset + 30 + len(steps.filename) + steps.compress_size // 2] ^= 0x01
+    target = target or source
+    target.write_bytes(bytes(raw))
+    return target
+
+
 def rewrite_legacy_member(epi_path: Path, member: str, payload: bytes) -> None:
     with zipfile.ZipFile(epi_path, "r") as archive:
         members = {name: archive.read(name) for name in archive.namelist()}

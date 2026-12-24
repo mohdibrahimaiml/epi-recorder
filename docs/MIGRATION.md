@@ -1,9 +1,26 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.12.12. Old files still verify — this page says what
+**Product version:** 4.12.13. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.12.13
+
+**Upgrade if you use approvals (`epi approval`, the approval gate) or signed
+release records.** Versions 4.12.8 to 4.12.12 could count an approval that was
+signed by somebody else, or that was given for a different action. If you do not
+use either, nothing changes for you.
+
+- **Check your old files again with 4.12.13.** The problem was in the check, not
+  in the files. A file whose approvals were real verifies as before.
+- **A file that now says `APPROVAL IS NOT FOR THIS ACTION`** carries an approval
+  that does not match what ran. 4.12.12 did not notice it.
+- **`BLOCKED BEFORE ACTION` is good news.** A person said no, or nobody answered,
+  and nothing ran. Earlier versions reported that as a fault.
+- **Verify with 4.12.13 on both sides.** Someone who checks your file with an
+  older version does not get these checks.
+- No re-seal and no configuration change is needed.
 
 ## Upgrading to 4.12.12
 

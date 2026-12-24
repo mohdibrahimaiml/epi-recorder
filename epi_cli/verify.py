@@ -896,6 +896,8 @@ _PRE_ACTION_LABELS = {
     "action_before_approval": "ACTION BEFORE APPROVAL",
     "action_without_approval": "ACTION WITHOUT APPROVAL",
     "denied_but_executed": "DENIED BUT EXECUTED",
+    "request_altered": "APPROVAL IS NOT FOR THIS ACTION",
+    "approval_unreadable": "APPROVAL CANNOT BE CHECKED",
     "args_changed_after_approval": "ARGS CHANGED AFTER APPROVAL",
     "approval_expired": "APPROVAL EXPIRED",
     "approval_reused": "APPROVAL REUSED",
@@ -939,9 +941,10 @@ def _format_pre_action_lines(info: dict) -> list[str]:
                 f"{_rich_escape(approver)}'[/dim]"
             )
         else:
-            lines.append(
-                f"  [{color}]- Pre-action:  {_rich_escape(label)} ({_rich_escape(approver)})[/{color}]"
-            )
+            # Nobody answered and nothing ran: there is no approver to name.
+            nobody = status == "blocked_before_action" and not item.get("approver")
+            who = "" if nobody else f" ({_rich_escape(approver)})"
+            lines.append(f"  [{color}]- Pre-action:  {_rich_escape(label)}{who}[/{color}]")
         lines.append(
             f"  [dim]                basis: {_rich_escape(item.get('basis') or '')}[/dim]"
         )
@@ -2803,11 +2806,13 @@ def verify_command(
                 require_pre_action_approval
             )
         except Exception as _pre_err:
+            # An unfinished check is a problem to show, not a file without approvals.
+            _pre_detail = f"the approval check could not finish ({_pre_err})"
             report["pre_action_approval"] = {
                 "status": "error",
-                "requests": [],
-                "problems": 0,
-                "detail": f"pre-action check crashed: {_pre_err}",
+                "requests": [{"status": "approval_unreadable", "findings": [_pre_detail]}],
+                "problems": 1,
+                "detail": _pre_detail,
                 "requested": bool(require_pre_action_approval),
             }
 

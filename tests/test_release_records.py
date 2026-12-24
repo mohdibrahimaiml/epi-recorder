@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
@@ -115,11 +118,12 @@ def _pin_approver(name: str = "alice") -> str:
     return key_fingerprint(public_hex, grouped=False)
 
 
-def _approve(release_path: Path, *, name: str = "alice") -> None:
+def _approve(release_path: Path, *, name: str = "alice", decision: str = "approve") -> None:
     _pin_approver(name)
     result = runner.invoke(
         cli_app,
-        ["release", "approve", str(release_path), "--as", name, "--yes", "--no-timestamp"],
+        ["release", "approve", str(release_path), "--as", name, "--yes", "--no-timestamp"]
+        + ["--decision", decision],
     )
     assert result.exit_code == 0, result.output
 
@@ -449,6 +453,141 @@ def test_release_approval_cannot_be_replayed_onto_another_version(
     )
     assert len(approvals_a) == 1
     assert approvals_b == []  # A's approval names A's digest; B does not count it.
+
+
+def _edit_file(path: Path, edit) -> None:
+    """Change the members of a sealed file, like somebody with a zip tool."""
+    from epi_core.container import EPIContainer
+
+    old, new = path.with_suffix(".old.zip"), path.with_suffix(".new.zip")
+    EPIContainer.extract_inner_payload(path, old)
+    with zipfile.ZipFile(old) as src:
+        members = {name: src.read(name) for name in src.namelist()}
+    edit(members)
+    with zipfile.ZipFile(new, "w") as dst:
+        for name, data in members.items():
+            dst.writestr(name, data)
+    EPIContainer.write_from_payload(
+        new, path, container_format=EPIContainer.detect_container_format(path)
+    )
+
+
+def _edit_approvals(path: Path, change) -> None:
+    """Edit the text of each approval. Its hash and signature stay as they were."""
+
+    def edit(members: dict[str, bytes]) -> None:
+        for name in members:
+            if name.startswith("review") and name.endswith(".json"):
+                record = json.loads(members[name])
+                for entry in record["reviews"] if "review_signature" in record else []:
+                    change(entry)
+                members[name] = json.dumps(record).encode("utf-8")
+
+    _edit_file(path, edit)
+
+
+def _reviews_of(path: Path) -> dict[str, bytes]:
+    from epi_core.container import EPIContainer
+
+    return {
+        name: EPIContainer.read_member_bytes(path, name)
+        for name in EPIContainer.list_members(path)
+        if name.startswith("review")
+    }
+
+
+def test_an_approval_edited_to_name_another_version_does_not_count(
+    monkeypatch, tmp_path: Path
+) -> None:
+    _env(monkeypatch, tmp_path)
+    approved = _document(tmp_path, version="1.0")
+    never_shown = _document(tmp_path, version="2.0", models=["anthropic:claude-y"])
+    first = _seal_release(tmp_path, approved, name="a.epi")
+    second = _seal_release(tmp_path, never_shown, name="b.epi")
+    _approve(first)
+
+    _edit_file(second, lambda members: members.update(_reviews_of(first)))
+    _edit_approvals(second, lambda entry: entry.update(release_digest=never_shown["release_digest"]))
+
+    assert release_core.release_approvals(second, never_shown["release_digest"]) == []
+    decision = _decision(tmp_path, second, models=["anthropic:claude-y"])
+    report, code = _verify(decision, second, "--require-release")
+    assert report["release"]["status"] == "unapproved", report["release"]
+    assert code == 1
+
+
+def test_a_no_edited_into_a_yes_does_not_count(monkeypatch, tmp_path: Path) -> None:
+    _env(monkeypatch, tmp_path)
+    document = _document(tmp_path)
+    release = _seal_release(tmp_path, document)
+    _approve(release, decision="deny")
+    assert release_core.release_approvals(release, document["release_digest"]) == []
+
+    _edit_approvals(release, lambda entry: entry.update(decision="approve"))
+    assert release_core.release_approvals(release, document["release_digest"]) == []
+    # An answer that does not say yes is not a yes.
+    _edit_approvals(release, lambda entry: entry.pop("decision"))
+    assert release_core.release_approvals(release, document["release_digest"]) == []
+
+
+def test_a_later_no_takes_back_the_approval(monkeypatch, tmp_path: Path) -> None:
+    _env(monkeypatch, tmp_path)
+    document = _document(tmp_path)
+    release = _seal_release(tmp_path, document)
+    _approve(release)
+    _approve(release, name="bob")
+    _approve(release, decision="deny")
+
+    left = release_core.release_approvals(release, document["release_digest"])
+    assert [item["approver"] for item in left] == ["bob"]
+
+
+def test_the_time_of_an_approval_comes_only_from_a_token_that_checks_out(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """Anyone can write a time beside a token, or bring the token of an older approval."""
+    from epi_core import tsa_verify
+    from epi_core.review import approval_timestamp_member, read_review
+
+    _env(monkeypatch, tmp_path)
+    release = _seal_release(tmp_path, _document(tmp_path))
+    decision = _decision(tmp_path, release)  # sealed before anyone approved
+    _approve(release)
+    record = read_review(release)
+
+    def stamped(review_hash: str) -> None:
+        stamp = {
+            "status": "stamped",
+            "review_hash": review_hash,
+            "token_b64": base64.b64encode(review_hash.encode()).decode(),
+            "gen_time": "2020-01-01T00:00:00Z",
+        }
+        member = approval_timestamp_member(record.review_id)
+        _edit_file(release, lambda members: members.update({member: json.dumps(stamp).encode()}))
+
+    def authority(token: bytes, expected: bytes, **_options):
+        genuine = token.decode() == expected.hex()
+        return SimpleNamespace(
+            status="valid" if genuine else "imprint_mismatch", gen_time="2020-01-01T00:00:00Z", detail=""
+        )
+
+    def release_status() -> str:
+        return _verify(decision, release)[0]["release"]["status"]
+
+    stamped(record.review_hash)  # no authority ever signed this token
+    assert release_status() == "approved_after_use"
+
+    monkeypatch.setattr(tsa_verify, "validate_tsr", authority)
+    assert release_status() == "match"  # the same bytes, from a real authority
+
+    older = "ab" * 32
+    stamped(older)
+    assert release_status() == "approved_after_use"
+
+    # The older approval itself, renamed so that its token seems to belong here.
+    impostor = {**record.to_dict(), "reviewed_by": "alice (old)", "review_hash": older}
+    _edit_file(release, lambda members: members.update({"reviews/0.json": json.dumps(impostor).encode()}))
+    assert release_status() == "approved_after_use"
 
 
 def test_record_resolves_a_release_by_id(monkeypatch, tmp_path: Path) -> None:
