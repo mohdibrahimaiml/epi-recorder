@@ -4,6 +4,10 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.12.13] - 2026-12-24
+
+4.12.13 is a security release. If you use approvals or signed release records, upgrade: versions 4.12.8 to 4.12.12 could show an approval that was not one. Everything else works as before, and files sealed by earlier versions still verify.
+
 ### Security
 
 - **An approval now counts only for the person who signed it.** The check looked
