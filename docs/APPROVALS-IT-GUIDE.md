@@ -113,7 +113,8 @@ down, start the server without the three lines: people then sign in with their d
   `--yes` it deletes it for good. What is waiting or still in force stays. Older backups still
   have it.
 - **Planted mistakes** are mostly copies of old decisions. A copy goes only to somebody who was
-  asked about the old one too, and it is deleted together with it.
+  asked about the old one too, but did not see it in the last two weeks. It is deleted together
+  with the old one.
 - **Send as little as you can.** An order number is enough for most decisions; a name often is not
   needed. A name on a signed decision cannot be taken out later without breaking the proof.
 - **Encryption.** On the way: your https proxy. On the disk: use the disk or volume encryption you
