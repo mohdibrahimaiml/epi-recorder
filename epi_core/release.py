@@ -501,25 +501,38 @@ def release_approvals(epi_path: Path, release_digest: str, *, registry: Any = No
             continue
         if str(entry.get("release_digest") or "") != str(release_digest):
             continue
-        if str(entry.get("decision") or "approve") != "approve":
+        # The signature has to cover this text. The hash stored beside it proves
+        # nothing: it stays valid when somebody edits the text.
+        try:
+            signed_hash = record.content_hash()
+        except Exception:
             continue
-        signature_ok, _why = _verify_review_signature(record, record.review_hash or "")
-        if signature_ok is not True:
+        signature_ok, _why = _verify_review_signature(record, signed_hash)
+        if signature_ok is not True or record.review_hash != signed_hash:
+            continue
+        if entry.get("decision") not in ("approve", "deny"):
             continue
         parts = str(record.review_signature or "").split(":", 2)
         public_hex = parts[1] if len(parts) == 3 else ""
         fingerprint = _approver_fingerprint(str(record.review_signature or ""))
         pinned = False
+        # A pinned key is shown under the name it was pinned with. The name
+        # inside the record is only what the signer typed.
+        claimed = str((entry.get("approver") or {}).get("name") or record.reviewed_by or "")
+        pinned_name = None
         if registry is not None and public_hex:
             try:
                 pinned = bool(registry.is_approver(public_hex))
             except Exception:
                 pinned = False
+            lookup = getattr(registry, "name_for_key", None)
+            pinned_name = lookup(public_hex) if pinned and callable(lookup) else None
         found.append(
             {
                 "review_id": record.review_id,
                 "approval_hash": record.review_hash,
-                "approver": str((entry.get("approver") or {}).get("name") or record.reviewed_by or ""),
+                "approver": pinned_name or claimed,
+                "claimed_name": claimed,
                 "key_fingerprint": fingerprint,
                 "public_key": public_hex,
                 "pinned": pinned,
@@ -528,24 +541,35 @@ def release_approvals(epi_path: Path, release_digest: str, *, registry: Any = No
                 "path": str(epi_path),
             }
         )
-    # One approval per approver key: the latest in the review chain wins.
+    # One answer per approver key: the latest wins, so a later "no" takes back
+    # an earlier approval.
     by_key: dict[str, dict[str, Any]] = {}
     for approval in found:
         key = str(approval.get("public_key") or approval.get("key_fingerprint") or "")
         by_key[key] = approval
-    return list(by_key.values())
+    return [approval for approval in by_key.values() if approval["decision"] == "approve"]
 
 
-def _approval_tsa_time(epi_path: Path, review_id: str | None) -> str | None:
+def _approval_tsa_time(epi_path: Path, approval: dict[str, Any]) -> str | None:
+    """When an independent authority saw this approval, if its token checks out.
+
+    The time written beside the token proves nothing: anyone can edit it.
+    """
     try:
-        from epi_core.review import read_approval_timestamp, verify_approval_timestamp
+        from epi_core.review import read_review_records, verify_approval_timestamp
 
-        stamp = read_approval_timestamp(Path(epi_path), review_id)
-        if not isinstance(stamp, dict):
-            return None
-        return str(stamp.get("gen_time") or "") or None
+        for record in read_review_records(Path(epi_path)):
+            if (record.review_id, record.review_hash) != (
+                approval.get("review_id"),
+                approval.get("approval_hash"),
+            ):
+                continue
+            stamp = verify_approval_timestamp(Path(epi_path), record)
+            if stamp.get("status") == "verified":
+                return str(stamp.get("gen_time") or "") or None
     except Exception:
-        return None
+        pass
+    return None
 
 
 def _approval_witness_time(entries: Iterable[dict[str, Any]], approval_hash: str | None) -> str | None:
@@ -953,14 +977,14 @@ def check_decision_release(
         approval_basis = "vendor clock"
     approvals_before = 0
     for approval in approvals:
-        stamp = _approval_tsa_time(resolved["path"], approval.get("review_id"))
-        if not stamp:
-            stamp = _approval_witness_time(entries, approval.get("approval_hash"))
-        basis_used = "time-stamp" if stamp and stamp == _approval_tsa_time(
-            resolved["path"], approval.get("review_id")
-        ) else ("witness received_at" if stamp else "approver clock")
-        approval_time = _parse_time(stamp or approval.get("signed_at"))
-        approval["time"] = stamp or approval.get("signed_at")
+        when, basis_used = _approval_tsa_time(resolved["path"], approval), "time-stamp"
+        if not when:
+            when = _approval_witness_time(entries, approval.get("approval_hash"))
+            basis_used = "witness received_at"
+        if not when:
+            when, basis_used = approval.get("signed_at"), "approver clock"
+        approval_time = _parse_time(when)
+        approval["time"] = when
         approval["time_basis"] = basis_used
         approval["before_decision"] = bool(
             decision_instant and approval_time and approval_time <= decision_instant

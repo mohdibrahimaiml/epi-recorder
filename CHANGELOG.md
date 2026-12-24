@@ -4,6 +4,47 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **An approval now counts only for the person who signed it.** The check looked
+  up the key an approval *named*, not the key that *signed* it. Anyone who knew
+  an approver's public key could sign with their own key and have the approval
+  accepted as that approver's, at the gate and in `epi verify`. The two keys
+  must now be the same.
+- **An approval now counts only for the action the person saw.** `epi verify`
+  compared an approval with the digest written in the request and did not
+  recompute it. Whoever sealed the record could change the amount afterwards
+  and keep the approval. The request is now recomputed, and a changed one is
+  reported as `APPROVAL IS NOT FOR THIS ACTION`.
+- Two requests can no longer share one approval by using the same request id.
+- **A record can no longer hide a missing approval.** A value the check could not
+  read, such as a very large number, stopped the whole approval check. The file
+  then looked like one without approvals, even with `--require-pre-action-approval`.
+  It is now reported as a problem, and the flag fails.
+- An action counts as approved only if the record says which values it ran with.
+  An answer or an action whose request is missing is reported too.
+- A "no" copied from another request is reported as not proven.
+- **An approval of a version now counts only for that version.** For signed
+  release records, `epi verify` and `epi release history` checked the approver's
+  signature against a hash stored in the file, not against the approval's own
+  text. Whoever held the file could copy an approval to another version, or turn
+  a signed "no" into a "yes". The text is now hashed again.
+- The independent time of a version approval counts only when its RFC 3161 token
+  checks out. The time written beside the token was believed before, so an
+  approval could be back-dated.
+- A later "no" from the same approver now takes back their approval of a version.
+- Files with approvals sealed by earlier versions verify as before unless one
+  of these applies to them.
+
+### Fixed
+
+- **A "no" that was respected is no longer reported as a fault.** When a person
+  said no, or nobody answered, and nothing ran, `epi verify` reported
+  `DENIED BUT EXECUTED` or `ACTION WITHOUT APPROVAL`. It now reports
+  `BLOCKED BEFORE ACTION`.
+- `epi verify` shows an approver under the name you pinned, not the name typed
+  in the record. For an approved action it also says when the two differ.
+
 ## [4.12.12] - 2026-12-23
 
 4.12.12 is a patch release. UUIDs are no longer partly hidden as credit card numbers. Files sealed by earlier versions still verify.

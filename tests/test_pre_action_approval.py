@@ -740,8 +740,16 @@ def test_blocked_but_witness_saw_execution_is_flagged(monkeypatch) -> None:
     import epi_core.pre_action as pa
 
     monkeypatch.setattr(pa, "verify_response", lambda *a, **k: (True, ""))
+    request = pa.build_request(
+        tool="refund",
+        arguments={"amount": 50},
+        workflow_id="wf",
+        request_id="r1",
+        nonce="n" * 32,
+        timeout_seconds=600,
+    )
     steps = [
-        {"kind": "approval.request", "content": {"request_id": "r1", "tool": "refund", "args_digest": "a"}},
+        {"kind": "approval.request", "content": request},
         {"kind": "approval.response", "content": {"request_id": "r1", "response": {"decision": "approve"}}},
         {"kind": "approval.args_mismatch", "content": {"request_id": "r1", "expected_args_digest": "a", "actual_args_digest": "b"}},
     ]
