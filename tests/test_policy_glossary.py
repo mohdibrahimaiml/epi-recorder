@@ -19,6 +19,7 @@ from epi_core.policy import (
     policy_fingerprint,
     policy_fingerprint_hex,
 )
+from tests.helpers.artifacts import change_one_byte
 
 
 def _statuses(steps, policy):
@@ -265,9 +266,7 @@ def test_init_from_tampered_run_is_refused(tmp_path, monkeypatch):
     from epi_cli.policy import app
 
     run = _seal_simple_run(tmp_path, monkeypatch)
-    raw = bytearray(run.read_bytes())
-    raw[len(raw) // 2] ^= 0xFF
-    run.write_bytes(bytes(raw))
+    change_one_byte(run)
     result = CliRunner().invoke(app, [
         "init", "--from", str(run), "--output", str(tmp_path / "epi_policy.json"), "--yes",
     ])

@@ -18,6 +18,7 @@ import pytest
 
 from epi_core.fault_analyzer import FaultAnalyzer
 from epi_core.policy import EPIPolicy, build_policy_from_profile
+from tests.helpers.artifacts import change_one_byte
 
 
 POLICY = {
@@ -437,11 +438,7 @@ def test_policy_test_strict_and_never_applies(tmp_path, monkeypatch):
 
 def test_policy_test_tampered_file_is_skipped(tmp_path, monkeypatch):
     good = _seal_run(tmp_path, monkeypatch, good=True)
-    tampered = tmp_path / "tampered.epi"
-    data = bytearray(good.read_bytes())
-    mid = len(data) // 2
-    data[mid] ^= 0xFF
-    tampered.write_bytes(bytes(data))
+    tampered = change_one_byte(good, tmp_path / "tampered.epi")
     policy_path = tmp_path / "epi_policy.json"
 
     res = _run_policy_test(
