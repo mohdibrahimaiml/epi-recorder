@@ -195,25 +195,32 @@ embedded HTML viewer alone."*
 ## 5. Viewer hardening: what ships and what is still open
 
 **Shipped: a Content-Security-Policy.** Since 4.11.1 the sealed viewer (both the
-outer page and the `viewer.html` member) carries this `<meta>` CSP:
+outer page and the `viewer.html` member) carries a `<meta>` CSP. Since 4.13.0 it is:
 
 ```
-default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';
+default-src 'none'; script-src 'sha256-…' 'sha256-…' 'sha256-…'; style-src 'unsafe-inline';
 img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'
 ```
 
 `connect-src 'none'` means the browser itself blocks fetch, XHR, WebSocket and
 beacons from the viewer, so the "no network" result in §2 is enforced, not just a
-property of the code. It is not a complete XSS fix: all viewer JavaScript is
-inlined, so `'unsafe-inline'` scripts are allowed. Tests assert the tag is in
-every sealed viewer and that it sits inside `<head>`.
+property of the code. The three hashes name the viewer's own scripts: the browser
+runs these and no other, so text from a file cannot run as a script. Tests assert the
+tag is in every sealed viewer, that it sits inside `<head>`, that it names exactly our
+scripts, and that a file with hostile text in every field stays text.
+
+**Before 4.13.0 a file could run its own script in the viewer** (`epi view` and a
+double click, versions from 4.0 on): change what the page says, or lead you to another
+website. A file sealed earlier keeps its old viewer inside. So open files from other
+people with `epi view` of 4.13.0 or later, not with a double click, and trust
+`epi verify`.
 
 Files sealed with 4.12.7 or earlier carry the tag but, opened directly as a `.epi`, the
 browser ignored it: a byte-order mark before `<!DOCTYPE>` pushed it out of
 `<head>`. `epi view` was not affected. Reseal older files to get the enforced CSP.
 
 **Still open: no adversarial security review.** The shipped viewer HTML-escapes
-recorded content in text positions and embeds sealed JSON script-safely, but no
+recorded content in text and in attributes and embeds sealed JSON script-safely, but no
 independent penetration test backs that. Open files from **untrusted** senders
 with the same caution you would give any HTML attachment: verify with the CLI
 first, or use the data-only form (§7). Tracked in

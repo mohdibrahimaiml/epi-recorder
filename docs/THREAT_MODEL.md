@@ -412,17 +412,23 @@ the witness log when one exists.
 **Attack:** A hostile run's steps contain `</script>` breakouts or event-handler
 payloads that execute when the victim opens the viewer.
 
-**Status:** the shipped viewer HTML-escapes recorded values in text positions
-and embeds sealed JSON script-safely (`_html_safe_json_dumps`), and a scan of a
-4.6.3 seal shows no network primitives for exfiltrated data to reach. Since
+**Status:** the shipped viewer HTML-escapes recorded values in text and in
+attributes and embeds sealed JSON script-safely (`_html_safe_json_dumps`). Since
 4.11.1 a Content-Security-Policy (`default-src 'none'; connect-src 'none'`)
-makes the browser block network calls from the viewer. Inline scripts are
-still allowed (the viewer is inlined), so the CSP contains exfiltration rather
-than preventing XSS, and the viewer has had **no independent penetration test**. Treat this as defense-in-depth, not a proven
-boundary.
+makes the browser block network calls from the viewer. Since 4.13.0 that policy also
+names the viewer's own scripts by hash, so the browser runs no other. A test opens a
+file with hostile text in every field, and also puts a script into the page by hand.
+The viewer has had **no independent penetration test**. Treat this as
+defense-in-depth, not a proven boundary.
 
-**Mitigation:** verify-before-render (CLI first), open files from untrusted
-senders with normal HTML-attachment caution, prefer the data-only form
+**This attack worked before 4.13.0** (versions from 4.0 on). A crafted risk level or
+severity ran its own script on the `epi view` page and in the double-click page: it
+could change what the page says about the file, or lead the reader to another website.
+It could not send data in the background or read other files. `epi verify` was not
+affected. Files sealed earlier keep their old viewer inside.
+
+**Mitigation:** verify-before-render (CLI first), open files from other people with
+`epi view` of 4.13.0 or later and not with a double click, prefer the data-only form
 (`epi migrate --legacy-zip`, `epi export agt|trace`) when the shell is not
 needed. An independent review is tracked in
 [issue #153](https://github.com/mohdibrahimaiml/epi-recorder/issues/153).
@@ -526,7 +532,7 @@ as low-assurance.
 | Algorithm degradation | No | Time-bound guarantee |
 | Social engineering | No | Out of scope |
 | Fake-verdict crafted file (receiver) | No — verify, don't trust chrome | CLI verify + key pinning (R1) |
-| Viewer stored-XSS (receiver) | Partial | Output escaping; CSP blocks network; no pen-test (R2) |
+| Viewer stored-XSS (receiver) | Partial | Output escaping; CSP blocks network and every script but the viewer's own (4.13.0); old files keep their old viewer; no pen-test (R2) |
 | Decompression bomb (receiver) | Partial — expansion budget enforced, caps are operator-overridable | Central-directory expansion guard (R3) |
 | Browser seed theft (receiver) | Mostly | Seed is session-only, never stored (R4) |
 

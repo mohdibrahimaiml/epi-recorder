@@ -34,7 +34,7 @@ from epi_core.container import EPIContainer, _html_safe_json_dumps
 from epi_core.jsonl import iter_jsonl_lines
 from epi_core.workspace import RecordingWorkspaceError, create_recording_workspace
 from epi_core.trust import create_verification_report, verify_embedded_manifest_signature
-from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
+from epi_core.viewer_assets import allow_script, inline_viewer_assets, load_viewer_assets
 
 console = Console()
 
@@ -1157,8 +1157,7 @@ def export_html(
         shutil.rmtree(temp_dir, ignore_errors=True)
 
     # Inject a banner that tells the recipient this is a shared EPI case
-    share_banner = (
-        "<script>"
+    banner_script = (
         "(function(){"
         "  if(window.location.protocol==='file:'){"
         "    var d=document.createElement('div');"
@@ -1167,8 +1166,9 @@ def export_html(
         "    document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(d);});"
         "  }"
         "})();"
-        "</script>"
     )
+    share_banner = f"<script>{banner_script}</script>"
+    viewer_html = allow_script(viewer_html, banner_script)
 
     # Insert banner before closing </head> tag if present
     if "</head>" in viewer_html:

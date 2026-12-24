@@ -17,9 +17,11 @@ section below too.
   `ApprovalGate` in Python. Each says so in one line and stops with exit code 2.
   With `epi-enterprise` 1.4 installed they work as before, under the same names, and
   the import `from epi_recorder.trust import ApprovalGate` does not change.
-- **4.12.13 still has them.** Stay on it if you want to ask and sign without the package.
-  Do not stay on 4.12.12 or earlier: they can count a false approval. New fixes go into
-  4.13 ([supported versions](../SECURITY.md)).
+- **4.12.13 still has them.** You can stay on it to ask and sign without the package, but
+  new fixes go into 4.13 ([supported versions](../SECURITY.md)). One is missing there: a
+  file made for that purpose can change what `epi view` shows. So on 4.12.13, check files
+  from other people with `epi verify`, which was never affected. Do not stay on 4.12.12 or
+  earlier: they can also count a false approval.
 - **A policy still protects without the package.** A rule that needs approval raises,
   and the action does not run.
 - **The old in-memory gate is gone** (`ApprovalTicket`, `ApprovalRequiredError`,

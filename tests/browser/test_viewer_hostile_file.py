@@ -40,7 +40,7 @@ def _poison(value):
     return value + HOSTILE if isinstance(value, str) else value
 
 
-def _hostile_file(folder: Path) -> Path:
+def _hostile_file(folder: Path, reviewed: bool = True) -> Path:
     workspace = make_decision_workspace(folder)
     steps = [json.loads(line) for line in (workspace / "steps.jsonl").read_text(encoding="utf-8").splitlines()]
     for step in steps:
@@ -72,6 +72,8 @@ def _hostile_file(folder: Path) -> Path:
     }
     for name, content in files.items():
         (workspace / name).write_text(json.dumps(content), encoding="utf-8")
+    if not reviewed:
+        (workspace / "review.json").unlink()
     manifest = ManifestModel(
         cli_command=HOSTILE, goal=HOSTILE, notes=HOSTILE, tags=[HOSTILE], approved_by=HOSTILE,
         metrics={HOSTILE: HOSTILE},
@@ -89,17 +91,15 @@ def _hostile_file(folder: Path) -> Path:
 def test_text_from_a_file_stays_text(tmp_path: Path, request, opened: str) -> None:
     path = _hostile_file(tmp_path)
     if opened == "with epi view":
-        result = CliRunner().invoke(cli_app, ["view", str(path), "--extract", str(tmp_path / "out")])
-        assert result.exit_code == 0, result.output
-        page_file = tmp_path / "out" / "viewer.html"
+        address = _view(path, tmp_path / "out")
     else:
-        page_file = _extract_polyglot_viewer_html(path, tmp_path / "page.html")
+        address = _extract_polyglot_viewer_html(path, tmp_path / "page.html").as_uri()
 
     manager, browser, page = _with_page(request.config)
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
-        page.goto(page_file.as_uri(), wait_until="load")
+        page.goto(address, wait_until="load")
         page.locator("#boot-overlay").wait_for(state="hidden", timeout=15000)
         seen = page.evaluate(
             """() => {
@@ -116,9 +116,55 @@ def test_text_from_a_file_stays_text(tmp_path: Path, request, opened: str) -> No
             page.mouse.move(x, y)
         page.wait_for_timeout(200)
         assert page.title() != "owned"
+        # And if a place ever forgets to clean a text, the browser still refuses it.
+        page.evaluate(
+            """(text) => {
+              document.body.insertAdjacentHTML('beforeend', text);
+              const script = document.createElement('script');
+              script.textContent = "document.title = 'owned'";
+              document.body.append(script);
+            }""",
+            AS_ELEMENT,
+        )
+        page.wait_for_timeout(300)
+        assert page.title() != "owned"
     finally:
         browser.close()
         manager.__exit__(None, None, None)
     assert seen["images"] == 0 and seen["handlers"] == 0, seen
     assert "<img src=x onerror=" in seen["shown"], "the text itself must be readable"
     assert errors == []
+
+
+def _view(path: Path, folder: Path) -> str:
+    result = CliRunner().invoke(cli_app, ["view", str(path), "--extract", str(folder)])
+    assert result.exit_code == 0, result.output
+    return (folder / "viewer.html").as_uri()
+
+
+def test_a_saved_review_of_a_hostile_file_still_opens_and_checks(tmp_path: Path, request) -> None:
+    """A reader can still write a review on the locked page, and what they save checks."""
+    saved = tmp_path / "reviewed.epi"
+    manager, browser, page = _with_page(request.config)
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    try:
+        page.goto(_view(_hostile_file(tmp_path, reviewed=False), tmp_path / "first"), wait_until="load")
+        page.locator("#boot-overlay").wait_for(state="hidden", timeout=15000)
+        page.fill("#id-reviewer", f"Priya Nair {HOSTILE}", timeout=5000)
+        page.click("#btn-rejected")
+        with page.expect_download(timeout=15000) as download:
+            page.click("#sign-btn")
+        download.value.save_as(saved)
+
+        page.goto(_view(saved, tmp_path / "second"), wait_until="load")
+        page.locator("#boot-overlay").wait_for(state="hidden", timeout=15000)
+        assert "Priya Nair low" in page.locator("#document-root").inner_text()
+        assert page.locator("#document-root img[src=x]").count() == 0
+        assert page.title() != "owned"
+    finally:
+        browser.close()
+        manager.__exit__(None, None, None)
+    assert errors == []
+    checked = CliRunner().invoke(cli_app, ["verify", "--json", str(saved)])
+    assert json.loads(checked.output)["facts"]["integrity_ok"] is True, checked.output

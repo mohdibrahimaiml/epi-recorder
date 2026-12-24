@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 from importlib import resources
 from pathlib import Path
 import re
@@ -262,6 +264,19 @@ def _escape_inline_script_source(script_source: str | None) -> str | None:
     return script_source
 
 
+def _script_hash(source: str) -> str:
+    """The name a Content-Security-Policy gives to one exact script."""
+    # A browser reads every line end as "\n" before it hashes, whatever the file has.
+    seen = source.replace("\r\n", "\n").replace("\r", "\n")
+    digest = hashlib.sha256(seen.encode("utf-8")).digest()
+    return f"'sha256-{base64.b64encode(digest).decode('ascii')}'"
+
+
+def allow_script(page: str, source: str) -> str:
+    """Let one more script of our own run on a finished viewer page."""
+    return page.replace("script-src ", f"script-src {_script_hash(source)} ", 1)
+
+
 def inline_viewer_assets(
     template_html: str,
     *,
@@ -286,6 +301,10 @@ def inline_viewer_assets(
     jszip_js = _escape_inline_script_source(jszip_js)
     crypto_js = _escape_inline_script_source(crypto_js)
     app_js = _escape_inline_script_source(app_js)
+    # Only our own scripts may run on the page, each named by its hash. Text from the
+    # file cannot run as a script, even if a place that shows it forgets to clean it.
+    ours = [_script_hash(source) for source in (jszip_js, crypto_js, app_js) if source is not None]
+    html = html.replace("script-src 'unsafe-inline'", f"script-src {' '.join(ours)}", 1)
 
     style_block = f"<style>{css_styles}</style>" if css_styles else ""
     if _VIEWER_STYLESHEET_TAG in html:

@@ -51,7 +51,8 @@ def _viewer_is_stale(path: Path) -> bool:
     The viewer is baked into the file at seal time, so a shipped sample keeps
     showing whatever the viewer did on the day it was sealed — including bugs
     that were fixed since. Compare the embedded page against the canonical
-    ``web_viewer/app.js`` the current install would embed.
+    ``web_viewer/app.js`` the current install would embed. A page whose policy
+    still allows any inline script is from before 4.13 and is stale too.
     """
     canonical = (ROOT / "web_viewer" / "app.js").read_text(encoding="utf-8")
     try:
@@ -59,7 +60,7 @@ def _viewer_is_stale(path: Path) -> bool:
             html = archive.read("viewer.html").decode("utf-8")
     except KeyError:
         return False  # data-only sample: no viewer to go stale
-    return canonical not in html
+    return canonical not in html or "script-src 'unsafe-inline'" in html
 
 
 def _carries_approval(path: Path) -> bool:
