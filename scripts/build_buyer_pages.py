@@ -280,7 +280,8 @@ def main(argv: list[str] | None = None) -> int:
     stale = []
     for path, text in outputs().items():
         data = text.encode("utf-8")
-        if path.is_file() and path.read_bytes() == data:
+        # Git may give a file Windows line ends. That is no change.
+        if path.is_file() and path.read_bytes().replace(b"\r\n", b"\n") == data.replace(b"\r\n", b"\n"):
             continue
         stale.append(path.relative_to(ROOT).as_posix())
         if not args.check:
