@@ -8,7 +8,7 @@ you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 ## Upgrading to 4.12.13
 
 **Upgrade if you use approvals (`epi approval`, the approval gate) or signed
-release records.** Versions 4.12.8 to 4.12.12 could count an approval that was
+release records.** Versions 4.10.0 to 4.12.12 could count an approval that was
 signed by somebody else, or that was given for a different action. If you do not
 use either, nothing changes for you.
 

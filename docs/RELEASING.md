@@ -1,10 +1,19 @@
 # Releasing epi-recorder
 
-**4.12.13 status (24 Dec 2026): prepared, publish pending.** Security release:
-an approval counts only for the person who signed it and for the action they
-saw. Affects 4.12.8 to 4.12.12. Tag `v4.12.13` on the release commit will create
-the GitHub Release and publish `epi-recorder` and `epi-recorder-mcp` through
-Trusted Publishing; the GitHub security advisory follows once it is on PyPI.
+**4.12.13 status (24 Dec 2026): published.** Security release: an approval
+counts only for the person who signed it and for the action they saw (#480).
+**Affected: 4.10.0 to 4.12.12**, checked by running the attacks against every
+one of these versions from PyPI. The first release notes said 4.12.8, because
+the first version was looked up in a shallow clone, whose history starts later
+than the code does. Look it up in the published wheels. Tag `v4.12.13` on
+`83342549`, created by **Cut release** (not signed with the maintainer key);
+`epi-recorder` 4.12.13 (both provenance endpoints return 200) and
+`epi-recorder-mcp` 4.12.13 are on PyPI through Trusted Publishing. The SBOM and
+`epi-recorder-mcp-4.12.13.mcpb` are attached, and the MCP Registry lists 4.12.13
+as latest with a bundle SHA-256 that matches the release asset. The user journey
+passed against PyPI 4.12.13 (`install=pypi`) on Ubuntu, Windows and macOS. The
+Windows installer was still building when this was written; check the release
+page for `epi-setup-4.12.13.exe`.
 
 **4.12.12 status (23 Dec 2026): published.** Patch release: standard UUIDs
 are no longer redacted as card or Aadhaar numbers (#478). Tag `v4.12.12` on
