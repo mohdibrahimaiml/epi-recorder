@@ -464,9 +464,8 @@
   }
 
   function escapeHtml(v){
-    var div=document.createElement('div');
-    div.textContent=String(v==null?'':v);
-    return div.innerHTML;
+    var map={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+    return String(v==null?'':v).replace(/[&<>"']/g,function(c){return map[c];});
   }
 })();
 </script>

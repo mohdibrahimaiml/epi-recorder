@@ -63,6 +63,20 @@ All notable changes to EPI Recorder are documented here.
   there. A rule that needs a person now stops the action until `ApprovalGate`
   has a signature for it.
 
+### Security
+
+- **Text inside a file can no longer change the viewer page.** `epi view` puts the
+  risk level, a severity, the goal and the notes of a file into the page. They were
+  not cleaned everywhere, so a file made for that purpose could run its own script
+  there and change what the page says about it. The page has no network access, so
+  nothing could be sent away. `epi verify` in the terminal was never affected. We found
+  this ourselves while preparing this release and know of no use of it. Versions from
+  4.0 on have it: upgrade, then open files from others with `epi view`. A file sealed
+  earlier keeps its old viewer inside; `epi view` always shows the installed one.
+- **The commands EPI prints for you to paste contain only plain names.** The command
+  that pins an approver repeats a name and a key from the file. A name that is not
+  plainly a name is now left for you to fill in, so a file cannot add a second command.
+
 ### Fixed
 
 - The verify page's "Flip 1 Byte" button now always changes the recorded steps.

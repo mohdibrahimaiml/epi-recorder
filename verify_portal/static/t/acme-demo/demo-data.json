@@ -33,8 +33,8 @@
     {
       "path": "/assets/sample.epi",
       "label": "Website sample run (DEMO)",
-      "claimed_sha256": "f7b5b53303e54e618661c750783aa1796cae53357a7e0403da2b6b059b15bd2b",
-      "size_bytes": 549724,
+      "claimed_sha256": "f0b8625c28a694782ebe0961a88370924488b6c6621806a695f9d593077b0706",
+      "size_bytes": 550628,
       "workflow_id": "3c9dfcf6-94ed-43ec-945d-d9be89b36a1c",
       "goal": "Website sample.epi for browser verify",
       "created_at": "2026-10-23 06:38:09.365675+00:00",

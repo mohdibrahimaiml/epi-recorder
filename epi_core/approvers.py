@@ -42,6 +42,17 @@ def _resolve_default_approver_keys_dir() -> Path:
     return approver_keys_dir()
 
 
+def name_for_command(name: Any) -> str:
+    """A name for a command that people paste into a terminal.
+
+    Names in a file are written by whoever made the file. One that is not
+    plainly a name is left for the reader to fill in, so that a file can never
+    add a command of its own.
+    """
+    text = str(name or "")
+    return text if re.fullmatch(r"\w[\w @.+-]{0,79}", text) else "<their name>"
+
+
 def _slug(value: str) -> str:
     """Restrict an approver name to a safe file stem (no path traversal)."""
     token = _SLUG_RE.sub("-", str(value or "").strip())

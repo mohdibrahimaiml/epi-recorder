@@ -11,10 +11,11 @@ function loadJsonScript(id) {
     }
 }
 
+// Quotes too: some values go into an attribute.
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
 function escapeHtml(value) {
-    const div = document.createElement("div");
-    div.textContent = value == null ? "" : String(value);
-    return div.innerHTML;
+    return value == null ? "" : String(value).replace(/[&<>\u0022\u0027]/g, (c) => HTML_ESCAPES[c]);
 }
 
 function prettyDate(value) {
@@ -1006,7 +1007,7 @@ function getStepBadges(step, analysis) {
         `<span class="timeline-badge timeline-badge--step">#${escapeHtml(getDisplayStepNumber(step))}</span>`,
         `<span class="timeline-badge timeline-badge--kind">${escapeHtml(step.kind || "unknown")}</span>`,
         // Verification class: R = recomputable, A = attested_only
-        (function(){var vc = step.verification_class || (step.content && step.content.verification_class) || ""; return vc ? '<span class="ev-vclass ev-vclass-' + vc + '" title="' + (vc === "recomputable" ? "Recomputable" : "Attested only") + '">' + (vc === "recomputable" ? "R" : "A") + '</span>' : "";})(),
+        (function(){var vc = step.verification_class || (step.content && step.content.verification_class) || ""; return vc ? '<span class="ev-vclass ev-vclass-' + (vc === "recomputable" ? vc : "attested_only") + '" title="' + (vc === "recomputable" ? "Recomputable" : "Attested only") + '">' + (vc === "recomputable" ? "R" : "A") + '</span>' : "";})(),
     ];
 
     if (!analysis) {

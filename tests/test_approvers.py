@@ -747,7 +747,7 @@ def test_approvers_echo_bracketed_input_literally(tmp_path, monkeypatch):
     assert isinstance(refused.exception, SystemExit), repr(refused.exception)
     assert refused.exit_code == 1
     assert "Not pinned" in refused.output
-    assert "--name [/bold]alice" in flat(refused.output)
+    assert '--name "[/bold]alice"' in flat(refused.output)
     assert ApproverRegistry(tmp_path / "target_approvers").list() == []
 
     accepted = runner.invoke(

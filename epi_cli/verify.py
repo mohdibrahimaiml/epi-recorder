@@ -993,6 +993,8 @@ def _team_pin_hint(epi_file: Path, sealer: str | None) -> tuple[str | None, bool
 
 
 def _format_pre_action_lines(info: dict) -> list[str]:
+    from epi_core.approvers import name_for_command
+
     if not info or info.get("status") == "not_used":
         return ["  [dim]- Pre-action:  not used[/dim]"]
     lines: list[str] = []
@@ -1019,7 +1021,7 @@ def _format_pre_action_lines(info: dict) -> list[str]:
             )
             how = info.get("pin_hint") or (
                 "signature is valid; pin the approver to count it: "
-                f"epi approvers add <their-key-file> --name '{approver}'"
+                f"epi approvers add <their-key-file> --name '{name_for_command(approver)}'"
             )
             lines.append(f"  [dim]                {_rich_escape(how)}[/dim]")
         else:

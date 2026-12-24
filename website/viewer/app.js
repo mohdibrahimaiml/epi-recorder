@@ -9,12 +9,16 @@
 
 // ── Utilities ────────────────────────────────────────────────
 
-/** HTML-escape a value for safe insertion via innerHTML. */
+/** HTML-escape a value for innerHTML. Quotes too: some values go into an attribute. */
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 function esc(v) {
-  if (v == null) return '';
-  const d = document.createElement('div');
-  d.textContent = String(v);
-  return d.innerHTML;
+  return v == null ? '' : String(v).replace(/[&<>\u0022\u0027]/g, (c) => HTML_ESCAPES[c]);
+}
+
+/** A severity from the opened file, as a CSS class: one of ours, never the file's own text. */
+function severityClass(v) {
+  const s = String(v || 'medium').toLowerCase();
+  return ['low', 'medium', 'high', 'critical'].includes(s) ? s : 'medium';
 }
 
 /**
@@ -634,7 +638,7 @@ function renderHeader(caseData, context) {
       } else {
         reviewPill.className = 'pill warn';
       }
-      reviewPill.innerHTML = `<span class="pill-dot"></span>REVIEW ${rs.toUpperCase()}`;
+      reviewPill.innerHTML = `<span class="pill-dot"></span>REVIEW ${esc(rs.toUpperCase())}`;
     }
     pillsEl.appendChild(reviewPill);
   }
@@ -650,7 +654,7 @@ function renderHeader(caseData, context) {
     if (rl === 'high' || rl === 'critical') riskClass = 'fail';
     if (rl === 'low') riskClass = 'pass';
     riskPill.className = 'pill ' + riskClass;
-    riskPill.innerHTML = `<span class="pill-dot"></span>RISK ${String(riskLevel).toUpperCase()}`;
+    riskPill.innerHTML = `<span class="pill-dot"></span>RISK ${esc(String(riskLevel).toUpperCase())}`;
     pillsEl.appendChild(riskPill);
   }
 }
@@ -1748,14 +1752,24 @@ function approvalState(context) {
   return { kind: 'none' };
 }
 
-/** The exact command a reader runs to trust this signer on their machine. */
+/**
+ * The exact command a reader runs to trust this signer on their machine.
+ *
+ * Key and name come from the opened file, and people paste this into a
+ * terminal. Whatever is not plainly a key, a name or a fingerprint is left for
+ * the reader to fill in, so a file can never add a command of its own.
+ */
 function approverTrustCommand(signer) {
   if (!signer) return '';
-  const fp = groupFingerprint(signer.key_fingerprint);
-  const name = String(signer.approver_name || signer.claimed_approver_name || 'approver');
-  const key = String(signer.signing_key || '').trim();
-  return `epi approvers add ${key || '<their public key>'} --name '${name}' `
-    + `--role approver --fingerprint '${fp}'`;
+  const plain = (value, shape, instead) => {
+    const text = String(value || '').trim();
+    return shape.test(text) ? text : instead;
+  };
+  const key = plain(signer.signing_key, /^[0-9a-f]{64}$/i, '<their public key>');
+  const name = plain(signer.approver_name || signer.claimed_approver_name || 'approver',
+    /^[\p{L}\p{N}][\p{L}\p{M}\p{N} @._+-]{0,79}$/u, '<their name>');
+  const fp = plain(groupFingerprint(signer.key_fingerprint), /^[0-9a-f ]+$/, '<what they read to you>');
+  return `epi approvers add ${key} --name '${name}' --role approver --fingerprint '${fp}'`;
 }
 
 function groupFingerprint(value) {
@@ -2402,7 +2416,7 @@ function renderEvidence(caseData) {
     const tone = stepTone(step, awaitingReview);
     const summary = summarizeStep(step);
     const kind = step.kind || 'step';
-    const kindDisplay = kind.toUpperCase().replace(/\./g, '.');
+    const kindDisplay = kind.toUpperCase();
 
     // Timestamp + delta
     const ts = fmtTime(step.timestamp);
@@ -2583,7 +2597,7 @@ function renderGovernance(caseData) {
       return '<div class="policy-item ' + statusClass + '">' +
         '<div class="policy-item-header">' +
         '<span class="policy-item-name">' + esc(ruleId) + ': ' + esc(ruleName) +
-        '<span class="risk-badge ' + ruleSeverity + '">' + esc(ruleSeverity.toUpperCase()) + '</span>' +
+        '<span class="risk-badge ' + severityClass(ruleSeverity) + '">' + esc(ruleSeverity.toUpperCase()) + '</span>' +
         '</span>' +
         '<span class="policy-item-status ' + statusClass + '">' +
         esc(status.toUpperCase()) + '</span>' +
@@ -2601,11 +2615,11 @@ function renderGovernance(caseData) {
     html += baselineResults.map(r => {
       const isPassed = r.status === 'passed' || r.status === 'pass';
       const isFailed = r.status === 'failed' || r.status === 'fail';
-      const sev = (r.severity || 'medium').toLowerCase();
+      const sev = String(r.severity || 'medium').toLowerCase();
       return '<div class="policy-item ' + (isPassed ? 'passed' : isFailed ? 'failed' : '') + '">' +
         '<div class="policy-item-header">' +
         '<span class="policy-item-name">' + esc(r.rule_name || r.rule_id) +
-        '<span class="risk-badge ' + sev + '">' + esc(sev.toUpperCase()) + '</span>' +
+        '<span class="risk-badge ' + severityClass(sev) + '">' + esc(sev.toUpperCase()) + '</span>' +
         '</span>' +
         '<span class="policy-item-status ' + (isPassed ? 'passed' : isFailed ? 'failed' : '') + '">' +
         esc((r.status || 'unknown').toUpperCase()) + '</span>' +
@@ -2705,11 +2719,11 @@ function renderAnalysis(caseData) {
       <div style="font-size:10px; font-weight:900; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; letter-spacing:1px;">Secondary Flags (${flags.length})</div>`;
     flags.forEach(f => {
       const isH = f.category === 'heuristic_observation' || f.fault_type === 'HEURISTIC_OBSERVATION';
-      const sev = isH ? 'ADVISORY' : (f.severity || '').toUpperCase();
+      const sev = isH ? 'ADVISORY' : String(f.severity || '').toUpperCase();
       html += `
         <div class="flag-item">
           <strong>${esc(f.fault_type || f.type || '?')}</strong>
-          ${sev ? ` <span class="risk-badge ${isH ? 'low' : (f.severity || 'medium').toLowerCase()}">${esc(sev)}</span>` : ''}
+          ${sev ? ` <span class="risk-badge ${isH ? 'low' : severityClass(f.severity)}">${esc(sev)}</span>` : ''}
           ${f.step_index != null ? ` · Step ${esc(Number(f.step_index) + 1)}` : ''}
           ${f.description ? `<br><span style="font-size:10px; color:#555;">${esc(f.description)}</span>` : ''}
         </div>`;

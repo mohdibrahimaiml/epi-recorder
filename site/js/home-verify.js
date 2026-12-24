@@ -1133,6 +1133,9 @@ function decisionsHTML(decisions){
   return h;
 }
 
+// For a command people paste into a terminal: a value from the file only if it is plainly what it should be.
+function plainOr(value,shape,instead){var text=String(value||'').trim();return shape.test(text)?text:instead}
+
 // altered: the seal check failed, so everything here may be forged.
 function storyHTML(story,altered){
   if(!story||!story.total)return'';
@@ -1167,7 +1170,7 @@ function storyHTML(story,altered){
       // A valid signature this page cannot make green: it has no pinned
       // approver list, so it can only say the signer is not trusted HERE.
       var who=a.claimed_name||'an approver';
-      var trust='epi approvers add '+String(a.key||'<their public key>')+" --name '"+who+"' --role approver --fingerprint '"+(a.fingerprint||'')+"'";
+      var trust='epi approvers add '+plainOr(a.key,/^[0-9a-f]{64}$/i,'<their public key>')+" --name '"+plainOr(who,/^[\p{L}\p{N}][\p{L}\p{M}\p{N} @._+-]{0,79}$/u,'<their name>')+"' --role approver --fingerprint '"+plainOr(a.fingerprint,/^[0-9a-f ]+$/i,'<what they read to you>')+"'";
       h+='<div style="margin-top:0.35rem"><strong>SIGNED — APPROVER NOT TRUSTED HERE ('+esc(verb)+' '+esc(what)+').</strong> A signature verifies for the key with fingerprint '+esc(a.fingerprint||'')+'. This browser has no pinned approver list, so it cannot confirm that signer is trusted; it is not shown as approved here. To trust it: <code>'+esc(trust)+'</code> then run <code>epi verify --require-human-approval</code> on your machine.'+claimedName+'</div>';
     }
   }

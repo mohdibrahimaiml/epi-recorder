@@ -933,6 +933,8 @@ def check_decision_release(
             # Enough valid signatures, but the verifier has not pinned the
             # approver key(s). The release is not "unapproved"; the identity
             # check is what is missing. Say so plainly and give the pin step.
+            from epi_core.approvers import name_for_command
+
             report["status"] = "approver_not_pinned"
             unpinned_names = [
                 str(item.get("approver") or "an unknown approver")
@@ -943,7 +945,7 @@ def check_decision_release(
             report["detail"] = (
                 f"approved by {names} - APPROVER NOT PINNED "
                 f"({len(pinned_approvals)}/{effective_required} pinned); pin with: "
-                f"epi approvers add <their-key-file> --name '{unpinned_names[0] if unpinned_names else 'approver'}'"
+                f"epi approvers add <their-key-file> --name '{name_for_command(unpinned_names[0] if unpinned_names else 'approver')}'"
             )
         else:
             report["status"] = "unapproved"

@@ -20,6 +20,7 @@ from epi_core.approvers import (
     APPROVER_ROLE,
     ApproverRegistry,
     _resolve_default_approver_keys_dir,
+    name_for_command,
     normalize_fingerprint,
     reserved_key_reason,
 )
@@ -142,6 +143,7 @@ def _pin_card(
     if card.get("type") == TEAM_CARD_TYPE:
         _pin_team(card, source=source, role=role, fingerprint=fingerprint)
         return
+    shown = escape(name) if name else name_for_command(card.get("name"))
     name = name or str(card.get("name") or "")
     try:
         checked = passkey.validate_card(card)
@@ -157,7 +159,7 @@ def _pin_card(
         console.print(f"  Passkey fingerprint: [bold]{actual}[/bold]")
         console.print(
             f'  If it matches what they read: epi approvers add "{escape(source)}" '
-            f'--name {escape(name)} --fingerprint "{actual}"'
+            f'--name "{shown}" --fingerprint "{actual}"'
         )
         raise typer.Exit(1)
     path = ApproverRegistry().add_passkey(checked, name=name, roles=role)
@@ -301,7 +303,7 @@ def add(
         console.print(f"  Key fingerprint: [bold]{actual_fp}[/bold]")
         console.print(
             "  If it matches what they read: epi approvers add "
-            f'"{escape(source)}" --name {escape(name)} '
+            f'"{escape(source)}" --name "{escape(name)}" '
             f'--fingerprint "{actual_fp}"'
         )
         raise typer.Exit(1)
