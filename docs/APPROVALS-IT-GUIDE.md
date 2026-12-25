@@ -1,6 +1,6 @@
 # EPI Approvals: guide for IT, security and privacy
 
-**Product version:** 4.13.0 of `epi-recorder`, 1.5 of EPI Approvals. The same guide comes with
+**Product version:** 4.13.1 of `epi-recorder`, 1.5 of EPI Approvals. The same guide comes with
 the product. Short answers for a questionnaire, also as a file:
 [epilabs.org/security](https://epilabs.org/security).
 
@@ -103,6 +103,29 @@ down, start the server without the three lines: people then sign in with their d
 - **Two people have to decide** (four eyes, maker-checker): your developer writes `people=2` at that
   action. Two different people then sign, each on their own device. Nobody can sign that rule away
   alone: a permission to act without asking needs two signatures there too.
+
+## If your customers' people sign
+
+You sell software or a service with AI in it, and the people who decide work for your customers? Your
+licence allows that, and they need none of their own. You run EPI Approvals, and **each of your
+customers gets a separate one**, with a folder, an address and an AI key of its own. Never put two
+customers on one server: a question without a name goes to everyone there who decides, whoever stops
+an AI stops it for all and everyone reads why, and one number would mix the cases of both.
+
+In a container it is the same image once more, with another name, volume, port and address:
+
+```bash
+docker run -d --name epi-approvals-lakeside --restart unless-stopped \
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+  --env-file lakeside.env -v epi-approvals-lakeside:/data -p 127.0.0.1:8791:8790 \
+  epi-approvals --team "Lakeside Health Plan" --url https://lakeside.approvals.your-company.com
+```
+
+- Add the same `license.json` to each. Your software takes the address and the key of the customer
+  whose case it is: `ask(..., server=Server(url, key))`.
+- Admins see everything on their server. Whether your customer gets one, or only people who decide, is
+  for the two of you to agree.
+- Every customer has a number of its own for how often the AI is wrong, and signs limits of its own.
 
 ## Stop an AI
 
@@ -240,6 +263,7 @@ and the server is away for a few seconds. To go back, restore the backup into a 
 | Does it say the decision was right? | No. It shows who decided what, on what information. Planted tests measure how well people catch mistakes. |
 | Which rules does it help with? | You choose, and the report shows next to each rule what your own records say: the EU AI Act, California's rules for automated decisions, the guidance of the Reserve Bank of India, Singapore's MAS, the Financial Stability Board and FINRA, and the health insurance laws of Washington and California. It does not decide whether you meet them. |
 | Does it measure our staff? | Yes. Admins see for each person how long they took, which documents they opened and which planted mistakes they caught. Tell people before you start. In some countries the works council has to agree first, in Germany under § 87 (1) no. 6 BetrVG. |
+| May our customers' people sign? | Yes, with [a separate server for each customer](#if-your-customers-people-sign). |
 | What happens when the licence ends? | Every page tells the admin, and it goes on for 14 days. After that no new requests; all records stay readable and can be downloaded. |
 | And if EPI Labs is gone? | It goes on until your licence ends. Your records stay checkable for ever: the checker is open source. |
 | SOC 2 or ISO 27001? | We have neither. Nothing of yours is on our systems, so most vendor questions become questions about your own server. |

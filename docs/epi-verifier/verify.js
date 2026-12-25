@@ -553,6 +553,61 @@ function findBytes(haystack, needle, from) {
     return -1;
 }
 
+// What is in the archive, or in manifest.json, although the seal does not cover it.
+// The same rule as EPIContainer.verify_integrity in epi_core/container.py. An unsigned
+// seal_chain at the top level is ignored there, so it is not reported here.
+var MEMBER_FIELDS = {
+  case_id: 'artifacts/case_id.json',
+  record_kind: 'artifacts/record_kind.json',
+  release: 'release.json',
+  release_ref: 'artifacts/release_ref.json',
+  runtime_components: 'artifacts/release_ref.json',
+  seal_chains: 'artifacts/seal_chains.json'
+};
+// Written after the seal on purpose: approvals, their timestamps, the witness receipt.
+var ADDED_LATER = ['reviews/', 'review_timestamps/', 'artifacts/scitt/'];
+
+function sortedJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(sortedJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).filter(function (key) { return value[key] !== null; }).sort().map(function (key) {
+      return JSON.stringify(key) + ':' + sortedJson(value[key]);
+    }).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+async function epiUnsignedEntries(zip, manifest) {
+  var found = {};
+  var listed = manifest.file_manifest || {};
+  var has = function (name) { return Object.prototype.hasOwnProperty.call(listed, name); };
+  var spec = (String(manifest.spec_version || '').match(/\d+/g) || []).map(Number);
+  // Since 4.2.0 every packer lists these two. The version is inside the signature.
+  var listsAll = spec[0] > 4 || (spec[0] === 4 && spec[1] >= 2);
+  var allowed = ['mimetype', 'manifest.json', 'review.json', 'review_index.json'];
+  if (!listsAll) allowed = allowed.concat(['viewer.html', 'VERIFY.txt']);
+  Object.keys(zip.files).forEach(function (name) {
+    if (has(name) || zip.files[name].dir || allowed.indexOf(name) >= 0) return;
+    if (ADDED_LATER.some(function (folder) { return name.indexOf(folder) === 0; })) return;
+    found[name] = 'Extra file not in manifest';
+  });
+  for (var field in MEMBER_FIELDS) {
+    if (manifest[field] === undefined || manifest[field] === null) continue;
+    var path = MEMBER_FIELDS[field];
+    var member = has(path) ? zip.file(path) : null;
+    var signed;
+    try {
+      signed = member ? JSON.parse(await member.async('string'))[field] : undefined;
+    } catch (_e) {
+      signed = undefined;
+    }
+    if (signed === undefined || sortedJson(signed) !== sortedJson(manifest[field])) {
+      found['manifest.json: ' + field] = 'Not covered by the signature';
+    }
+  }
+  return found;
+}
+
 /**
  * Verify a complete .epi artifact.
  * @param {ArrayBuffer|Uint8Array} epiBytes - Raw .epi file bytes
@@ -592,6 +647,10 @@ export async function verifyEpi(epiBytes) {
             // Verify file hashes
             let integrityOk = true;
             const mismatches = [];
+            for (const [path, why] of Object.entries(await epiUnsignedEntries(zip, manifest))) {
+                integrityOk = false;
+                mismatches.push({ path, why });
+            }
             if (manifest.file_manifest) {
                 for (const [path, expectedHash] of Object.entries(manifest.file_manifest)) {
                     const file = zip.file(path);
@@ -602,6 +661,9 @@ export async function verifyEpi(epiBytes) {
                             integrityOk = false;
                             mismatches.push({ path, expected: expectedHash, actual });
                         }
+                    } else {
+                        integrityOk = false;
+                        mismatches.push({ path, why: 'File missing from archive' });
                     }
                 }
             }

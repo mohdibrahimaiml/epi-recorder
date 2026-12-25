@@ -1,14 +1,23 @@
 {
   "name": "EPI Labs Official Trust Registry",
-  "version": "2026-08-25",
+  "version": "2026-12-25",
   "description": "Public trust anchors for EPI Labs. Maps Ed25519 public keys to verified signer identities. Keys listed here are org-pinned; a valid seal from an unlisted key is NOT claim-ready.",
-  "updated_at": "2026-08-25T00:00:00Z",
+  "updated_at": "2026-12-25T00:00:00Z",
   "registry_url": "https://epilabs.org/.well-known/epi-trust-registry.json",
   "trusted_keys": {
-    "b9c61599ef007f9cb23a527d735dfd9192b9b3f9305a03f598296a7e8943c364": "EPI Labs Official",
     "b856e5c51e5dcdd91d00ac38b8de1b5e2d417d55503aa663eabb6db28ba574ce": "EPI Labs Official Demo"
   },
-  "revoked_keys": [],
+  "revoked_keys": [
+    "b9c61599ef007f9cb23a527d735dfd9192b9b3f9305a03f598296a7e8943c364"
+  ],
+  "revocations": {
+    "b9c61599ef007f9cb23a527d735dfd9192b9b3f9305a03f598296a7e8943c364": {
+      "name": "EPI Labs Official",
+      "revoked_at": "2026-12-25",
+      "reason": "key compromise",
+      "note": "Do not trust any record or attestation signed with this key, whatever date it carries."
+    }
+  },
   "scitt_services": [
     {
       "url": "https://epilabs.org/scitt",

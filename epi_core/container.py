@@ -14,6 +14,7 @@ import html
 import json
 import os
 import posixpath
+import re
 import shutil
 import struct
 import unicodedata
@@ -28,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from epi_core.manifest_members import (
+    MANIFEST_MEMBER_FIELDS,
     load_manifest_members,
     manifest_storage_dict,
     manifest_storage_json,
@@ -121,6 +123,45 @@ _MUTABLE_REVIEW_ARCHIVE_NAMES = {"review.json", "review_index.json"}
 _MUTABLE_APPROVAL_PREFIXES = ("reviews/", "review_timestamps/")
 
 _zip_pack_lock = threading.Lock()
+
+
+# Since 4.2.0 every packer lists these two in file_manifest. In an older file they may be unlisted.
+_LISTED_SINCE_4_2 = ("viewer.html", "VERIFY.txt")
+
+
+def _written_since_4_2(spec_version: object) -> bool:
+    """The version is inside the signature, so nobody can make a new file look old."""
+    numbers = re.findall(r"\d+", str(spec_version or ""))[:2]
+    return tuple(int(n) for n in numbers) >= (4, 2)
+
+
+def _keys_the_model_dropped(stored: object, read: object, path: str = "") -> list[str]:
+    """Names in the stored manifest that are missing once it is read, at any depth.
+
+    The signature covers what was read. A name that got lost on the way is in the
+    file, but nobody signed it.
+    """
+    lost: list[str] = []
+    if isinstance(stored, dict) and isinstance(read, dict):
+        for key, value in stored.items():
+            here = f"{path}.{key}" if path else str(key)
+            if key not in read:
+                lost.append(here)
+            else:
+                lost += _keys_the_model_dropped(value, read[key], here)
+    elif isinstance(stored, list) and isinstance(read, list):
+        for number, (one, other) in enumerate(zip(stored, read, strict=False)):
+            lost += _keys_the_model_dropped(one, other, f"{path}[{number}]")
+    return lost
+
+
+def _without_nulls(value: object) -> object:
+    """A field that is null and one that is not there say the same."""
+    if isinstance(value, dict):
+        return {key: _without_nulls(item) for key, item in value.items() if item is not None}
+    if isinstance(value, list):
+        return [_without_nulls(item) for item in value]
+    return value
 
 
 def _is_mutable_review_archive_name(arc_name: str) -> bool:
@@ -2517,8 +2558,39 @@ class EPIContainer:
             manifest_dict["container_format"] = "legacy-zip"
         # 4.10 format: new signed data lives in normal members listed in
         # file_manifest, not at the manifest top level (4.9.0 compatibility).
+        # A seal_chain at the top level is not signed: use only the member.
+        manifest_dict.pop("seal_chain", None)
         load_manifest_members(epi_path, manifest_dict)
         return ManifestModel(**manifest_dict)
+
+    @staticmethod
+    def _unsigned_manifest_entries(epi_path: Path, manifest: ManifestModel) -> dict[str, str]:
+        """What manifest.json says although the signature does not cover it.
+
+        A few fields live in files of their own (see manifest_members), so the
+        hash leaves them out at the top level. Written there after the seal, they
+        would be read as part of a signed file. `seal_chain` is not reported: some
+        tools copied it there from `sign_manifest`, and `read_manifest` ignores it.
+        """
+        stored = EPIContainer._parse_manifest_json(EPIContainer.read_member_text(epi_path, "manifest.json"))
+        members: dict[str, object] = {}
+        load_manifest_members(epi_path, members)
+        as_read = manifest.model_dump(mode="json")
+        why = "Not covered by the signature"
+        found = {
+            f"manifest.json: {field}": why
+            for field in sorted(MANIFEST_MEMBER_FIELDS - {"seal_chain"})
+            if stored.get(field) is not None
+            and (
+                field not in members
+                or _without_nulls(stored[field])
+                not in (_without_nulls(members[field]), _without_nulls(as_read[field]))
+            )
+        }
+        rest = {key: value for key, value in stored.items() if key not in MANIFEST_MEMBER_FIELDS}
+        for name in _keys_the_model_dropped(rest, as_read):
+            found[f"manifest.json: {name}"] = why
+        return found
 
     @staticmethod
     def verify_integrity(epi_path: Path) -> tuple[bool, dict[str, str]]:
@@ -2533,7 +2605,8 @@ class EPIContainer:
             # callers keying on the (ok, mismatches) contract must see
             # (False, {"__container__": reason}), never a raise.
             return False, {"__container__": str(exc)}
-        mismatches: dict[str, str] = {}
+        mismatches: dict[str, str] = EPIContainer._unsigned_manifest_entries(epi_path, manifest)
+        strict_names = _LISTED_SINCE_4_2 if _written_since_4_2(manifest.spec_version) else ()
         # Envelope header vs manifest cross-check (UUID/timestamp transplant detection)
         try:
             fmt = EPIContainer.detect_container_format(epi_path)
@@ -2572,17 +2645,15 @@ class EPIContainer:
                     )
 
             # Check for extra files not listed in file_manifest (injection detection).
-            # VERIFY.txt is exempt when missing from file_manifest for backward
-            # compatibility with artifacts from earlier releases.
+            # viewer.html and VERIFY.txt are exempt when missing from file_manifest
+            # only in artifacts from before 4.2.0, which did not list them.
             # Mutable review files are also exempt (they are added after signing).
             for file_path in temp_path.rglob("*"):
                 if file_path.is_file():
                     rel_path = str(file_path.relative_to(temp_path)).replace("\\", "/")
-                    if rel_path in _RESERVED_ROOT_ARCHIVE_NAMES:
+                    if rel_path in _RESERVED_ROOT_ARCHIVE_NAMES and rel_path not in strict_names:
                         continue
                     if _is_mutable_review_archive_name(rel_path):
-                        continue
-                    if rel_path == "VERIFY.txt" and "VERIFY.txt" not in manifest.file_manifest:
                         continue
                     # SCITT artifacts are verified cryptographically via receipt
                     if rel_path.startswith("artifacts/scitt/"):

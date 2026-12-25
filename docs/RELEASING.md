@@ -1,5 +1,21 @@
 # Releasing epi-recorder
 
+**4.13.1 status (25 Dec 2026): published.** Security release: a
+field or a viewer that nobody signed no longer passes inside a signed file (#491),
+and the key "EPI Labs Official" is revoked (#489). **Affected: 4.0.2 to 4.13.0**,
+checked by running the attack against the published wheels. Tag `v4.13.1` on
+`c67d6b19`, created by **Cut release** (not signed with the maintainer key);
+`epi-recorder` 4.13.1 (both provenance endpoints return 200) and
+`epi-recorder-mcp` 4.13.1 are on PyPI through Trusted Publishing, and the
+published wheel holds exactly the files that were tested. The SBOM and
+`epi-recorder-mcp-4.13.1.mcpb` are attached, and the MCP Registry lists 4.13.1
+as latest with a bundle SHA-256 that matches the release asset. The user journey
+passed against PyPI 4.13.1 (`install=pypi`) on Ubuntu, Windows and macOS; the
+first run, a minute after the upload, got the old package list on two of them,
+and the failed jobs passed when run again. The Windows installer
+`epi-setup-4.13.1.exe` is attached with `SHA256SUMS.txt` and the Sigstore
+bundles of both. `epi-enterprise` 1.5.2 works with it unchanged.
+
 **4.13.0 status (24 Dec 2026): published.** Checks approvals signed on a phone
 or laptop and what an AI did alone under a signed permission. Asking people for
 their approval moves to EPI Approvals, in the licensed `epi-enterprise` 1.4,

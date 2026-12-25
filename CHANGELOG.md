@@ -4,6 +4,29 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.1] - 2026-12-25
+
+A security release. `epi verify` now fails a signed file that got a field or a viewer page that nobody signed. It also revokes an old EPI Labs key. Everyone who checks files from other people should update.
+
+
+### Security
+
+- The key "EPI Labs Official" (`b9c61599…43c364`) is revoked. It is out of `did:web:epilabs.org`
+  and on the revoked list of the public registry. No record in this repository was signed with it.
+  If you ever trusted it: `epi keys revoke`, and `epi keys registry sync` for a saved copy of the
+  registry. The old verify portal signs nothing with a revoked key.
+- **A file or a field that nobody signed no longer passes inside a signed file.** The signature
+  never covered them, but `epi verify` and [epilabs.org/verify](https://epilabs.org/verify/) did
+  not say so. Now these fail as changed after sealing: a `viewer.html` or `VERIFY.txt` added to a
+  file from 4.2.0 or later that does not list it; `case_id`, `record_kind`, `runtime_components`
+  or `seal_chains` written at the top level of `manifest.json` with a value the signed files do not
+  hold; and an unknown field inside `policy`. An unsigned `seal_chain` there is ignored, because
+  `epi scitt register` with a second key used to leave one. It no longer does.
+  The shared browser verifier also reports every other unlisted file. What was signed was never
+  affected: a changed step, decision or approval failed before, too. No file that EPI itself wrote
+  changes its result. **Affected: 4.0.2 to 4.13.0**, checked by running the attack against every one
+  of these versions that is on PyPI.
+
 ### Added
 
 - `epi verify --witness-log` also checks what the AI did alone. An action the witness first

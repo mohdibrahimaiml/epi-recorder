@@ -20,6 +20,10 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Real files list their viewer, too.
+VIEWER = b"<html></html>"
+
+
 def _make_epi(tmp_path: Path, *, signed: bool = False, invalid_signature: bool = False) -> Path:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -28,7 +32,7 @@ def _make_epi(tmp_path: Path, *, signed: bool = False, invalid_signature: bool =
         workflow_id=uuid4(),
         created_at=utc_now(),
         cli_command="python demo.py",
-        file_manifest={"steps.jsonl": _sha256(steps)},
+        file_manifest={"steps.jsonl": _sha256(steps), "viewer.html": _sha256(VIEWER)},
     )
     if signed:
         key = Ed25519PrivateKey.generate()
@@ -47,7 +51,7 @@ def _make_epi(tmp_path: Path, *, signed: bool = False, invalid_signature: bool =
         archive.writestr("mimetype", "application/vnd.epi+zip")
         archive.writestr("manifest.json", manifest.model_dump_json())
         archive.writestr("steps.jsonl", steps)
-        archive.writestr("viewer.html", "<html></html>")
+        archive.writestr("viewer.html", VIEWER)
     return artifact
 
 

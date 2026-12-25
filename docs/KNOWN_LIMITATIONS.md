@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.13.0**.
-Published on PyPI: **4.13.0** (24 Dec 2026, UTC).
+Current release line: **4.13.1**.
+Published on PyPI: **4.13.1** (25 Dec 2026, UTC).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -324,9 +324,9 @@ display-layer edit fails even when the header copy is recomputed.
 **Legacy envelope-v2 artifacts** whose signed `file_manifest` includes
 `viewer.html` are covered by the same check, even when their
 `reserved_tail[0:32]` is all-zero, so their outer display layer is **not
-forgeable**. Artifacts whose manifest predates the `viewer.html` entry have no
+forgeable**. Artifacts from before 4.2.0, whose manifest predates the `viewer.html` entry, have no
 signed binding for the display layer; the verifier says so rather than
-claiming coverage. The earlier blanket claim that *all* legacy artifacts left
+claiming coverage. In a newer artifact, an unlisted `viewer.html` or `VERIFY.txt` fails. The earlier blanket claim that *all* legacy artifacts left
 the display HTML unsealed is too broad in one direction and too narrow in the
 other — the manifest entry is what decides.
 
@@ -363,7 +363,7 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.13.0**, published on PyPI on 24 December 2026 (UTC)
+Current release line: **4.13.1**, published on PyPI on 25 December 2026 (UTC)
 through **Trusted Publishing**. Both files carry **PEP 740 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
 (HTTP 200). The `v4.11.0` tag was created by the Cut release workflow and is
@@ -665,6 +665,7 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
+2026-12-25 — a field or a viewer that nobody signed no longer passes inside a signed file (4.13.1). `epi verify` in versions from 4.0.2 to 4.13.0 did not report it.
 2026-12-24 — text inside a file can no longer change what the viewer page shows, and the page runs no script but its own (4.13.0). `epi view` before 4.13.0 has this weakness; `epi verify` does not.
 2026-12-24 — approvals signed on a phone or laptop, and signed permissions, are checked offline (4.13.0). Asking for an approval is EPI Approvals, in the licensed package.
 2026-12-24 — approvals count only for their signer and for the action the person saw (4.12.13). Versions 4.10.0 to 4.12.12 could show an approval that was not one.
