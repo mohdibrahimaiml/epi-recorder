@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/ai-autonomy-calculator">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many approvals does an AI agent need before it can work alone?", "acceptedAnswer": {"@type": "Answer", "text": "59 checked decisions in a row without a mistake for “wrong at most 1 in 20”, 299 for 1 in 100, and 2,995 for 1 in 1,000, each 95% sure. That is true if the reviewers catch every mistake. If they catch half, you need about twice as many."}}, {"@type": "Question", "name": "Is a 98% approval rate enough?", "acceptedAnswer": {"@type": "Answer", "text": "No. It shows how often people said yes, not how often the AI was right. You also need to know how many mistakes these people would have caught."}}, {"@type": "Question", "name": "Why “at most”, and not an average?", "acceptedAnswer": {"@type": "Answer", "text": "Because few decisions can look good by luck. After 10 good decisions the AI may still be wrong 1 time in 4. The limit gets smaller with each decision you check."}}, {"@type": "Question", "name": "How is it worked out?", "acceptedAnswer": {"@type": "Answer", "text": "With exact binomial limits (Clopper-Pearson). The highest share of wrong decisions that fits what people found, divided by the lowest share of mistakes that fits what they caught. Each of the two is 97.5% sure, so both together are 95% sure. The table uses 95% on the first number alone, because there the second one is given."}}, {"@type": "Question", "name": "When is the number wrong?", "acceptedAnswer": {"@type": "Answer", "text": "When new cases are unlike the old ones, when planted mistakes are easier to see than real ones, or when the AI was changed. That is why a person keeps checking a part of the decisions."}}, {"@type": "Question", "name": "Does a law tell me how many I need?", "acceptedAnswer": {"@type": "Answer", "text": "We know of none that names a number. Some laws want a person for certain decisions, whatever the number says. Where that is so"}}]}</script>
 </head>
 <body>
@@ -289,8 +289,8 @@
               <p class="ap-note">14 days in full, on your own server. No card and no call. After that $500 a month for your whole company.</p>
             </div>
             <div class="ap-phones">
-              <img src="/assets/approvals/trust-number.webp" width="780" height="1688" loading="lazy" alt="The Trust page of EPI Approvals on a phone. Refund a lost parcel: at most 1 in 29 of these is wrong. That is 95% sure. People changed or refused 1 of 240, and saw 18 of 20 planted mistakes.">
-              <img src="/assets/approvals/trust-sign.webp" width="780" height="1688" loading="lazy" alt="The risk manager&rsquo;s phone: Let refund-agent do Refund a lost parcel alone, inside these limits? With the numbers and what a whole day of mistakes would cost.">
+              <img src="/assets/approvals/trust-number.webp?v=2" width="780" height="1688" loading="lazy" alt="The Trust page of EPI Approvals on a phone. Refund a lost parcel: at most 1 in 29 of these is wrong. That is 95% sure. People changed or refused 1 of 240, and saw 18 of 20 planted mistakes.">
+              <img src="/assets/approvals/trust-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The risk manager&rsquo;s phone: Let refund-agent do Refund a lost parcel alone, inside these limits? With the numbers and what a whole day of mistakes would cost.">
             </div>
           </div>
         </section>
@@ -423,6 +423,6 @@
 
   <script src="/js/autonomy.js"></script>
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

@@ -56,12 +56,12 @@ def test_viewer_loads_offline_and_shows_decision_evidence_policy_and_trust(
 
     # Use case-insensitive check to handle CSS text-transform (uppercase) in the viewer.
     body_lower = body.lower()
-    assert "official_forensic_record" in body_lower
-    assert "chronological_evidence_log" in body_lower
-    assert "evidence" in body_lower
+    assert "epi record" in body_lower
+    assert "what happened" in body_lower
+    assert "is it unchanged" in body_lower
     assert "policy" in body_lower
     assert "review" in body_lower
-    assert "verified by epi" in body_lower
+    assert "it does not show that the decision was right" in body_lower
     assert external_requests == []
 
 
@@ -83,5 +83,5 @@ def test_printable_decision_record_html_loads_in_browser(tmp_path: Path, request
         manager.__exit__(None, None, None)
 
     assert "EPI Decision Record".lower() in body.lower()
-    assert "Policy Compliance Summary".lower() in body.lower()
-    assert "Cryptographic Proof and Verification".lower() in body.lower()
+    assert "Automatic checks".lower() in body.lower()
+    assert "Check it yourself".lower() in body.lower()

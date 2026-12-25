@@ -1,10 +1,9 @@
 """The worked claim record is a real page on the site, not a bare artifact.
 
-The artifact itself is a standalone document with its own paper styling — that
-is deliberate, because a carrier attaches it to a claim file. What failed was
-the entry point: the link used to drop a visitor straight into that document
-with no site navigation and no explanation. These tests hold the wrapper in
-place.
+The artifact is what the product writes for that file, and a carrier attaches
+it to a claim file. What failed once was the entry point: the link dropped a
+visitor straight into that document with no site navigation and no explanation.
+These tests hold the wrapper in place.
 """
 
 from __future__ import annotations
@@ -42,7 +41,7 @@ def test_it_shows_a_preview_and_links_to_the_real_artifact():
     # The site sends X-Frame-Options: DENY, so an iframe would be blocked in
     # production. A real screenshot stands in, and the record opens separately.
     assert "<iframe" not in text
-    assert 'src="/assets/demo/naic-claim-override-preview.jpg"' in text
+    assert 'src="/assets/demo/naic-claim-override-preview.jpg?v=2"' in text
     assert 'href="/assets/demo/naic-claim-override"' in text
     assert "Case Overview" not in text
     assert "Decision and Reasons" not in text
@@ -55,11 +54,11 @@ def test_it_offers_both_outputs():
     assert 'href="/assets/demo/naic-claim-override.epi"' in text
 
 
-def test_it_says_the_data_is_invented_and_explains_the_paper_style():
+def test_it_says_the_data_is_invented_and_which_part_is_the_proof():
     text = _page().lower()
     assert "invented" in text
     assert "not legal advice" in text
-    assert "document, not a web page" in text
+    assert "the page is for reading. the file is the proof." in text
 
 
 def test_the_entry_points_land_here_not_on_the_raw_artifact():

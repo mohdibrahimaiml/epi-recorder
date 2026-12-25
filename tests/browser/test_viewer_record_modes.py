@@ -15,7 +15,6 @@ page cannot verify the file that carries it (see test_viewer_display_honesty).
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -57,10 +56,9 @@ def _read_page(request, html: Path) -> dict:
                 sections: [...document.querySelectorAll('#document-root section[id]')]
                   .filter(shown)
                   .map((s) => [s.id, s.querySelector('.section-label')?.innerText || '']),
-                nav: [...document.querySelectorAll('a[href^="#"]')]
+                nav: [...document.querySelectorAll('#forensic-index a[href^="#"]')]
                   .filter(shown)
-                  .map((a) => a.innerText.trim())
-                  .filter((t) => /^§\\d/.test(t)),
+                  .map((a) => a.getAttribute('href').slice(1)),
                 scope: document.getElementById('diag-scope')?.innerText || '',
                 trace: document.getElementById('evidence-trace')?.innerText || '',
                 badges: [...document.querySelectorAll('.ev-fidelity')].map((b) => b.innerText),
@@ -77,11 +75,9 @@ def _read_page(request, html: Path) -> dict:
     return info
 
 
-def _assert_sections_numbered_in_order(info: dict) -> None:
-    numbers = [re.match(r"\s*(\d+)\.0", label).group(1) for _, label in info["sections"]]
-    assert numbers == [str(i) for i in range(1, len(numbers) + 1)], info["sections"]
-    nav = [re.match(r"§(\d+)", n).group(1) for n in info["nav"]]
-    assert nav == [str(i) for i in range(len(nav))], info["nav"]
+def _assert_contents_list_the_shown_sections(info: dict) -> None:
+    assert all(label.strip() for _, label in info["sections"]), info["sections"]
+    assert info["nav"] == ["doc-header"] + [sid for sid, _ in info["sections"]], info["nav"]
 
 
 def _assert_not_green(info: dict) -> None:
@@ -115,14 +111,14 @@ def test_connector_sealed_record_reads_as_what_it_is(tmp_path, request, monkeypa
 
     assert info["errors"] == []
     _assert_not_green(info)
-    assert "SEALED_RECORD" in info["label"].upper(), info["label"]
+    assert "SEALED RECORD" in info["label"].upper(), info["label"]
     assert "SUPPLIED BY THE CALLER" in info["label"].upper(), info["label"]
     assert "FORENSIC" not in info["label"].upper(), info["label"]
 
     ids = [sid for sid, _ in info["sections"]]
     assert "verdict-section" not in ids and "attestation-section" not in ids, ids
     assert "evidence-trace" in ids and "integrity-status" in ids, ids
-    _assert_sections_numbered_in_order(info)
+    _assert_contents_list_the_shown_sections(info)
 
     assert info["scope"].strip().upper() == "CALLER-PROVIDED", info["scope"]
 
@@ -148,10 +144,10 @@ def test_recorder_record_keeps_its_verdict_and_sign_off(tmp_path, request):
 
     assert info["errors"] == []
     _assert_not_green(info)
-    assert "SEALED_RECORD" not in info["label"].upper(), info["label"]
+    assert "SEALED RECORD" not in info["label"].upper(), info["label"]
     ids = [sid for sid, _ in info["sections"]]
     assert "verdict-section" in ids and "attestation-section" in ids, ids
-    _assert_sections_numbered_in_order(info)
+    _assert_contents_list_the_shown_sections(info)
     assert info["scope"].strip().upper() != "CALLER-PROVIDED", info["scope"]
     assert "+-" not in info["trace"]
 

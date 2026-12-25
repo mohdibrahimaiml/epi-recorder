@@ -11,7 +11,7 @@
   <meta property="og:url" content="https://epilabs.org/checklist/">
   <meta name="theme-color" content="#0D1117">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <style>
     .cl-block { padding-left: 1.5rem; padding-right: 1.5rem; }
     @media (min-width: 40rem) { .cl-block { padding-left: 2.5rem; padding-right: 2.5rem; } }
@@ -256,19 +256,19 @@
         <div class="cl-block" style="margin-top:3.5rem;max-width:50rem">
           <span class="z-eyebrow">How to score</span>
           <h2 class="z-h2" style="margin-top:1rem">One point per question answered from the record.</h2>
-          <div style="overflow-x:auto;margin-top:1.75rem">
-            <table style="width:100%;min-width:34rem;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="Score / What it means">
+            <table class="z-table">
               <thead>
-                <tr style="text-align:left;border-bottom:1px solid var(--line)">
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:22%">Score</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">What it means</th>
+                <tr>
+                  <th scope="col">Score</th>
+                  <th scope="col">What it means</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">12–14</strong></td><td style="padding:0.7rem 0.6rem">A decision record a carrier can rely on.</td></tr>
-                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">8–11</strong></td><td style="padding:0.7rem 0.6rem">Close. Reasons, review or timing are incomplete.</td></tr>
-                <tr style="border-bottom:1px solid var(--line)"><td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">4–7</strong></td><td style="padding:0.7rem 0.6rem">Observability data. You can debug it; a carrier cannot read it.</td></tr>
-                <tr><td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">0–3</strong></td><td style="padding:0.7rem 0.6rem">Logs. The decision has to be reconstructed after the fact.</td></tr>
+                <tr><td><strong style="color:var(--text)">12–14</strong></td><td data-label="What it means">A decision record a carrier can rely on.</td></tr>
+                <tr><td><strong style="color:var(--text)">8–11</strong></td><td data-label="What it means">Close. Reasons, review or timing are incomplete.</td></tr>
+                <tr><td><strong style="color:var(--text)">4–7</strong></td><td data-label="What it means">Observability data. You can debug it; a carrier cannot read it.</td></tr>
+                <tr><td><strong style="color:var(--text)">0–3</strong></td><td data-label="What it means">Logs. The decision has to be reconstructed after the fact.</td></tr>
               </tbody>
             </table>
           </div>
@@ -406,6 +406,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

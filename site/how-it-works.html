@@ -11,7 +11,7 @@
   <meta property="og:type" content="article">
   <link rel="canonical" href="https://epilabs.org/how-it-works">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Architecture and How EPI Works","url":"https://epilabs.org/how-it-works","description":"How EPI captures AI agent runs into hash-chained, Ed25519-signed .epi artifacts verifiable offline.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
   <meta property="og:image" content="https://epilabs.org/assets/og/records.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -226,7 +226,7 @@ with record("claim.epi", goal="underwrite"):
           </div>
 
           <div class="z-tri-card">
-            <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-capture)">02 · Proxy &amp; Test Adapters</div>
+            <div class="z-tri-card__step" style="margin-top:0">02 · Proxy &amp; Test Adapters</div>
             <h2 class="z-h3-card" style="margin-top:0.5rem">9 Stack Integrations</h2>
             <p class="z-body" style="margin-top:0.75rem">
               <strong>OpenAI</strong> (<code style="font-family:var(--font-mono)">wrap_openai</code>) · <strong>Anthropic</strong> (<code style="font-family:var(--font-mono)">wrap_anthropic</code>) · <strong>LangChain</strong> (<code style="font-family:var(--font-mono)">EpiCallbackHandler</code>) · <strong>pytest</strong> (<code style="font-family:var(--font-mono)">pytest --epi</code>) · <strong>Microsoft AGT</strong> (<code style="font-family:var(--font-mono)">epi import agt</code>). With Enterprise: <strong>LangGraph</strong>, <strong>LiteLLM</strong> (<code style="font-family:var(--font-mono)">EPICallback</code>), <strong>OpenTelemetry</strong> (<code style="font-family:var(--font-mono)">EPISpanExporter</code>) and the <strong>EPI Gateway</strong> (<code style="font-family:var(--font-mono)">epi gateway serve</code>).
@@ -234,7 +234,7 @@ with record("claim.epi", goal="underwrite"):
           </div>
 
           <div class="z-tri-card" id="policy">
-            <div class="z-tri-card__step" style="margin-top:0;color:var(--acc-policy)">03 · Deterministic Policy</div>
+            <div class="z-tri-card__step" style="margin-top:0">03 · Deterministic Policy</div>
             <h2 class="z-h3-card" style="margin-top:0.5rem">Rulebook &amp; Fault Analyzer</h2>
             <p class="z-body" style="margin-top:0.75rem">
               Create <code style="font-family:var(--font-mono)">epi_policy.json</code> via <code style="font-family:var(--font-mono)">epi policy init</code>. With <code style="font-family:var(--font-mono)">EPI_ENFORCE=1</code> or <code style="font-family:var(--font-mono)">--policy strict</code>, policy loading fails closed and records <code style="font-family:var(--font-mono)">policy_load_status</code> directly in the signed manifest.
@@ -357,6 +357,6 @@ with record("claim.epi", goal="underwrite"):
 
   <script src="/js/auth-ui.js"></script>
   <script src="/js/site-version.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

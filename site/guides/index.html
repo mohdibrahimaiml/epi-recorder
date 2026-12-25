@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/guides/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -217,7 +217,7 @@
 
         <section class="ap-part" aria-labelledby="engineers">
           <h2 id="engineers" class="z-h2">For engineers and vendors</h2>
-          <div class="ap-grid ap-grid--three" style="margin-top:2rem">
+          <div class="ap-grid" style="margin-top:2rem;grid-template-columns:repeat(auto-fit,minmax(min(26rem,100%),1fr))">
             <a class="ap-card ap-card--link" href="/guides/pytest-ai-agents/"><div class="ap-card__who">Testing</div><h3 class="z-h3-card">Test an AI agent with pytest</h3><p class="z-body">Each failed run becomes a file with the prompts, the tools and the answers.</p></a>
             <a class="ap-card ap-card--link" href="/ai-agents"><div class="ap-card__who">Payments</div><h3 class="z-h3-card">Try to break a signed payment</h3><p class="z-body">Ten attacks on one file, as a short script. Nine are caught, and the page says which one is not.</p></a>
             <a class="ap-card ap-card--link" href="/guides/dora/"><div class="ap-card__who">Banks</div><h3 class="z-h3-card">DORA for AI vendors of EU banks</h3><p class="z-body">What a bank asks its AI vendor for, and how to answer with a signed record.</p></a>
@@ -349,6 +349,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

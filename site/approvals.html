@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://epilabs.org/approvals">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <meta property="og:image" content="https://epilabs.org/assets/og/epi-approvals.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">
@@ -215,8 +215,8 @@
           </div>
           <div class="z-blur-in z-blur-in--d2">
             <div class="ap-phones">
-              <img src="/assets/approvals/trust-number.webp" width="780" height="1688" alt="The Trust page on a phone. Refund a lost parcel: at most 1 in 29 of these is wrong. That is 95% sure. People changed or refused 1 of 240, and saw 18 of 20 planted mistakes. Time people spent: 2 hours 57 minutes. Below: Let it act alone, inside limits.">
-              <img src="/assets/approvals/trust-sign.webp" width="780" height="1688" alt="The risk manager&rsquo;s phone: Let refund-agent do Refund a lost parcel alone, inside these limits? No person will see most of these before they happen. The numbers, and what a whole day of mistakes would cost: 12,000. Buttons: Say no, Approve.">
+              <img src="/assets/approvals/trust-number.webp?v=2" width="780" height="1688" alt="The Trust page on a phone. Refund a lost parcel: at most 1 in 29 of these is wrong. That is 95% sure. People changed or refused 1 of 240, and saw 18 of 20 planted mistakes. Time people spent: 2 hours 57 minutes. Below: Let it act alone, inside limits.">
+              <img src="/assets/approvals/trust-sign.webp?v=2" width="780" height="1688" alt="The risk manager&rsquo;s phone: Let refund-agent do Refund a lost parcel alone, inside these limits? No person will see most of these before they happen. The numbers, and what a whole day of mistakes would cost: 12,000. Buttons: Say no, Approve.">
             </div>
             <p class="ap-note">Real screens, made-up company. Tom decided 240 refunds and corrected one. Tom also caught 18 of 20 planted mistakes. On the right, the risk manager signs the limits.</p>
           </div>
@@ -225,7 +225,7 @@
         <section class="ap-part" aria-labelledby="ap-real">
           <h2 id="ap-real" class="z-h2">98 of 100 approved. Is the AI good, or are your people tired?</h2>
           <p class="z-body" style="margin-top:1rem;max-width:46rem">An approve button cannot tell you. So you plant a mistake now and then: a copy of a real request with one wrong value. It looks like any other, and nothing in it is ever carried out. Whoever catches it is really looking. If nobody does, their yes says nothing about the AI, and the page tells you so.</p>
-          <div class="ap-shot" style="margin-top:1.75rem;max-width:62rem"><picture><source media="(max-width: 47.99rem)" srcset="/assets/approvals/trust-table-phone.webp" width="780" height="1941"><img src="/assets/approvals/trust-table.webp" width="2200" height="1820" loading="lazy" alt="How far you can trust your AI. Refund a lost parcel: wrong at most 1 in 29, allowed alone until 23 March 2027. Reject an applicant: not known yet, 0 of 6 planted mistakes seen. Decline a claim: 1 in 3. Below, the reviewers: Tom Becker caught 18 of 20 planted mistakes and takes 42 seconds. Mei Lin approved all 118 decisions without a change, in 2 seconds each, and approved 6 of 6 planted mistakes."></picture></div>
+          <div class="ap-shot" style="margin-top:1.75rem;max-width:62rem"><picture><source media="(max-width: 47.99rem)" srcset="/assets/approvals/trust-table-phone.webp?v=2" width="780" height="1941"><img src="/assets/approvals/trust-table.webp?v=2" width="2200" height="1820" loading="lazy" alt="How far you can trust your AI. Refund a lost parcel: wrong at most 1 in 29, allowed alone until 23 March 2027. Reject an applicant: not known yet, 0 of 6 planted mistakes seen. Decline a claim: 1 in 3. Below, the reviewers: Tom Becker caught 18 of 20 planted mistakes and takes 42 seconds. Mei Lin approved all 118 decisions without a change, in 2 seconds each, and approved 6 of 6 planted mistakes."></picture></div>
           <p class="ap-note">Made-up company. Refunds have a good number, so they may run alone, inside limits. The claims AI is corrected too often. And nobody knows how good the AI for applicants is: its reviewer approved all 118 in two seconds each, and all 6 planted mistakes too.</p>
           <p class="ap-more"><a href="/human-in-the-loop-test">Would you catch them? Test yourself in two minutes &rarr;</a></p>
         </section>
@@ -260,8 +260,8 @@
               <p class="z-body" style="margin-top:1rem">When it matters, ask for two signatures, every document opened, a minimum time, or a written reason.</p>
             </div>
             <div class="ap-phones">
-              <img src="/assets/approvals/phone-ask.webp" width="780" height="1688" loading="lazy" alt="A phone page: support-bot asks to refund Ana Ruiz for a lost parcel. The AI says to refund the full amount. The amount is corrected to 160. The document Parcel tracking is marked opened. Buttons: Say no, Approve with changes.">
-              <img src="/assets/approvals/phone-sign.webp" width="780" height="1688" loading="lazy" alt="The same phone: Approve with these changes? Amount 480 crossed out, 160. Why: two of the three items arrived, so refund one. Button: Sign with Face ID, fingerprint or PIN.">
+              <img src="/assets/approvals/phone-ask.webp?v=2" width="780" height="1688" loading="lazy" alt="A phone page: support-bot asks to refund Ana Ruiz for a lost parcel. The AI says to refund the full amount. The amount is corrected to 160. The document Parcel tracking is marked opened. Buttons: Say no, Approve with changes.">
+              <img src="/assets/approvals/phone-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approve with these changes? Amount 480 crossed out, 160. Why: two of the three items arrived, so refund one. Button: Sign with Face ID, fingerprint or PIN.">
             </div>
           </div>
         </section>
@@ -498,6 +498,6 @@ def refund(order_id, amount):
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

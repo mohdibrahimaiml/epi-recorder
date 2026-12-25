@@ -15,7 +15,7 @@
   <meta name="twitter:description" content="Editable AI logs vs. Ed25519-sealed .epi decision records: test both live in your browser.">
   <link rel="canonical" href="https://epilabs.org/forge-a-log/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Forge Any AI Log vs .epi Tamper Demo","url":"https://epilabs.org/forge-a-log/","applicationCategory":"SecurityApplication","operatingSystem":"Any","description":"Client-side demonstration comparing mutable AI JSON logs with Ed25519-signed .epi decision records verified via WebCrypto.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
@@ -192,7 +192,7 @@
         <span class="z-eyebrow">Interactive Proof</span>
         <h1 class="z-h1" style="margin-top:1rem">Forge an AI audit log in 3 seconds. Then try a <code class="k">.epi</code> file.</h1>
         <p class="z-body" style="margin-top:1.25rem;max-width:42rem">
-          Most AI observability exports are plain JSON, CSV, or PDF files generated from a database the vendor controls. Try rewriting a \$18,400 claim decision below—then watch what happens when you make the exact same edit inside a real signed <code class="k">.epi</code> file.
+          Most AI observability exports are plain JSON, CSV, or PDF files generated from a database the vendor controls. Try rewriting a $18,400 claim decision below—then watch what happens when you make the exact same edit inside a real signed <code class="k">.epi</code> file.
         </p>
       </header>
 
@@ -223,7 +223,7 @@
                   <input id="forgeReviewer" type="text" value="claims-auto-router" style="width:100%;margin-top:0.25rem;padding:0.5rem;background:var(--background);color:var(--foreground);border:1px solid var(--border-grid);font-family:var(--font-mono);font-size:0.82rem">
                 </label>
                 <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.4rem">
-                  <button type="button" id="btnPresetApprove" class="z-btn-primary">Forge to APPROVE (\$18,400)</button>
+                  <button type="button" id="btnPresetApprove" class="z-btn-primary">Forge to APPROVE ($18,400)</button>
                   <button type="button" id="btnPresetReset" class="z-btn-ghost">Reset</button>
                   <button type="button" id="btnDownloadFake" class="z-btn-ghost">Download Forged JSON</button>
                 </div>
@@ -388,6 +388,6 @@
   <script src="/js/epi-verify-core.js?v=40"></script>
   <script src="/js/forge-demo.js"></script>
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

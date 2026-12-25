@@ -1,6 +1,6 @@
 // EPI Verifier service worker — enables fully offline .epi verification at /verify/.
 // All precached dependencies are locally vendored; no third-party CDN required.
-const CACHE_NAME = 'epi-verifier-v9';
+const CACHE_NAME = 'epi-verifier-v10';
 const ASSETS = [
     './',
     './verify/',
@@ -10,7 +10,7 @@ const ASSETS = [
     './js/epi-verify-core.js?v=40',
     './js/jszip.min.js?v=32',
     './css/meridian.css?v=2',
-    './assets/logo.svg'
+    './assets/epi-app-icon.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -29,17 +29,17 @@
 
 <!-- ── Sidebar Navigation ────────────────────────────── -->
 <nav id="forensic-index">
-  <div class="index-title">Audit_Index <button id="nav-close" aria-label="Close navigation">✕</button></div>
-  <a href="#doc-header">§0 Summary</a>
-  <a href="#integrity-status">§1 Integrity</a>
-  <a href="#case-context" id="nav-context" class="hidden">§2 Context</a>
-  <a href="#decisions-section" id="nav-decisions" class="hidden">§3 Decisions</a>
-  <a href="#verdict-section">§3 Verdict</a>
-  <a href="#evidence-trace">§4 Evidence</a>
-  <a href="#governance-basis" id="nav-governance" class="hidden">§5 Governance</a>
-  <a href="#analysis-section" id="nav-analysis" class="hidden">§6 Analysis</a>
-  <a href="#attestation-section">§7 Attestation</a>
-  <a href="#appendix-section">§8 Appendix</a>
+  <div class="index-title">Contents <button id="nav-close" aria-label="Close navigation">✕</button></div>
+  <a href="#doc-header">Summary</a>
+  <a href="#integrity-status">Is it unchanged?</a>
+  <a href="#case-context" id="nav-context" class="hidden">The case</a>
+  <a href="#decisions-section" id="nav-decisions" class="hidden">Reviewed by people</a>
+  <a href="#verdict-section">The decision</a>
+  <a href="#evidence-trace">What happened</a>
+  <a href="#governance-basis" id="nav-governance" class="hidden">Rules</a>
+  <a href="#analysis-section" id="nav-analysis" class="hidden">Analysis</a>
+  <a href="#attestation-section">Sign-off</a>
+  <a href="#appendix-section">Technical details</a>
 </nav>
 
 <!-- ── Main Document ─────────────────────────────────── -->
@@ -47,12 +47,12 @@
 
   <!-- § 0 — Document Header -->
   <header id="doc-header">
-    <div class="doc-label">Official_Forensic_Record · EPI Artifact Viewer __EPI_VERSION__</div>
+    <div class="doc-label">EPI record · viewer __EPI_VERSION__</div>
     <h1 id="header-title">Loading...</h1>
     <div id="header-uuid" class="header-uuid"></div>
     <div class="meta-grid">
       <div class="meta-item">
-        <div class="meta-key">Created_At</div>
+        <div class="meta-key">Recorded</div>
         <div id="meta-created" class="meta-val">—</div>
       </div>
       <div class="meta-item">
@@ -60,11 +60,11 @@
         <div id="meta-container" class="meta-val">—</div>
       </div>
       <div class="meta-item">
-        <div class="meta-key">Spec_Version (envelope)</div>
+        <div class="meta-key">File format</div>
         <div id="meta-spec" class="meta-val">—</div>
       </div>
       <div class="meta-item">
-        <div class="meta-key">Producer_Version (sealed by)</div>
+        <div class="meta-key">Sealed with</div>
         <div id="meta-producer" class="meta-val">—</div>
       </div>
       <div class="meta-item">
@@ -77,7 +77,7 @@
 
   <!-- § 1 — Trust & Integrity -->
   <section id="integrity-status">
-    <div class="section-label">1.0 Trust_&amp;_Integrity_Verification</div>
+    <h2 class="section-label">Is it unchanged, and who sealed it?</h2>
     <div class="status-box">
       <div class="trust-grid">
         <!-- Left: status indicators -->
@@ -93,29 +93,29 @@
             </div>
             <div class="dl-row" style="margin-top:14px;">
               <span class="dl-key">Identity</span>
-              <span id="ind-identity" class="indicator unknown" style="font-size:13px; word-break:break-all;">—</span>
+              <span id="ind-identity" class="indicator unknown" style="font-size:15px; word-break:break-all;">—</span>
             </div>
             <!-- T4-S1: shown by JS when signer is valid but not pinned -->
             <div id="ind-signer-not-confirmed" class="dl-row" style="display:none; margin-top:6px;">
               <span class="dl-key"></span>
-              <span id="ind-signer-not-confirmed-text" style="font-size:11px; color:var(--color-warn, #b45309);"></span>
+              <span id="ind-signer-not-confirmed-text" style="font-size:13px; color:var(--color-warn);"></span>
             </div>
           </div>
         </div>
         <!-- Right: diagnostic matrix -->
         <div>
-          <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:10px;">Diagnostic Matrix</div>
+          <div class="box-title">What was checked</div>
           <div class="diagnostic-matrix">
             <div class="diag-item">
-              <span class="diag-label">File Integrity</span>
+              <span class="diag-label">Files unchanged</span>
               <span id="diag-files" class="diag-status unknown">—</span>
             </div>
             <div class="diag-item">
-              <span class="diag-label">Chain Integrity</span>
+              <span class="diag-label">Order of the steps</span>
               <span id="diag-chain" class="diag-status unknown">—</span>
             </div>
             <div class="diag-item">
-              <span class="diag-label">Call/response pairing</span>
+              <span class="diag-label">Every call has an answer</span>
               <span id="diag-completeness" class="diag-status unknown">—</span>
             </div>
             <div class="diag-item">
@@ -123,8 +123,8 @@
               <span id="diag-scope" class="diag-status unknown">—</span>
             </div>
             <div class="diag-item">
-              <span class="diag-label">Public Key</span>
-              <span id="diag-pubkey" class="diag-status unknown" style="font-size:9px; word-break:break-all;">—</span>
+              <span class="diag-label">Public key</span>
+              <span id="diag-pubkey" class="diag-status unknown" style="font-size:12px; word-break:break-all;">—</span>
             </div>
           </div>
           <div id="verify-cmd-block" class="verify-cmd" title="Click to copy" data-copy-verify>
@@ -135,8 +135,8 @@
         </div>
       </div>
       <!-- Notarization / Timestamp sub-section -->
-      <div id="notarization-block" class="hidden" style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:18px;">
-        <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">RFC 3161 Timestamp &amp; Envelope</div>
+      <div id="notarization-block" class="sub-block hidden">
+        <div class="box-title">Time stamp and envelope</div>
         <div class="diagnostic-matrix">
           <div class="diag-item">
             <span class="diag-label">RFC 3161 TSA</span>
@@ -145,24 +145,24 @@
           <!-- T4-S3: shown when a token is present but this page did not validate it -->
           <div id="diag-ts-note" class="diag-item" style="display:none;">
             <span class="diag-label"></span>
-            <span id="diag-ts-note-text" style="font-size:10px; color:var(--color-warn, #b45309);"></span>
+            <span id="diag-ts-note-text" style="font-size:13px; color:var(--color-warn);"></span>
           </div>
           <!-- T4-S4: shown when timestamp is valid but contents-only -->
           <div id="diag-ts-contents-only" class="diag-item" style="display:none;">
             <span class="diag-label"></span>
-            <span id="diag-ts-contents-only-text" style="font-size:10px; color:var(--color-warn, #b45309);"></span>
+            <span id="diag-ts-contents-only-text" style="font-size:13px; color:var(--color-warn);"></span>
           </div>
           <div class="diag-item">
             <span class="diag-label">Bitcoin (OTS)</span>
             <span id="diag-ots" class="diag-status unknown">—</span>
           </div>
           <div class="diag-item">
-            <span class="diag-label">Envelope UUID</span>
-            <span id="diag-envelope-uuid" class="diag-status unknown" style="font-size:9px; word-break:break-all;">—</span>
+            <span class="diag-label">Envelope ID</span>
+            <span id="diag-envelope-uuid" class="diag-status unknown" style="font-size:12px; word-break:break-all;">—</span>
           </div>
           <div class="diag-item">
-            <span class="diag-label">Payload Hash</span>
-            <span id="diag-payload-hash" class="diag-status unknown" style="font-size:9px; word-break:break-all;">—</span>
+            <span class="diag-label">Payload hash</span>
+            <span id="diag-payload-hash" class="diag-status unknown" style="font-size:12px; word-break:break-all;">—</span>
           </div>
           <!-- T4-S2: SCITT transparency row (hidden unless SCITT data present) -->
           <div id="diag-scitt-row" class="diag-item" style="display:none;">
@@ -172,16 +172,16 @@
           <!-- T4-S2: self-issued caveat (shown when receipt is local) -->
           <div id="diag-scitt-self-issued" class="diag-item" style="display:none;">
             <span class="diag-label"></span>
-            <span id="diag-scitt-self-issued-text" style="font-size:10px; color:var(--color-warn, #b45309);"></span>
+            <span id="diag-scitt-self-issued-text" style="font-size:13px; color:var(--color-warn);"></span>
           </div>
         </div>
       </div>
       <!-- Capture Manifest sub-section (Feature 1: stated scope, not unfalsifiable claims) -->
-      <div id="capture-block" class="hidden" style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:18px;">
-        <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">Capture Manifest (stated scope)</div>
+      <div id="capture-block" class="sub-block hidden">
+        <div class="box-title">What the recorder says it captured</div>
         <div class="diagnostic-matrix">
           <div class="diag-item">
-            <span class="diag-label">Capture Path</span>
+            <span class="diag-label">Capture path</span>
             <span id="diag-capture-path" class="diag-status unknown">—</span>
           </div>
           <div class="diag-item">
@@ -193,7 +193,7 @@
             <span id="diag-capture-downgrade" class="diag-status unknown">—</span>
           </div>
           <div class="diag-item">
-            <span class="diag-label">Known Gaps</span>
+            <span class="diag-label">Known gaps</span>
             <span id="diag-capture-gaps" class="diag-status unknown">—</span>
           </div>
           <div class="diag-item">
@@ -207,7 +207,7 @@
 
   <!-- § 2 — Case Context (hidden if no data) -->
   <section id="case-context" class="hidden">
-    <div class="section-label">2.0 Case_Context</div>
+    <h2 class="section-label">The case</h2>
     <div class="status-box">
       <div id="context-inner"></div>
     </div>
@@ -215,14 +215,14 @@
 
   <!-- Decisions reviewed by people (hidden when the file holds none) -->
   <section id="decisions-section" class="hidden">
-    <div class="section-label">3.0 Decisions_Reviewed_By_People</div>
+    <h2 class="section-label">Decisions reviewed by people</h2>
     <p id="decisions-note" class="dec-note"></p>
     <div id="decisions-list"></div>
   </section>
 
   <!-- § 3 — Verdict / Decision -->
   <section id="verdict-section">
-    <div class="section-label">3.0 Verdict_&amp;_Decision</div>
+    <h2 class="section-label">The decision</h2>
     <div class="verdict-box">
       <div class="verdict-meta">
         <div>
@@ -239,47 +239,47 @@
 
   <!-- § 4 — Evidence Timeline -->
   <section id="evidence-trace">
-    <div class="section-label">4.0 Chronological_Evidence_Log</div>
+    <h2 class="section-label">What happened</h2>
     <div id="evidence-heatmap" class="heatmap-bar"></div>
     <div id="evidence-table" class="evidence-table"></div>
   </section>
 
   <!-- § 5 — Governance (hidden if no policy) -->
   <section id="governance-basis" class="hidden">
-    <div class="section-label">5.0 Governance_Basis_Rulebook</div>
+    <h2 class="section-label">Rules it was checked against</h2>
     <div id="rulebook-content"></div>
   </section>
 
   <!-- § 6 — Analysis (hidden if no analysis) -->
   <section id="analysis-section" class="hidden">
-    <div class="section-label">6.0 Fault_Analysis</div>
+    <h2 class="section-label">Analysis</h2>
     <div id="analysis-content"></div>
   </section>
 
   <!-- § 7 — Human Attestation -->
   <section id="attestation-section">
-    <div class="section-label">7.0 Human_Attestation_&amp;_Sign-Off</div>
-    <div class="status-box" style="border-style:double; border-width:6px;">
+    <h2 class="section-label">Human sign-off</h2>
+    <div class="status-box">
 
       <!-- Display if review already exists -->
       <div id="review-display" class="hidden">
         <div id="review-seal" class="verdict-seal">—</div>
         <div id="review-content" class="review-content"></div>
         <div class="review-meta">
-          <div>Certified By: <strong id="reviewer-name">—</strong></div>
+          <div>By: <strong id="reviewer-name">—</strong></div>
           <div id="review-date">—</div>
         </div>
       </div>
 
       <!-- Form if no review yet -->
       <div id="review-form" class="review-station">
-        <p class="review-instruction">As the designated human auditor, review the evidence above and provide your final attestation verdict.</p>
+        <p class="review-instruction">Read the record above, then write down your decision.</p>
         <div class="form-group">
-          <label>Reviewer Name / Identity</label>
-          <input type="text" id="id-reviewer" placeholder="e.g. Senior Auditor — Jane Smith">
+          <label>Your name</label>
+          <input type="text" id="id-reviewer" placeholder="Jane Smith, senior auditor">
         </div>
         <div class="form-group">
-          <label>Final Attestation Verdict</label>
+          <label>Your decision</label>
           <div class="verdict-buttons">
             <button class="v-btn approve" id="btn-approved">Approve</button>
             <button class="v-btn reject" id="btn-rejected">Reject</button>
@@ -287,10 +287,10 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Audit Notes &amp; Rationale</label>
-          <textarea id="id-notes" placeholder="Describe your findings..."></textarea>
+          <label>Why</label>
+          <textarea id="id-notes" placeholder="What you looked at, and what you found"></textarea>
         </div>
-        <button class="sign-button" id="sign-btn">Save Review Note (not signed)</button>
+        <button class="sign-button" id="sign-btn">Save review note (not signed)</button>
         <div id="sign-status" class="sign-status-msg"></div>
       </div>
 
@@ -299,14 +299,14 @@
 
   <!-- § 8 — Technical Appendix -->
   <section id="appendix-section">
-    <div class="section-label">8.0 Technical_Appendix</div>
+    <h2 class="section-label">Technical details</h2>
     <div class="status-box">
-      <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">Execution Environment</div>
+      <div class="box-title">Where it ran</div>
       <div id="env-block" class="appendix-block">—</div>
 
       <div class="collapsible-toggle" id="manifest-toggle">
         <span class="toggle-arrow">▶</span>
-        Full Manifest (JSON)
+        Full manifest (JSON)
       </div>
       <div class="collapsible-body" id="manifest-body">
         <pre id="manifest-json">—</pre>
@@ -315,7 +315,7 @@
   </section>
 
   <footer>
-Verified by EPI + Create evidence files at epilabs.org + __EPI_VERSION__
+A record shows what was written down and signed. It does not show that the decision was right. EPI __EPI_VERSION__ · epilabs.org
   </footer>
 
 </div><!-- /#document-root -->

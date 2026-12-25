@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/health-insurers">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it make us compliant?", "acceptedAnswer": {"@type": "Answer", "text": "No software does. The laws ask that a qualified person decides, and that you can show it. EPI Approvals gives you the record for the second part, and tests that tell you about the first."}}, {"@type": "Question", "name": "May the AI approve on its own?", "acceptedAnswer": {"@type": "Answer", "text": "In Washington the law says that algorithms “may be used to process and approve prior authorization requests”. Whether yours may do it in your states and under your contracts is a question for your lawyers and your medical director. EPI Approvals can also keep a person on every case."}}, {"@type": "Question", "name": "Does the record show the diagnosis?", "acceptedAnswer": {"@type": "Answer", "text": "It shows what your system sends to the reviewer. Send a case number and the documents they need, and keep the record where your patient data already lives."}}, {"@type": "Question", "name": "What does an auditor or a court get?", "acceptedAnswer": {"@type": "Answer", "text": "One file for each decision. The free checker shows who signed, when, what they opened, and whether anything was changed since. They need no account and no access to your systems."}}, {"@type": "Question", "name": "How do our reviewers sign in?", "acceptedAnswer": {"@type": "Answer", "text": "With your company account, for example Microsoft Entra ID or Okta. Each decision is then signed on their own device."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "The first 14 days are free. Then $500 a month or $5,000 a year for the whole plan, any number of reviewers and decisions. With a contract of your own: Enterprise, from $20,000 a year. All prices"}}]}</script>
 </head>
 <body>
@@ -199,6 +199,26 @@
           </div>
         </div>
 
+        <section class="ap-part" aria-labelledby="doctor">
+          <h2 id="doctor" class="z-h2">What your doctor sees</h2>
+          <p class="z-body ap-lead">A link on their own phone. No app to install, and the denial waits until they have signed.</p>
+          <ol class="ap-steps" tabindex="0" aria-label="The doctor&rsquo;s phone, in three steps">
+            <li>
+              <div><h3 class="z-h3-card">1. The AI may not send it</h3><p class="z-body">It asks the doctor, with its reasons and both documents.</p></div>
+              <img src="/assets/approvals/doctor-ask.webp?v=2" width="780" height="1688" loading="lazy" alt="A phone, Example Health: prior-auth-agent asks about request PA-2026-11873. Deny the lumbar MRI for member MBR-DEMO-0001? The AI says deny: 3 weeks of symptoms, 1 week of physical therapy; the plan asks for 6 weeks of care first; no red-flag finding in the note. Service MRI lumbar spine. The decision can be changed. Buttons: Say no, Approve.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">2. The doctor decides and signs</h3><p class="z-body">With a reason, and with face, fingerprint or PIN.</p></div>
+              <img src="/assets/approvals/doctor-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approve this? Deny the lumbar MRI for member MBR-DEMO-0001. Why: exam normal, no red-flag findings, the criteria are not met today, resubmit after 6 weeks of care or sooner with new symptoms. Button: Sign with Face ID, fingerprint or PIN.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">3. Only now it goes out</h3><p class="z-body">What they opened and how long they had it stays in the file.</p></div>
+              <img src="/assets/approvals/doctor-done.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approved and signed. prior-auth-agent can go on now. Below, the time the request was open, documents opened 2 of 2, the reason and the time of the signature.">
+            </li>
+          </ol>
+          <p class="ap-note">Real screens, invented request. <a href="/health/sample-prior-authorization-record/">See the record that stays afterwards</a>.</p>
+        </section>
+
         <section class="ap-part" aria-labelledby="which">
           <h2 id="which" class="z-h2">What the AI may do, and what it never does</h2>
           <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="which">
@@ -256,7 +276,7 @@
         <section class="ap-part" aria-labelledby="look">
           <h2 id="look" class="z-h2">118 decisions, two seconds each. Is that a review?</h2>
           <p class="z-body ap-lead">A reviewer who approves everything in seconds looks the same in a log as one who reads each case. So EPI Approvals plants a mistake now and then: a copy of a real request with one wrong value, which is never carried out. Whoever catches it is really looking.</p>
-          <div class="ap-shot" style="margin-top:1.75rem;max-width:62rem"><picture><source media="(max-width: 47.99rem)" srcset="/assets/approvals/trust-table-phone.webp" width="780" height="1941"><img src="/assets/approvals/trust-table.webp" width="2200" height="1820" loading="lazy" alt="How far you can trust your AI. Refund a lost parcel: wrong at most 1 in 29, allowed alone until 23 March 2027. Reject an applicant: not known yet, 0 of 6 planted mistakes seen. Decline a claim: 1 in 3. Below, the reviewers: Tom Becker caught 18 of 20 planted mistakes and takes 42 seconds. Mei Lin approved all 118 decisions without a change, in 2 seconds each, and approved 6 of 6 planted mistakes."></picture></div>
+          <div class="ap-shot" style="margin-top:1.75rem;max-width:62rem"><picture><source media="(max-width: 47.99rem)" srcset="/assets/approvals/trust-table-phone.webp?v=2" width="780" height="1941"><img src="/assets/approvals/trust-table.webp?v=2" width="2200" height="1820" loading="lazy" alt="How far you can trust your AI. Refund a lost parcel: wrong at most 1 in 29, allowed alone until 23 March 2027. Reject an applicant: not known yet, 0 of 6 planted mistakes seen. Decline a claim: 1 in 3. Below, the reviewers: Tom Becker caught 18 of 20 planted mistakes and takes 42 seconds. Mei Lin approved all 118 decisions without a change, in 2 seconds each, and approved 6 of 6 planted mistakes."></picture></div>
           <p class="ap-note">Real screen, made-up company. The AI that declines claims is corrected too often to work alone. And Mei Lin approved all 118 in two seconds each, the planted mistakes too: a yes like that says nothing. Tell your reviewers that there are tests before you start.</p>
         </section>
 
@@ -420,6 +440,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

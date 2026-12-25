@@ -62,7 +62,7 @@ def test_it_shows_a_preview_and_links_every_file():
     text = _page()
     # The site sends X-Frame-Options: DENY; a screenshot stands in for a frame.
     assert "<iframe" not in text
-    assert 'src="/assets/demo/prior-auth/prior-auth-preview.jpg"' in text
+    assert 'src="/assets/demo/prior-auth/prior-auth-preview.jpg?v=2"' in text
     for name in FILES:
         if name == "prior-auth-preview.jpg":
             continue
@@ -95,7 +95,7 @@ def test_it_says_the_data_is_invented():
     text = _page().lower()
     assert "invented" in text
     assert "not medical or legal advice" in text
-    assert "document, not a web page" in text
+    assert "read it with the limits in mind." in text
     assert "not a real person" in text
 
 

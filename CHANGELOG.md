@@ -4,6 +4,28 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The exported record and the viewer have the design of the website.** `epi export-summary`
+  writes one page a person outside the team can read: what was decided, who signed it and before
+  or after the action, the reasons, what happened, and how to check it. `epi view` uses the same
+  look and plain section names, and no longer shows a made-up loading message. Both still load
+  nothing from the network, fit a phone, and print black on white.
+
+### Added
+
+- `epi export-summary --witness-log received.jsonl`: the page says "signed before the action" when
+  your own witness log confirms it.
+
+### Fixed
+
+- The viewer said "GAPS (1)" when a person had answered an approval request after the file was
+  sealed, on files that `epi verify` passes. It now says OK, and names a request that still waits
+  for a person as waiting.
+- The insurance samples on the website were sealed with a rule from another example and carried a
+  computer name. They are sealed again from an empty folder. New demo keys: see
+  `website/assets/demo/demo-keys.txt`.
+
 ## [4.13.1] - 2026-12-25
 
 A security release. `epi verify` now fails a signed file that got a field or a viewer page that nobody signed. It also revokes an old EPI Labs key. Everyone who checks files from other people should update.

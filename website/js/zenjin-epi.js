@@ -635,10 +635,14 @@
     }
 
     // /verify/?demo=approval opens the signed decision shown on /approvals, and
-    // ?demo=permission the payment an AI made alone, shown on /ai-agents.
+    // ?demo=permission the payment an AI made alone, shown on /ai-agents. The
+    // other three are the sample records (scripts/make_sample_pages.py).
     // Only names on this list are loaded, never an address from the link.
-    var demos = { approval: "demo-approval-refund.epi", permission: "demo-permission-payment.epi" };
-    var demo = /[?&]demo=(approval|permission)(&|$)/.exec(window.location.search);
+    var demos = {
+      approval: "demo-approval-refund.epi", permission: "demo-permission-payment.epi",
+      "prior-auth": "prior-auth/prior-auth-record.epi", claim: "naic-claim-override.epi", denial: "decision-example.epi"
+    };
+    var demo = /[?&]demo=(approval|permission|prior-auth|claim|denial)(&|$)/.exec(window.location.search);
     if (sampleNote && demo) {
       openDemo("/assets/demo/" + demos[demo[1]]);
     }
