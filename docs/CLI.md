@@ -176,6 +176,26 @@ Behavior:
 
 ---
 
+## `epi export-summary <file.epi>`
+
+Write a sealed file as one readable page: what was decided, who signed it and when, the
+reasons, what happened, and how to check it. The page needs nothing but a browser and loads
+nothing from the network. On paper it is black on white.
+
+```bash
+epi export-summary case.epi                                # case_summary.html beside it
+epi export-summary case.epi -o record.html
+epi export-summary case.epi --witness-log received.jsonl   # also check: signed before the action?
+epi export-summary case.epi --text                         # plain text
+```
+
+The page is a copy for reading. The `.epi` file is the proof. The page warns when the key that
+sealed the file, or the key of a person who signed, is not one you confirmed (`epi keys trust`,
+`epi approvers add`). With `--witness-log`, your own witness log decides whether a signature came
+before the action; without it, the page does not claim it.
+
+---
+
 ## `epi import steps <input> --out <file.epi>`
 
 Seal a step log you already have, with no SDK at the source. This is the input path for

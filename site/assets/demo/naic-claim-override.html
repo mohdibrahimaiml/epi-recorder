@@ -3,498 +3,150 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EPI Decision Record - naic-claim-override</title>
+<title>EPI Decision Record · naic-claim-override</title>
 <style>
   :root {
-    color-scheme: light;
-    --bg: #f5f1ea;
-    --paper: #fffdf8;
-    --ink: #1f2430;
-    --muted: #5a6170;
-    --line: #d7cdbf;
-    --approved: #dff1e8;
-    --approved-ink: #0d5b3f;
-    --warning: #fff0cf;
-    --warning-ink: #8a5b00;
-    --rejected: #f8dfd9;
-    --rejected-ink: #8b2414;
-    --neutral: #edf0f5;
-    --neutral-ink: #334155;
+    color-scheme: dark;
+    --bg: #000; --panel: #0a0b0e; --ink: #fafafa; --text: #d4d4d8; --soft: #a1a1aa;
+    --line: rgba(255,255,255,.12); --good: #10b981; --warn: #f59e0b; --bad: #fb7185;
+    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "Aptos", "Segoe UI", sans-serif;
-    line-height: 1.55;
-  }
-  .page {
-    width: min(1080px, calc(100% - 48px));
-    margin: 0 auto;
-    padding: 28px 0 48px;
-  }
-  .record-card {
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 28px;
-    margin-bottom: 20px;
-    box-shadow: 0 18px 40px rgba(44, 37, 20, 0.06);
-  }
-  .cover {
-    display: grid;
-    gap: 16px;
-  }
-  .cover-top {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    align-items: start;
-  }
-  .eyebrow {
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-size: 0.78rem;
-    color: var(--muted);
-    font-weight: 700;
-  }
-  h1, h2, h3 {
-    margin: 0;
-    font-family: "Iowan Old Style", "Palatino Linotype", serif;
-    letter-spacing: -0.02em;
-  }
-  h1 { font-size: 2.6rem; }
-  h2 { font-size: 1.6rem; margin-bottom: 14px; }
-  p { margin: 0; }
-  .cover-copy {
-    color: var(--muted);
-    max-width: 760px;
-    font-size: 1rem;
-  }
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    border: 1px solid transparent;
-  }
-  .tone-approved { background: var(--approved); color: var(--approved-ink); }
-  .tone-warning { background: var(--warning); color: var(--warning-ink); }
-  .tone-rejected { background: var(--rejected); color: var(--rejected-ink); }
-  .tone-neutral { background: var(--neutral); color: var(--neutral-ink); }
-  .summary-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 18px;
-  }
-  .summary-tile {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 16px;
-    background: #fffaf3;
-  }
-  .summary-tile strong {
-    display: block;
-    margin-top: 8px;
-    font-size: 1.05rem;
-  }
-  .section-copy {
-    color: var(--muted);
-    margin-bottom: 16px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.95rem;
-  }
-  th, td {
-    border-bottom: 1px solid var(--line);
-    padding: 12px 10px;
-    text-align: left;
-    vertical-align: top;
-  }
-  th {
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-  .timeline-item {
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px 16px;
-    background: #fffaf3;
-    margin-bottom: 12px;
-  }
-  .timeline-top {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 6px;
-  }
-  .detail-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-  }
-  .detail-row {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .detail-row dt {
-    color: var(--muted);
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 5px;
-  }
-  .detail-row dd {
-    margin: 0;
-    font-weight: 600;
-  }
-  details {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 14px 16px;
-    background: #fffaf3;
-  }
-  details summary {
-    cursor: pointer;
-    font-weight: 700;
-  }
-  pre {
-    margin: 14px 0 0;
-    white-space: pre-wrap;
-    word-break: break-word;
-    background: #f6f1e9;
-    border-radius: 14px;
-    padding: 16px;
-    overflow-x: auto;
-    font-size: 0.88rem;
-  }
-  .proof-list {
-    display: grid;
-    gap: 12px;
-  }
-  .footnote {
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 0.92rem;
-  }
-  /* Hashes, ids and key fingerprints are long unbroken strings. */
-  .summary-tile strong, .detail-row dd, td { overflow-wrap: anywhere; }
-  /* Reviewers open these on phones: stack the grids and keep tables inside the card. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  .page { width: min(1040px, 100% - 48px); margin: 0 auto; padding: 28px 0 56px; overflow-wrap: anywhere; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .top img { display: block; width: 120px; height: auto; margin-left: -4px; }
+  .label { font: 500 12px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  h1 { font-size: clamp(36px, 7vw, 64px); font-weight: 400; line-height: 1.05; letter-spacing: -.035em; color: var(--ink); margin: 12px 0 16px; }
+  h2 { font-size: 26px; font-weight: 400; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); margin-bottom: 20px; }
+  h3 { font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); } .soft { color: var(--soft); }
+  .notice { border: 1px solid var(--warn); border-left-width: 4px; padding: 12px 16px; margin-top: 20px; color: var(--ink); font-size: 15px; }
+  .notice.stop { border-color: var(--bad); font-weight: 600; }
+  .hero { padding: 48px 0 40px; }
+  .hero p { max-width: 720px; }
+  .hero .goal { font-size: 19px; color: var(--ink); }
+  .hero .note { margin-top: 12px; font-size: 14px; color: var(--soft); }
+  .facts { display: flex; flex-wrap: wrap; border: solid var(--line); border-width: 1px 0 0 1px; }
+  .facts > div { flex: 1 1 200px; padding: 18px 20px; border: solid var(--line); border-width: 0 1px 1px 0; }
+  .facts { color: var(--ink); }
+  .facts p + p { margin-top: 6px; font-size: 15px; line-height: 1.45; }
+  section { padding: 40px 0; border-bottom: 1px solid var(--line); }
+  .cards { display: grid; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 22px 24px; }
+  .card.good-edge { border-left: 3px solid var(--good); } .card.warn-edge { border-left: 3px solid var(--warn); } .card.bad-edge { border-left: 3px solid var(--bad); }
+  .card.good-edge, .card.warn-edge, .card.bad-edge { color: var(--text); }
+  .state { font-size: 15px; font-weight: 600; margin-top: 4px; }
+  blockquote { margin: 14px 0 4px; color: var(--ink); font-size: 17px; line-height: 1.55; max-width: 760px; }
+  dl { display: grid; grid-template-columns: 210px minmax(0, 1fr); margin-top: 14px; }
+  dt, dd { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  dt { color: var(--soft); padding-right: 16px; }
+  dd { color: var(--ink); }
+  .list { list-style: none; }
+  code, pre, .mono { font-family: var(--mono); font-size: 13.5px; }
+  ol.events { list-style: none; border: 1px solid var(--line); }
+  ol.events li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 16px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+  ol.events li:first-child { border-top: 0; }
+  ol.events time { font: 400 13px/1.8 var(--mono); color: var(--soft); }
+  ol.checks li { grid-template-columns: minmax(0, 1fr) auto; }
+  ol.events .state { margin: 0; font-weight: 500; font-size: 14px; text-align: right; }
+  pre { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; margin: 12px 0; color: var(--ink); line-height: 1.7; }
+  a { color: var(--good); text-underline-offset: 3px; }
+  details { margin-top: 28px; border: 1px solid var(--line); padding: 14px 20px; }
+  summary { cursor: pointer; color: var(--ink); font-weight: 500; }
+  footer { padding-top: 24px; font-size: 14px; color: var(--soft); }
   @media (max-width: 760px) {
-    .page { width: calc(100% - 24px); padding: 12px 0 32px; }
-    .record-card { padding: 18px; border-radius: 18px; }
-    h1 { font-size: 2rem; }
-    h2 { font-size: 1.35rem; }
-    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .detail-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .cover-top { flex-direction: column-reverse; }
-    table { display: block; overflow-x: auto; }
-    .timeline-top { flex-wrap: wrap; }
-  }
-  @media (max-width: 420px) {
-    .summary-grid { grid-template-columns: minmax(0, 1fr); }
+    .page { width: calc(100% - 32px); padding-top: 18px; }
+    .hero { padding: 32px 0 28px; }
+    section { padding: 30px 0; }
+    .card { padding: 18px; }
+    dl { grid-template-columns: minmax(0, 1fr); }
+    dt { padding-bottom: 0; } dd { border-top: 0; padding-top: 2px; }
+    ol.events li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 16px; }
+    ol.events .state { text-align: left; }
   }
   @media print {
-    body { background: white; }
-    .page { width: auto; margin: 0; padding: 0; }
-    .record-card {
-      box-shadow: none;
-      border-radius: 0;
-      border-left: none;
-      border-right: none;
-      page-break-inside: avoid;
-    }
-    details { break-inside: avoid; }
+    :root { color-scheme: light; --bg: #fff; --panel: #fff; --ink: #000; --text: #222; --soft: #555; --line: #ccc; --good: #047857; --warn: #92400e; --bad: #9f1239; }
+    body { font-size: 11pt; }
+    .page { width: auto; padding: 0; }
+    .top img { filter: invert(1); }
+    .hero { padding: 24px 0 20px; } h1 { font-size: 34pt; } h2 { font-size: 16pt; margin-bottom: 12px; break-after: avoid; }
+    section { padding: 20px 0; }
+    .facts > div, .card, ol.events li, pre { break-inside: avoid; }
+    details:not([open]) { display: none; }
   }
+</style>
+<meta name="description" content="Sample Decision Record: an AI denies a water damage claim, the adjuster overrides it and signs a partial payment. Invented data.">
+<link rel="canonical" href="https://epilabs.org/assets/demo/naic-claim-override">
+<link rel="stylesheet" href="/css/fonts.css">
+<style>
+  .site-bar { background: #0a0b0e; border-bottom: 1px solid rgba(255,255,255,.12); font: 400 14px/1.5 "Inter", system-ui, sans-serif; }
+  .site-bar > div { width: min(1040px, 100% - 48px); margin: 0 auto; padding: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+  .site-bar p { flex: 1 1 320px; color: #a1a1aa; }
+  .site-bar a { color: #fafafa; }
+  .site-bar a.go { background: #fff; color: #09090b; text-decoration: none; font-weight: 500; padding: 7px 14px; border-radius: 4px; }
+  @media (max-width: 760px) { .site-bar > div { width: calc(100% - 32px); } .site-bar p { flex-basis: 100%; } }
+  @media print { .site-bar { display: none; } }
 </style>
 </head>
 <body>
-  <div class="page">
-    <section class="record-card cover">
-      <div class="cover-top">
-        <div>
-          <p class="eyebrow">EPI Decision Record</p>
-          <h1>Partial payment, $8,400</h1>
-          <p class="cover-copy">
-            This document summarizes one sealed AI decision record in plain business language.
-            It includes the outcome, the controls that were evaluated, the human review trail,
-            and the cryptographic proof needed to verify the record later.
-          </p>
-        </div>
-        <span class="status-pill tone-approved">Partial payment, $8,400</span>
-      </div>
-
-      <div class="summary-grid">
-        <article class="summary-tile">
-          <p class="eyebrow">Workflow</p>
-          <strong>d06d2b84-f537-43e8-a0bd-1b0f2ee73dad</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Created</p>
-          <strong>2026-11-08 18:19 UTC</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Analysis</p>
-          <strong>complete</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Trust</p>
-          <strong>Record has not been modified</strong>
-        </article>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Case Overview</h2>
-      <p class="section-copy">A short business summary of the case and the result that was sealed into the artifact.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Goal</dt><dd>Adjudicate claim CLM-2026-04417</dd></div>
-        <div class="detail-row"><dt>Notes</dt><dd>INVENTED EXAMPLE - fake claim, fake policy, fake people. The model response is scripted; the record format, timestamps, signature and approval are real.</dd></div>
-        <div class="detail-row"><dt>Decision</dt><dd>Partial payment, $8,400</dd></div>
-        <div class="detail-row"><dt>Headline</dt><dd>No fault detected in the recorded execution.</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Decision and Reasons</h2>
-      <p class="section-copy">What the AI decided, the principal reasons it gave, and the data and rules it relied on. This is the part a customer, regulator or affected person reads.</p>
-      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
-        <article class="summary-tile">
-          <p class="eyebrow">Outcome</p>
-          <strong><span class="status-pill tone-approved">Partial payment, $8,400</span></strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Model</p>
-          <strong>gpt-4o-2024-08-06 (requested gpt-4o)</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Decision action</p>
-          <strong>deny_claim({&quot;claim_id&quot;: &quot;CLM-2026-04417&quot;, &quot;decision&quot;: &quot;deny&quot;, &quot;reason&quot;: &quot;Water damage exclusion E.2(c) applies: recor...</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Human approval</p>
-          <strong>Signed approval by Dana Whitfield, Claims Adjuster (demo key, invented person) (key not pinned by this verifier)</strong>
-        </article>
-      </div>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Principal reasons</dt><dd>Adjuster override: plumber report PLB-7731 shows a sudden supply-line rupture on 18 October, so exclusion E.2(c) does not cover the whole loss. Partial payment of $8,400 after the $1,000 deductible.</dd></div>
-        <div class="detail-row"><dt>Data and rules relied on</dt><dd>policy=HO3-5510287#rev-2024-07#E.2(c); data=claim:CLM-2026-04417, report:PLB-7731, estimate:EST-9021, review:override-CLM-2026-04417</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Policy Compliance Summary</h2>
-      <p class="section-copy">These are the control results embedded in the artifact at the time it was sealed.</p>
-      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
-        <article class="summary-tile">
-          <p class="eyebrow">Policy</p>
-          <strong>cap-inspection-line-3</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Evaluated</p>
-          <strong>1</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Failed</p>
-          <strong>0</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Human Review Needed</p>
-          <strong>No</strong>
-        </article>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Rule</th>
-            <th>Name</th>
-            <th>Business Label</th>
-            <th>Status</th>
-            <th>What It Means</th>
-          </tr>
-        </thead>
-        <tbody>
-          
-            <tr>
-              <td>cap_position</td>
-              <td></td>
-              <td>High-value approval rule</td>
-              <td><span class="status-pill tone-approved">Passed</span></td>
-              <td>No violation detected for rule cap_position (Reject above cap-position threshold).</td>
-            </tr>
-            
-        </tbody>
-      </table>
-    </section>
-
-    <section class="record-card">
-      <h2>Key Decision Steps</h2>
-      <p class="section-copy">Only the material steps are shown here so a reviewer can follow the decision path quickly.</p>
-      
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Business check started: Lookup claim.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>tool.call</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Business check result: Success.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>tool.response</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Business check started: Check policy.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>tool.call</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Business check result: Success.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>tool.response</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>AI was consulted for a recommendation.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>llm.request</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>AI recommendation recorded.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>llm.response</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Final decision recorded: Denied.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>agent.decision</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Human approval requested for Issue denial notice.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>agent.approval.request</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Final decision recorded: Partial payment, $8,400.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>agent.decision</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Workflow completed.</strong>
-            <span>2026-11-08 18:19 UTC</span>
-          </div>
-          <p>agent.run.end</p>
-        </article>
-        
-    </section>
-
-    <section class="record-card">
-      <h2>Human Review and Approval</h2>
-      <p class="section-copy">This section records the human approval and any later attached review notes.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Human approval</dt><dd>Signed approval by Dana Whitfield, Claims Adjuster (demo key, invented person) (key not pinned by this verifier)</dd></div>
-        <div class="detail-row"><dt>Approver</dt><dd>Dana Whitfield, Claims Adjuster (demo key, invented person)</dd></div>
-        <div class="detail-row"><dt>Approver key fingerprint</dt><dd>3dd96efc0ce10a03</dd></div>
-        <div class="detail-row"><dt>Signed at</dt><dd>2026-11-08T18:19:07.029291+00:00</dd></div>
-        <div class="detail-row"><dt>Independent time</dt><dd>verified 2026-11-08T18:19:08Z</dd></div>
-        <div class="detail-row"><dt>Agent-reported step</dt><dd>None</dd></div>
-        <div class="detail-row"><dt>Review outcome</dt><dd>Human reviewer approved the decision (signed; the approver key is not pinned by this verifier)</dd></div>
-        <div class="detail-row"><dt>Reviewer</dt><dd>Dana Whitfield, Claims Adjuster (demo key, invented person)</dd></div>
-        <div class="detail-row"><dt>Review notes</dt><dd>Not recorded</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Cryptographic Proof and Verification</h2>
-      <p class="section-copy">Anyone can verify this record later and detect whether it was changed after the decision was made.</p>
-      <div class="proof-list">
-        <div class="detail-row"><dt>Integrity</dt><dd><span class="status-pill tone-approved">Record has not been modified</span></dd></div>
-        <div class="detail-row"><dt>Signature</dt><dd>Verified signature - 6090c0d94782bb06</dd></div>
-        <div class="detail-row"><dt>Archive SHA-256</dt><dd>Printed by <code>epi verify</code> for the file you downloaded</dd></div>
-        <div class="detail-row"><dt>Verify locally</dt><dd>epi verify naic-claim-override.epi --require-human-approval</dd></div>
-        <div class="detail-row"><dt>Verify in browser</dt><dd>https://epilabs.org/verify</dd></div>
-        <div class="detail-row"><dt>Approver key to pin</dt><dd>Printed by <code>epi verify</code> as the reviewer fingerprint</dd></div>
-      </div>
-      <p class="footnote">The raw execution record in <code>steps.jsonl</code> remains the ground truth. This Decision Record is a readable summary of the sealed artifact.</p>
-    </section>
-
-    <section class="record-card">
-      <h2>Appendix</h2>
-      <p class="section-copy">Technical detail for engineering, audit, or legal review when deeper inspection is needed.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Workflow ID</dt><dd>d06d2b84-f537-43e8-a0bd-1b0f2ee73dad</dd></div><div class="detail-row"><dt>Created at</dt><dd>2026-11-08 18:19 UTC</dd></div><div class="detail-row"><dt>Signer</dt><dd>6090c0d94782bb06</dd></div><div class="detail-row"><dt>Analysis status</dt><dd>complete</dd></div><div class="detail-row"><dt>Analysis error</dt><dd>None</dd></div><div class="detail-row"><dt>Files sealed in manifest</dt><dd>9</dd></div><div class="detail-row"><dt>Policy profile</dt><dd>custom.guided</dd></div><div class="detail-row"><dt>Rule count</dt><dd>1</dd></div><div class="detail-row"><dt>Primary finding</dt><dd>No fault detected in the recorded execution.</dd></div>
-      </div>
-      <p class="footnote">The payload below is an illustrative composite from the 2026-11-08 build: it shows fields such as <code>release</code> and <code>seal_chain</code> that this sample does not carry, so its version, workflow id and hashes are not the bytes in the download. Verify the file itself with <code>epi verify</code>.</p>
-      <details>
-        <summary>Open technical payload</summary>
-        <pre tabindex="0">{
+<nav class="site-bar" aria-label="Sample record"><div><p>Sample, everything in it is invented. The demo keys are already confirmed here, as a receiver does first.</p><a href="/insurance/sample-claim-record/">About this sample</a><a href="/assets/demo/naic-claim-override.epi" download>Download the signed file</a><a class="go" href="/verify/?demo=claim">Check it yourself</a></div></nav>
+<div class="page">
+  <header class="top"><img src="data:image/webp;base64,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" alt="EPI Labs" width="240" height="99"><p class="label">EPI Decision Record</p></header>
+  
+  <div class="hero">
+    <p class="label">CLM-2026-04417</p>
+    <h1 class="">Partial payment, $8,400</h1>
+    <p class="goal">Adjudicate claim CLM-2026-04417</p>
+    <p class="note">INVENTED EXAMPLE - fake claim, fake policy, fake people. The model response is scripted; the record format, timestamps, signature and approval are real.</p>
+  </div>
+  <div class="facts"><div><p class="label">Signed by</p><p class="">Dana Whitfield, Claims Adjuster</p></div><div><p class="label">Recorded</p><p class="">25 December 2026, 18:45 UTC</p></div><div><p class="label">AI model</p><p class="">gpt-4o-2024-08-06 (requested gpt-4o)</p></div><div><p class="label">The file</p><p class="good">Record has not been modified</p></div></div>
+  <section><h2>Who signed it</h2><div class="cards"><article class="card good-edge"><h3>Signed approval by Dana Whitfield, Claims Adjuster</h3><p class="state good">Signed the finished record</p><blockquote>“Plumber report PLB-7731 shows a sudden supply-line rupture, so exclusion E.2(c) does not apply to the whole loss. Partial payment approved after the $1,000 deductible.”</blockquote><dl><dt>Signed for</dt><dd>Override AI recommendation: approve partial payment of $8,400</dd><dt>Signed at</dt><dd>25 December 2026, 18:45:04 UTC</dd><dt>Time stamp</dt><dd>25 December 2026, 18:45:05 UTC, from an independent time stamp service</dd><dt>Key</dt><dd><code>f8233d0acbd7fcd5</code> <span class="good">pinned: this key was confirmed before</span></dd></dl></article></div></section>
+  <section><h2>Decision and Reasons</h2><p class="label">Why: Partial payment, $8,400</p><blockquote>Adjuster override: plumber report PLB-7731 shows a sudden supply-line rupture on 18 October, so exclusion E.2(c) does not cover the whole loss. Partial payment of $8,400 after the $1,000 deductible.</blockquote><dl><dt>First decision in this run</dt><dd>Denied<br><span class="soft">Water damage exclusion E.2(c) applies: records show moisture present over at least three weeks.</span></dd><dt>Policy</dt><dd><ul class="list mono"><li>HO3-5510287#rev-2024-07#E.2(c)</li></ul></dd><dt>Data</dt><dd><ul class="list mono"><li>claim:CLM-2026-04417</li><li>report:PLB-7731</li><li>estimate:EST-9021</li><li>review:decision-CLM-2026-04417</li></ul></dd><dt>AI model</dt><dd>gpt-4o-2024-08-06 (requested gpt-4o)</dd><dt>What the AI asked for</dt><dd><code>deny_claim</code><ul class="list mono soft"><li>claim_id: CLM-2026-04417</li><li>decision: deny</li></ul></dd></dl></section>
+  <section><h2>What happened</h2><p class="soft" style="margin:-8px 0 16px">25 December 2026. Times in UTC, in the order the file holds them.</p><ol class="events"><li><time>18:45:04</time><span>Lookup claim</span><span class="state soft">Done</span></li><li><time>18:45:04</time><span>Check policy</span><span class="state soft">Done</span></li><li><time>18:45:04</time><span>AI model asked (gpt-4o)</span><span class="state soft">Answer: deny claim</span></li><li><time>18:45:04</time><span>Decision recorded</span><span class="state ">Denied</span></li><li><time>18:45:04</time><span>Approval needed: decide the claim</span><span class="state soft"></span></li><li><time>18:45:04</time><span>Dana Whitfield, Claims Adjuster: approve partial payment</span><span class="state soft">Reported by the software</span></li><li><time>18:45:04</time><span>Decision recorded</span><span class="state ">Partial payment, $8,400</span></li><li><time>18:45:04</time><span>Run finished</span><span class="state soft"></span></li><li><time>18:45:04</time><span>Dana Whitfield, Claims Adjuster signed the record</span><span class="state ">Signed</span></li></ol></section>
+  <section><h2>Automatic checks</h2><p class="soft" style="margin:-8px 0 16px">Rules that were attached when the record was sealed: claims-rules, version 1.4.</p><ol class="events checks"><li><span>Read the policy wording before a denial</span><span class="state good">No problem found</span></li><li><span>A payment above $15,000 needs a second approval</span><span class="state good">No problem found</span></li></ol></section>
+  <section>
+    <h2>Check it yourself</h2>
+    <p>You need the signed file <code>naic-claim-override.epi</code>. This page is a readable copy; the file is the proof. One changed letter in the file and the check fails.</p>
+    <dl><dt>In a browser</dt><dd><a href="https://epilabs.org/verify">https://epilabs.org/verify</a> Free, no account, the file stays on your computer</dd><dt>On your computer</dt><dd><pre>pip install epi-recorder
+epi verify naic-claim-override.epi --require-human-approval</pre></dd><dt>Sealed by</dt><dd><code>fe00 47ea 5708 b0dc</code> <span class="good">pinned: this key was confirmed before</span></dd><dt>Archive SHA-256</dt><dd><code>ddf276ffd41cd12127c8ba96ee77e4bd645b001bd12a9ca0d6fa807c7ae1494b</code></dd></dl>
+    <details><summary>Technical details</summary><dl><dt>File</dt><dd>naic-claim-override.epi</dd><dt>Workflow ID</dt><dd><code>5583264f-ea2a-48d5-84f9-691dc50fe01f</code></dd><dt>Files sealed inside</dt><dd>9</dd><dt>Steps recorded</dt><dd>25</dd><dt>Sealed with</dt><dd>epi-recorder 4.13.1</dd><dt>Signature</dt><dd>Verified signature (fe0047ea5708b0dc)</dd><dt>Pattern check</dt><dd>No fault detected in the recorded execution.</dd></dl><pre>{
   &quot;manifest&quot;: {
-    &quot;spec_version&quot;: &quot;4.10.0&quot;,
-    &quot;producer_version&quot;: &quot;4.10.0&quot;,
+    &quot;spec_version&quot;: &quot;4.13.1&quot;,
+    &quot;producer_version&quot;: &quot;4.13.1&quot;,
     &quot;case_id&quot;: &quot;CLM-2026-04417&quot;,
     &quot;seal_chain&quot;: {
-      &quot;ledger_id&quot;: &quot;99a31768-7500-4d2a-8502-9f122fba4927&quot;,
-      &quot;key_fingerprint&quot;: &quot;6090c0d94782bb06&quot;,
+      &quot;audience&quot;: &quot;local:unwitnessed&quot;,
+      &quot;ledger_id&quot;: &quot;ec16f585-3702-437b-b07a-034294485d8d&quot;,
+      &quot;key_fingerprint&quot;: &quot;fe0047ea5708b0dc&quot;,
       &quot;seq&quot;: 1,
       &quot;prev_seq&quot;: 0,
-      &quot;prev_content_digest&quot;: &quot;genesis&quot;
+      &quot;prev_content_digest&quot;: &quot;genesis&quot;,
+      &quot;nonce&quot;: &quot;4ce5479d1773d31d3f41bd119d37fdcd&quot;
     },
+    &quot;seal_chains&quot;: null,
     &quot;record_kind&quot;: null,
     &quot;release&quot;: null,
     &quot;release_ref&quot;: null,
     &quot;runtime_components&quot;: null,
-    &quot;workflow_id&quot;: &quot;d06d2b84-f537-43e8-a0bd-1b0f2ee73dad&quot;,
-    &quot;created_at&quot;: &quot;2026-11-08T18:19:06.204254Z&quot;,
+    &quot;workflow_id&quot;: &quot;5583264f-ea2a-48d5-84f9-691dc50fe01f&quot;,
+    &quot;created_at&quot;: &quot;2026-12-25T18:45:04.708712Z&quot;,
     &quot;cli_command&quot;: null,
     &quot;env_snapshot_hash&quot;: null,
     &quot;file_manifest&quot;: {
-      &quot;analysis.json&quot;: &quot;94fa277f8accfc27594ffcbffe4278c44fb9e46ccd70ded785d0b0921cd7a035&quot;,
-      &quot;artifacts/case_id.json&quot;: &quot;1f2c84340e4eaa73fd34d1f789a21b537e316f76358b8b0eee67c7ad844a8669&quot;,
-      &quot;artifacts/manifest.json&quot;: &quot;f5e952d41156bbadb512689b5154481a4bcc57d8e0fb385376a832657358d0f5&quot;,
-      &quot;artifacts/seal_chain.json&quot;: &quot;0a5da8cf33e8680c3d05dc623791e4e8308345b947be1d54c3e9e15d63bc065b&quot;,
-      &quot;environment.json&quot;: &quot;fdb8845ab107b8461dbf258f73d05383613018c7f5966d69c37ddcaad7006e1d&quot;,
-      &quot;policy.json&quot;: &quot;e4bb67707534956003c5357e7d20fd67344a5794859991d5a92bdd22333809af&quot;,
-      &quot;policy_evaluation.json&quot;: &quot;de020efbafa4e0bd21ac8aa04cfe08f674be19d6777fcb232a3a6c2793806746&quot;,
-      &quot;steps.jsonl&quot;: &quot;9e93df31371def36c091d17e856d65312dc2ad5fa260b0d412cf42c239c302af&quot;,
-      &quot;VERIFY.txt&quot;: &quot;253f3118414fe0d962747a24346befa083cf421ab5b96bfeac26498aee6a113f&quot;
+      &quot;analysis.json&quot;: &quot;f61df5d9a461ee48717279346154f3e00481cd0be1115f5ac9edfb0e22b8565d&quot;,
+      &quot;artifacts/case_id.json&quot;: &quot;bfe04ba75911d550ed7ea239e8cf967eb228ba5aca90b7e6982f2eb3c9e00017&quot;,
+      &quot;artifacts/manifest.json&quot;: &quot;fc23225abcc9d923ecfc6d4190fd967214cefadc24ae0290308ea69d296b8cf5&quot;,
+      &quot;artifacts/seal_chain.json&quot;: &quot;ed78ec0feac6343fa5605fa3798b6efc24fd76d94add72d8f296405f29b9ed53&quot;,
+      &quot;environment.json&quot;: &quot;c7efe4208c68b0ccf37af7abc1cc9ee9899b188f082b14acf36a63f778397a9f&quot;,
+      &quot;policy.json&quot;: &quot;23aaccda7b0c07076be5ece5b1def0b4c1bd57cb8b5f55908d39bfea2e84f009&quot;,
+      &quot;policy_evaluation.json&quot;: &quot;82fb7fa8e026be027b0824d2da870032b40b0da10bc7efe2a4df3872346e67ae&quot;,
+      &quot;steps.jsonl&quot;: &quot;c865e697ca91e7809b7e649bf8019e9cf60b4b8396b8a8858d9df51ede684245&quot;,
+      &quot;VERIFY.txt&quot;: &quot;478db5bf42a9ff1e28e7787efe03a328fd4c4419db655f246bfb433da816465f&quot;
     },
-    &quot;public_key&quot;: &quot;d111cc3366eeaba7a1f4bce89cf25d28a29e455c8034ec012064de0154d96af8&quot;,
-    &quot;signature&quot;: &quot;ed25519:6090c0d94782bb06:0d9a527efec00a5b5d310ca5e35f4de7630f7503d25817f39ab90217ef8dce1bd3be0b78328906137438fb05fb36d5153e42009f35daf8b6b976927e1b570407&quot;,
+    &quot;public_key&quot;: &quot;b8171df76e0661f22768268f01d9e9b389b38f9ba494bde2357da5012dd3a67a&quot;,
+    &quot;signature&quot;: &quot;ed25519:fe0047ea5708b0dc:117f9ee6e2dfa00e4f8233dbffa0986161fcaa32cd5327f2b4248cff979e3482f41e942fc9713584cf37e3bdae75056d9b81be4d3f99f77cd3dd449a71ecb303&quot;,
     &quot;container_format&quot;: &quot;legacy-zip&quot;,
     &quot;analysis_status&quot;: &quot;complete&quot;,
     &quot;analysis_error&quot;: null,
@@ -504,15 +156,15 @@
     &quot;notes&quot;: &quot;INVENTED EXAMPLE - fake claim, fake policy, fake people. The model response is scripted; the record format, timestamps, signature and approval are real.&quot;,
     &quot;metrics&quot;: null,
     &quot;source&quot;: null,
-    &quot;total_steps&quot;: 17,
+    &quot;total_steps&quot;: 25,
     &quot;total_validators&quot;: null,
     &quot;total_llm_calls&quot;: null,
     &quot;passed&quot;: null,
     &quot;failed&quot;: null,
     &quot;corrected&quot;: null,
     &quot;trust&quot;: {
-      &quot;payload_hash&quot;: &quot;20f958736e181c38547f2d6b20c40902778dfcf1953813a0fb84534ee3b15692&quot;,
-      &quot;artifact_uuid&quot;: &quot;d06d2b84-f537-43e8-a0bd-1b0f2ee73dad&quot;,
+      &quot;payload_hash&quot;: &quot;0398f4df4b4599b3ebb6edd0efe93401eaab988745239b2a4035d6d57f817b75&quot;,
+      &quot;artifact_uuid&quot;: &quot;5583264f-ea2a-48d5-84f9-691dc50fe01f&quot;,
       &quot;mimetype&quot;: &quot;application/vnd.epi+zip&quot;,
       &quot;envelope_version&quot;: 2
     },
@@ -521,11 +173,12 @@
     &quot;governance&quot;: null,
     &quot;viewer_version&quot;: &quot;minimal&quot;,
     &quot;policy&quot;: {
-      &quot;policy_id&quot;: &quot;cap-inspection-line-3&quot;,
-      &quot;version&quot;: &quot;2026-09-25&quot;,
+      &quot;policy_id&quot;: &quot;claims-rules&quot;,
+      &quot;version&quot;: &quot;1.4&quot;,
       &quot;status&quot;: &quot;compliant&quot;,
       &quot;rules&quot;: [
-        &quot;cap_position&quot;
+        &quot;R-WORDING&quot;,
+        &quot;R-LIMIT&quot;
       ],
       &quot;violation_count&quot;: 0,
       &quot;remediation&quot;: null
@@ -538,33 +191,34 @@
     &quot;secondary_count&quot;: 0
   },
   &quot;policy_evaluation&quot;: {
-    &quot;controls_evaluated&quot;: 1,
+    &quot;controls_evaluated&quot;: 2,
     &quot;controls_failed&quot;: 0,
-    &quot;artifact_review_required&quot;: false
+    &quot;artifact_review_required&quot;: false,
+    &quot;controls_not_checked&quot;: 0
   },
   &quot;latest_review&quot;: {
     &quot;entry_type&quot;: &quot;approval&quot;,
     &quot;approval_version&quot;: &quot;1.1.0&quot;,
-    &quot;approval_id&quot;: &quot;override-CLM-2026-04417&quot;,
+    &quot;approval_id&quot;: &quot;decision-CLM-2026-04417&quot;,
     &quot;case_level&quot;: false,
     &quot;decision&quot;: &quot;approve&quot;,
     &quot;action&quot;: &quot;override AI recommendation: approve partial payment of $8,400&quot;,
     &quot;reason&quot;: &quot;Plumber report PLB-7731 shows a sudden supply-line rupture, so exclusion E.2(c) does not apply to the whole loss. Partial payment approved after the $1,000 deductible.&quot;,
-    &quot;signed_at&quot;: &quot;2026-11-08T18:19:07.029291+00:00&quot;,
+    &quot;signed_at&quot;: &quot;2026-12-25T18:45:04.956613+00:00&quot;,
     &quot;approver&quot;: {
       &quot;name&quot;: &quot;Dana Whitfield, Claims Adjuster (demo key, invented person)&quot;,
-      &quot;key_fingerprint&quot;: &quot;3dd96efc0ce10a03&quot;
+      &quot;key_fingerprint&quot;: &quot;f8233d0acbd7fcd5&quot;
     },
     &quot;demo_key&quot;: true
   },
   &quot;decision&quot;: {
     &quot;agent_name&quot;: &quot;claims-agent&quot;,
     &quot;agent_type&quot;: &quot;agent&quot;,
-    &quot;session_id&quot;: &quot;85861a70-9dcc-4976-90c8-39f0791c40a9&quot;,
-    &quot;task_id&quot;: &quot;303d5fbd-a3e9-454f-b47d-c90ee42e5454&quot;,
-    &quot;run_id&quot;: &quot;4b34edaa-10bb-41f2-b08f-bb83addc4eb6&quot;,
+    &quot;session_id&quot;: &quot;***REDACTED***:field:session_id:HMAC-SHA256:4147c8ac8868aa2be93fb0ba1b54e7472614a3c8e06101af9d810e314669914e***&quot;,
+    &quot;task_id&quot;: &quot;a55c500d-a45e-462b-88d2-477c4183866e&quot;,
+    &quot;run_id&quot;: &quot;ff8129e4-2cf6-494c-bac5-17967625866f&quot;,
     &quot;attempt&quot;: 1,
-    &quot;timestamp&quot;: &quot;2026-11-08T18:19:06.290578+00:00&quot;,
+    &quot;timestamp&quot;: &quot;2026-12-25T18:45:04.762280+00:00&quot;,
     &quot;decision&quot;: &quot;partial payment&quot;,
     &quot;output&quot;: {
       &quot;claim_id&quot;: &quot;CLM-2026-04417&quot;,
@@ -578,7 +232,7 @@
         &quot;claim:CLM-2026-04417&quot;,
         &quot;report:PLB-7731&quot;,
         &quot;estimate:EST-9021&quot;,
-        &quot;review:override-CLM-2026-04417&quot;
+        &quot;review:decision-CLM-2026-04417&quot;
       ]
     },
     &quot;decided_by&quot;: &quot;human&quot;,
@@ -590,9 +244,9 @@
       &quot;streaming&quot;: false
     }
   }
-}</pre>
-      </details>
-    </section>
-  </div>
+}</pre></details>
+  </section>
+  <footer>A record shows what was written down and signed. It does not show that the decision was right.</footer>
+</div>
 </body>
 </html>

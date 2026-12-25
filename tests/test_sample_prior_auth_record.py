@@ -95,7 +95,7 @@ def test_it_says_the_data_is_invented():
     text = _page().lower()
     assert "invented" in text
     assert "not medical or legal advice" in text
-    assert "document, not a web page" in text
+    assert "read it with the limits in mind." in text
     assert "not a real person" in text
 
 

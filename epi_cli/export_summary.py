@@ -3,7 +3,6 @@ epi export-summary - produce a printable Decision Record for a .epi artifact.
 """
 from __future__ import annotations
 
-import html as _html
 import json
 from pathlib import Path
 from typing import Any, Optional
@@ -605,7 +604,6 @@ def _build_text_summary(
     )
 
     latest_review = review_info.get("reviews")[-1] if isinstance(review_info.get("reviews"), list) and review_info["reviews"] else {}
-    approval_step = _extract_latest_approval(steps)
     decision = _decision_detail(steps)
     approval = _approval_detail(epi_path, steps)
     timeline = _material_steps(steps)
@@ -707,521 +705,35 @@ def _build_html_summary(
     steps: list[dict[str, Any]],
     context: dict[str, Any],
     banner: list[str] | None = None,
+    before_action: dict[str, Any] | None = None,
+    witness_log: str | None = None,
+    signer_pinned: bool = False,
 ) -> str:
-    analysis = context.get("analysis") or {}
-    policy = context.get("policy") or {}
-    policy_eval = context.get("policy_evaluation") or {}
-    review_info = context.get("review") or {}
-    latest_review = review_info.get("reviews")[-1] if isinstance(review_info.get("reviews"), list) and review_info["reviews"] else {}
-    approval_step = _extract_latest_approval(steps)
-    decision_step = _extract_decision_step(steps)
-    human_signed = _has_human_signed_approval(epi_path)
-    decision = _decision_detail(steps)
-    approval = _approval_detail(epi_path, steps)
-    outcome, outcome_state = _derive_outcome(
-        manifest, steps, review_info, human_signed=human_signed, signed=approval["signed"]
-    )
-    outcome_tone = _tone_for_outcome(outcome_state, outcome)
-    basis_label = (
-        _basis_text(decision.get("basis") or {})
-        if decision.get("basis")
-        else _policy_basis_text(policy_eval)
-    )
-    model_label = _model_line(decision)
-    if decision.get("tool"):
-        raw_args = decision.get("tool_args")
-        if isinstance(raw_args, (dict, list)):
-            raw_args = json.dumps(raw_args, ensure_ascii=False, sort_keys=True)
-        tool_label = f"{decision.get('tool')}({_safe_excerpt(raw_args, 200)})"
-    else:
-        tool_label = "Recorded decision"
-    approval_label = _approval_headline(approval)
-    approval_fingerprint = approval.get("fingerprint") or "Not recorded"
-    archive_sha = _archive_sha256(epi_path)
-    timeline = _material_steps(steps)
+    from epi_cli.record_page import build_record_page
 
-    if signature_valid is True:
-        signature_label = "Verified signature"
-    elif signature_valid is False:
-        signature_label = "Invalid signature"
-    else:
-        signature_label = "Unsigned record"
-
-    if integrity_ok:
-        integrity_label = "Record has not been modified"
-        integrity_tone = "tone-approved"
-    else:
-        integrity_label = "Integrity check failed"
-        integrity_tone = "tone-rejected"
-
-    policy_results = policy_eval.get("results") if isinstance(policy_eval.get("results"), list) else []
-    control_rows = []
-    for result in policy_results[:8]:
-        status = _titleize(result.get("status"))
-        if result.get("status") == "passed":
-            tone = "tone-approved"
-        elif result.get("status") == "not_checked":
-            tone = "tone-warning"
-        else:
-            tone = "tone-rejected"
-        control_rows.append(
-            f"""
-            <tr>
-              <td>{_html.escape(str(result.get("rule_id") or ""))}</td>
-              <td>{_html.escape(str(result.get("say") or result.get("rule_name") or result.get("name") or ""))}</td>
-              <td>{_html.escape(_rule_type_label(result.get("rule_type")))}</td>
-              <td><span class="status-pill {tone}">{_html.escape(status)}</span></td>
-              <td>{_html.escape(str(result.get("plain_english") or ""))}</td>
-            </tr>
-            """
-        )
-    if not control_rows:
-        control_rows.append(
-            """
-            <tr>
-              <td colspan="5">No embedded policy evaluation was found in this case file.</td>
-            </tr>
-            """
-        )
-
-    appendix_items = [
-        ("Workflow ID", manifest.workflow_id),
-        ("Created at", _format_ts(manifest.created_at.isoformat() if manifest.created_at else None)),
-        ("Signer", signer_name or "No signer recorded"),
-        ("Analysis status", getattr(manifest, "analysis_status", None) or "Not recorded"),
-        ("Analysis error", getattr(manifest, "analysis_error", None) or "None"),
-        ("Files sealed in manifest", len(manifest.file_manifest)),
-        ("Policy profile", policy.get("profile_id") or "Not recorded"),
-        ("Rule count", len(policy.get("rules") or [])),
-        ("Primary finding", _analysis_headline(analysis)),
-    ]
-    appendix_html = "".join(
-        f"<div class=\"detail-row\"><dt>{_html.escape(str(label))}</dt><dd>{_html.escape(_render_value(value))}</dd></div>"
-        for label, value in appendix_items
+    return build_record_page(
+        epi_path=epi_path,
+        manifest=manifest,
+        integrity_ok=integrity_ok,
+        signature_valid=signature_valid,
+        signer_name=signer_name,
+        steps=steps,
+        context=context,
+        banner=banner,
+        before_action=before_action,
+        witness_log=witness_log,
+        signer_pinned=signer_pinned,
     )
 
-    technical_payload = {
-        "manifest": json.loads(manifest.model_dump_json()),
-        "analysis_summary": analysis.get("summary"),
-        "policy_evaluation": {
-            "controls_evaluated": policy_eval.get("controls_evaluated"),
-            "controls_failed": policy_eval.get("controls_failed"),
-            "controls_not_checked": _controls_not_checked(policy_eval),
-            "artifact_review_required": policy_eval.get("artifact_review_required"),
-        },
-        "latest_review": latest_review or None,
-        "decision": decision_step.get("content") if decision_step else None,
-    }
-    technical_json = _html.escape(json.dumps(technical_payload, indent=2, ensure_ascii=False))
 
-    banner_html = ""
-    if banner:
-        banner_html = (
-            '<section class="record-card" style="border:2px solid #8b2414;'
-            'background:#f8dfd9;color:#8b2414;font-weight:700;">'
-            + "".join(f"<p>{_html.escape(line)}</p>" for line in banner)
-            + "</section>"
-        )
+def _before_action(epi_path: Path, manifest, witness_log: Path | None) -> dict[str, Any]:
+    """What `epi verify` finds about approvals signed before the action."""
+    try:
+        from epi_cli.verify import _check_pre_action_approval
 
-    timeline_html = "".join(
-        f"""
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>{_html.escape(_describe_step(step))}</strong>
-            <span>{_html.escape(_format_ts(step.get("timestamp")))}</span>
-          </div>
-          <p>{_html.escape(str(step.get("kind") or ""))}</p>
-        </article>
-        """
-        for step in timeline
-    )
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EPI Decision Record - {_html.escape(epi_path.stem)}</title>
-<style>
-  :root {{
-    color-scheme: light;
-    --bg: #f5f1ea;
-    --paper: #fffdf8;
-    --ink: #1f2430;
-    --muted: #5a6170;
-    --line: #d7cdbf;
-    --approved: #dff1e8;
-    --approved-ink: #0d5b3f;
-    --warning: #fff0cf;
-    --warning-ink: #8a5b00;
-    --rejected: #f8dfd9;
-    --rejected-ink: #8b2414;
-    --neutral: #edf0f5;
-    --neutral-ink: #334155;
-  }}
-  * {{ box-sizing: border-box; }}
-  body {{
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "Aptos", "Segoe UI", sans-serif;
-    line-height: 1.55;
-  }}
-  .page {{
-    width: min(1080px, calc(100% - 48px));
-    margin: 0 auto;
-    padding: 28px 0 48px;
-  }}
-  .record-card {{
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 28px;
-    margin-bottom: 20px;
-    box-shadow: 0 18px 40px rgba(44, 37, 20, 0.06);
-  }}
-  .cover {{
-    display: grid;
-    gap: 16px;
-  }}
-  .cover-top {{
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    align-items: start;
-  }}
-  .eyebrow {{
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-size: 0.78rem;
-    color: var(--muted);
-    font-weight: 700;
-  }}
-  h1, h2, h3 {{
-    margin: 0;
-    font-family: "Iowan Old Style", "Palatino Linotype", serif;
-    letter-spacing: -0.02em;
-  }}
-  h1 {{ font-size: 2.6rem; }}
-  h2 {{ font-size: 1.6rem; margin-bottom: 14px; }}
-  p {{ margin: 0; }}
-  .cover-copy {{
-    color: var(--muted);
-    max-width: 760px;
-    font-size: 1rem;
-  }}
-  .status-pill {{
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    border: 1px solid transparent;
-  }}
-  .tone-approved {{ background: var(--approved); color: var(--approved-ink); }}
-  .tone-warning {{ background: var(--warning); color: var(--warning-ink); }}
-  .tone-rejected {{ background: var(--rejected); color: var(--rejected-ink); }}
-  .tone-neutral {{ background: var(--neutral); color: var(--neutral-ink); }}
-  .summary-grid {{
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 18px;
-  }}
-  .summary-tile {{
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 16px;
-    background: #fffaf3;
-  }}
-  .summary-tile strong {{
-    display: block;
-    margin-top: 8px;
-    font-size: 1.05rem;
-  }}
-  .section-copy {{
-    color: var(--muted);
-    margin-bottom: 16px;
-  }}
-  table {{
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.95rem;
-  }}
-  th, td {{
-    border-bottom: 1px solid var(--line);
-    padding: 12px 10px;
-    text-align: left;
-    vertical-align: top;
-  }}
-  th {{
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }}
-  .timeline-item {{
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px 16px;
-    background: #fffaf3;
-    margin-bottom: 12px;
-  }}
-  .timeline-top {{
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 6px;
-  }}
-  .detail-list {{
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-  }}
-  .detail-row {{
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-  }}
-  .detail-row dt {{
-    color: var(--muted);
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 5px;
-  }}
-  .detail-row dd {{
-    margin: 0;
-    font-weight: 600;
-  }}
-  details {{
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 14px 16px;
-    background: #fffaf3;
-  }}
-  details summary {{
-    cursor: pointer;
-    font-weight: 700;
-  }}
-  pre {{
-    margin: 14px 0 0;
-    white-space: pre-wrap;
-    word-break: break-word;
-    background: #f6f1e9;
-    border-radius: 14px;
-    padding: 16px;
-    overflow-x: auto;
-    font-size: 0.88rem;
-  }}
-  .proof-list {{
-    display: grid;
-    gap: 12px;
-  }}
-  .footnote {{
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 0.92rem;
-  }}
-  /* Hashes, ids and key fingerprints are long unbroken strings. */
-  .summary-tile strong, .detail-row dd, td {{ overflow-wrap: anywhere; }}
-  /* Reviewers open these on phones: stack the grids and keep tables inside the card. */
-  @media (max-width: 760px) {{
-    .page {{ width: calc(100% - 24px); padding: 12px 0 32px; }}
-    .record-card {{ padding: 18px; border-radius: 18px; }}
-    h1 {{ font-size: 2rem; }}
-    h2 {{ font-size: 1.35rem; }}
-    .summary-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }}
-    .detail-list {{ grid-template-columns: minmax(0, 1fr); gap: 0; }}
-    .cover-top {{ flex-direction: column-reverse; }}
-    table {{ display: block; overflow-x: auto; }}
-    .timeline-top {{ flex-wrap: wrap; }}
-  }}
-  @media (max-width: 420px) {{
-    .summary-grid {{ grid-template-columns: minmax(0, 1fr); }}
-  }}
-  @media print {{
-    body {{ background: white; }}
-    .page {{ width: auto; margin: 0; padding: 0; }}
-    .record-card {{
-      box-shadow: none;
-      border-radius: 0;
-      border-left: none;
-      border-right: none;
-      page-break-inside: avoid;
-    }}
-    details {{ break-inside: avoid; }}
-  }}
-</style>
-</head>
-<body>
-  <div class="page">
-    {banner_html}
-    <section class="record-card cover">
-      <div class="cover-top">
-        <div>
-          <p class="eyebrow">EPI Decision Record</p>
-          <h1>{_html.escape(outcome)}</h1>
-          <p class="cover-copy">
-            This document summarizes one sealed AI decision record in plain business language.
-            It includes the outcome, the controls that were evaluated, the human review trail,
-            and the cryptographic proof needed to verify the record later.
-          </p>
-        </div>
-        <span class="status-pill {outcome_tone}">{_html.escape(outcome)}</span>
-      </div>
-
-      <div class="summary-grid">
-        <article class="summary-tile">
-          <p class="eyebrow">Workflow</p>
-          <strong>{_html.escape(_render_value(manifest.workflow_id))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Created</p>
-          <strong>{_html.escape(_format_ts(manifest.created_at.isoformat() if manifest.created_at else None))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Analysis</p>
-          <strong>{_html.escape(getattr(manifest, "analysis_status", None) or "Not recorded")}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Trust</p>
-          <strong>{_html.escape(integrity_label)}</strong>
-        </article>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Case Overview</h2>
-      <p class="section-copy">A short business summary of the case and the result that was sealed into the artifact.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Goal</dt><dd>{_html.escape(_render_value(manifest.goal))}</dd></div>
-        <div class="detail-row"><dt>Notes</dt><dd>{_html.escape(_render_value(manifest.notes))}</dd></div>
-        <div class="detail-row"><dt>Decision</dt><dd>{_html.escape(_decision_headline(((decision_step or {}).get("content") or {}).get("decision"), ((decision_step or {}).get("content") or {}).get("output")))}</dd></div>
-        <div class="detail-row"><dt>Headline</dt><dd>{_html.escape(_analysis_headline(analysis))}</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Decision and Reasons</h2>
-      <p class="section-copy">What the AI decided, the principal reasons it gave, and the data and rules it relied on. This is the part a customer, regulator or affected person reads.</p>
-      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
-        <article class="summary-tile">
-          <p class="eyebrow">Outcome</p>
-          <strong><span class="status-pill {outcome_tone}">{_html.escape(outcome)}</span></strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Model</p>
-          <strong>{_html.escape(model_label)}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Decision action</p>
-          <strong>{_html.escape(_safe_excerpt(tool_label, 120))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Human approval</p>
-          <strong>{_html.escape(approval_label)}</strong>
-        </article>
-      </div>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Principal reasons</dt><dd>{_html.escape(str(decision.get("rationale") or "Not recorded"))}</dd></div>
-        <div class="detail-row"><dt>Data and rules relied on</dt><dd>{_html.escape(basis_label)}</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Policy Compliance Summary</h2>
-      <p class="section-copy">These are the control results embedded in the artifact at the time it was sealed.</p>
-      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
-        <article class="summary-tile">
-          <p class="eyebrow">Policy</p>
-          <strong>{_html.escape(str(policy_eval.get("policy_id") or "No embedded policy evaluation"))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Evaluated</p>
-          <strong>{_html.escape(_render_value(policy_eval.get("controls_evaluated")))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Failed</p>
-          <strong>{_html.escape(_render_value(policy_eval.get("controls_failed")))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Not Checked</p>
-          <strong>{_html.escape(_render_value(_controls_not_checked(policy_eval)))}</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Human Review Needed</p>
-          <strong>{_html.escape(_render_value(policy_eval.get("artifact_review_required")))}</strong>
-        </article>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Rule</th>
-            <th>Name</th>
-            <th>Business Label</th>
-            <th>Status</th>
-            <th>What It Means</th>
-          </tr>
-        </thead>
-        <tbody>
-          {''.join(control_rows)}
-        </tbody>
-      </table>
-    </section>
-
-    <section class="record-card">
-      <h2>Key Decision Steps</h2>
-      <p class="section-copy">Only the material steps are shown here so a reviewer can follow the decision path quickly.</p>
-      {timeline_html}
-    </section>
-
-    <section class="record-card">
-      <h2>Human Review and Approval</h2>
-      <p class="section-copy">This section records the human approval and any later attached review notes.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Human approval</dt><dd>{_html.escape(approval_label)}</dd></div>
-        <div class="detail-row"><dt>Approver</dt><dd>{_html.escape(_render_value(approval.get("name")))}</dd></div>
-        <div class="detail-row"><dt>Approver key fingerprint</dt><dd>{_html.escape(_render_value(approval_fingerprint))}</dd></div>
-        <div class="detail-row"><dt>Signed at</dt><dd>{_html.escape(_render_value(approval.get("signed_at")))}</dd></div>
-        <div class="detail-row"><dt>Independent time</dt><dd>{_html.escape(_render_value((approval.get("timestamp") or {}).get("status")))} {_html.escape(str((approval.get("timestamp") or {}).get("gen_time") or ""))}</dd></div>
-        <div class="detail-row"><dt>Agent-reported step</dt><dd>{_html.escape(approval.get("agent_reported") or "None")}</dd></div>
-        <div class="detail-row"><dt>Review outcome</dt><dd>{_html.escape(_review_outcome_label(latest_review.get("outcome"), human_signed=human_signed, signed=approval["signed"]) if latest_review else "No final review record attached")}</dd></div>
-        <div class="detail-row"><dt>Reviewer</dt><dd>{_html.escape(_render_value(latest_review.get("reviewer") or review_info.get("reviewed_by") or ((approval_step or {}).get("content") or {}).get("reviewer")))}</dd></div>
-        <div class="detail-row"><dt>Review notes</dt><dd>{_html.escape(_render_value(latest_review.get("notes") or ((approval_step or {}).get("content") or {}).get("reason") or ((approval_step or {}).get("content") or {}).get("reviewer_note")))}</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Cryptographic Proof and Verification</h2>
-      <p class="section-copy">Anyone can verify this record later and detect whether it was changed after the decision was made.</p>
-      <div class="proof-list">
-        <div class="detail-row"><dt>Integrity</dt><dd><span class="status-pill {integrity_tone}">{_html.escape(integrity_label)}</span></dd></div>
-        <div class="detail-row"><dt>Signature</dt><dd>{_html.escape(signature_label)}{_html.escape(f' - {signer_name}' if signer_name else '')}</dd></div>
-        <div class="detail-row"><dt>Archive SHA-256</dt><dd><code>{_html.escape(archive_sha)}</code></dd></div>
-        <div class="detail-row"><dt>Verify locally</dt><dd>{_html.escape(f'epi verify {epi_path.name} --require-human-approval')}</dd></div>
-        <div class="detail-row"><dt>Verify in browser</dt><dd>https://epilabs.org/verify</dd></div>
-        <div class="detail-row"><dt>Approver key to pin</dt><dd>{_html.escape(approval_fingerprint)}</dd></div>
-      </div>
-      <p class="footnote">The raw execution record in <code>steps.jsonl</code> remains the ground truth. This Decision Record is a readable summary of the sealed artifact.</p>
-    </section>
-
-    <section class="record-card">
-      <h2>Appendix</h2>
-      <p class="section-copy">Technical detail for engineering, audit, or legal review when deeper inspection is needed.</p>
-      <div class="detail-list">
-        {appendix_html}
-      </div>
-      <details>
-        <summary>Open technical payload</summary>
-        <pre>{technical_json}</pre>
-      </details>
-    </section>
-  </div>
-</body>
-</html>"""
+        return _check_pre_action_approval(epi_path, manifest, witness_log)
+    except Exception:
+        return {}
 
 
 def _signer_trust(manifest) -> tuple[str | None, bool, bool, bool, str]:
@@ -1316,6 +828,7 @@ def _export_decision_record(
     output_dir: Optional[Path] = None,
     text: bool = False,
     allow_invalid: bool = False,
+    witness_log: Optional[Path] = None,
 ) -> None:
     """Shared implementation for flat and legacy `summary` invocation forms."""
     try:
@@ -1328,6 +841,10 @@ def _export_decision_record(
     output_dir = _resolve_option_value(output_dir)
     text = bool(_resolve_option_value(text, False))
     allow_invalid = bool(_resolve_option_value(allow_invalid, False))
+    witness_log = _resolve_option_value(witness_log)
+    if witness_log is not None and not Path(witness_log).is_file():
+        console.print(f"[red][FAIL][/red] Witness log not found: {witness_log}")
+        raise typer.Exit(1)
 
     try:
         manifest = EPIContainer.read_manifest(epi_path)
@@ -1410,6 +927,9 @@ def _export_decision_record(
         steps,
         context,
         banner=banner,
+        before_action=_before_action(epi_path, manifest, witness_log),
+        witness_log=str(witness_log) if witness_log else None,
+        signer_pinned=pinned and trust_source != "did_web",
     )
     out.write_text(html_content, encoding="utf-8")
     console.print(f"[green][OK][/green] Decision Record written: {out}")
@@ -1445,6 +965,14 @@ def export_summary_command(
             "lines and is not authoritative."
         ),
     ),
+    witness_log: Optional[Path] = typer.Option(
+        None,
+        "--witness-log",
+        help=(
+            "Your own witness log (received.jsonl). The page then says whether it "
+            "confirms that the approval came before the action."
+        ),
+    ),
 ):
     """Export a Decision Record for a .epi artifact.
 
@@ -1452,6 +980,7 @@ def export_summary_command(
       epi export-summary case.epi
       epi export-summary case.epi --text
       epi export-summary case.epi -o report.html
+      epi export-summary case.epi --witness-log received.jsonl
 
     Legacy (still works):
       epi export-summary summary case.epi
@@ -1486,6 +1015,7 @@ def export_summary_command(
         output_dir=output_dir,
         text=text,
         allow_invalid=allow_invalid,
+        witness_log=_resolve_option_value(witness_log, None),
     )
 
 

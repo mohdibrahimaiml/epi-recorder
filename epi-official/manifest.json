@@ -3,14 +3,14 @@
     "short_name": "EPI Verify",
     "start_url": "./verify/",
     "display": "standalone",
-    "background_color": "#0f172a",
-    "theme_color": "#8b5cf6",
+    "background_color": "#000000",
+    "theme_color": "#000000",
     "scope": "./",
     "icons": [
         {
-            "src": "assets/logo.svg",
-            "sizes": "any",
-            "type": "image/svg+xml",
+            "src": "assets/epi-app-icon.png",
+            "sizes": "512x512",
+            "type": "image/png",
             "purpose": "any maskable"
         }
     ],
@@ -24,9 +24,9 @@
             },
             "icons": [
                 {
-                    "src": "assets/logo.svg",
-                    "sizes": "any",
-                    "type": "image/svg+xml"
+                    "src": "assets/epi-app-icon.png",
+                    "sizes": "512x512",
+                    "type": "image/png"
                 }
             ]
         }

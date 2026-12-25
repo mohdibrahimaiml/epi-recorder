@@ -273,50 +273,50 @@
         <div class="pa-block" style="margin-top:4rem">
           <span class="z-eyebrow">The record</span>
           <h2 class="z-h2" style="margin-top:1rem">Seven fields, one per decision.</h2>
-          <div style="overflow-x:auto;margin-top:1.75rem">
-            <table style="width:100%;min-width:42rem;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="Field / What the record holds / Why it matters">
+            <table class="z-table">
               <thead>
-                <tr style="text-align:left;border-bottom:1px solid var(--line)">
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:24%">Field</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:40%">What the record holds</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Why it matters</th>
+                <tr>
+                  <th scope="col">Field</th>
+                  <th scope="col">What the record holds</th>
+                  <th scope="col">Why it matters</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">The request and what the algorithm saw</strong></td>
-                  <td style="padding:0.7rem 0.6rem">The service requested, the requesting provider’s recommendation, and the clinical inputs given to the model</td>
-                  <td style="padding:0.7rem 0.6rem">Washington: the reviewer must consider the provider’s recommendation and the enrollee’s history</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">The recommendation, model and version</strong></td>
-                  <td style="padding:0.7rem 0.6rem">What the algorithm recommended, which model and version produced it, and the criteria it applied</td>
-                  <td style="padding:0.7rem 0.6rem">Washington: AI use open to audit. Arizona: no relying solely on another source</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">The reviewer</strong></td>
-                  <td style="padding:0.7rem 0.6rem">Who reviewed it, their role, and the key they signed with</td>
-                  <td style="padding:0.7rem 0.6rem">Washington: only a licensed physician or licensed health professional may deny. Arizona: the medical director</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">What the reviewer decided</strong></td>
-                  <td style="padding:0.7rem 0.6rem">Agreed, changed or overrode the recommendation, with their reasons in their own words</td>
-                  <td style="padding:0.7rem 0.6rem">Arizona: independent medical judgment</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Order of events</strong></td>
-                  <td style="padding:0.7rem 0.6rem">When the recommendation, the review and the denial happened, in that order</td>
-                  <td style="padding:0.7rem 0.6rem">Both laws: review comes before the denial, not after</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Criteria version</strong></td>
-                  <td style="padding:0.7rem 0.6rem">Which version of the clinical criteria and plan rules was in force that day</td>
-                  <td style="padding:0.7rem 0.6rem">Answers “which rules applied then”, after the rules have changed</td>
+                <tr>
+                  <td><strong style="color:var(--text)">The request and what the algorithm saw</strong></td>
+                  <td data-label="What the record holds">The service requested, the requesting provider’s recommendation, and the clinical inputs given to the model</td>
+                  <td data-label="Why it matters">Washington: the reviewer must consider the provider’s recommendation and the enrollee’s history</td>
                 </tr>
                 <tr>
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Seal and witness</strong></td>
-                  <td style="padding:0.7rem 0.6rem">A signature over the whole record, and a receipt held by someone other than the vendor</td>
-                  <td style="padding:0.7rem 0.6rem">Shows the record was not changed after the fact, or held back</td>
+                  <td><strong style="color:var(--text)">The recommendation, model and version</strong></td>
+                  <td data-label="What the record holds">What the algorithm recommended, which model and version produced it, and the criteria it applied</td>
+                  <td data-label="Why it matters">Washington: AI use open to audit. Arizona: no relying solely on another source</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">The reviewer</strong></td>
+                  <td data-label="What the record holds">Who reviewed it, their role, and the key they signed with</td>
+                  <td data-label="Why it matters">Washington: only a licensed physician or licensed health professional may deny. Arizona: the medical director</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">What the reviewer decided</strong></td>
+                  <td data-label="What the record holds">Agreed, changed or overrode the recommendation, with their reasons in their own words</td>
+                  <td data-label="Why it matters">Arizona: independent medical judgment</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Order of events</strong></td>
+                  <td data-label="What the record holds">When the recommendation, the review and the denial happened, in that order</td>
+                  <td data-label="Why it matters">Both laws: review comes before the denial, not after</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Criteria version</strong></td>
+                  <td data-label="What the record holds">Which version of the clinical criteria and plan rules was in force that day</td>
+                  <td data-label="Why it matters">Answers “which rules applied then”, after the rules have changed</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Seal and witness</strong></td>
+                  <td data-label="What the record holds">A signature over the whole record, and a receipt held by someone other than the vendor</td>
+                  <td data-label="Why it matters">Shows the record was not changed after the fact, or held back</td>
                 </tr>
               </tbody>
             </table>

@@ -784,13 +784,6 @@ html[data-theme="light"] .z-brand__img--light {
   }
 }
 
-.z-serif-accent {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-
 .z-h2 {
   max-width: 36rem;
   font-family: var(--font-sans);
@@ -1403,6 +1396,25 @@ html[data-theme="light"] .z-decision-tab[aria-selected="true"] {
   .z-intro-grid__aside {
     padding: 5.5rem 3rem;
   }
+}
+
+/* A single card stands on its own, so it needs all four lines. */
+.z-block > .z-tri-card { border: 1px solid var(--border-grid); }
+
+/* The check scrolls to its result: keep the headline below the fixed menu. */
+#dropResult { scroll-margin-top: 5.5rem; }
+
+/* A block of text under the intro grid: the same left edge as its headline.
+   Without it a section starts at the frame, 48px left of everything else. */
+.z-block { padding-left: 1.5rem; padding-right: 1.5rem; }
+.z-block--top { padding-top: 3.25rem; }
+@media (min-width: 40rem) {
+  .z-block { padding-left: 2.5rem; padding-right: 2.5rem; }
+  .z-block--top { padding-top: 4.5rem; }
+}
+@media (min-width: 64rem) {
+  .z-block { padding-left: 3rem; padding-right: 3rem; }
+  .z-block--top { padding-top: 5.5rem; }
 }
 
 /* Launch Film / Walkthrough Video Stage (Matches Zenjin Why Zenjin Exists) */

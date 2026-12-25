@@ -101,7 +101,7 @@
       stats.innerHTML =
         '<div class="stat"><div class="sv"><span>' + esc(agent.runs_witnessed_30d_DEMO) + '</span></div><div class="sk">Runs witnessed · 30d · DEMO</div><div class="sd">Hash-only receipts. Illustration, not real runs.</div></div>' +
         '<div class="stat"><div class="sv"><span>' + esc(agent.runs_witnessed_90d_DEMO) + '</span></div><div class="sk">Runs witnessed · 90d · DEMO</div><div class="sd">Ordered, signed, anchored daily in the real product.</div></div>' +
-        '<div class="stat"><div class="sv"><span>' + esc(agent.runs_in_evidence_room) + '</span></div><div class="sk">Files in Evidence Room</div><div class="sd">Real sealed .epi files from this repo.</div></div>' +
+        '<div class="stat"><div class="sv"><span>' + esc(agent.runs_in_evidence_room) + '</span></div><div class="sk">Files in Evidence Room</div><div class="sd">Real sealed .epi files you can check yourself.</div></div>' +
         '<div class="stat"><div class="sv"><span>' + esc(agent.different_version_DEMO) + '</span></div><div class="sk">different_version · DEMO</div><div class="sd">Shown red in the real product when a copy is not what was reported.</div></div>'; // static-html
     }
 

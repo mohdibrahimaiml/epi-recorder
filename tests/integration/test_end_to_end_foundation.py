@@ -179,7 +179,7 @@ def test_governance_workflow_policy_violation_review_and_export(tmp_path: Path):
     assert review["reviewed_by"] == "qa@example.com"
     assert result.exit_code == 0, result.output
     html = summary_path.read_text(encoding="utf-8")
-    assert "Policy Compliance Summary" in html
+    assert "Automatic checks" in html
     # The fixture's review is an unsigned legacy review, so the summary must not
     # claim a human approved it (step 3a: only a pinned approver's signature).
     assert "Reviewer recorded (not a signed approval)" in html

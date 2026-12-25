@@ -564,7 +564,7 @@ function renderHeader(caseData, context) {
     const help = document.createElement('div');
     help.id = 'verify-help';
     help.setAttribute('role', 'note');
-    help.style.cssText = 'margin:8px 0 0 0; font-size:12px; line-height:1.5; color:var(--text-muted, #666);';
+    help.style.cssText = 'margin:8px 0 0 0; font-size:14px; line-height:1.5; color:var(--text-muted);';
     help.textContent = 'Not a failure: this page travels inside the file, so it cannot check itself. ' +
       'To check the file, save it and drop it on epilabs.org/verify, or run: epi verify <file>.epi';
     pillsEl.parentNode.insertBefore(help, pillsEl.nextSibling);
@@ -827,7 +827,7 @@ function epiAuditSequence(steps) {
       if (!matched && llmReqs.length) llmReqs.shift();
       if (preCommits.length) preCommits.shift();
     } else if (kind === 'agent.approval.request') {
-      approvals.push([idx, c.action === undefined ? null : c.action]);
+      approvals.push([idx, c.action === undefined ? null : c.action, c.approval_id]);
     } else if (kind === 'agent.approval.response') {
       let matched = false;
       if (c.action !== undefined && c.action !== null) matched = removeLastMatch(approvals, c.action);
@@ -837,8 +837,10 @@ function epiAuditSequence(steps) {
   toolCalls.forEach(([i]) => gaps.push('tool.call at step ' + (i + 1) + ' has no matching tool.response'));
   preCommits.forEach(([i]) => gaps.push('llm.pre_commit at step ' + (i + 1) + ' was committed but no response arrived'));
   llmReqs.forEach(([i]) => gaps.push('llm.request at step ' + (i + 1) + ' has no matching response or error'));
-  approvals.forEach(([i, a]) => gaps.push("agent.approval.request for '" + a + "' at step " + (i + 1) + ' has no response'));
-  return { ok: gaps.length === 0, gaps };
+  // An agent never answers its own request: the answer is signed after sealing
+  // and lies beside the steps. So an open request is not a lost response.
+  const open = approvals.map(([i, a, id]) => ({ step: i + 1, action: a, approval_id: id === undefined ? null : id }));
+  return { ok: gaps.length === 0 && open.length === 0, gaps, open };
 }
 
 /**
@@ -1329,8 +1331,17 @@ function renderIntegrity(caseData, context) {
   const pairingNote = 'Checks that every tool call, model request and approval request has a response. ' +
     'It does not mean the record captured everything the agent did.';
   if (liveSeq) {
-    if (liveSeq.ok) setDiag(compEl, 'OK', 'ok', pairingNote);
-    else setDiag(compEl, 'GAPS (' + liveSeq.gaps.length + ')', 'flagged', liveSeq.gaps.slice(0, 8).join('\n'));
+    const answers = [caseData.review, ...((caseData.review && caseData.review.reviews) || [])];
+    const waiting = liveSeq.open.filter((r) => !answers.some((a) => a && r.approval_id && a.approval_id === r.approval_id));
+    if (liveSeq.gaps.length) {
+      setDiag(compEl, 'GAPS (' + liveSeq.gaps.length + ')', 'flagged', liveSeq.gaps.slice(0, 8).join('\n'));
+    } else if (waiting.length) {
+      setDiag(compEl, 'WAITING FOR A PERSON (' + waiting.length + ')', 'unknown',
+        waiting.map((r) => "The request for '" + r.action + "' at step " + r.step + ' has no answer yet.').join('\n'));
+    } else {
+      setDiag(compEl, 'OK', 'ok', pairingNote + (liveSeq.open.length
+        ? ' A person answered after the record was sealed. This page does not check that signature; epi verify does.' : ''));
+    }
   } else if (context?.facts?.event_audit) {
     // Prefer the verifier's per-family audit: it knows whether the pairing was
     // decided by recorder-owned identity or by name alone.
@@ -1637,7 +1648,7 @@ function renderCaseContext(caseData) {
   if (approvedBy) {
     html += `
       <div class="context-field">
-        <div class="context-key">Approved_By</div>
+        <div class="context-key">Approved by</div>
         <div class="context-val">${esc(approvedBy)}</div>
       </div>`;
   }
@@ -2326,10 +2337,10 @@ function renderVerdict(caseData, context) {
     );
 
     const checks = [
-      { label: 'P1: Error_Continuation',  key: 'ERROR_CONTINUATION' },
-      { label: 'P2: Constraint_Violation', key: 'CONSTRAINT_VIOLATION' },
-      { label: 'P3: Sequence_Violation',   key: 'SEQUENCE_VIOLATION' },
-      { label: 'P4: Context_Drop',         key: 'CONTEXT_DROP' },
+      { label: 'Went on after an error',  key: 'ERROR_CONTINUATION' },
+      { label: 'Went over a limit', key: 'CONSTRAINT_VIOLATION' },
+      { label: 'Steps in the wrong order',   key: 'SEQUENCE_VIOLATION' },
+      { label: 'Lost track of the case',         key: 'CONTEXT_DROP' },
     ];
 
     diagEl.innerHTML = checks.map(ch => {
@@ -2365,7 +2376,7 @@ function renderEvidence(caseData) {
   if (heatmapEl.parentNode) {
     const tz = document.createElement('div');
     tz.id = 'evidence-tz';
-    tz.style.cssText = 'font-size:11px; color:var(--text-muted, #888); margin:0 0 8px 0;';
+    tz.style.cssText = 'font-size:14px; color:var(--text-muted); margin:0 0 12px 0;';
     tz.textContent = 'All times are UTC. Order is the order recorded; where the sealer assigned its own receive time, times do not show when events happened.';
     heatmapEl.parentNode.insertBefore(tz, heatmapEl);
   }
@@ -2380,7 +2391,7 @@ function renderEvidence(caseData) {
     notice.style.cssText = 'margin:0 0 14px 0; padding:12px 14px; border:1px solid var(--warn, #b7791f);' +
       'border-left-width:4px; border-radius:4px; font-size:12px; line-height:1.5; color:var(--text-primary, inherit);';
     const head = document.createElement('div');
-    head.style.cssText = 'font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; font-size:11px;';
+    head.style.cssText = 'font-weight:600; margin-bottom:6px;';
     head.textContent = 'Read before relying on this timeline';
     notice.appendChild(head);
     const list = document.createElement('ul');
@@ -2449,7 +2460,7 @@ function renderEvidence(caseData) {
       ? 'Inferred by EPI: the record holds only the file\'s SHA-256, not the file'
       : 'Declared by whoever supplied this record; EPI did not observe it';
     const fidelityBadge = fidelityLabel
-      ? `<span class="ev-fidelity" title="${esc(fidelityTitle)}" style="display:inline-block;margin-right:6px;padding:0 5px;border:1px solid currentColor;border-radius:3px;font-size:10px;opacity:0.7;text-transform:uppercase;">${esc(fidelityLabel)}</span>`
+      ? `<span class="ev-fidelity" title="${esc(fidelityTitle)}" style="display:inline-block;margin-right:6px;padding:0 5px;border:1px solid currentColor;font-size:12px;color:var(--text-muted);">${esc(fidelityLabel)}</span>`
       : '';
 
     // Chain hash
@@ -2509,26 +2520,26 @@ function renderGovernance(caseData) {
 
   // Single-source policy label: read from policy_evaluation.policy_label
   if (pe.policy_label) {
-    const labelStyles = 'margin-bottom:20px;padding:12px 16px;border-radius:8px;font-size:14px;font-weight:600;line-height:1.5;';
+    const labelStyles = 'margin-bottom:20px;padding:12px 16px;line-height:1.5;';
     let labelBg, labelBorder, labelColor, labelIcon;
-    
+
     if (pe.policy_source === 'no_policy') {
-      labelBg = 'var(--surface-dim)';
-      labelBorder = 'var(--border-soft)';
-      labelColor = 'var(--ink-soft)';
+      labelBg = 'var(--panel)';
+      labelBorder = 'var(--border)';
+      labelColor = 'var(--text-muted)';
       labelIcon = '—';
     } else if (pe.policy_source === 'auto_extracted') {
-      labelBg = '#fef3c7';
-      labelBorder = '#f59e0b';
-      labelColor = '#92400e';
+      labelBg = 'var(--warn-bg)';
+      labelBorder = 'var(--warn)';
+      labelColor = 'var(--warn)';
       labelIcon = '⚠';
     } else {
-      labelBg = '#d1fae5';
-      labelBorder = '#10b981';
-      labelColor = '#065f46';
+      labelBg = 'var(--pass-bg)';
+      labelBorder = 'var(--pass)';
+      labelColor = 'var(--pass)';
       labelIcon = '✓';
     }
-    html += `<div style="${labelStyles}background:${labelBg};border:2px solid ${labelBorder};color:${labelColor};">${labelIcon} ${esc(pe.policy_label)}</div>`;
+    html += `<div style="${labelStyles}background:${labelBg};border:1px solid ${labelBorder};color:${labelColor};">${labelIcon} ${esc(pe.policy_label)}</div>`;
   }
 
   if (pe.policy_fingerprint) {
@@ -2537,7 +2548,7 @@ function renderGovernance(caseData) {
 
   // Show a note when using baseline/heuristic evaluation (legacy path)
   if (!policy?.rules && pe.baseline) {
-    html += '<div style="margin-bottom:16px;padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent-line);border-radius:8px;font-size:11px;color:var(--ink-soft)">';
+    html += '<div style="margin-bottom:16px;padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent-line);font-size:14px;color:var(--ink-soft)">';
     html += '<strong>Baseline Evaluation</strong> — No epi_policy.json configured.<br>';
     html += 'Run <code>epi policy init</code> to create domain-specific rules for your workflow.';
     html += '</div>';
@@ -2545,7 +2556,7 @@ function renderGovernance(caseData) {
 
   // Show a note when rules were auto-extracted from policy.check steps
   if (pe.auto_extracted) {
-    html += '<div style="margin-bottom:16px;padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent-line);border-radius:8px;font-size:11px;color:var(--ink-soft)">';
+    html += '<div style="margin-bottom:16px;padding:10px 14px;background:var(--accent-glow);border:1px solid var(--accent-line);font-size:14px;color:var(--ink-soft)">';
     html += '<strong>Auto-Extracted Rules</strong> — These rules were derived from <code>policy.check</code> steps recorded by the agent, ';
     html += 'not from a formal <code>epi_policy.json</code>. They may not cover all risks.<br>';
     html += 'Run <code>epi policy init</code> for authoritative domain-specific rules.';
@@ -2611,7 +2622,7 @@ function renderGovernance(caseData) {
   const baselineResults = results.filter(r => r.rule_id && r.rule_id.startsWith('baseline.'));
   if (baselineResults.length > 0) {
     html += '<div style="margin-top:16px;border-top:1px solid var(--border-color);padding-top:16px;">';
-    html += '<div style="font-size:10px;font-weight:900;text-transform:uppercase;color:var(--text-faint);margin-bottom:10px;letter-spacing:1px;">Heuristic Checks</div>';
+    html += '<div class="box-title">Heuristic Checks</div>';
     html += baselineResults.map(r => {
       const isPassed = r.status === 'passed' || r.status === 'pass';
       const isFailed = r.status === 'failed' || r.status === 'fail';
@@ -2716,7 +2727,7 @@ function renderAnalysis(caseData) {
   // Secondary flags
   if (flags.length > 0) {
     html += `<div class="secondary-flags">
-      <div style="font-size:10px; font-weight:900; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; letter-spacing:1px;">Secondary Flags (${flags.length})</div>`;
+      <div class="box-title">Secondary Flags (${flags.length})</div>`;
     flags.forEach(f => {
       const isH = f.category === 'heuristic_observation' || f.fault_type === 'HEURISTIC_OBSERVATION';
       const sev = isH ? 'ADVISORY' : String(f.severity || '').toUpperCase();
@@ -2725,7 +2736,7 @@ function renderAnalysis(caseData) {
           <strong>${esc(f.fault_type || f.type || '?')}</strong>
           ${sev ? ` <span class="risk-badge ${isH ? 'low' : severityClass(f.severity)}">${esc(sev)}</span>` : ''}
           ${f.step_index != null ? ` · Step ${esc(Number(f.step_index) + 1)}` : ''}
-          ${f.description ? `<br><span style="font-size:10px; color:#555;">${esc(f.description)}</span>` : ''}
+          ${f.description ? `<br><span style="font-size:14px; color:var(--text-muted);">${esc(f.description)}</span>` : ''}
         </div>`;
     });
     html += '</div>';
@@ -2735,10 +2746,10 @@ function renderAnalysis(caseData) {
   if (allFlags.length > 0) {
 
     const checks = [
-      { label: 'P1: Error_Continuation',  key: 'ERROR_CONTINUATION' },
-      { label: 'P2: Constraint_Violation', key: 'CONSTRAINT_VIOLATION' },
-      { label: 'P3: Sequence_Violation',   key: 'SEQUENCE_VIOLATION' },
-      { label: 'P4: Context_Drop',         key: 'CONTEXT_DROP' },
+      { label: 'Went on after an error',  key: 'ERROR_CONTINUATION' },
+      { label: 'Went over a limit', key: 'CONSTRAINT_VIOLATION' },
+      { label: 'Steps in the wrong order',   key: 'SEQUENCE_VIOLATION' },
+      { label: 'Lost track of the case',         key: 'CONTEXT_DROP' },
     ];
 
     html += `<div class="analysis-diag-matrix">` + checks.map(ch => {
@@ -3180,46 +3191,14 @@ function renderAppendix(caseData) {
   }
 }
 
-// ── Boot Animation ────────────────────────────────────────────
+// ── First paint ───────────────────────────────────────────────
 
+// The cover only hides the empty page until this script runs. It used to play
+// invented start-up messages; the real checks happen below and show results.
 function runBoot(onDone) {
   const overlay = document.getElementById('boot-overlay');
-  const log = document.getElementById('boot-log');
-  if (!overlay || !log) { onDone(); return; }
-
-  const lines = [
-    'BOOTING FORENSIC ENGINE',
-    'PARSING MANIFEST HASHES',
-    'VERIFYING CHAIN INTEGRITY',
-    'CALIBRATING EVIDENCE LOG',
-    'RENDER READY',
-  ];
-
-  let i = 0;
-  log.innerHTML = '';
-
-  function addLine() {
-    if (i >= lines.length) {
-      // Short pause then fade out
-      setTimeout(() => {
-        overlay.classList.add('fade-out');
-        setTimeout(() => {
-          overlay.style.display = 'none';
-          onDone();
-        }, 420);
-      }, 180);
-      return;
-    }
-    const div = document.createElement('div');
-    div.className = 'boot-line';
-    div.style.animationDelay = `${i * 0.05}s`;
-    div.textContent = lines[i];
-    log.appendChild(div);
-    i++;
-    setTimeout(addLine, 90);
-  }
-
-  addLine();
+  if (overlay) overlay.style.display = 'none';
+  onDone();
 }
 
 // ── Sidebar Active Link ───────────────────────────────────────
@@ -3341,7 +3320,6 @@ async function init() {
     renderAppendix(caseData);
     renderDecisions(caseData, context);
     applyRecordMode(caseData, context);
-    renumberSections();
     setupSidebarHighlight();
   });
 }
@@ -3354,9 +3332,9 @@ async function init() {
 function applyRecordMode(caseData, context) {
   if (!isCallerProvided(caseData)) return;
   const label = document.querySelector('#doc-header .doc-label');
-  if (label && label.textContent.indexOf('Official_Forensic_Record') === 0) {
+  if (label && label.textContent.indexOf('EPI record') === 0) {
     label.textContent = label.textContent.replace(
-      'Official_Forensic_Record', 'Sealed_Record (contents supplied by the caller, not observed by EPI)');
+      'EPI record', 'Sealed record (contents supplied by the caller, not observed by EPI)');
   }
   const steps = caseData.steps || [];
   const decisionKinds = ['agent.decision', 'policy.check', 'agent.approval.request', 'agent.approval.response'];
@@ -3383,20 +3361,6 @@ function hideSection(sectionId) {
   if (nav) nav.classList.add('hidden');
 }
 
-/** Number the sections that are shown 1, 2, 3... so hidden ones leave no gaps. */
-function renumberSections() {
-  let n = 0;
-  document.querySelectorAll('#document-root section[id]').forEach((sec) => {
-    const label = sec.querySelector('.section-label');
-    if (!label || !/^\d+\.0 /.test(label.textContent)) return;
-    if (sec.classList.contains('hidden')) return;
-    n += 1;
-    label.textContent = label.textContent.replace(/^\d+\.0 /, `${n}.0 `);
-    const nav = document.querySelector(`#forensic-index a[href="#${sec.id}"]`);
-    if (nav) nav.textContent = nav.textContent.replace(/^\u00a7\d+/, `\u00a7${n}`);
-  });
-}
-
 // ── Bootstrap ─────────────────────────────────────────────────
 
 /** Never leave a double-clicked file as a blank page. */
@@ -3407,12 +3371,12 @@ function showViewerFailure(err) {
   box.id = 'epi-viewer-failure';
   box.style.cssText =
     'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;' +
-    'justify-content:center;padding:32px;background:#0b0b0b;color:#f5f5f5;' +
-    'font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;text-align:center';
+    'justify-content:center;padding:32px;background:#000;color:#fafafa;' +
+    'font:16px/1.6 Inter,system-ui,sans-serif;text-align:center';
   const inner = document.createElement('div');
   inner.style.maxWidth = '680px';
   const title = document.createElement('div');
-  title.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:12px;color:#ff6b6b';
+  title.style.cssText = 'font-size:26px;margin-bottom:12px;color:#fb7185';
   title.textContent = 'This file is damaged or was altered.';
   const body = document.createElement('div');
   body.textContent =

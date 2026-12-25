@@ -18,11 +18,8 @@
     .sp-block { padding-left: 1.5rem; padding-right: 1.5rem; }
     @media (min-width: 40rem) { .sp-block { padding-left: 2.5rem; padding-right: 2.5rem; } }
     @media (min-width: 64rem) { .sp-block { padding-left: 3rem; padding-right: 3rem; } }
-    .sp-paper { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #f5f1ea; }
-    .sp-paper img { display: block; width: 100%; height: auto; }
-    .sp-paper__fade { position: absolute; inset: auto 0 0 0; height: 9rem;
-      background: linear-gradient(to bottom, rgba(245,241,234,0) 0%, rgba(245,241,234,0.92) 55%, #f5f1ea 100%); }
-    .sp-paper__cta { position: absolute; inset: auto 0 1.5rem 0; display: flex; justify-content: center; }
+    .sp-shot { display: block; border: 1px solid var(--line); overflow: hidden; background: #000; }
+    .sp-shot img { display: block; width: 100%; height: auto; }
     .sp-cmds { margin-top: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); background: rgba(127,127,127,0.06);
       font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; white-space: normal; }
     .sp-cmds span { display: block; padding-left: 2ch; text-indent: -2ch; overflow-wrap: anywhere; }
@@ -230,16 +227,12 @@
         </div>
 
         <div class="sp-block" style="margin-top:3rem;max-width:64rem">
-          <div class="sp-paper">
-            <img src="/assets/demo/prior-auth/prior-auth-preview.jpg" width="1200" height="860" loading="lazy"
-                 alt="The Decision and Reasons section of the record for request PA-2026-11873: outcome Denied, the model that recommended it, signed approval by the demo reviewer, a pre-action approval tile reading approved before the denial was issued, and the reviewer's reasons.">
-            <div class="sp-paper__fade" aria-hidden="true"></div>
-            <div class="sp-paper__cta">
-              <a href="/assets/demo/prior-auth/prior-auth-record" target="_blank" rel="noopener" class="z-btn-primary">Read the whole record</a>
-            </div>
-          </div>
+          <a class="sp-shot" href="/assets/demo/prior-auth/prior-auth-record" target="_blank" rel="noopener">
+            <img src="/assets/demo/prior-auth/prior-auth-preview.jpg" width="1600" height="1150" loading="lazy"
+                 alt="Top of the record for request PA-2026-11873: the heading reads Denied. Below it, who signed it: the demo reviewer, before the denial was issued, with their reasons, the time and an independent time stamp.">
+          </a>
           <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">
-            A screenshot of the recorder’s own output, not a mock-up. The full record opens on its own page and prints cleanly; it keeps its own paper style because it is a document, not a web page.
+            The page <code class="k">epi export-summary</code> wrote for this file, not a mock-up. It loads nothing from us and prints black on white. <a href="/verify/?demo=prior-auth" style="color:var(--acc)">Check the signed file now</a>.
           </p>
         </div>
 

@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import socket
 import subprocess
 import sys
@@ -45,7 +44,6 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "website" / "assets" / "demo" / "prior-auth"
 OUT = OUT_DIR / "prior-auth-record.epi"
-SUMMARY = OUT_DIR / "prior-auth-record.html"
 WITNESS_FILE = OUT_DIR / "witness.jsonl"
 TRUST_POLICY_FILE = OUT_DIR / "approval-policy.json"
 
@@ -496,49 +494,6 @@ def _cli(args: list[str], env: dict) -> str:
     return output
 
 
-VERIFY_CMD = (
-    "epi verify prior-auth-record.epi --witness-log witness.jsonl "
-    "--require-pre-action-approval"
-)
-
-
-def _patch_summary() -> None:
-    """Add the pre-action row the generic summary does not know about."""
-    text = SUMMARY.read_text(encoding="utf-8")
-    tile = re.search(
-        r'(<article class="summary-tile">\s*<p class="eyebrow">Human approval</p>.*?</article>)',
-        text,
-        re.S,
-    )
-    if not tile:
-        raise RuntimeError("summary layout changed: no Human approval tile")
-    text = text.replace(
-        tile.group(1),
-        tile.group(1)
-        + """
-        <article class="summary-tile">
-          <p class="eyebrow">Pre-action approval</p>
-          <strong>DEMO REVIEWER &middot; approved before the denial was issued</strong>
-        </article>""",
-        1,
-    )
-    row = '<div class="detail-row"><dt>Human approval</dt>'
-    if row not in text:
-        raise RuntimeError("summary layout changed: no Human approval row")
-    text = text.replace(
-        row,
-        '<div class="detail-row"><dt>Pre-action approval</dt><dd>DEMO REVIEWER &middot; '
-        "the witness received the request, then the approval, then the denial</dd></div>\n        "
-        + row,
-        1,
-    )
-    old_cmd = "epi verify prior-auth-record.epi --require-human-approval"
-    if old_cmd not in text:
-        raise RuntimeError("summary layout changed: no verify command")
-    text = text.replace(old_cmd, VERIFY_CMD, 1)
-    SUMMARY.write_text(text, encoding="utf-8")
-
-
 def _verify(state: dict) -> str:
     env = state["env"].copy()
     env["EPI_APPROVER_KEYS_DIR"] = str(state["home"] / "approver_keys")
@@ -566,8 +521,11 @@ def main() -> int:
     stop = _reviewer_thread(state)
     # The sealing process must not hold the reviewer's key.
     os.environ["EPI_APPROVER_KEYS_DIR"] = str(state["home"] / "empty_approver")
+    from sample_rules import clean_folder
+
     try:
-        _seal(state)
+        with clean_folder(None):  # never a rule file that happens to lie around
+            _seal(state)
     finally:
         stop.set()
         state["witness_server"].terminate()
@@ -576,8 +534,9 @@ def main() -> int:
         except Exception:
             state["witness_server"].kill()
     stamp = _sign_review(state)
-    _cli(["export-summary", str(OUT), "--out", str(SUMMARY)], state["env"])
-    _patch_summary()
+    from make_sample_pages import write_page
+
+    write_page("prior-auth/prior-auth-record.html")
     report = _verify(state)
     print(f"sealed {OUT.relative_to(ROOT)}")
     print(f"  independent time: {stamp.get('status')} {stamp.get('gen_time') or ''}")

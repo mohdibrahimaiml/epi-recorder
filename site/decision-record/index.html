@@ -217,53 +217,53 @@
           </div>
         </div>
 
-        <div style="margin-top:4rem">
+        <div class="z-block" style="margin-top:4rem">
           <span class="z-eyebrow">At a glance</span>
           <h2 class="z-h2" style="margin-top:1rem">Not a log. Not a trace. Not a dashboard.</h2>
-          <div style="overflow-x:auto;margin-top:1.75rem">
-            <table style="width:100%;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="What you have / Who it serves / The question it answers / What it cannot do">
+            <table class="z-table">
               <thead>
-                <tr style="text-align:left;border-bottom:1px solid var(--line)">
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">What you have</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">Who it serves</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">The question it answers</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">What it cannot do</th>
+                <tr>
+                  <th scope="col">What you have</th>
+                  <th scope="col">Who it serves</th>
+                  <th scope="col">The question it answers</th>
+                  <th scope="col">What it cannot do</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem">Logs</td>
-                  <td style="padding:0.7rem 0.6rem">Engineers</td>
-                  <td style="padding:0.7rem 0.6rem">What did the system do?</td>
-                  <td style="padding:0.7rem 0.6rem">Explain one decision to a customer</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem">Traces</td>
-                  <td style="padding:0.7rem 0.6rem">Engineers</td>
-                  <td style="padding:0.7rem 0.6rem">Where did time and tokens go?</td>
-                  <td style="padding:0.7rem 0.6rem">Show reasons and approval per case</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem">Governance dashboards</td>
-                  <td style="padding:0.7rem 0.6rem">Risk and compliance</td>
-                  <td style="padding:0.7rem 0.6rem">Do we have the policy and inventory?</td>
-                  <td style="padding:0.7rem 0.6rem">Produce the record of a specific decision</td>
+                <tr>
+                  <td>Logs</td>
+                  <td data-label="Who it serves">Engineers</td>
+                  <td data-label="The question it answers">What did the system do?</td>
+                  <td data-label="What it cannot do">Explain one decision to a customer</td>
                 </tr>
                 <tr>
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Decision Record</strong></td>
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">The customer, reviewer, auditor</strong></td>
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Why was this case decided this way, and who approved it?</strong></td>
-                  <td style="padding:0.7rem 0.6rem">Replace your observability stack</td>
+                  <td>Traces</td>
+                  <td data-label="Who it serves">Engineers</td>
+                  <td data-label="The question it answers">Where did time and tokens go?</td>
+                  <td data-label="What it cannot do">Show reasons and approval per case</td>
+                </tr>
+                <tr>
+                  <td>Governance dashboards</td>
+                  <td data-label="Who it serves">Risk and compliance</td>
+                  <td data-label="The question it answers">Do we have the policy and inventory?</td>
+                  <td data-label="What it cannot do">Produce the record of a specific decision</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Decision Record</strong></td>
+                  <td data-label="Who it serves"><strong style="color:var(--text)">The customer, reviewer, auditor</strong></td>
+                  <td data-label="The question it answers"><strong style="color:var(--text)">Why was this case decided this way, and who approved it?</strong></td>
+                  <td data-label="What it cannot do">Replace your observability stack</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div style="margin-top:4rem">
+        <div class="z-block" style="margin-top:4rem">
           <span class="z-eyebrow">What is inside</span>
           <h2 class="z-h2" style="margin-top:1rem">Eight fields a reviewer can use.</h2>
-          <div class="z-tri-grid" style="margin-top:2rem">
+          <div class="z-quad-grid" style="margin-top:2rem">
             <div class="z-tri-card"><div class="z-tri-card__step">01 · Goal</div><h3 class="z-h3-card" style="margin-top:0.5rem">The case</h3><p class="z-body" style="margin-top:0.75rem">What the agent was asked to do, for whom.</p></div>
             <div class="z-tri-card"><div class="z-tri-card__step">02 · Steps</div><h3 class="z-h3-card" style="margin-top:0.5rem">What it saw</h3><p class="z-body" style="margin-top:0.75rem">The inputs, tool calls and results along the way.</p></div>
             <div class="z-tri-card"><div class="z-tri-card__step">03 · Decision</div><h3 class="z-h3-card" style="margin-top:0.5rem">The outcome</h3><p class="z-body" style="margin-top:0.75rem">What was decided, in plain language.</p></div>
@@ -293,7 +293,7 @@
           </div>
         </div>
 
-        <div style="margin-top:4rem">
+        <div class="z-block" style="margin-top:4rem">
           <span class="z-eyebrow">See a real one</span>
           <h2 class="z-h2" style="margin-top:1rem">Generated by the CLI, not written for the page.</h2>
           <p class="z-body" style="margin-top:1rem;max-width:38rem">The record below is the plain-language summary produced from an actual recorded run. Open it, read it, then download the underlying <code style="font-family:var(--font-mono)">.epi</code> file if you want to check it yourself.</p>
@@ -304,7 +304,7 @@
           </div>
         </div>
 
-        <div style="margin-top:4rem;max-width:44rem">
+        <div class="z-block" style="margin-top:4rem;max-width:50rem">
           <span class="z-eyebrow">Where this fits</span>
           <h2 class="z-h2" style="margin-top:1rem">The record is free. The signature in it is what companies buy.</h2>
           <p class="z-body" style="margin-top:1rem">Making records and reading them is free and open source, for you and for whoever checks you. <a href="/approvals" style="color:var(--acc)">EPI Approvals</a> adds what a record alone cannot have: it asks the right person before the AI acts, puts their signature into the record, and measures whether they really look. <a href="/plans" style="color:var(--acc)">$500 a month for your whole company</a>.</p>

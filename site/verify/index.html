@@ -320,9 +320,9 @@
           <p class="z-body" style="margin-top:0.75rem">
             The browser check above covers the seal. The demo ships the release, the witness log and the demo keys next to the record; check them with the CLI:
           </p>
-          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid var(--acc-envelope);font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">epi keys trust demo-sealer.pub --name demo-sealer --fingerprint "084c 250f 25ca e0b0"
-epi approvers add demo-key.pub --name "DEMO KEY" --fingerprint "2da1 dc36 14d8 b97c"
-epi approvers add demo-approver.pub --name "DEMO APPROVER" --fingerprint "8bb1 43b3 33c4 fa4c"
+          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid var(--acc-envelope);font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">epi keys trust demo-sealer.pub --name demo-sealer --fingerprint "a274 01d7 e820 e663"
+epi approvers add demo-key.pub --name "DEMO KEY" --fingerprint "93f9 04a3 a067 764e"
+epi approvers add demo-approver.pub --name "DEMO APPROVER" --fingerprint "4800 253d 3b4b bedf"
 epi verify decision-example.epi --release claims-policy-1.4.epi \
   --witness-log witness.jsonl --require-release --min-approvals 1 \
   --require-pre-action-approval</pre>

@@ -12,7 +12,7 @@ def test_web_viewer_shell_has_forensic_navigation():
     html = _read("web_viewer/index.html")
 
     assert "EPI Forensic Artifact Viewer" in html
-    assert "Audit_Index" in html
+    assert "Contents" in html
     assert "Evidence" in html
     assert 'id="epi-view-context"' in html
     assert 'id="forensic-index"' in html

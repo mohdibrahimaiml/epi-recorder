@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 OUT_DIR = ROOT / "website" / "assets" / "demo"
 OUT = OUT_DIR / "naic-claim-override.epi"
 
@@ -159,8 +160,8 @@ def _seal() -> Path:
             epi.log(
                 "agent.approval.request",
                 {
-                    "action": "issue denial notice",
-                    "approval_id": f"denial-{CASE}",
+                    "action": "decide the claim",
+                    "approval_id": f"decision-{CASE}",
                     "claim_id": CASE,
                     "ai_recommendation": "deny",
                 },
@@ -207,7 +208,7 @@ def _seal() -> Path:
                         f"claim:{CASE}",
                         "report:PLB-7731",
                         "estimate:EST-9021",
-                        f"review:override-{CASE}",
+                        f"review:decision-{CASE}",
                     ],
                 },
                 decided_by="human",
@@ -235,7 +236,7 @@ def _sign_off(out: Path) -> dict:
         reviewed_by=APPROVER,
         reviews=[
             make_approval_entry(
-                approval_id=f"override-{CASE}",
+                approval_id=f"decision-{CASE}",
                 decision="approve",
                 action="override AI recommendation: approve partial payment of $8,400",
                 reason=(
@@ -267,12 +268,19 @@ def main() -> int:
     os.environ.setdefault("EPI_HOME", tempfile.mkdtemp(prefix="epi_naic_home_"))
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out = _seal()
+    from sample_rules import clean_folder
+
+    with clean_folder():
+        out = _seal()
     signed = _sign_off(out)
     stamp = signed["stamp"]
     print(f"sealed {out.relative_to(ROOT)}")
     print(f"  approver fingerprint: {signed['fingerprint']}")
     print(f"  independent time: {stamp.get('status')} {stamp.get('gen_time') or ''}")
+
+    from make_sample_pages import write_page
+
+    write_page("naic-claim-override.html")
     return 0
 
 

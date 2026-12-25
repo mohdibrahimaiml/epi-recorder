@@ -18,11 +18,9 @@
     .sc-block { padding-left: 1.5rem; padding-right: 1.5rem; }
     @media (min-width: 40rem) { .sc-block { padding-left: 2.5rem; padding-right: 2.5rem; } }
     @media (min-width: 64rem) { .sc-block { padding-left: 3rem; padding-right: 3rem; } }
-    .sc-paper { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #f5f1ea; }
-    .sc-paper img { display: block; width: 100%; height: auto; }
-    .sc-paper__fade { position: absolute; inset: auto 0 0 0; height: 9rem;
-      background: linear-gradient(to bottom, rgba(245,241,234,0) 0%, rgba(245,241,234,0.92) 55%, #f5f1ea 100%); }
-    .sc-paper__cta { position: absolute; inset: auto 0 1.5rem 0; display: flex; justify-content: center; }
+    .k { font-family: var(--font-mono); color: var(--text-secondary); }
+    .sc-shot { display: block; border: 1px solid var(--line); overflow: hidden; background: #000; }
+    .sc-shot img { display: block; width: 100%; height: auto; }
   </style>
   <meta property="og:image" content="https://epilabs.org/assets/og/records.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -219,44 +217,40 @@
               This is the document your customer, auditor or examiner actually receives. It is not a dashboard and not a log export: it is one readable page per decision.
             </p>
             <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
-              Why it looks like paper: <a href="#why-paper" style="color:var(--acc)">the record is a document, not a web page</a>.
+              It prints as one, too: <a href="#print" style="color:var(--acc)">black on white, for the claim file</a>.
             </p>
           </div>
         </div>
 
         <div class="sc-block" style="margin-top:3rem;max-width:64rem">
-          <div class="sc-paper">
-            <img src="/assets/demo/naic-claim-override-preview.jpg" width="1200" height="860" loading="lazy"
-                 alt="Top of the decision record for claim CLM-2026-04417: the heading reads Partial payment, $8,400, followed by case overview and the decision and reasons.">
-            <div class="sc-paper__fade" aria-hidden="true"></div>
-            <div class="sc-paper__cta">
-              <a href="/assets/demo/naic-claim-override" target="_blank" rel="noopener" class="z-btn-primary">Read the whole record</a>
-            </div>
-          </div>
+          <a class="sc-shot" href="/assets/demo/naic-claim-override" target="_blank" rel="noopener">
+            <img src="/assets/demo/naic-claim-override-preview.jpg" width="1600" height="1150" loading="lazy"
+                 alt="Top of the decision record for claim CLM-2026-04417: the heading reads Partial payment, $8,400. Below it, who signed it: Dana Whitfield, Claims Adjuster, with their reason, the time and an independent time stamp.">
+          </a>
           <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">
-            A screenshot of the recorder's own output, not a mock-up. The full record opens on its own page and prints cleanly.
+            The page <code class="k">epi export-summary</code> wrote for this file, not a mock-up. Open it to read the rest.
           </p>
         </div>
 
-        <div class="sc-block" style="margin-top:4rem;max-width:50rem">
+        <div class="sc-block" style="margin-top:4rem;max-width:64rem">
           <span class="z-eyebrow">What to look at</span>
           <h2 class="z-h2" style="margin-top:1rem">Four things a carrier checks.</h2>
-          <div class="z-tri-grid" style="margin-top:2rem">
+          <div class="z-quad-grid" style="margin-top:2rem">
             <div class="z-tri-card"><div class="z-tri-card__step">01 &middot; Inputs</div><h3 class="z-h3-card" style="margin-top:0.5rem">What the model saw</h3><p class="z-body" style="margin-top:0.75rem">The claim lookup, clause E.2(c), form revision rev-2024-07, and the adjuster's report — each with a timestamp.</p></div>
             <div class="z-tri-card"><div class="z-tri-card__step">02 &middot; Decision</div><h3 class="z-h3-card" style="margin-top:0.5rem">The denial, and why</h3><p class="z-body" style="margin-top:0.75rem">Model gpt-4o-2024-08-06 recommends denial, records its reason, and cites the clause it relied on.</p></div>
-            <div class="z-tri-card"><div class="z-tri-card__step">03 &middot; Override</div><h3 class="z-h3-card" style="margin-top:0.5rem">The person who disagreed</h3><p class="z-body" style="margin-top:0.75rem">The adjuster signs an override at 16:04:59, with the reason: the supply line ruptured suddenly, so the 14-day seepage exclusion does not cover the whole loss.</p></div>
+            <div class="z-tri-card"><div class="z-tri-card__step">03 &middot; Override</div><h3 class="z-h3-card" style="margin-top:0.5rem">The person who disagreed</h3><p class="z-body" style="margin-top:0.75rem">The adjuster signs an override, with the time and the reason: the supply line ruptured suddenly, so the 14-day seepage exclusion does not cover the whole loss.</p></div>
             <div class="z-tri-card"><div class="z-tri-card__step">04 &middot; Outcome</div><h3 class="z-h3-card" style="margin-top:0.5rem">What was actually paid</h3><p class="z-body" style="margin-top:0.75rem">The headline reads <strong style="color:var(--text)">Partial payment, $8,400</strong> — the recorded decision, not a category inferred from the word "pay".</p></div>
           </div>
         </div>
 
-        <div class="sc-block" style="margin-top:4rem;max-width:46rem" id="why-paper">
-          <span class="z-eyebrow">Why it looks like that</span>
-          <h2 class="z-h2" style="margin-top:1rem">The record is a document, not a web page.</h2>
+        <div class="sc-block" style="margin-top:4rem;max-width:46rem" id="print">
+          <span class="z-eyebrow">Page and file</span>
+          <h2 class="z-h2" style="margin-top:1rem">The page is for reading. The file is the proof.</h2>
           <p class="z-body" style="margin-top:1rem">
-            The record keeps its own paper style on purpose. It is the thing a carrier attaches to a claim file or hands to an examiner, and it has to read the same whether it is opened today, printed, or read five years from now. Dressing it in the marketing site's theme would tie the evidence to a brand that can change.
+            The page needs nothing but a browser. It loads nothing from us, so it opens the same in five years, and it prints black on white for a claim file or an examiner.
           </p>
           <p class="z-body" style="margin-top:1rem">
-            This page is the wrapper: site navigation, context and the downloads. What sits inside the frame is the artifact itself. The same applies to the <a href="/decision-record/" style="color:var(--acc)">Decision Record</a> and its sample.
+            A page can be edited, so nobody has to trust it. The signed <code class="k">.epi</code> file next to it is what your auditor checks: change one letter and the check fails. <a href="/verify/?demo=claim" style="color:var(--acc)">Check this one now</a>.
           </p>
         </div>
 

@@ -295,55 +295,55 @@
         <div class="naic-block" style="margin-top:4rem">
           <span class="z-eyebrow">The record</span>
           <h2 class="z-h2" style="margin-top:1rem">Eight fields, one per decision.</h2>
-          <div style="overflow-x:auto;margin-top:1.75rem">
-            <table style="width:100%;min-width:42rem;border-collapse:collapse;font-size:0.9rem;color:var(--text-secondary)">
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="Field / What the record holds / The question it answers">
+            <table class="z-table">
               <thead>
-                <tr style="text-align:left;border-bottom:1px solid var(--line)">
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:22%">Field</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text);width:42%">What the record holds</th>
-                  <th style="padding:0.7rem 0.6rem;font-weight:600;color:var(--text)">The question it answers</th>
+                <tr>
+                  <th scope="col">Field</th>
+                  <th scope="col">What the record holds</th>
+                  <th scope="col">The question it answers</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Inputs the AI saw</strong></td>
-                  <td style="padding:0.7rem 0.6rem">The claim data, documents and policy text given to the model, and the tool results that came back</td>
-                  <td style="padding:0.7rem 0.6rem">Model 902 §4B — reconstruction of the insurer's activities</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Recommendation or decision, and reasons</strong></td>
-                  <td style="padding:0.7rem 0.6rem">The outcome in plain language, and the reasons recorded at the time rather than reconstructed</td>
-                  <td style="padding:0.7rem 0.6rem">Exhibit B — explainability and transparency into models making or recommending decisions</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Policy provisions or rules relied on, and their version</strong></td>
-                  <td style="padding:0.7rem 0.6rem">The clause cited, and the form revision in force on the date of loss</td>
-                  <td style="padding:0.7rem 0.6rem">Model 902 §4B; the claim-file rule. The version answers “which policy applied that day”</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Model and version, and whether it changed</strong></td>
-                  <td style="padding:0.7rem 0.6rem">The model requested, the version that actually answered, and the date</td>
-                  <td style="padding:0.7rem 0.6rem">Exhibit C item 1 (name and version) and item 6 (can the company modify it)</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Human reviewer: agreed, changed or overrode</strong></td>
-                  <td style="padding:0.7rem 0.6rem">Who reviewed it, when, and the action they took — signed, with their role</td>
-                  <td style="padding:0.7rem 0.6rem">Exhibit B item 3l and the human-in-the-loop question, including how errors are found and resolved</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Dates and times of each step</strong></td>
-                  <td style="padding:0.7rem 0.6rem">A timestamp on each step, taken from the record rather than added later</td>
-                  <td style="padding:0.7rem 0.6rem">Model 902 §4C — date received, processed or mailed</td>
-                </tr>
-                <tr style="border-bottom:1px solid var(--line)">
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">Created at decision time</strong></td>
-                  <td style="padding:0.7rem 0.6rem">Written as the decision runs, not assembled in response to an exam request</td>
-                  <td style="padding:0.7rem 0.6rem">“Contemporaneous” evidence — the difference examiners can see</td>
+                <tr>
+                  <td><strong style="color:var(--text)">Inputs the AI saw</strong></td>
+                  <td data-label="What the record holds">The claim data, documents and policy text given to the model, and the tool results that came back</td>
+                  <td data-label="The question it answers">Model 902 §4B — reconstruction of the insurer's activities</td>
                 </tr>
                 <tr>
-                  <td style="padding:0.7rem 0.6rem"><strong style="color:var(--text)">The carrier can open it without the vendor</strong></td>
-                  <td style="padding:0.7rem 0.6rem">A portable file the carrier can read in a browser, with no account and no vendor login</td>
-                  <td style="padding:0.7rem 0.6rem">The access gap behind ACLI's comment — and why this needs no model internals</td>
+                  <td><strong style="color:var(--text)">Recommendation or decision, and reasons</strong></td>
+                  <td data-label="What the record holds">The outcome in plain language, and the reasons recorded at the time rather than reconstructed</td>
+                  <td data-label="The question it answers">Exhibit B — explainability and transparency into models making or recommending decisions</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Policy provisions or rules relied on, and their version</strong></td>
+                  <td data-label="What the record holds">The clause cited, and the form revision in force on the date of loss</td>
+                  <td data-label="The question it answers">Model 902 §4B; the claim-file rule. The version answers “which policy applied that day”</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Model and version, and whether it changed</strong></td>
+                  <td data-label="What the record holds">The model requested, the version that actually answered, and the date</td>
+                  <td data-label="The question it answers">Exhibit C item 1 (name and version) and item 6 (can the company modify it)</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Human reviewer: agreed, changed or overrode</strong></td>
+                  <td data-label="What the record holds">Who reviewed it, when, and the action they took — signed, with their role</td>
+                  <td data-label="The question it answers">Exhibit B item 3l and the human-in-the-loop question, including how errors are found and resolved</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Dates and times of each step</strong></td>
+                  <td data-label="What the record holds">A timestamp on each step, taken from the record rather than added later</td>
+                  <td data-label="The question it answers">Model 902 §4C — date received, processed or mailed</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">Created at decision time</strong></td>
+                  <td data-label="What the record holds">Written as the decision runs, not assembled in response to an exam request</td>
+                  <td data-label="The question it answers">“Contemporaneous” evidence — the difference examiners can see</td>
+                </tr>
+                <tr>
+                  <td><strong style="color:var(--text)">The carrier can open it without the vendor</strong></td>
+                  <td data-label="What the record holds">A portable file the carrier can read in a browser, with no account and no vendor login</td>
+                  <td data-label="The question it answers">The access gap behind ACLI's comment — and why this needs no model internals</td>
                 </tr>
               </tbody>
             </table>

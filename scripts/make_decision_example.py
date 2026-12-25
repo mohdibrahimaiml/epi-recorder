@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import socket
 import subprocess
 import sys
@@ -40,6 +39,10 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "website" / "assets" / "demo"
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from sample_rules import clean_folder  # noqa: E402
 
 MODEL = "gpt-4o"
 SERVED = "gpt-4o-2024-08-06"
@@ -551,44 +554,6 @@ def _verify_demo(state: dict) -> str:
     return output
 
 
-def _patch_summary() -> None:
-    """Add the release and pre-action rows the generic summary does not know."""
-    path = OUT_DIR / "decision-record-example.html"
-    text = path.read_text(encoding="utf-8")
-    approval_tile = re.search(
-        r'(<article class="summary-tile">\s*<p class="eyebrow">Human approval</p>.*?</article>)',
-        text,
-        re.S,
-    )
-    if approval_tile:
-        insert = approval_tile.group(1) + """
-        <article class="summary-tile">
-          <p class="eyebrow">Release</p>
-          <strong>claims-policy 1.4 &middot; MATCHES</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Pre-action approval</p>
-          <strong>DEMO APPROVER &middot; before the action</strong>
-        </article>"""
-        text = text.replace(approval_tile.group(1), insert, 1)
-    anchor = (
-        '<div class="detail-row"><dt>Data and rules relied on</dt>'
-        "<dd>policy=HO3-4.2; data=claim:CLM-1001, policy:HO3-4.2#exclusion, peril:water damage</dd></div>"
-    )
-    rows = anchor + """
-        <div class="detail-row"><dt>Release</dt><dd>claims-policy 1.4 &middot; MATCHES</dd></div>
-        <div class="detail-row"><dt>Pre-action approval</dt><dd>DEMO APPROVER &middot; approved before the action</dd></div>"""
-    text = text.replace(anchor, rows, 1)
-    text = text.replace(
-        "epi verify decision-example.epi --require-human-approval",
-        "epi verify decision-example.epi --release claims-policy-1.4.epi "
-        "--witness-log witness.jsonl --require-release --min-approvals 1 "
-        "--require-pre-action-approval",
-        1,
-    )
-    path.write_text(text, encoding="utf-8")
-
-
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -598,7 +563,8 @@ def main() -> int:
     os.environ["EPI_APPROVER_KEYS_DIR"] = str(state["home"] / "empty_approver")
     try:
         for variant in VARIANTS:
-            out = _seal(variant, state)
+            with clean_folder():
+                out = _seal(variant, state)
             signed = _sign_off(variant, out, state["demo_key"])
             stamp = signed["stamp"]
             print(f"sealed {out.relative_to(ROOT)}")
@@ -612,16 +578,9 @@ def main() -> int:
         except Exception:
             state["witness_server"].kill()
 
-    _cli(
-        [
-            "export-summary",
-            str(OUT_DIR / "decision-example.epi"),
-            "--out",
-            str(OUT_DIR / "decision-record-example.html"),
-        ],
-        state["env"],
-    )
-    _patch_summary()
+    from make_sample_pages import write_page
+
+    write_page("decision-record-example.html")
     report = _verify_demo(state)
     print("demo verify:")
     for line in report.splitlines():
