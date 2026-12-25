@@ -25,13 +25,18 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Real files list their viewer, too.
+VIEWER = b"<html><body>Viewer</body></html>"
+
+
 def _make_epi(tmp_path: Path, include_viewer: bool = True, signed: bool = False) -> Path:
     steps = b'{"index":0,"kind":"test","content":{}}\n'
     manifest = ManifestModel(
         workflow_id=uuid4(),
         created_at=utc_now(),
         cli_command="python test_script.py --arg",
-        file_manifest={"steps.jsonl": _sha256(steps)},
+        file_manifest={"steps.jsonl": _sha256(steps)}
+        | ({"viewer.html": _sha256(VIEWER)} if include_viewer else {}),
         goal="Measure accuracy",
         metrics={"accuracy": 0.95, "loss": 0.05},
         tags=["test", "demo"],
@@ -47,7 +52,7 @@ def _make_epi(tmp_path: Path, include_viewer: bool = True, signed: bool = False)
         zf.writestr("manifest.json", manifest.model_dump_json())
         zf.writestr("steps.jsonl", steps)
         if include_viewer:
-            zf.writestr("viewer.html", "<html><body>Viewer</body></html>")
+            zf.writestr("viewer.html", VIEWER)
     return epi
 
 

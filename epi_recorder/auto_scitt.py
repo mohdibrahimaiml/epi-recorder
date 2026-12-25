@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from epi_core.container import EPIContainer
+from epi_core.manifest_members import manifest_storage_json
 from epi_core.schemas import ManifestModel
 from epi_core.scitt import (
     SCITTRegistrationError,
@@ -189,7 +190,7 @@ class AutoSCITTAnchor:
             (scitt_dir / "receipt.cbor").write_bytes(receipt_bytes)
 
             (extract_dir / "manifest.json").write_text(
-                signed_manifest.model_dump_json(indent=2),
+                manifest_storage_json(signed_manifest),
                 encoding="utf-8",
             )
 
@@ -216,7 +217,7 @@ class AutoSCITTAnchor:
                             if not seen_manifest:
                                 zf_out.writestr(
                                     "manifest.json",
-                                    signed_manifest.model_dump_json(indent=2),
+                                    manifest_storage_json(signed_manifest),
                                 )
                                 seen_manifest = True
                             continue

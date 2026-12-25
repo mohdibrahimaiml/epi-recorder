@@ -324,9 +324,9 @@ display-layer edit fails even when the header copy is recomputed.
 **Legacy envelope-v2 artifacts** whose signed `file_manifest` includes
 `viewer.html` are covered by the same check, even when their
 `reserved_tail[0:32]` is all-zero, so their outer display layer is **not
-forgeable**. Artifacts whose manifest predates the `viewer.html` entry have no
+forgeable**. Artifacts from before 4.2.0, whose manifest predates the `viewer.html` entry, have no
 signed binding for the display layer; the verifier says so rather than
-claiming coverage. The earlier blanket claim that *all* legacy artifacts left
+claiming coverage. In a newer artifact, an unlisted `viewer.html` or `VERIFY.txt` fails. The earlier blanket claim that *all* legacy artifacts left
 the display HTML unsealed is too broad in one direction and too narrow in the
 other — the manifest entry is what decides.
 

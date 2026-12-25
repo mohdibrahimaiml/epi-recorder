@@ -23,13 +23,17 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Real files list their viewer, too.
+VIEWER = b"<html></html>"
+
+
 def _make_epi(tmp_path: Path, signed: bool = False, include_public_key: bool = True) -> Path:
     steps = b'{"index":0,"kind":"test","content":{}}\n'
     manifest = ManifestModel(
         workflow_id=uuid4(),
         created_at=utc_now(),
         cli_command="python test.py",
-        file_manifest={"steps.jsonl": _sha256(steps)},
+        file_manifest={"steps.jsonl": _sha256(steps), "viewer.html": _sha256(VIEWER)},
     )
 
     if signed:
@@ -48,7 +52,7 @@ def _make_epi(tmp_path: Path, signed: bool = False, include_public_key: bool = T
         zf.writestr("mimetype", "application/vnd.epi+zip")
         zf.writestr("manifest.json", manifest.model_dump_json())
         zf.writestr("steps.jsonl", steps)
-        zf.writestr("viewer.html", "<html></html>")
+        zf.writestr("viewer.html", VIEWER)
     return epi
 
 
@@ -66,7 +70,7 @@ def _make_legacy_base64_public_key_epi(tmp_path: Path) -> Path:
         workflow_id=uuid4(),
         created_at=utc_now(),
         cli_command="python test.py",
-        file_manifest={"steps.jsonl": _sha256(steps)},
+        file_manifest={"steps.jsonl": _sha256(steps), "viewer.html": _sha256(VIEWER)},
         public_key=base64.b64encode(public_key_bytes).decode("utf-8"),
     )
     manifest_hash = get_canonical_hash(manifest, exclude_fields={"signature"})
@@ -83,7 +87,7 @@ def _make_legacy_base64_public_key_epi(tmp_path: Path) -> Path:
         zf.writestr("mimetype", "application/vnd.epi+zip")
         zf.writestr("manifest.json", manifest.model_dump_json())
         zf.writestr("steps.jsonl", steps)
-        zf.writestr("viewer.html", "<html></html>")
+        zf.writestr("viewer.html", VIEWER)
     return epi
 
 
@@ -183,14 +187,14 @@ def _create_fake_epi(out_path: Path, workspace: Path, step_count: int = 1):
     manifest = ManifestModel(
         workflow_id=uuid4(),
         created_at=utc_now(),
-        file_manifest={"steps.jsonl": _sha256(steps)},
+        file_manifest={"steps.jsonl": _sha256(steps), "viewer.html": _sha256(VIEWER)},
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out_path, "w") as zf:
         zf.writestr("mimetype", "application/vnd.epi+zip")
         zf.writestr("manifest.json", manifest.model_dump_json())
         zf.writestr("steps.jsonl", steps)
-        zf.writestr("viewer.html", "<html></html>")
+        zf.writestr("viewer.html", VIEWER)
 
 
 class TestRunFunction:
