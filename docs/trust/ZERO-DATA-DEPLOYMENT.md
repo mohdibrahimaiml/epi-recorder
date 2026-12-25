@@ -1,6 +1,6 @@
 # Zero-data deployment: what leaves your environment
 
-**Product version:** 4.13.0. Code references are to that tag, so a reviewer can
+**Product version:** 4.13.1. Code references are to that tag, so a reviewer can
 check them against the public repository.
 
 Related: [WITNESS.md](../WITNESS.md), [CLOUD.md](../CLOUD.md),

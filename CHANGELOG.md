@@ -4,6 +4,11 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.1] - 2026-12-25
+
+A security release. `epi verify` now fails a signed file that got a field or a viewer page that nobody signed. It also revokes an old EPI Labs key. Everyone who checks files from other people should update.
+
+
 ### Security
 
 - The key "EPI Labs Official" (`b9c61599…43c364`) is revoked. It is out of `did:web:epilabs.org`
@@ -19,7 +24,8 @@ All notable changes to EPI Recorder are documented here.
   `epi scitt register` with a second key used to leave one. It no longer does.
   The shared browser verifier also reports every other unlisted file. What was signed was never
   affected: a changed step, decision or approval failed before, too. No file that EPI itself wrote
-  changes its result.
+  changes its result. **Affected: 4.0.2 to 4.13.0**, checked by running the attack against every one
+  of these versions that is on PyPI.
 
 ### Added
 

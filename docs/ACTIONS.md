@@ -1,6 +1,6 @@
 # GitHub Actions shipped in this repo
 
-**Product version:** 4.13.0.
+**Product version:** 4.13.1.
 
 Two kinds live here: composite actions under `.github/actions/`, used by path
 (`owner/repo/.github/actions/<name>@ref`), and the repository-root `action.yml`,
@@ -20,11 +20,11 @@ the caller's project.
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt   # pytest must already be installed
-      - uses: mohdibrahimaiml/epi-recorder@v4.13.0
+      - uses: mohdibrahimaiml/epi-recorder@v4.13.1
         with:
           epi-dir: './evidence'
           epi-on-pass: 'false'
-          epi-version: '4.13.0'   # the default at this tag; keep it equal to the tag you pin
+          epi-version: '4.13.1'   # the default at this tag; keep it equal to the tag you pin
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mohdibrahimaiml/epi-recorder/.github/actions/verify-epi@v4.13.0
+      - uses: mohdibrahimaiml/epi-recorder/.github/actions/verify-epi@v4.13.1
         with:
           path: './epi-recordings'
           fail-on-tampered: true

@@ -1,5 +1,12 @@
 # Releasing epi-recorder
 
+**4.13.1 status (25 Dec 2026): prepared, publish pending.** Security release: a
+field or a viewer that nobody signed no longer passes inside a signed file (#491),
+and the key "EPI Labs Official" is revoked (#489). **Affected: 4.0.2 to 4.13.0**,
+checked by running the attack against the published wheels. Tag `v4.13.1` on the
+release commit will create the GitHub Release and publish `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing.
+
 **4.13.0 status (24 Dec 2026): published.** Checks approvals signed on a phone
 or laptop and what an AI did alone under a signed permission. Asking people for
 their approval moves to EPI Approvals, in the licensed `epi-enterprise` 1.4,

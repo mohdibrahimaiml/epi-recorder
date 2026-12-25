@@ -1,9 +1,23 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.13.0. Old files still verify — this page says what
+**Product version:** 4.13.1. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.13.1
+
+A security release. Files that EPI wrote verify as with 4.13.0.
+
+- **Update if you check files from other people.** Up to 4.13.0, somebody could add a field
+  such as `case_id`, or a `viewer.html`, to a signed file, and `epi verify` still passed it.
+  What was signed was never affected: a changed step, decision or approval failed before, too.
+- **If you write `.epi` files with code of your own:** use `EPIContainer.pack`. A ZIP that you
+  build by hand has to list its `viewer.html` in `file_manifest`, and must not hold `case_id`,
+  `record_kind`, `release_ref`, `runtime_components` or `seal_chains` at the top level of
+  `manifest.json`, because the signature does not cover them there. Such a file now fails.
+- **The key "EPI Labs Official" is revoked.** If you ever trusted it, run `epi keys revoke <name>`, and
+  `epi keys registry sync` if you keep a copy of the registry.
 
 ## Upgrading to 4.13
 
