@@ -14,6 +14,13 @@ All notable changes to EPI Recorder are documented here.
   [epilabs.org/verify/?demo=permission](https://epilabs.org/verify/?demo=permission), and
   [a script that tries to cheat with it](https://epilabs.org/assets/demo/break_it.py).
 
+### Security
+
+- The key "EPI Labs Official" (`b9c61599…43c364`) is revoked. It is out of `did:web:epilabs.org`
+  and on the revoked list of the public registry. No record in this repository was signed with it.
+  If you ever trusted it: `epi keys revoke`, and `epi keys registry sync` for a saved copy of the
+  registry. The old verify portal signs nothing with a revoked key.
+
 ### Changed
 
 - Messages about paid features name the plans that exist: EPI Approvals and Enterprise.
