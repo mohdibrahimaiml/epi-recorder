@@ -96,6 +96,14 @@ def test_each_door_says_what_is_missing_today() -> None:
     assert "What the file shows, and what it does not" in _read(SITE / "ai-agents.html")
 
 
+def test_the_medicare_numbers_come_with_their_source_and_their_limits() -> None:
+    page = _read(SITE / "health-insurers.html")
+    part = page[page.index('aria-labelledby="medicare"') : page.index('aria-labelledby="states"')]
+    for needed in ("99% right", "50% right", "146 denials and 344 approvals", "first three months of 2026",
+                   "wiser-six-month-report", "We read excerpts of it", "whether software or people", "None of these numbers are about EPI"):
+        assert needed in part, needed
+
+
 def test_the_stop_button_is_described_with_its_limit() -> None:
     """It stops what goes through EPI Approvals, not an AI that has a password of its own to a bank."""
     for name in ("approvals", "security", "ai-agents"):
