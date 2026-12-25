@@ -1,7 +1,7 @@
 # Known Limitations
 
 Current release line: **4.13.1**.
-Published on PyPI: **4.13.0** (24 Dec 2026, UTC); **4.13.1 publish pending**.
+Published on PyPI: **4.13.1** (25 Dec 2026, UTC).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -363,8 +363,8 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.13.1**, published on PyPI: **4.13.0** (24 December
-2026, UTC); **4.13.1 publish pending**, through **Trusted Publishing**. Both files carry **PEP 740 attestations**; check with
+Current release line: **4.13.1**, published on PyPI on 25 December 2026 (UTC)
+through **Trusted Publishing**. Both files carry **PEP 740 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
 (HTTP 200). The `v4.11.0` tag was created by the Cut release workflow and is
 **not signed** with the maintainer key (4.10.0 and earlier were); the
