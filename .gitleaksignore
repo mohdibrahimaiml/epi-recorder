@@ -2,8 +2,7 @@
 #
 # Format: <commit>:<file>:<rule>:<line>
 #
-# These three are the remainder after gitleaks.toml's path allowlist, and they
-# are false positives in historical commits:
+# These three are false positives in historical commits:
 #
 #   - verify_portal/scitt_routes.py:43 in two old commits - the matched text is
 #     an identifier (`private_key: ...` in a type/assignment), not a value. The
@@ -39,3 +38,20 @@ afb716cc2265e0ca4b9ce5282f1f171b5b5273a0:website/.well-known/epi-witness-key.jso
 # where search engines read it. scripts/indexnow.py now takes it from that file,
 # so only the commit that first added the script needs listing.
 d4902395e944578d7bab65cc87cdf90271a8f5db:scripts/indexnow.py:generic-api-key:30
+
+# Examples in documents: placeholders that start with "sk-", and the fingerprint of
+# a public key in a sample.
+020b9fb2655b737623cf9a0a221586b4a040df1e:docs/HUMAN-APPROVAL.md:generic-api-key:118
+d5f11b6819f93812d53f72011e2a71585642bec6:README.md:generic-api-key:294
+24d19e7954d9eb0251667652e73eff7652e3ef7c:README.md:generic-api-key:294
+d62d76669806e57b19c52a1c064f76adcf4c5e11:USAGE_GUIDE.md:generic-api-key:198
+
+# Two REAL keys that were committed, found on 2026-12-25 and are dead: a signing key
+# (revoked in epi-trust-registry.json) and a Google API key (deleted at Google). They
+# stay in the history, so the scan would report them for ever.
+eb5cb241e532619ea166881d17c17d097d03cfd0:DEPLOY.md:generic-api-key:67
+7827a1356502a08760846fb55d2a7dc29d4313a9:DEPLOY.md:generic-api-key:67
+3f1f7cf30f3e65c51ee800692299ad5cd0e5ce45:list_models.py:gcp-api-key:6
+3f1f7cf30f3e65c51ee800692299ad5cd0e5ce45:test_chat.py:gcp-api-key:6
+8fa9303310a0eb23cc877cf81811070d42e3158f:list_models.py:gcp-api-key:6
+8fa9303310a0eb23cc877cf81811070d42e3158f:test_chat.py:gcp-api-key:6
