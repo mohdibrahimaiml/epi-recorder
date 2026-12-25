@@ -10,9 +10,8 @@ and the standing rule for everything else.
 - **Cloud funnel coherence.** The public site and the Cloud app must describe
   the same access model: a free, self-serve workspace with visible limits
   (1 customer relationship, 1 share link, 10 files a year, 30 days), an optional onboarding
-  checklist, and Startup and Growth sold by card in the dashboard. EPI Approvals
-  comes with every paid plan.
-- **One plan ladder.** Free / Startup / Growth / Enterprise in `plans.ts`,
+  checklist, and EPI Approvals sold by card in the account.
+- **One plan ladder.** Open source / EPI Approvals / Enterprise in `plans.ts`,
   the dashboard, `/plans`, `CLOUD.md` and `DATA-RETENTION.md`. Legacy
   workspace ids are mapped on read, never migrated in place.
 - **One deploy path per surface.** `website/` -> `site/` -> Cloudflare Pages;

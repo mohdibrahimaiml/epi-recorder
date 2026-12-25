@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBI guidance on AI (December 2026), point by point | EPI Labs</title>
+  <meta name="description" content="What the Reserve Bank of India writes about people, limits and stopping AI, in its own words, and what a bank, NBFC or fintech can show for each point.">
+  <meta property="og:title" content="The RBI&rsquo;s AI guidance, point by point">
+  <meta property="og:description" content="Human approval, limits, new versions, stopping: the paragraph, its words, and what you can show.">
+  <meta property="og:url" content="https://epilabs.org/guides/rbi-ai-guidance/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/og/rbi.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://epilabs.org/guides/rbi-ai-guidance/">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it ask for a human in the loop?", "acceptedAnswer": {"@type": "Answer", "text": "Not for everything. It says that not all AI-based decisions need a person, that the degree should fit the consequences, and that you write down why (paragraphs 40 to 42). Where you need a person, that person must have the information, the authority and the ability to step in (43)."}}, {"@type": "Question", "name": "Is it a law? From when does it apply?", "acceptedAnswer": {"@type": "Answer", "text": "It is guidance, and voluntary, published on 10 December 2026. There is no date by which you have to follow it. The RBI says that it will look at whether formal rules are needed as AI spreads (13)."}}, {"@type": "Question", "name": "Does it apply to a fintech without a licence?", "acceptedAnswer": {"@type": "Answer", "text": "It names fintechs, technology providers and AI developers, when their AI is used in or in connection with activities that the RBI regulates."}}, {"@type": "Question", "name": "What does it say about AI agents?", "acceptedAnswer": {"@type": "Answer", "text": "That you define what an agent may do, give it no more access than it needs, keep records so that its actions can be reconstructed, and can stop it without its help (139 to 142)."}}, {"@type": "Question", "name": "Does EPI make us compliant?", "acceptedAnswer": {"@type": "Answer", "text": "No. It gives you evidence for the points above. Whether that is enough is for you, your auditors and the RBI to decide. This page is not legal advice."}}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+
+        <div class="ap-hero" style="grid-template-columns:minmax(0,1fr)">
+          <div class="z-blur-in z-blur-in--d1">
+            <span class="z-eyebrow">Guide &middot; India</span>
+            <h1 class="z-h1" style="margin-top:1rem;max-width:56rem">The RBI&rsquo;s guidance on AI, <span style="color:var(--acc-envelope)">point by point</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:46rem">On 10 December 2026 the Reserve Bank of India published its Guidance on Responsible Adoption of Artificial Intelligence in the Financial Sector, 2026 (<a href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13782&amp;Mode=0" target="_blank" rel="noopener noreferrer">the text, RBI/2026-27/327</a>). This page is about one part of it: what an AI may do alone, when a person has to decide, and how you show both.</p>
+            <p class="z-body" style="margin-top:0.9rem;max-width:46rem">It speaks to banks and other regulated companies, and also to fintechs, technology providers and the companies that make the AI (paragraph 8, and its definition of &ldquo;Entity&rdquo;).</p>
+            <div class="ap-actions">
+            <a class="z-btn-primary" href="#points">See the table</a>
+            <a class="z-btn-ghost" href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13782&amp;Mode=0" target="_blank" rel="noopener noreferrer">Read it at the RBI</a>
+          </div>
+          </div>
+        </div>
+
+        <section class="ap-part" aria-labelledby="short">
+          <h2 id="short" class="z-h2">Is it mandatory?</h2>
+          <div class="ap-two">
+            <p class="z-body">No. The RBI calls it a &ldquo;voluntary and non-prescriptive reference and practical resource&rdquo;. It also writes that, as AI spreads, &ldquo;the Reserve Bank will also examine the need for more formal guidelines or directions&rdquo;. And the rules that already exist, for example on outsourcing, still apply (7).</p>
+            <p class="z-body">It does not ask for a person on every decision. The choice goes from a person who authorises each output, over monitoring, to &ldquo;autonomous operation within defined boundaries and subject to appropriate human oversight&rdquo;. What it asks is that you decide this on purpose, write down why, and look at it again.</p>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="points">
+          <h2 id="points" class="z-h2">What it says, and what you can show</h2>
+          <p class="z-body ap-lead">The words are from the guidance. The choice of paragraphs is ours.</p>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="points">
+            <table class="z-table">
+              <thead><tr><th scope="col">Paragraph</th><th scope="col">In its words</th><th scope="col">What you show with EPI Approvals</th></tr></thead>
+              <tbody>
+                <tr><td>41<br>How much a person is involved</td><td data-label="In its words">&ldquo;the degree of human involvement should be proportionate to the nature and consequences of the use case, and the underlying rationale for the same should be documented and periodically reviewed&rdquo;</td><td data-label="What you show with EPI Approvals">For each kind of decision: who signed that the AI may do it alone, their reason, the numbers they saw, and an end date, so that it comes back for review</td></tr>
+                <tr><td>43<br>The person who reviews</td><td data-label="In its words">&ldquo;the relevant personnel have sufficient information, authority and ability to intervene effectively&rdquo;</td><td data-label="What you show with EPI Approvals">What was in front of them, which documents they opened, how long they took, what they changed, and which planted mistakes they caught</td></tr>
+                <tr><td>53<br>Start small</td><td data-label="In its words">&ldquo;Entities should scale AI applications based on evidence of their effectiveness, reliability and suitability for the intended purpose&rdquo;</td><td data-label="What you show with EPI Approvals">One number that comes from your own cases: at most 1 in so many is wrong. The limits grow with it, one signature at a time</td></tr>
+                <tr><td>76 and 140<br>Clear limits</td><td data-label="In its words">&ldquo;Entities should establish clear boundaries for actions undertaken autonomously and those requiring human approval, with greater human control applied to actions carrying higher potential consequences&rdquo;</td><td data-label="What you show with EPI Approvals">Signed limits: amounts, allowed values, how many a day. Whatever is outside goes to a person. For large ones, two people sign</td></tr>
+                <tr><td>99 and 100<br>A new version</td><td data-label="In its words">&ldquo;Changes that materially affect the system's purpose, behaviour, performance, autonomy or customer impact should be subjected to appropriate reassessment before implementation&rdquo;</td><td data-label="What you show with EPI Approvals">A permission is for one version of the AI. A new version asks people again, until it has numbers of its own</td></tr>
+                <tr><td>102, 103 and 142<br>Stop it</td><td data-label="In its words">&ldquo;There should be effective means to intervene, override, suspend or terminate the system independently of the AI Agent&rdquo;</td><td data-label="What you show with EPI Approvals">Everybody who decides can stop the AI with one press, and only an admin lets it go on. When a person corrects one of its samples, the permission ends by itself. The log says who and why</td></tr>
+                <tr><td>128 and 139<br>If you make the AI</td><td data-label="In its words">&ldquo;it is important to provide mechanisms that enable Entities to define and enforce clear boundaries on the agent's permissions, actions and access to external systems or tools&rdquo;</td><td data-label="What you show with EPI Approvals">The limits are set and signed by your customer, on their own server, and not by you</td></tr>
+                <tr><td>142 and 166<br>Reconstruct it later</td><td data-label="In its words">&ldquo;enables material actions and interactions to be identified and, where necessary, reconstructed&rdquo;</td><td data-label="What you show with EPI Approvals">One signed file for each action: what the AI wanted, who allowed it, with which values it ran</td></tr>
+                <tr><td>124<br>Leave a provider</td><td data-label="In its words">&ldquo;exit or transition arrangements addressing data and record portability&rdquo;</td><td data-label="What you show with EPI Approvals">The records are files on your own server. The program that checks them is free and open source, and it works without us</td></tr>
+                <tr><td>172<br>Internal audit</td><td data-label="In its words">&ldquo;Internal Audit should, as appropriate, provide independent assurance on the effectiveness of the Entity&rsquo;s AI governance, risk management and control arrangements&rdquo;</td><td data-label="What you show with EPI Approvals">Audit takes any file and checks it alone, offline. The report lists every AI, every limit and who signed it</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="example">
+          <h2 id="example" class="z-h2">The RBI&rsquo;s own example is a loan</h2>
+          <p class="z-body ap-lead">In the annex the RBI walks through an AI that prepares personal loans. These are four of its steps.</p>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="example">
+            <table class="z-table">
+              <thead><tr><th scope="col">In the RBI&rsquo;s example</th><th scope="col">The same with EPI Approvals</th></tr></thead>
+              <tbody>
+                <tr><td>The AI &ldquo;may not independently approve or reject a credit application&rdquo;. Credit officers can question, reject or override it</td><td data-label="The same with EPI Approvals">The AI prepares the application. A credit officer approves, corrects or refuses it and signs. The rule &ldquo;always a person&rdquo; cannot be signed away</td></tr>
+                <tr><td>It starts with a limited group and grows only &ldquo;after reviewing evidence from the controlled deployment&rdquo;</td><td data-label="The same with EPI Approvals">Your people decide the first cases. You see how often they correct the AI, and whether they catch planted mistakes</td></tr>
+                <tr><td>An update of the model is tested before it is used</td><td data-label="The same with EPI Approvals">The new version asks a person for everything, even where the old one had a permission</td></tr>
+                <tr><td>The AI stays for the cases where it works, and is restricted where people have to correct it often</td><td data-label="The same with EPI Approvals">The number is counted for each kind of decision. Give each kind its own limits, or none</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ap-note">The RBI adds that its example should not be read as complete. In many places the law on credit asks for more than this.</p>
+        </section>
+
+        <section class="ap-part" aria-labelledby="not">
+          <div class="ap-two" style="margin-top:0">
+            <div>
+              <h2 id="not" class="z-h2">What EPI does not do for you</h2>
+              <ul class="z-body ap-list">
+                <li>The AI strategy and policy that your board approves (18). <a href="/ai-agent-approval-policy">Our free template</a> covers only the part on approvals.</li>
+                <li>Fairness, data quality and the validation of the model itself.</li>
+                <li>What you tell customers, and how they complain.</li>
+                <li>The full list of all your AI systems (107). EPI only knows those that ask through it.</li>
+                <li>Cyber security of your server. The <a href="/it-guide">IT guide</a> says what we need.</li>
+              </ul>
+            </div>
+            <div class="ap-card ap-card--main">
+              <h3 class="z-h3-card">See it with your own numbers</h3>
+              <p class="z-body">In the product, a report takes the main points of this guidance and puts what your own records say next to each. Start the trial on your own server, and choose &ldquo;Reserve Bank of India&rdquo;.</p>
+              <div class="ap-actions">
+            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+            <a class="z-btn-ghost" href="/plans#contact">Book a 30-minute demo</a>
+          </div>
+              <p class="ap-more"><a href="/banks">For banks &rarr;</a></p>
+              <p class="ap-more"><a href="/fintech">For fintechs and lenders &rarr;</a></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="questions">
+          <h2 id="questions" class="z-h2">Questions</h2>
+          <div class="ap-faq">
+            <details><summary>Does it ask for a human in the loop?</summary><p class="z-body">Not for everything. It says that not all AI-based decisions need a person, that the degree should fit the consequences, and that you write down why (paragraphs 40 to 42). Where you need a person, that person must have the information, the authority and the ability to step in (43).</p></details>
+            <details><summary>Is it a law? From when does it apply?</summary><p class="z-body">It is guidance, and voluntary, published on 10 December 2026. There is no date by which you have to follow it. The RBI says that it will look at whether formal rules are needed as AI spreads (13).</p></details>
+            <details><summary>Does it apply to a fintech without a licence?</summary><p class="z-body">It names fintechs, technology providers and AI developers, when their AI is used in or in connection with activities that the RBI regulates.</p></details>
+            <details><summary>What does it say about AI agents?</summary><p class="z-body">That you define what an agent may do, give it no more access than it needs, keep records so that its actions can be reconstructed, and can stop it without its help (139 to 142).</p></details>
+            <details><summary>Does EPI make us compliant?</summary><p class="z-body">No. It gives you evidence for the points above. Whether that is enough is for you, your auditors and the RBI to decide. This page is not legal advice.</p></details>
+          </div>
+        </section>
+
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

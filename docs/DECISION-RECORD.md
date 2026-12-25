@@ -72,7 +72,8 @@ not the category.
 
 ## Where this fits commercially
 
-If a customer is asking for the record behind a decision, that is the
-[AI vendor review engagement](https://epilabs.org/plans): one workflow, thirty
-days, a Decision Record per case, and a review pack. The recorder and verifier
-remain free and open source.
+Making records and reading them is free and open source, for you and for whoever
+checks you. [EPI Approvals](https://epilabs.org/approvals) adds what a record alone
+cannot have: it asks the right person before the AI acts, puts their signature into
+the record, and measures whether they really look. $500 a month for a whole company
+([plans](https://epilabs.org/plans)).

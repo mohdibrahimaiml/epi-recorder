@@ -1,6 +1,6 @@
 # EPI Approvals: guide for IT, security and privacy
 
-**Product version:** 4.13.0 of `epi-recorder`, 1.4 of EPI Approvals. The same guide comes with
+**Product version:** 4.13.0 of `epi-recorder`, 1.5 of EPI Approvals. The same guide comes with
 the product. Short answers for a questionnaire, also as a file:
 [epilabs.org/security](https://epilabs.org/security).
 
@@ -10,6 +10,7 @@ For whoever runs it, and for whoever has to say yes to it.
 - There is no account with us, and nothing is sent to us.
 - People use it in the browser of their phone or computer. Your AI calls it over https with a key.
 - If it is down, nothing that needs approval runs. The AI gets an error instead.
+- Everyone who decides can [stop an AI](#stop-an-ai) with one press. Only an admin lets it go on.
 
 ## Run it in a container
 
@@ -89,8 +90,8 @@ down, start the server without the three lines: people then sign in with their d
 
 | | Can |
 |---|---|
-| A person | See and answer what was sent to them. |
-| An admin | Also see all records, add and remove people and devices, make keys for AIs, plant tests, download reports. |
+| A person | See and answer what was sent to them. Stop an AI, at any time. |
+| An admin | Also see all records, add and remove people and devices, make keys for AIs, let a stopped AI go on, plant tests, download reports. |
 | Whoever controls the machine | Everything in the folder, including the server's own key. |
 
 - **Someone leaves:** disable their company account (out within 12 hours), or remove them on the
@@ -99,6 +100,34 @@ down, start the server without the three lines: people then sign in with their d
   stays valid.
 - **A key of an AI leaks:** remove it on the Connect page. It never could approve anything; it can
   only ask.
+- **Two people have to decide** (four eyes, maker-checker): your developer writes `people=2` at that
+  action. Two different people then sign, each on their own device. Nobody can sign that rule away
+  alone: a permission to act without asking needs two signatures there too.
+
+## Stop an AI
+
+Everyone who decides can do it: right after a no, on the first page, or on the **Connect** page. They
+write one line why. All admins see it at once, and get a message if messages are on.
+
+| From then on | How fast |
+|---|---|
+| Nothing it asks for happens. What is waiting is closed. What was approved but not done yet no longer counts. | At once |
+| It does nothing alone, also not under a signed permission. | At once |
+| Actions below your limits, which run without asking (`when=`), do not run either. | Within 5 seconds |
+
+Your AI gets the error `Stopped` with the reason, over the web the status 423. Only an admin lets it
+go on, again with one line why. Then signed permissions count again; what was approved before does
+not. A repaired version can be approved while the AI is stopped. Both are in the log and in the report.
+
+What you should know before you rely on it:
+
+- **It stops what goes through EPI Approvals.** An AI with a password of its own to your shop or
+  bank system can still use that. Give such access only to the code that asks first.
+- **If the server cannot be reached,** nothing that needs approval runs. Actions below your limits go
+  by its last answer, and run when there was none. If even those must not run without the server,
+  leave out `when=` and sign a permission for them instead: then every one asks.
+- **Not Python?** Before an action that needs no approval, ask `GET /api/agent` with the key of the
+  AI. It answers `{"name": "refund-agent", "stopped": false}`, or 423 with the reason.
 
 ## What is stored, and for how long
 
@@ -107,7 +136,7 @@ down, start the server without the three lines: people then sign in with their d
 | Names, and if you enter them: work email, role, qualification, day of training | Passwords |
 | The public key of each device | Faces, fingerprints and PINs. They never leave the device |
 | Each question, its values and documents, who answered what and when, how long the page was open | IP addresses, browser details |
-| A log of what admins and people did | |
+| A log of what admins and people did, also who stopped an AI and why | |
 
 - **You decide how long.** `epi approvals delete --before 2020-01-01` shows what would go; with
   `--yes` it deletes it for good. What is waiting or still in force stays. Older backups still
@@ -133,6 +162,28 @@ None, unless you switch one on:
 
 Messages say that something is waiting, not what. `epi approvals notify` lists all settings.
 
+### An outside witness, for people who do not trust your server
+
+The times in a record come from your own server. When an auditor, a partner bank or a customer needs
+them from somebody else, let an outside witness write along. Set these two where your AI runs:
+
+```
+EPI_WITNESS_URL=...
+EPI_WITNESS_SECRET=...
+```
+
+The witness is a free program that they run themselves (`epi witness serve`), or an inbox in your
+account at [cloud.epilabs.org](https://cloud.epilabs.org), which signs a receipt for every line.
+`epi verify --witness-log` compares the two.
+
+| It gets | It does not get |
+|---|---|
+| Name of the action, who decided, the decision, the times, and fingerprints of the request, the values and the signature | The question, the values, the reasons, the documents |
+
+It is switched off until you set it. It works with the Python call, not with plain web requests yet.
+When the witness cannot be reached, the action still runs, and the report waits on that computer
+until `epi witness flush` sends it.
+
 ## Events for your log system
 
 With `--log` the server prints one JSON line for each thing that happens, ready for Splunk,
@@ -146,8 +197,9 @@ epi approvals log --after 1200      # everything after event 1200; keep the last
 {"id": 1201, "at": "2027-01-31T09:12:44.120000+00:00", "event": "person_removed", "person": "Tom Becker", "done_by": "Priya Nair", "software": null, "request": null, "detail": ""}
 ```
 
-Worth an alert: `person_made_admin`, `agent_added`, `company_sign_in_failed`, `exported`,
-`deleted`, `permission_ended` (an AI lost the right to act alone).
+Worth an alert: `agent_stopped`, `agent_started`, `person_made_admin`, `agent_added`,
+`company_sign_in_failed`, `exported`, `deleted`, `permission_ended` (an AI lost the right to act
+alone).
 
 ## Back up, restore, update
 
@@ -171,9 +223,12 @@ by itself. To go back, restore the backup with the old image.
 |---|---|
 | Can EPI Labs see our data? | No. We have no access and receive nothing. |
 | Can the AI approve itself? | No. An approval needs a signature from a person's device, and your AI's side checks it before the action runs. |
+| Can we stop the AI at once? | Yes. Everyone who decides can, with one press. [Stop an AI](#stop-an-ai) says what that covers, and what not. |
+| Can we require two people? | Yes, `people=2` at the action. Two different people sign, each on their own device. |
 | Can an admin change a decision afterwards? | Not without it showing. Every decision is signed on the person's device, and anyone can check that with free, open-source software. |
 | Whom do we have to trust? | Whoever controls the server: for the list of your approvers, for the times, and that no record is left out. They cannot sign for a person who is already on that list. |
 | Does it say the decision was right? | No. It shows who decided what, on what information. Planted tests measure how well people catch mistakes. |
+| Which rules does it help with? | You choose, and the report shows next to each rule what your own records say: the EU AI Act, California's rules for automated decisions, the guidance of the Reserve Bank of India, Singapore's MAS, the Financial Stability Board and FINRA, and the health insurance laws of Washington and California. It does not decide whether you meet them. |
 | Does it measure our staff? | Yes. Admins see for each person how long they took, which documents they opened and which planted mistakes they caught. Tell people before you start. In some countries the works council has to agree first, in Germany under § 87 (1) no. 6 BetrVG. |
 | What happens when the licence ends? | Every page tells the admin, and it goes on for 14 days. After that no new requests; all records stay readable and can be downloaded. |
 | And if EPI Labs is gone? | It goes on until your licence ends. Your records stay checkable for ever: the checker is open source. |

@@ -63,7 +63,7 @@
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
                     <span>
                       <span class="z-popover__title">Guides</span>
-                      <span class="z-popover__hint">Calculator, policy template, EU AI Act</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
                     </span>
                   </a>
                 </li>
@@ -278,6 +278,7 @@
                 <tr><td>Which roles are there?</td><td>Two. A person sees only what was sent to them. An admin also sees all records and manages people, devices, keys and tests. There are no finer roles yet.</td></tr>
                 <tr><td>Somebody leaves, or loses a device?</td><td>Disable the company account and they are out within 12 hours, or remove the person and they are out at once. An admin removes a lost device. What it signed before stays valid.</td></tr>
                 <tr><td>Can the AI approve itself?</td><td>No. An approval needs a signature from a person's device, and your side checks that signature before the action runs. An action that your code never sends to EPI Approvals is not covered, so give your AI no other way to do it.</td></tr>
+                <tr><td>How do we stop an AI?</td><td>Everybody who decides can stop it, with one press and one line why. Requests and signed permissions stop at once, actions that need no approval within 5 seconds. Only an admin lets it go on, and both are in the log. It stops what goes through EPI Approvals. An AI with a password of its own to another system can still use that.</td></tr>
                 <tr><td>Can an admin change a decision afterwards?</td><td>Not without it showing. Each decision is signed on the person's device, and anybody can check that with free, open-source software.</td></tr>
                 <tr><td>Whom do we have to trust?</td><td>Whoever controls the server: for the list of people who may approve, for the times, and that no record is left out. They cannot sign for a person who is already on that list.</td></tr>
                 <tr><td>Is there an audit log?</td><td>Yes: sign-ins, people, devices, keys, permissions, tests, exports, deletions and backups. One JSON line for each event, for Splunk, Sentinel, Datadog or any other collector.</td></tr>
@@ -298,7 +299,7 @@
                 <tr><td>How do we back it up?</td><td>One command, also while it runs. A restore takes minutes. The backup holds your documents and the server's own key, so protect it like the server.</td></tr>
                 <tr><td>Is there automatic failover?</td><td>No. One copy runs at a time. A restart takes seconds.</td></tr>
                 <tr><td>What happens when it is down?</td><td>Nothing that needs an approval runs. Your AI gets an error instead, so it cannot act without one.</td></tr>
-                <tr><td>How much can it take?</td><td>We tested it with 20,000 decisions on one server. The slowest page took 1.4 seconds.</td></tr>
+                <tr><td>How much can it take?</td><td>We tested it with 20,000 decisions on one server, and the slowest page took 1.4 seconds. An action inside a signed permission waits about 20 milliseconds plus the way to your server, and one server answered 64 of them a second.</td></tr>
               </tbody>
             </table>
           </div>
@@ -375,7 +376,7 @@
   <div class="z-shell" style="margin-top:auto">
     <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
     <footer class="z-center z-footer" aria-label="Site footer">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
         <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
           <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
             <span class="z-brand__stack" aria-hidden="true">
@@ -394,7 +395,18 @@
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
           </div>
         </div>
         <div>
@@ -405,6 +417,7 @@
             <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
             <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
             <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
             <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
@@ -435,8 +448,6 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
             <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
             <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>

@@ -238,12 +238,11 @@ regardless of any hosted service.
 ## Plans and billing
 
 Cloud has a **free self-serve workspace**. Entitlements, in customer
-relationships: Free 1; Startup 3 / 1,000 files a year (kept while subscribed);
-Growth 15 / 10,000 (kept while subscribed); Enterprise as agreed. Startup is
-$500/month or $5,000/year and Growth $2,000/month or $20,000/year; both are
-bought by card in the dashboard, or by invoice on request. Both include EPI
-Approvals; Growth adds the gateway, adapters and guardrails. Verification is
-never limited or charged. (The legacy `free` / `hosted` / `team` / `enterprise`
+relationships: Free 1; EPI Approvals 3 / 1,000 files a year (kept while
+subscribed); Enterprise as agreed. EPI Approvals is $500/month or $5,000/year
+for one company, by card or by invoice on request (the payment form calls it
+"EPI Cloud Startup"). Enterprise starts at $20,000/year and adds the gateway,
+adapters and guardrails. Verification is never limited or charged. (The legacy `free` / `hosted` / `team` / `enterprise`
 hosted-check counters still exist in `verify_portal/tier_gating.py` for the
 retired self-serve path; do not quote them as current pricing.) Plan changes go
 through the Cloud founder admin page and are audit-logged. Product rules:

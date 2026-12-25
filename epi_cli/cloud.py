@@ -735,7 +735,7 @@ def _device_login(base: str, auto_push: bool | None = None) -> None:
         if hosted_witness is False:
             console.print(
                 "[yellow][!][/yellow] This workspace is on Free: runs are sealed and sent, but independent "
-                f"witnessing comes with Startup and above (Billing at {escape(base)})."
+                f"witnessing comes with the paid plans (your account: {escape(base)})."
             )
     else:
         console.print("[dim]Tip: run [cyan]epi cloud login[/cyan] again and type your customer's name on the Connect page.[/dim]")

@@ -48,6 +48,11 @@ FAQ_PAGES = [
         "ai-agent-approval-policy.html",
         "human-in-the-loop-tools.html",
         "guides/eu-ai-act/index.html",
+        "guides/rbi-ai-guidance/index.html",
+        "fintech.html",
+        "banks.html",
+        "health-insurers.html",
+        "ai-agents.html",
     )
 ]
 START, END = "<!-- answers:start -->", "<!-- answers:end -->"
@@ -110,6 +115,10 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          "No. An approval needs a signature from a person's device, and your side checks that signature before the "
          "action runs. An action that your code never sends to EPI Approvals is not covered, so give your AI no "
          "other way to do it."),
+        ("How do we stop an AI?",
+         "Everybody who decides can stop it, with one press and one line why. Requests and signed permissions stop at "
+         "once, actions that need no approval within 5 seconds. Only an admin lets it go on, and both are in the log. "
+         "It stops what goes through EPI Approvals. An AI with a password of its own to another system can still use that."),
         ("Can an admin change a decision afterwards?",
          "Not without it showing. Each decision is signed on the person's device, and anybody can check that with free, "
          "open-source software."),
@@ -146,7 +155,8 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
         ("What happens when it is down?",
          "Nothing that needs an approval runs. Your AI gets an error instead, so it cannot act without one."),
         ("How much can it take?",
-         "We tested it with 20,000 decisions on one server. The slowest page took 1.4 seconds."),
+         "We tested it with 20,000 decisions on one server, and the slowest page took 1.4 seconds. An action inside a "
+         "signed permission waits about 20 milliseconds plus the way to your server, and one server answered 64 of them a second."),
     ]),
     ("How it is built", [
         ("Can we look inside?",

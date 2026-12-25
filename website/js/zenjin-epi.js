@@ -633,10 +633,13 @@
       });
     }
 
-    // /verify/?demo=approval opens the signed decision shown on /approvals.
+    // /verify/?demo=approval opens the signed decision shown on /approvals, and
+    // ?demo=permission the payment an AI made alone, shown on /ai-agents.
     // Only names on this list are loaded, never an address from the link.
-    if (dropZone && /[?&]demo=approval(&|$)/.test(window.location.search)) {
-      openDemo("/assets/demo/demo-approval-refund.epi");
+    var demos = { approval: "demo-approval-refund.epi", permission: "demo-permission-payment.epi" };
+    var demo = /[?&]demo=(approval|permission)(&|$)/.exec(window.location.search);
+    if (dropZone && demo) {
+      openDemo("/assets/demo/" + demos[demo[1]]);
     }
 
     // Where to change one byte: in the middle of the sealed steps. The first

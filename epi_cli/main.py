@@ -3316,7 +3316,7 @@ def doctor(
 
 
 # Entry point for CLI
-_ENTERPRISE = "the licensed epi-enterprise package (Growth, Enterprise and the full engagement)"
+_ENTERPRISE = "the licensed epi-enterprise package, with an Enterprise licence"
 _APPROVALS = "EPI Approvals, part of the licensed epi-enterprise package (every paid plan, 14 days free)"
 PAID_COMMANDS: dict[str, str] = {
     # A command that moved into the paid package explains itself instead of

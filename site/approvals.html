@@ -79,7 +79,7 @@
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
                     <span>
                       <span class="z-popover__title">Guides</span>
-                      <span class="z-popover__hint">Calculator, policy template, EU AI Act</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
                     </span>
                   </a>
                 </li>
@@ -218,7 +218,7 @@
               <img src="/assets/approvals/trust-number.webp" width="780" height="1688" alt="The Trust page on a phone. Refund a lost parcel: at most 1 in 29 of these is wrong. That is 95% sure. People changed or refused 1 of 240, and saw 18 of 20 planted mistakes. Time people spent: 2 hours 57 minutes. Below: Let it act alone, inside limits.">
               <img src="/assets/approvals/trust-sign.webp" width="780" height="1688" alt="The risk manager&rsquo;s phone: Let refund-agent do Refund a lost parcel alone, inside these limits? No person will see most of these before they happen. The numbers, and what a whole day of mistakes would cost: 12,000. Buttons: Say no, Approve.">
             </div>
-            <p class="ap-note">Real screens, made-up company. Tom decided 240 refunds and corrected one. He also caught 18 of 20 mistakes that were planted for him. On the right, the risk manager signs the limits.</p>
+            <p class="ap-note">Real screens, made-up company. Tom decided 240 refunds and corrected one. Tom also caught 18 of 20 planted mistakes. On the right, the risk manager signs the limits.</p>
           </div>
         </div>
 
@@ -240,7 +240,7 @@
             <div class="z-tri-card"><h3 class="z-h3-card">2. You get a number</h3><p class="z-body" style="margin-top:0.6rem">Now and then a planted mistake comes along: one the AI really made, or an old decision with one value changed. Who sees it? That and every correction give you: &ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; With two or more people who decide, the first number comes after about 50 decisions. <a href="/ai-autonomy-calculator">How it is worked out</a></p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">3. People sign the limits</h3><p class="z-body" style="margin-top:0.6rem">Refunds up to 200 euros, 60 a day, for 90 days. They see the numbers, and what it costs if a whole day goes wrong.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">4. Everything else still asks</h3><p class="z-body" style="margin-top:0.6rem">A higher amount, another currency, one too many today: it goes to a person, as before.</p></div>
-            <div class="z-tri-card"><h3 class="z-h3-card">5. It stays watched</h3><p class="z-body" style="margin-top:0.6rem">1 in 20 still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and people decide again.</p></div>
+            <div class="z-tri-card"><h3 class="z-h3-card">5. It stays watched</h3><p class="z-body" style="margin-top:0.6rem">1 in 20 still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and people decide again. And everybody who decides can stop it by hand, with one press.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">6. A new version starts again</h3><p class="z-body" style="margin-top:0.6rem">Each AI, each kind of action and each version has its own number. Change the prompt or the model, and people decide again until the new one has proved itself.</p></div>
           </div>
         </section>
@@ -318,10 +318,13 @@ def refund(order_id, amount):
               <tbody>
                 <tr><td>California privacy rules on automated decisions</td><td data-label="What it says about people">A person counts as involved only if they can interpret the output, look at it together with other relevant information, and have the authority to change the decision. (<a href="https://littler.com/news-analysis/asap/californias-long-awaited-final-regulations-automated-decisionmaking-create-new" target="_blank" rel="noopener noreferrer">Littler</a>)</td><td data-label="From">1 January 2027 (<a href="https://www.dlapiper.com/en/insights/publications/2025/09/ccpa-2025-updated-regulations" target="_blank" rel="noopener noreferrer">DLA Piper</a>)</td></tr>
                 <tr><td>Colorado SB 26-189</td><td data-label="What it says about people">After an adverse outcome, a chance of meaningful human review where that is commercially reasonable, by somebody with the authority to approve, change or override the decision. (<a href="https://www.dlapiper.com/en/insights/publications/2026/05/colorado-pulls-back-on-ai-regulation" target="_blank" rel="noopener noreferrer">DLA Piper</a>)</td><td data-label="From">1 January 2027. The state may start to enforce it later</td></tr>
+                <tr><td>US states, health insurance</td><td data-label="What it says about people">Washington: AI &ldquo;shall not be the sole means used to deny, delay, or modify health care services&rdquo;. Arizona, California, Indiana and Iowa go the same way. (<a href="/health-insurers#states">state by state</a>)</td><td data-label="From">In force</td></tr>
+                <tr><td>Banks, brokers and payment companies</td><td data-label="What it says about people">Four authorities wrote it one after the other: the Reserve Bank of India, Singapore&rsquo;s MAS, the Financial Stability Board and FINRA. Clear limits for what an AI does alone, a person for what matters, records, and a way to stop it. (<a href="/banks#rules">side by side</a>)</td><td data-label="From">Guidance, October to December 2026. In Singapore in effect from 7 October 2027</td></tr>
                 <tr><td>EU AI Act, articles 14 and 26, high-risk systems</td><td data-label="What it says about people">Oversight by people with the competence, training and authority for it, who can override the output and stay aware of trusting it too much. (<a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng" target="_blank" rel="noopener noreferrer">the regulation</a>)</td><td data-label="From">2 December 2027 for stand-alone systems (<a href="https://cms.law/en/gbr/publication/digital-omnibus-on-ai-adjusted-timelines-and-transitional-provisions-explained" target="_blank" rel="noopener noreferrer">CMS</a>)</td></tr>
               </tbody>
             </table>
           </div>
+          <p class="ap-note">Made for: <a href="/fintech">fintech and payments</a>, <a href="/banks">banks</a>, <a href="/health-insurers">health insurers</a>, <a href="/ai-agents">AI agents that pay</a>.</p>
           <p class="ap-note">Short summaries, not legal advice. EPI gives you evidence. It does not decide whether you meet a rule.</p>
         </section>
 
@@ -335,6 +338,7 @@ def refund(order_id, amount):
                 <tr><td>Where is our data?</td><td>On your own server, in one folder. We have no access and receive nothing.</td></tr>
                 <tr><td>How do people sign in?</td><td>With your company account: Microsoft Entra ID, Okta, Google or any other OpenID Connect provider. Each decision is then signed on the person&rsquo;s own device.</td></tr>
                 <tr><td>Somebody leaves, or loses a phone?</td><td>Whoever leaves your company is locked out with their account. An admin can switch off one lost device. What was signed before stays valid.</td></tr>
+                <tr><td>How do we stop an AI?</td><td>Everybody who decides can stop it, with one press and one line why. Requests and signed permissions stop at once, actions that need no approval within 5 seconds. Only an admin lets it go on. It stops what goes through EPI Approvals, not an AI that has a password of its own to another system.</td></tr>
                 <tr><td>Can the AI approve itself?</td><td>No. It needs a signature from a person&rsquo;s device, and your side checks that signature before anything runs.</td></tr>
                 <tr><td>Can an admin change a decision later?</td><td>Not without it showing. Anyone can check that with free software.</td></tr>
                 <tr><td>Does it fit our tools?</td><td>Docker without root rights, one JSON line per event for Splunk, Sentinel or Datadog, backups while it runs, a health check, messages by email, Slack or Teams.</td></tr>
@@ -387,7 +391,7 @@ def refund(order_id, amount):
   <div class="z-shell" style="margin-top:auto">
     <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
     <footer class="z-center z-footer" aria-label="Site footer">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
         <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
           <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
             <span class="z-brand__stack" aria-hidden="true">
@@ -406,7 +410,18 @@ def refund(order_id, amount):
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
           </div>
         </div>
         <div>
@@ -417,6 +432,7 @@ def refund(order_id, amount):
             <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
             <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
             <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
             <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
@@ -447,8 +463,6 @@ def refund(order_id, amount):
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
             <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
             <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>

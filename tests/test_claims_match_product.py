@@ -21,24 +21,26 @@ def test_plans_page_claims_match_the_code() -> None:
     text = _read(SITE / "plans.html")
     assert "Kept while subscribed" in text
     assert "7 years while subscribed" not in text
-    # Growth includes the licensed package, not Enterprise only.
-    assert "Growth includes the licensed" in text
-    assert "epi-enterprise" in text
+    # One name for one product: the package name is only in the install line of the account.
+    assert "epi-enterprise" not in text
+    # The gateway and the adapters need an Enterprise licence (scripts/issue_license.py, FEATURES).
+    assert "The team gateway, the framework adapters and the guardrails runtime come with Enterprise." in text
     assert "within 2 working days of payment" in text
     # The DPA is not claimed as signed; the policy says what is true today.
     assert "data processing agreement (we sign ours or review yours)" in text
     assert "signed DPA" not in text
-    # Moving between paid plans is by email, same day.
-    assert "Moving between Startup and Growth after that" in text
+    # On Paddle's form and invoice the plan has its earlier name. Purchasing has to know that.
+    assert "EPI Cloud Startup" in text
     # Upgrades extend existing files.
     assert "Upgrading extends the files you already have" in text
 
 
 def test_refund_page_describes_the_real_plan_change_path() -> None:
     text = _read(SITE / "refund.html")
-    assert "Upgrading from Free takes effect as soon as payment clears." in text
-    assert "To move between Startup and Growth, write to us" in text
+    assert "<strong>Moving to Enterprise.</strong> Write to us." in text
     assert "An upgrade takes effect straight away" not in text
+    # Nobody can buy these any more. Whoever has one keeps the refund that was promised.
+    assert "a plan that we no longer sell (Growth, Hosted or Team), the 14-day refund above applies" in text
 
 
 def test_contact_form_posts_before_it_falls_back_to_email() -> None:
@@ -57,8 +59,10 @@ def test_contact_form_posts_before_it_falls_back_to_email() -> None:
 
 def test_retention_doc_names_only_current_plans() -> None:
     text = _read(DOCS / "DATA-RETENTION.md")
-    assert "| Startup |" in text
-    assert "| Growth |" in text
+    assert "| EPI Approvals |" in text
+    assert "| Enterprise |" in text
+    assert "| Startup |" not in text
+    assert "| Growth |" not in text
     assert "| Business |" not in text
     assert "| Team |" not in text
     assert "kept while subscribed" in text
@@ -74,38 +78,50 @@ def test_cloud_doc_does_not_invent_add_on_prices() -> None:
     assert "7 years while subscribed" not in text
 
 
-def test_offer_answers_the_review_it_does_not_promise_a_pass() -> None:
-    """We answer the AI-evidence part of a customer's review; we never promise a pass."""
-    plans = _read(SITE / "plans.html")
-    assert "Answer the AI questions in your customer’s review." in plans
-    assert "Pass the review" not in plans
-    assert "Pass a review" not in plans
-    assert "An answer sheet: each AI question in your customer’s review" in plans
-    assert "We answer the AI-evidence part of the review, not all of it." in plans
-    offer = _read(DOCS / "PILOT-OFFER.md")
-    assert offer.startswith("# Answer the AI questions in your customer's review")
-    assert "| Answer sheet |" in offer
-    assert "Pass your customer" not in offer
-    # The engagement includes 3 months of Cloud; the exclusions must agree.
-    assert "Hosting beyond the 3 months of EPI Cloud Startup" in offer
+def test_no_page_promises_that_a_review_is_passed_or_a_rule_is_met() -> None:
+    """We give evidence for a customer's or an authority's review; we never promise a pass."""
+    for name in ("index", "plans", "approvals", "pilot", "fintech", "banks", "health-insurers", "ai-agents", "guides/rbi-ai-guidance/index"):
+        page = _read(SITE / f"{name}.html").lower()
+        for promise in ("pass the review", "pass a review", "pass your customer", "makes you compliant", "guarantees compliance", "fully compliant"):
+            assert promise not in page, (name, promise)
 
 
-def test_witness_is_a_paid_feature_and_startup_keeps_files_while_subscribed() -> None:
+def test_each_door_says_what_is_missing_today() -> None:
+    """The first question of a bank or a health plan. Better on the page than found in the third meeting."""
+    for name in ("fintech", "banks", "health-insurers"):
+        page = _read(SITE / f"{name}.html")
+        missing = page[page.index("What is missing today") :]
+        assert "SOC 2" in missing and "Customer stories" in missing, name
+    assert "business associate agreement" in _read(SITE / "health-insurers.html")
+    assert "What the file shows, and what it does not" in _read(SITE / "ai-agents.html")
+
+
+def test_the_stop_button_is_described_with_its_limit() -> None:
+    """It stops what goes through EPI Approvals, not an AI that has a password of its own to a bank."""
+    for name in ("approvals", "security", "ai-agents"):
+        page = _read(SITE / f"{name}.html")
+        assert "can stop" in page, name
+        assert "of its own" in page, name
+    guide = _read(DOCS / "APPROVALS-IT-GUIDE.md")
+    assert "## Stop an AI" in guide and "**It stops what goes through EPI Approvals.**" in guide
+
+
+def test_witness_is_a_paid_feature_and_paid_plans_keep_files_while_subscribed() -> None:
     plans = _read(SITE / "plans.html")
-    # The hosted witness is paid (Startup and above), unlimited there; Free does not witness.
-    assert "On Startup, Growth and Enterprise every decision is independently witnessed by EPI Cloud, with no limit; Free records, seals, stores and shares, but does not witness." in plans
+    # The hosted witness is part of both paid plans, unlimited there; Free does not witness.
     assert "Recording and verifying are unlimited and never counted, and so is witnessing on paid plans." in plans
     assert "Every decision witnessed, unlimited." not in plans
     assert ">Independent witness</th>" in plans
     records = _read(SITE / "records" / "index.html")
-    assert "hosted witness, which comes with Startup and above" in records
+    assert "the witness that we run in EPI Cloud, which comes with every paid plan" in records
+    assert "but does not witness" in records
     readme = _read(REPO / "README.md")
     assert "Free records, seals and shares but does not witness" in readme
-    # Startup and Growth both keep files while subscribed; no plan row says "1 year".
+    # Both paid plans keep files while subscribed; no plan row says "1 year".
     assert plans.count("Kept while subscribed") >= 2
     assert '<td style="padding:0.7rem 0.6rem">1 year</td>' not in plans
     retention = _read(DOCS / "DATA-RETENTION.md")
-    assert "| Startup | 3 | 1,000 a year | kept while subscribed | unlimited |" in retention
+    assert "| EPI Approvals | 3 | 1,000 a year | kept while subscribed | unlimited |" in retention
     cloud = _read(DOCS / "CLOUD.md")
     assert "| 1,000 / year | kept while subscribed |" in cloud
 
@@ -113,7 +129,7 @@ def test_witness_is_a_paid_feature_and_startup_keeps_files_while_subscribed() ->
 def test_readme_describes_the_real_checkout() -> None:
     readme = _read(REPO / "README.md")
     assert "there is no public checkout" not in readme
-    assert "Startup and Growth are self-serve by card in the dashboard" in readme
+    assert "It is self-serve by card." in readme
 
 
 def test_readme_release_line_does_not_go_stale_on_pypi() -> None:

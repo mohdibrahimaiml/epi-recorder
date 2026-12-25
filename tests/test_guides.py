@@ -30,6 +30,7 @@ GUIDES = {
     "/human-in-the-loop-tools": "human-in-the-loop-tools.html",
     "/guides/": "guides/index.html",
     "/guides/eu-ai-act/": "guides/eu-ai-act/index.html",
+    "/guides/rbi-ai-guidance/": "guides/rbi-ai-guidance/index.html",
 }
 
 

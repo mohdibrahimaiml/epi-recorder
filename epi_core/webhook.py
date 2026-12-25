@@ -392,12 +392,12 @@ def describe_witness_failure(
             "retry_helps": False,
         }
     if status == 402:
-        # EPI Cloud: the hosted witness is part of Startup and above. The
+        # EPI Cloud: the hosted witness is part of every paid plan. The
         # report stays queued here, so upgrading and flushing delivers it.
         return {
             "status": 402,
-            "reason": "the EPI Cloud workspace is on Free, and the hosted witness comes with Startup and above; the report is kept on this computer",
-            "fix": "upgrade under Billing at https://cloud.epilabs.org, then run: epi witness flush",
+            "reason": "the EPI Cloud workspace is on Free, and the hosted witness comes with the paid plans; the report is kept on this computer",
+            "fix": "subscribe at https://cloud.epilabs.org, then run: epi witness flush",
             "retry_helps": True,
         }
     if status == 410:

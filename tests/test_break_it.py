@@ -1,0 +1,42 @@
+"""The sample payment on /ai-agents, and the script that tries to cheat with it, say what the page says."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+from epi_core.container import EPIContainer
+
+REPO = Path(__file__).resolve().parents[1]
+DEMO = REPO / "website" / "assets" / "demo"
+SAMPLE, SCRIPT = DEMO / "demo-permission-payment.epi", DEMO / "break_it.py"
+
+
+def test_the_script_catches_every_trick_but_the_one_it_names():
+    done = subprocess.run(
+        [sys.executable, str(SCRIPT), str(SAMPLE)], cwd=REPO, capture_output=True, text=True, encoding="utf-8", timeout=110
+    )
+    assert done.returncode == 0, done.stderr
+    results = [line.split(maxsplit=1) for line in done.stdout.splitlines() if not line.startswith(" ")]
+    assert results[0] == ["holds", "Change nothing"], done.stdout
+    assert results[-1] == ["holds", "Pay after the last day, and write an earlier day into the file"]
+    assert len(results) == 11 and {word for word, _ in results[1:-1]} == {"CAUGHT"}, done.stdout
+
+
+def test_the_sample_is_a_payment_nobody_saw_under_a_permission_somebody_signed():
+    allowed, _, payment, paid = [step["content"] for step in EPIContainer.read_steps(SAMPLE)]
+    limits = allowed["args_display"]
+    assert allowed["tool"] == "epi.permission" and paid["permission"] == allowed["request_id"]
+    assert limits["at_most"] == {"amount": 20} and limits["most_per_day"] == 60 and allowed["expires_at"][:10] == "2027-03-21"
+    assert payment["args_display"] == {"payee": "maps.example", "amount": 12, "currency": "USD", "order": "D-2291"}
+    team = EPIContainer.read_member_json(SAMPLE, "artifacts/approvers.json")["team"]
+    assert "SIMULATED" in team, "made-up people have to be called made up"
+
+
+def test_the_website_opens_it():
+    script = (REPO / "website" / "js" / "zenjin-epi.js").read_text(encoding="utf-8")
+    assert 'permission: "demo-permission-payment.epi"' in script and "demo=(approval|permission)" in script
+    for mirror in ("site", "epi-official", "verify_portal/static"):
+        for name in (SAMPLE.name, SCRIPT.name):
+            assert (REPO / mirror / "assets" / "demo" / name).is_file(), f"{mirror} would 404 on {name}"

@@ -35,14 +35,18 @@ Secrets and common identifiers (API keys, tokens, emails, phone numbers, card nu
 
 ## EPI Approvals (the paid product)
 
-People approve what the AI does on their own phone or computer, with Face ID, a fingerprint or a PIN. What they correct, and the planted mistakes they catch, give one number: how often the AI is wrong at most. When it is good enough, the people responsible sign what it may do alone, inside limits; 1 in 20 still goes to a person, and one mistake found there stops it. Every decision and every permission is one signed file. It runs on the customer's own server and EPI Labs receives nothing. The trial works in full for 14 days. Checking an approval is free (`epi verify`).
+People approve what the AI does on their own phone or computer, with Face ID, a fingerprint or a PIN. What they correct, and the planted mistakes they catch, give one number: how often the AI is wrong at most. When it is good enough, the people responsible sign what it may do alone, inside limits; 1 in 20 still goes to a person, and one mistake found there stops it. Everybody who decides can stop an AI with one press; only an admin lets it go on. Every decision and every permission is one signed file. It runs on the customer's own server and EPI Labs receives nothing. The trial works in full for 14 days. Checking an approval is free (`epi verify`).
 
 - [What it does](https://epilabs.org/approvals)
 - [Use cases](https://epilabs.org/use-cases): which decisions an AI may take alone later, and which always need a person
+- [For fintech and payment companies](https://epilabs.org/fintech): refunds, payouts, disputes and alerts inside signed limits, and what a partner bank will ask
+- [For banks](https://epilabs.org/banks): approval limits for AI as for people, and what the RBI, MAS, FSB and FINRA wrote about AI that acts on its own, side by side
+- [For health insurers](https://epilabs.org/health-insurers): what US states say about AI and denials, and a record that shows a person decided
+- [For AI agents that pay](https://epilabs.org/ai-agents): who allowed the agent to do that, in a file anybody can check. With a sample payment and a script of ten attacks, and which one still works
 - [Three-week plan](https://epilabs.org/pilot): what it saves with your own numbers, who does what, and how to decide
 - [Security](https://epilabs.org/security): answers for a security questionnaire, also [as CSV](https://epilabs.org/assets/epi-approvals-security-answers.csv), and what is missing (no SOC 2, no ISO 27001, no failover)
 - [IT guide](https://epilabs.org/it-guide): container, company sign-in, connections, log events, backup
-- [Plans](https://epilabs.org/plans): open source is free; EPI Approvals (the EPI Cloud Startup plan) $500/month with setup help for one workflow; Growth $2,000/month; Enterprise from $40,000/year; an optional AI vendor review service
+- [Plans](https://epilabs.org/plans): open source is free; EPI Approvals $500/month or $5,000/year for one whole company, with help to connect the first workflow; Enterprise from $20,000/year. Nothing is counted per person or per decision
 - [Free trial](https://cloud.epilabs.org/approvals)
 
 ## Guides (free, no email address needed)
@@ -52,6 +56,7 @@ People approve what the AI does on their own phone or computer, with Face ID, a 
 - [AI agent approval policy](https://epilabs.org/ai-agent-approval-policy): a three-page template with an approval matrix, also [as a Word file](https://epilabs.org/assets/ai-agent-approval-policy.docx)
 - [Human-in-the-loop tools compared](https://epilabs.org/human-in-the-loop-tools): LangGraph, n8n, Zapier, Copilot Studio, Auth0, gotoHuman, your own button and EPI Approvals, with what each costs and records
 - [EU AI Act human oversight](https://epilabs.org/guides/eu-ai-act/): articles 14 and 26 in plain words, from 2 December 2027 for stand-alone high-risk systems
+- [RBI guidance on AI, point by point](https://epilabs.org/guides/rbi-ai-guidance/): the Reserve Bank of India's guidance of 10 December 2026 (RBI/2026-27/327), what it says about people, limits and stopping an AI, in its own words, and what a company can show
 - [All guides](https://epilabs.org/guides/)
 
 ## Docs

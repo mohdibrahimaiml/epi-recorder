@@ -33,7 +33,7 @@ This folder has four kinds of files. Only the first kind is current product docu
 | Product | What it is | Canonical docs |
 |---------|------------|----------------|
 | **epi-recorder** | Open-source Python SDK + `epi` CLI. Records an agent run, seals a portable `.epi` file, verifies it **offline**. Apache-2.0. No account required. | [USER-GUIDE.md](./USER-GUIDE.md), root [README.md](../README.md), [CLI.md](./CLI.md) |
-| **EPI Cloud** | Optional hosted layer at `https://cloud.epilabs.org`. Witness (hash-only receipts), trust pages, Evidence Room for files you *choose* to share. Sign-in creates a free workspace with no approval step; the hosted witness comes with Startup and above. Verification, and the witness receiver a customer runs themselves, stay free. | [CLOUD.md](./CLOUD.md), [WITNESS.md](./WITNESS.md), [STORAGE.md](./STORAGE.md) |
+| **EPI Cloud** | A customer's account and optional hosted layer at `https://cloud.epilabs.org`. Witness (hash-only receipts), trust pages, Evidence Room for files you *choose* to share. Sign-in creates a free workspace with no approval step; the hosted witness comes with every paid plan. Verification, and the witness receiver a customer runs themselves, stay free. | [CLOUD.md](./CLOUD.md), [WITNESS.md](./WITNESS.md), [STORAGE.md](./STORAGE.md) |
 | **Website** | Public site `https://epilabs.org`. Marketing, in-browser verify, plans, legal. Source of truth is `website/` only. | [WEBSITE.md](./WEBSITE.md) |
 
 How the pieces fit: [ARCHITECTURE.md](../ARCHITECTURE.md).  
@@ -136,7 +136,6 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | [AGT-EXPORT.md](./AGT-EXPORT.md) | Export `.epi` to AGT-shaped JSON (read-only; does not change the seal) |
 | [TELEMETRY-PRIVACY.md](./TELEMETRY-PRIVACY.md) | Opt-in telemetry (off by default) |
 | [PILOT-GUIDE.md](./PILOT-GUIDE.md) | Run a bank pilot in a day (for the AI vendor) |
-| [PILOT-OFFER.md](./PILOT-OFFER.md) | The optional AI vendor review service: what the assessment and engagement include |
 | [MCP-DOCKER.md](./MCP-DOCKER.md) | Run the stdio MCP server in Docker |
 | [WINDOWS-DISTRIBUTION.md](./WINDOWS-DISTRIBUTION.md) | Windows installers: who gets which build and who signs it |
 | [RELEASING.md](./RELEASING.md) | How a PyPI release is published (signed tags required) |

@@ -1,7 +1,7 @@
 """The offer states its terms, and the sales script is not in the public repo.
 
-Both of these have regressed before: the offer was published without payment and
-access terms, and an internal sales script sat in a world-readable folder.
+Both of these have regressed before: the offer was published without its terms,
+and an internal sales script sat in a world-readable folder.
 """
 
 from __future__ import annotations
@@ -11,13 +11,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PLANS = REPO / "website" / "plans.html"
-OFFER = REPO / "docs" / "PILOT-OFFER.md"
 PRIVATE_SALES = REPO / "PRIVATE-EPI" / "SALES-QUESTIONS.md"
 
 TERMS = [
-    "Invoiced in full at the start",
-    "Access within 5 working days",
-    "30 days of email support",
+    "within 2 working days of payment",
+    "The first payment comes back in full if you ask within 14 days",
+    "There is no setup fee and no notice period",
+    "On the invoice, EPI Approvals is called",
+    "The person who built it, by email, within one business day",
 ]
 
 
@@ -31,17 +32,14 @@ def test_the_plans_page_states_the_terms():
         assert term in text, term
 
 
-def test_the_offer_states_the_terms():
-    text = _text(OFFER)
-    for term in TERMS:
-        assert term in text, term
-
-
-def test_support_is_email_support_not_generic_support():
-    for path in (PLANS, OFFER):
-        text = _text(path)
-        assert "30 days of support" not in text, path
-        assert "30 days of email support" in text, path
+def test_refund_terms_and_price_page_say_the_same():
+    """What purchasing reads in three places has to be one thing."""
+    refund = _text(REPO / "website" / "refund.html")
+    terms = _text(REPO / "website" / "terms.html")
+    assert "ask within 14 days of your first payment" in refund and "refund it in full" in refund
+    assert "renews automatically until cancelled" in terms
+    for page in (refund, terms):
+        assert "https://cloud.epilabs.org/account" in page, "cancelling is one link away"
 
 
 def test_the_sales_script_is_not_tracked():

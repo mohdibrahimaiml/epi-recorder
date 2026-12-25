@@ -54,8 +54,14 @@ jobs:
           check https://epilabs.org/security "We never receive them"
           check https://epilabs.org/it-guide "docker"
           check https://epilabs.org/verify/ "Verify a .epi File Offline"
-          check https://epilabs.org/plans "Create a free workspace"
+          check https://epilabs.org/plans "Create a free account"
           check https://epilabs.org/reviewers "Needs epi-recorder"
+          check https://epilabs.org/fintech "Let your AI move money"
+          check https://epilabs.org/banks "Give your AI the same"
+          check https://epilabs.org/health-insurers "A denial needs a person"
+          check https://epilabs.org/ai-agents "Who allowed your agent to do that"
+          check https://epilabs.org/assets/demo/break_it.py "Try to cheat with a signed permission"
+          check https://epilabs.org/guides/rbi-ai-guidance/ "guidance on AI"
           check https://epilabs.org/human-in-the-loop-test "Would you catch"
           check https://epilabs.org/ai-autonomy-calculator "How many correct decisions"
           check https://epilabs.org/ai-agent-approval-policy "Who approves what"
@@ -85,7 +91,7 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' https://cloud.epilabs.org/health)
           test "$code" = "200"
           body=$(curl -fsS https://cloud.epilabs.org/)
-          grep -qF "no approval step" <<<"$body"
+          grep -qF "Your EPI account" <<<"$body"
 
       # Where "Start free trial" on every page leads, and where the install line
       # it gives gets the package. The index answers 401 without a token.
@@ -124,7 +130,7 @@ jobs:
         run: |
           {
             echo "### Production smoke passed"
-            echo "- epilabs.org, /approvals, /pilot, /security, /it-guide, /verify, /plans, /reviewers and the guides"
+            echo "- epilabs.org, /approvals, /pilot, /security, /it-guide, /verify, /plans, /reviewers, the four pages for buyers and the guides"
             echo "- Google, Bing and ChatGPT search may read the pages"
             echo "- .well-known/did.json and security.txt"
             echo "- cloud.epilabs.org/health, the trial page and the package index"

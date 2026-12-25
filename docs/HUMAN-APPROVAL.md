@@ -338,6 +338,14 @@ permission. **It is never called approved**, and `--require-pre-action-approval`
 that flag asks for a person on every action. The daily maximum and the share that still
 goes to a person are part of what was signed, but one file cannot show whether they were kept.
 
+Try to cheat with one: [break_it.py](https://epilabs.org/assets/demo/break_it.py) changes
+[a sample payment](https://epilabs.org/verify/?demo=permission) in ten ways, signs each file
+again with a new key, and lets `epi verify` look at it. One of the ten works: the times in a
+file come from the company's own server, so it can write an earlier day. A
+[witness](WITNESS.md) hears of every action when it happens, also when no person was asked.
+With its list (`--witness-log`), an action it first heard of after the permission had ended is
+`ACTION WITHOUT APPROVAL`, and one it never heard of is named.
+
 ---
 
 ## What an approval does NOT prove
