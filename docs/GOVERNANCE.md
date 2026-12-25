@@ -1,8 +1,8 @@
 # Governance (how this project is run)
 
 **Status:** founder-led. The paid product is EPI Approvals, which runs on the
-customer's own server. EPI Cloud has a free workspace (storage and sharing).
-The paid plans (Startup, Growth, Enterprise) include both, with the hosted witness.
+customer's own server. EPI Cloud is a customer's account, with a free workspace (storage and sharing).
+Both paid plans (EPI Approvals and Enterprise) include the hosted witness.
 Verifying a file is free on every plan. This page states the current reality,
 not an aspiration. It changes when reality does.
 
@@ -10,9 +10,9 @@ not an aspiration. It changes when reality does.
 
 - **Maintainer:** mohdibrahimaiml (repo owner). Final say on scope, releases,
   and security.
-- **Paid tiers:** Startup, Growth and Enterprise. Startup and Growth are bought
-  by card in the EPI Cloud dashboard; Enterprise is arranged directly. Free is
-  self-serve ([plans page](https://epilabs.org/plans)).
+- **Paid plans:** EPI Approvals and Enterprise. EPI Approvals is bought by card;
+  Enterprise is arranged directly. Free is self-serve
+  ([plans page](https://epilabs.org/plans)).
   Partners get founding terms and direct feedback calls; they advise, they
   do not vote.
 - **Decisions with lasting cost** are recorded as [ADRs](./adr/README.md).

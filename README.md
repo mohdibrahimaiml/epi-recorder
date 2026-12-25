@@ -18,7 +18,7 @@ pip install epi-recorder
 epi demo --no-browser    # record → seal → verify, no API key
 ```
 
-**Do people approve everything your AI does, or does it already act alone?** [EPI Approvals](https://epilabs.org/approvals) shows how often it is wrong, and lets the people responsible sign what it may do alone. Paid, on your own server, [14 days free](https://cloud.epilabs.org/approvals). Recording and checking, in this repository, stay free.
+**Do people approve everything your AI does, or does it already act alone?** [EPI Approvals](https://epilabs.org/approvals) shows how often it is wrong, and lets the people responsible sign what it may do alone. Paid, on your own server, [14 days free](https://cloud.epilabs.org/approvals). Recording and checking, in this repository, stay free. First, two minutes: [would you catch the AI's mistakes?](https://epilabs.org/human-in-the-loop-test) And [how many correct decisions before an AI may act alone?](https://epilabs.org/ai-autonomy-calculator) Written for [fintech](https://epilabs.org/fintech), [banks](https://epilabs.org/banks), [health insurers](https://epilabs.org/health-insurers) and [AI agents that pay](https://epilabs.org/ai-agents).
 
 **Here for the MCP server?** Claude Desktop: open `epi-recorder-mcp-<version>.mcpb` from the [latest release](https://github.com/mohdibrahimaiml/epi-recorder/releases/latest) (from v4.12.7). Any MCP client: paste `{"mcpServers":{"epi":{"command":"uvx","args":["epi-recorder-mcp"]}}}` into its settings (Claude Desktop, Cursor, VS Code) and it fetches EPI from PyPI itself ([details](#use-it-from-an-mcp-client)).
 
@@ -253,7 +253,7 @@ epi cloud login     # device code; nothing secret to copy
 epi demo            # record, seal, upload for that customer
 ```
 
-Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **Startup is $500 a month**: [EPI Approvals](https://epilabs.org/approvals) for your whole company, 3 customer relationships, 1,000 files a year, every decision independently witnessed, and setup help for one workflow. Growth is $2,000 a month and adds the gateway, the framework adapters and the guardrails. Startup and Growth are self-serve by card in the dashboard; Enterprise is arranged directly. [Compare plans](https://epilabs.org/plans). Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
+Free workspace: 1 customer relationship, 1 share link (7 days), 10 files a year and 30-day storage. **[EPI Approvals](https://epilabs.org/approvals) is $500 a month** for your whole company, with help to connect the first workflow; 3 customer relationships, 1,000 files a year and an independent witness for every decision are included. It is self-serve by card. Enterprise, from $20,000 a year, adds the gateway, the framework adapters and the guardrails and is arranged directly. [Compare plans](https://epilabs.org/plans). Witnessing on paid plans has no limit; Free records, seals and shares but does not witness.
 Recording and verification never depend on Cloud. Keys and trust pins live in `~/.epi/` (override `EPI_KEYS_DIR`/`EPI_HOME`); recordings are in `./epi-recordings/`.
 `epi keys remove-data` deletes only rebuildable caches (the view cache); add `--include-recordings` to delete sealed `.epi` recordings too. Without `--yes` it only lists the files and exits 0; with `--yes` it deletes them. It never deletes keys, trust pins, the seal ledger, witness state or configuration.
 

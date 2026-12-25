@@ -834,7 +834,7 @@ def _auto_export_and_verify(storage_dir: Path, case_id: str) -> Optional[Path]:
     except ImportError:
         console.print(
             "[dark_orange]Skipping the gateway export: the team gateway is in the "
-            "licensed epi-enterprise package (Growth, Enterprise and the full engagement). "
+            "licensed epi-enterprise package, with an Enterprise licence. "
             "See https://epilabs.org/plans[/dark_orange]"
         )
         return None
@@ -1342,7 +1342,7 @@ def dev(
     except ImportError:
         console.print(
             "[yellow]--review needs the team gateway, which is in the licensed "
-            "epi-enterprise package (Growth, Enterprise and the full engagement). "
+            "epi-enterprise package, with an Enterprise licence. "
             "See https://epilabs.org/plans[/yellow]"
         )
         raise typer.Exit(2)

@@ -342,7 +342,7 @@ def test_login_on_free_does_not_promise_witnessing(home, monkeypatch):
     assert "Recording for Acme Bank" in out
     assert "witnessed automatically" not in out
     assert "This workspace is on Free" in out
-    assert "Startup and above" in out
+    assert "comes with the paid plans" in " ".join(out.split())
 
 
 def test_login_on_paid_plan_says_runs_are_witnessed(home, monkeypatch):

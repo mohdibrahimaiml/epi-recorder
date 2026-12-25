@@ -3,5 +3,11 @@
   "include": [
     "/*"
   ],
-  "exclude": []
+  "exclude": [
+    "/assets/*",
+    "/css/*",
+    "/js/*",
+    "/fonts/*",
+    "/favicon.ico"
+  ]
 }

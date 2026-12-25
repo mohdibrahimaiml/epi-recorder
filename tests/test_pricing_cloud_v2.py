@@ -1,9 +1,8 @@
 """WP-PRICING-0: the public site sells one offer, not a hosted $199/$799 plan.
 
-Originally this test pinned the Design Partner Program. That programme is gone:
-the site now sells a readiness assessment and a full AI vendor review engagement,
-and the assertions moved with it, so the guard against hosted-verification checkout
-survives.
+Originally this test pinned the Design Partner Program, then a review service. Both
+are gone: the site sells EPI Approvals. The assertions moved with it, so the guard
+against hosted-verification checkout survives.
 """
 
 from __future__ import annotations
@@ -22,11 +21,9 @@ def test_plans_does_not_sell_hosted_199_799():
     assert "$799" not in text
     assert "Hosted Plan" not in text
     assert "Team Plan" not in text
-    assert "AI vendor review" in text
-    assert PRICE in text
-    assert "$10,000" in text and "$16,000" in text
-    assert "one workflow" in text.lower()
-    assert "create a free workspace" in text.lower()
+    assert "EPI Approvals" in text and PRICE in text
+    assert "first workflow" in text.lower()
+    assert "create a free account" in text.lower()
     assert "request beta access" not in text.lower()
     assert "EPI Cloud" in text
     assert "id=\"tiersGrid\"" not in text
@@ -47,6 +44,5 @@ def test_home_teaser_is_not_hosted_team_checkout():
     assert 'href="/plans"' in text
     records = (WEBSITE / "records" / "index.html").read_text(encoding="utf-8")
     assert "Hosted \u00b7 Team" not in records and "$199" not in records and "$799" not in records
-    assert "AI vendor review" in records
-    assert PRICE in records
-    assert "free workspace" in records.lower()
+    assert "EPI Approvals" in records and "$500 a month" in records
+    assert "free account" in records.lower()

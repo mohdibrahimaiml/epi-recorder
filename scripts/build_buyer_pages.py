@@ -6,7 +6,7 @@ One source each, so a page and its file can never say two things:
 * the answers below -> the table on ``website/security.html`` and
   ``website/assets/epi-approvals-security-answers.csv`` (for questionnaires);
 * ``docs/APPROVALS-IT-GUIDE.md`` -> ``website/it-guide.html``;
-* the questions people read in ``website/faq/index.html`` -> the copy for search
+* the questions people read at the end of ``FAQ_PAGES`` -> the copy for search
   engines in the head of the same page.
 
     python scripts/build_buyer_pages.py           # write
@@ -39,7 +39,22 @@ PAGE = WEBSITE / "security.html"
 CSV = WEBSITE / "assets" / "epi-approvals-security-answers.csv"
 GUIDE = ROOT / "docs" / "APPROVALS-IT-GUIDE.md"
 GUIDE_PAGE = WEBSITE / "it-guide.html"
-FAQ_PAGE = WEBSITE / "faq" / "index.html"
+FAQ_PAGES = [
+    WEBSITE / name
+    for name in (
+        "faq/index.html",
+        "human-in-the-loop-test.html",
+        "ai-autonomy-calculator.html",
+        "ai-agent-approval-policy.html",
+        "human-in-the-loop-tools.html",
+        "guides/eu-ai-act/index.html",
+        "guides/rbi-ai-guidance/index.html",
+        "fintech.html",
+        "banks.html",
+        "health-insurers.html",
+        "ai-agents.html",
+    )
+]
 START, END = "<!-- answers:start -->", "<!-- answers:end -->"
 GUIDE_START, GUIDE_END = "<!-- guide:start -->", "<!-- guide:end -->"
 
@@ -100,6 +115,10 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          "No. An approval needs a signature from a person's device, and your side checks that signature before the "
          "action runs. An action that your code never sends to EPI Approvals is not covered, so give your AI no "
          "other way to do it."),
+        ("How do we stop an AI?",
+         "Everybody who decides can stop it, with one press and one line why. Requests and signed permissions stop at "
+         "once, actions that need no approval within 5 seconds. Only an admin lets it go on, and both are in the log. "
+         "It stops what goes through EPI Approvals. An AI with a password of its own to another system can still use that."),
         ("Can an admin change a decision afterwards?",
          "Not without it showing. Each decision is signed on the person's device, and anybody can check that with free, "
          "open-source software."),
@@ -136,7 +155,8 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
         ("What happens when it is down?",
          "Nothing that needs an approval runs. Your AI gets an error instead, so it cannot act without one."),
         ("How much can it take?",
-         "We tested it with 20,000 decisions on one server. The slowest page took 1.4 seconds."),
+         "We tested it with 20,000 decisions on one server, and the slowest page took 1.4 seconds. An action inside a "
+         "signed permission waits about 20 milliseconds plus the way to your server, and one server answered 64 of them a second."),
     ]),
     ("How it is built", [
         ("Can we look inside?",
@@ -255,8 +275,11 @@ def _faq(page: str) -> str:
         ],
     }
     script = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    before, rest = page.split('<script type="application/ld+json">', 1)
-    return f'{before}<script type="application/ld+json">{script}</script>{rest.split("</script>", 1)[1]}'
+    tag = f'<script type="application/ld+json">{script}</script>'
+    for old in re.finditer(r'<script type="application/ld\+json">.*?</script>', page, re.S):
+        if '"FAQPage"' in old.group():
+            return page[: old.start()] + tag + page[old.end() :]
+    return page.replace("</head>", f"  {tag}\n</head>", 1)
 
 
 def outputs() -> dict[Path, str]:
@@ -265,7 +288,7 @@ def outputs() -> dict[Path, str]:
         PAGE: _between(PAGE.read_text(encoding="utf-8"), START, END, answers_html()),
         CSV: answers_csv(),
         GUIDE_PAGE: _between(GUIDE_PAGE.read_text(encoding="utf-8"), GUIDE_START, GUIDE_END, guide),
-        FAQ_PAGE: _faq(FAQ_PAGE.read_text(encoding="utf-8")),
+        **{page: _faq(page.read_text(encoding="utf-8")) for page in FAQ_PAGES},
     }
 
 

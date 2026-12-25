@@ -9,7 +9,7 @@
   <meta property="og:description" content="Container, company sign-in, rights, what is stored, connections, log events, backup and updates.">
   <meta property="og:url" content="https://epilabs.org/it-guide">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta property="og:image" content="https://epilabs.org/assets/og/epi-approvals.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/it-guide">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -24,8 +24,8 @@
       <a href="/" class="z-brand">
         <span class="sr-only">EPI Labs home</span>
         <span class="z-brand__stack" aria-hidden="true">
-          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
-          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+          <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
         </span>
       </a>
 
@@ -49,6 +49,24 @@
                 <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
+                    </span>
+                  </a>
+                </li>
                 <li>
                   <a href="/decision-record/" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
@@ -149,6 +167,8 @@
     <a href="/plans">Pricing</a>
     <a href="/verify/">Check a file</a>
     <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
     <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
     <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
     <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
@@ -174,9 +194,9 @@
         </div>
         <article class="ap-guide z-body">
           <!-- guide:start -->
-<p><strong>Product version:</strong> 4.13.0 of <code class="k">epi-recorder</code>, 1.4 of EPI Approvals. The same guide comes with the product. Short answers for a questionnaire, also as a file: <a href="/security">epilabs.org/security</a>.</p>
+<p><strong>Product version:</strong> 4.13.0 of <code class="k">epi-recorder</code>, 1.5 of EPI Approvals. The same guide comes with the product. Short answers for a questionnaire, also as a file: <a href="/security">epilabs.org/security</a>.</p>
 <p>For whoever runs it, and for whoever has to say yes to it.</p>
-<ul><li>It is one program on one machine of yours, or one container. All its data is in one folder.</li><li>There is no account with us, and nothing is sent to us.</li><li>People use it in the browser of their phone or computer. Your AI calls it over https with a key.</li><li>If it is down, nothing that needs approval runs. The AI gets an error instead.</li></ul>
+<ul><li>It is one program on one machine of yours, or one container. All its data is in one folder.</li><li>There is no account with us, and nothing is sent to us.</li><li>People use it in the browser of their phone or computer. Your AI calls it over https with a key.</li><li>If it is down, nothing that needs approval runs. The AI gets an error instead.</li><li>Everyone who decides can [stop an AI](#stop-an-ai) with one press. Only an admin lets it go on.</li></ul>
 <h2>Run it in a container</h2>
 <p>Save this as <code class="k">Dockerfile</code>:</p>
 <pre tabindex="0"><code class="language-dockerfile">FROM python:3.12-slim
@@ -209,20 +229,33 @@ EPI_OIDC_CLIENT_SECRET=...</code></pre>
 <p><code class="k">epi approvals company</code> says whether the provider answers. The first sign-in links the company account to the person with that address. After that only the account counts, so an address that goes to a new colleague opens nothing.</p>
 <p>Each decision is still signed on the person's own device, with Face ID, a fingerprint or a PIN. The company account says who may come in; the device proves who decided. If your provider is down, start the server without the three lines: people then sign in with their device alone.</p>
 <h2>Who can do what</h2>
-<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col"></th><th scope="col">Can</th></tr></thead><tbody><tr><td>A person</td><td>See and answer what was sent to them.</td></tr><tr><td>An admin</td><td>Also see all records, add and remove people and devices, make keys for AIs, plant tests, download reports.</td></tr><tr><td>Whoever controls the machine</td><td>Everything in the folder, including the server's own key.</td></tr></tbody></table></div>
-<ul><li><strong>Someone leaves:</strong> disable their company account (out within 12 hours), or remove them on the People page (out at once). If they signed what an AI may do alone, that ends too.</li><li><strong>A phone is lost:</strong> People, the person, <strong>Remove</strong> next to the device. What it signed before stays valid.</li><li><strong>A key of an AI leaks:</strong> remove it on the Connect page. It never could approve anything; it can only ask.</li></ul>
+<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col"></th><th scope="col">Can</th></tr></thead><tbody><tr><td>A person</td><td>See and answer what was sent to them. Stop an AI, at any time.</td></tr><tr><td>An admin</td><td>Also see all records, add and remove people and devices, make keys for AIs, let a stopped AI go on, plant tests, download reports.</td></tr><tr><td>Whoever controls the machine</td><td>Everything in the folder, including the server's own key.</td></tr></tbody></table></div>
+<ul><li><strong>Someone leaves:</strong> disable their company account (out within 12 hours), or remove them on the People page (out at once). If they signed what an AI may do alone, that ends too.</li><li><strong>A phone is lost:</strong> People, the person, <strong>Remove</strong> next to the device. What it signed before stays valid.</li><li><strong>A key of an AI leaks:</strong> remove it on the Connect page. It never could approve anything; it can only ask.</li><li><strong>Two people have to decide</strong> (four eyes, maker-checker): your developer writes <code class="k">people=2</code> at that action. Two different people then sign, each on their own device. Nobody can sign that rule away alone: a permission to act without asking needs two signatures there too.</li></ul>
+<h2>Stop an AI</h2>
+<p>Everyone who decides can do it: right after a no, on the first page, or on the <strong>Connect</strong> page. They write one line why. All admins see it at once, and get a message if messages are on.</p>
+<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">From then on</th><th scope="col">How fast</th></tr></thead><tbody><tr><td>Nothing it asks for happens. What is waiting is closed. What was approved but not done yet no longer counts.</td><td>At once</td></tr><tr><td>It does nothing alone, also not under a signed permission.</td><td>At once</td></tr><tr><td>Actions below your limits, which run without asking (<code class="k">when=</code>), do not run either.</td><td>Within 5 seconds</td></tr></tbody></table></div>
+<p>Your AI gets the error <code class="k">Stopped</code> with the reason, over the web the status 423. Only an admin lets it go on, again with one line why. Then signed permissions count again; what was approved before does not. A repaired version can be approved while the AI is stopped. Both are in the log and in the report.</p>
+<p>What you should know before you rely on it:</p>
+<ul><li><strong>It stops what goes through EPI Approvals.</strong> An AI with a password of its own to your shop or bank system can still use that. Give such access only to the code that asks first.</li><li><strong>If the server cannot be reached,</strong> nothing that needs approval runs. Actions below your limits go by its last answer, and run when there was none. If even those must not run without the server, leave out <code class="k">when=</code> and sign a permission for them instead: then every one asks.</li><li><strong>Not Python?</strong> Before an action that needs no approval, ask <code class="k">GET /api/agent</code> with the key of the AI. It answers <code class="k">{"name": "refund-agent", "stopped": false}</code>, or 423 with the reason.</li></ul>
 <h2>What is stored, and for how long</h2>
-<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">Stored, only in the folder</th><th scope="col">Not stored</th></tr></thead><tbody><tr><td>Names, and if you enter them: work email, role, qualification, day of training</td><td>Passwords</td></tr><tr><td>The public key of each device</td><td>Faces, fingerprints and PINs. They never leave the device</td></tr><tr><td>Each question, its values and documents, who answered what and when, how long the page was open</td><td>IP addresses, browser details</td></tr><tr><td>A log of what admins and people did</td><td></td></tr></tbody></table></div>
+<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">Stored, only in the folder</th><th scope="col">Not stored</th></tr></thead><tbody><tr><td>Names, and if you enter them: work email, role, qualification, day of training</td><td>Passwords</td></tr><tr><td>The public key of each device</td><td>Faces, fingerprints and PINs. They never leave the device</td></tr><tr><td>Each question, its values and documents, who answered what and when, how long the page was open</td><td>IP addresses, browser details</td></tr><tr><td>A log of what admins and people did, also who stopped an AI and why</td><td></td></tr></tbody></table></div>
 <ul><li><strong>You decide how long.</strong> <code class="k">epi approvals delete --before 2020-01-01</code> shows what would go; with <code class="k">--yes</code> it deletes it for good. What is waiting or still in force stays. Older backups still have it.</li><li><strong>Planted mistakes</strong> are mostly copies of old decisions. A copy goes only to somebody who was asked about the old one too, but did not open it in the last two weeks. It is deleted together with the old one.</li><li><strong>Send as little as you can.</strong> An order number is enough for most decisions; a name often is not needed. A name on a signed decision cannot be taken out later without breaking the proof.</li><li><strong>Encryption.</strong> On the way: your https proxy. On the disk: use the disk or volume encryption you already use. The program does not encrypt the folder itself.</li></ul>
 <h2>Connections it makes</h2>
 <p>None, unless you switch one on:</p>
 <div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">To</th><th scope="col">When</th><th scope="col">Switched on by</th></tr></thead><tbody><tr><td>Your sign-in provider</td><td>People sign in</td><td><code class="k">EPI_OIDC_ISSUER</code></td></tr><tr><td>Your mail server</td><td>A decision is waiting</td><td><code class="k">EPI_SMTP_HOST</code></td></tr><tr><td>Slack or Teams</td><td>A decision is waiting</td><td><code class="k">EPI_APPROVALS_SLACK_URL</code>, <code class="k">EPI_APPROVALS_TEAMS_URL</code></td></tr><tr><td>EPI Labs</td><td>Usage numbers of the <code class="k">epi</code> command, no content</td><td><code class="k">epi telemetry enable</code></td></tr></tbody></table></div>
 <p>Messages say that something is waiting, not what. <code class="k">epi approvals notify</code> lists all settings.</p>
+<h3>An outside witness, for people who do not trust your server</h3>
+<p>The times in a record come from your own server. When an auditor, a partner bank or a customer needs them from somebody else, let an outside witness write along. Set these two where your AI runs:</p>
+<pre tabindex="0"><code>EPI_WITNESS_URL=...
+EPI_WITNESS_SECRET=...</code></pre>
+<p>The witness is a free program that they run themselves (<code class="k">epi witness serve</code>), or an inbox in your account at <a href="https://cloud.epilabs.org">cloud.epilabs.org</a>, which signs a receipt for every line. <code class="k">epi verify --witness-log</code> compares the two.</p>
+<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">It gets</th><th scope="col">It does not get</th></tr></thead><tbody><tr><td>Name of the action, who decided, the decision, the times, and fingerprints of the request, the values and the signature</td><td>The question, the values, the reasons, the documents</td></tr></tbody></table></div>
+<p>It is switched off until you set it. It works with the Python call, not with plain web requests yet. When the witness cannot be reached, the action still runs, and the report waits on that computer until <code class="k">epi witness flush</code> sends it.</p>
 <h2>Events for your log system</h2>
 <p>With <code class="k">--log</code> the server prints one JSON line for each thing that happens, ready for Splunk, Sentinel, Datadog or any other collector. To fetch them yourself:</p>
 <pre tabindex="0"><code class="language-bash">epi approvals log --after 1200      # everything after event 1200; keep the last id you have</code></pre>
 <pre tabindex="0"><code class="language-json">{&quot;id&quot;: 1201, &quot;at&quot;: &quot;2027-01-31T09:12:44.120000+00:00&quot;, &quot;event&quot;: &quot;person_removed&quot;, &quot;person&quot;: &quot;Tom Becker&quot;, &quot;done_by&quot;: &quot;Priya Nair&quot;, &quot;software&quot;: null, &quot;request&quot;: null, &quot;detail&quot;: &quot;&quot;}</code></pre>
-<p>Worth an alert: <code class="k">person_made_admin</code>, <code class="k">agent_added</code>, <code class="k">company_sign_in_failed</code>, <code class="k">exported</code>, <code class="k">deleted</code>, <code class="k">permission_ended</code> (an AI lost the right to act alone).</p>
+<p>Worth an alert: <code class="k">agent_stopped</code>, <code class="k">agent_started</code>, <code class="k">person_made_admin</code>, <code class="k">agent_added</code>, <code class="k">company_sign_in_failed</code>, <code class="k">exported</code>, <code class="k">deleted</code>, <code class="k">permission_ended</code> (an AI lost the right to act alone).</p>
 <h2>Back up, restore, update</h2>
 <pre tabindex="0"><code class="language-bash">umask 077        # nobody else on this machine may read the file
 docker exec epi-approvals epi approvals backup - &gt; approvals.zip
@@ -231,7 +264,7 @@ docker run -i --rm -v epi-approvals-new:/data --entrypoint epi epi-approvals app
 <p><strong>To update,</strong> make a backup, build the image again and start it. The data is brought up to date by itself. To go back, restore the backup with the old image.</p>
 <p><strong>To watch it:</strong> <code class="k">GET /healthz</code> answers <code class="k">{"ok": true}</code> when the server runs and can read its data.</p>
 <h2>Questions your risk team will ask</h2>
-<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead><tbody><tr><td>Can EPI Labs see our data?</td><td>No. We have no access and receive nothing.</td></tr><tr><td>Can the AI approve itself?</td><td>No. An approval needs a signature from a person's device, and your AI's side checks it before the action runs.</td></tr><tr><td>Can an admin change a decision afterwards?</td><td>Not without it showing. Every decision is signed on the person's device, and anyone can check that with free, open-source software.</td></tr><tr><td>Whom do we have to trust?</td><td>Whoever controls the server: for the list of your approvers, for the times, and that no record is left out. They cannot sign for a person who is already on that list.</td></tr><tr><td>Does it say the decision was right?</td><td>No. It shows who decided what, on what information. Planted tests measure how well people catch mistakes.</td></tr><tr><td>Does it measure our staff?</td><td>Yes. Admins see for each person how long they took, which documents they opened and which planted mistakes they caught. Tell people before you start. In some countries the works council has to agree first, in Germany under § 87 (1) no. 6 BetrVG.</td></tr><tr><td>What happens when the licence ends?</td><td>Every page tells the admin, and it goes on for 14 days. After that no new requests; all records stay readable and can be downloaded.</td></tr><tr><td>And if EPI Labs is gone?</td><td>It goes on until your licence ends. Your records stay checkable for ever: the checker is open source.</td></tr><tr><td>SOC 2 or ISO 27001?</td><td>We have neither. Nothing of yours is on our systems, so most vendor questions become questions about your own server.</td></tr></tbody></table></div>
+<div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead><tbody><tr><td>Can EPI Labs see our data?</td><td>No. We have no access and receive nothing.</td></tr><tr><td>Can the AI approve itself?</td><td>No. An approval needs a signature from a person's device, and your AI's side checks it before the action runs.</td></tr><tr><td>Can we stop the AI at once?</td><td>Yes. Everyone who decides can, with one press. [Stop an AI](#stop-an-ai) says what that covers, and what not.</td></tr><tr><td>Can we require two people?</td><td>Yes, <code class="k">people=2</code> at the action. Two different people sign, each on their own device.</td></tr><tr><td>Can an admin change a decision afterwards?</td><td>Not without it showing. Every decision is signed on the person's device, and anyone can check that with free, open-source software.</td></tr><tr><td>Whom do we have to trust?</td><td>Whoever controls the server: for the list of your approvers, for the times, and that no record is left out. They cannot sign for a person who is already on that list.</td></tr><tr><td>Does it say the decision was right?</td><td>No. It shows who decided what, on what information. Planted tests measure how well people catch mistakes.</td></tr><tr><td>Which rules does it help with?</td><td>You choose, and the report shows next to each rule what your own records say: the EU AI Act, California's rules for automated decisions, the guidance of the Reserve Bank of India, Singapore's MAS, the Financial Stability Board and FINRA, and the health insurance laws of Washington and California. It does not decide whether you meet them.</td></tr><tr><td>Does it measure our staff?</td><td>Yes. Admins see for each person how long they took, which documents they opened and which planted mistakes they caught. Tell people before you start. In some countries the works council has to agree first, in Germany under § 87 (1) no. 6 BetrVG.</td></tr><tr><td>What happens when the licence ends?</td><td>Every page tells the admin, and it goes on for 14 days. After that no new requests; all records stay readable and can be downloaded.</td></tr><tr><td>And if EPI Labs is gone?</td><td>It goes on until your licence ends. Your records stay checkable for ever: the checker is open source.</td></tr><tr><td>SOC 2 or ISO 27001?</td><td>We have neither. Nothing of yours is on our systems, so most vendor questions become questions about your own server.</td></tr></tbody></table></div>
 <h2>What it does not do yet</h2>
 <ul><li>One running copy, no automatic failover. A restart takes seconds; a restore takes minutes.</li><li>People are added by hand (no SCIM). Leaving works by itself with company sign-in.</li><li>Two kinds of rights, person and admin. No finer roles.</li><li>Tested with 20,000 decisions on one server (slowest page 1.4 seconds). Tell us if you need more.</li></ul>
 <p>Questions: mohdibrahim@epilabs.org</p>
@@ -245,12 +278,12 @@ docker run -i --rm -v epi-approvals-new:/data --entrypoint epi epi-approvals app
   <div class="z-shell" style="margin-top:auto">
     <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
     <footer class="z-center z-footer" aria-label="Site footer">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
         <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
           <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
             <span class="z-brand__stack" aria-hidden="true">
-              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
-              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+              <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
           <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
@@ -264,7 +297,30 @@ docker run -i --rm -v epi-approvals-new:/data --entrypoint epi epi-approvals app
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
         <div>
@@ -294,8 +350,6 @@ docker run -i --rm -v epi-approvals-new:/data --entrypoint epi epi-approvals app
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
             <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
             <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>

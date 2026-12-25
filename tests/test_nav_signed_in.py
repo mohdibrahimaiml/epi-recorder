@@ -11,6 +11,7 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -83,5 +84,46 @@ def test_nav_keeps_sign_in_when_probe_unreachable(site, browser) -> None:
         # The aborted probe resolves via the safety net; the label stays.
         pg.wait_for_timeout(3200)
         assert pg.locator("#nav-auth").first.inner_text() == "Sign In"
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize(
+    ("page", "before", "says"),
+    [
+        ("/plans.html", None, "/plans.html"),
+        ("/plans.html", "https://www.google.com/", "/plans.html,www.google.com"),
+        ("/approvals.html?utm_source=chatgpt.com", None, "/approvals.html,chatgpt.com"),
+        ("/faq/?utm_source=a b<c>&x=1", "https://www.google.com/", "/faq/,abc"),
+    ],
+)
+def test_the_trial_button_says_which_page_it_was_on(site, browser, page: str, before: str | None, says: str) -> None:
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    try:
+        _stub_probe(pg, site, '{"signed_in":false}')
+        asked: list[str] = []
+        pg.route("https://cloud.epilabs.org/approvals**", lambda route: (asked.append(route.request.url), route.fulfill(status=200, body="ok")))
+        pg.goto(site + page, **({"referer": before} if before else {}))
+        assert pg.locator(".z-nav__cta").get_attribute("href") == "https://cloud.epilabs.org/approvals", "nothing before the click"
+        assert pg.evaluate("[document.cookie, localStorage.length, sessionStorage.length]") == ["", 0, 0]
+        pg.locator(".z-nav__cta").click()
+        pg.wait_for_url("https://cloud.epilabs.org/approvals**")
+        assert parse_qs(urlsplit(asked[0]).query) == {"from": [says]}
+    finally:
+        ctx.close()
+
+
+def test_one_of_our_pages_before_the_trial_is_named_without_its_address(site, browser) -> None:
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    try:
+        _stub_probe(pg, site, '{"signed_in":false}')
+        pg.route("https://cloud.epilabs.org/approvals**", lambda route: route.fulfill(status=200, body="ok"))
+        pg.goto(site + "/plans.html")
+        pg.goto(site + "/guides/", referer=site + "/plans.html")
+        pg.locator(".z-nav__cta").click()
+        pg.wait_for_url("https://cloud.epilabs.org/approvals**")
+        assert parse_qs(urlsplit(pg.url).query) == {"from": ["/guides/,/plans.html"]}
     finally:
         ctx.close()

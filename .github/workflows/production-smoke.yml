@@ -54,10 +54,36 @@ jobs:
           check https://epilabs.org/security "We never receive them"
           check https://epilabs.org/it-guide "docker"
           check https://epilabs.org/verify/ "Verify a .epi File Offline"
-          check https://epilabs.org/plans "Create a free workspace"
+          check https://epilabs.org/plans "Create a free account"
           check https://epilabs.org/reviewers "Needs epi-recorder"
+          check https://epilabs.org/fintech "Let your AI move money"
+          check https://epilabs.org/banks "Give your AI the same"
+          check https://epilabs.org/health-insurers "A denial needs a person"
+          check https://epilabs.org/ai-agents "Who allowed your agent to do that"
+          check https://epilabs.org/assets/demo/break_it.py "Try to cheat with a signed permission"
+          check https://epilabs.org/guides/rbi-ai-guidance/ "guidance on AI"
+          check https://epilabs.org/human-in-the-loop-test "Would you catch"
+          check https://epilabs.org/ai-autonomy-calculator "How many correct decisions"
+          check https://epilabs.org/ai-agent-approval-policy "Who approves what"
+          check https://epilabs.org/human-in-the-loop-tools "Copilot Studio"
+          check https://epilabs.org/guides/ "Two-minute test"
+          check https://epilabs.org/guides/eu-ai-act/ "Articles 14 and 26"
+          check https://epilabs.org/llms.txt "human-in-the-loop-test"
+          check https://epilabs.org/sitemap.xml "https://epilabs.org/approvals"
+          check https://epilabs.org/robots.txt "Sitemap: https://epilabs.org/sitemap.xml"
           check https://epilabs.org/.well-known/did.json '"id"'
           check https://epilabs.org/.well-known/security.txt "Contact:"
+
+      # A page that a search engine cannot read is a page nobody finds. One
+      # switch at Cloudflare is enough to lock them out.
+      - name: Search engines may read the website
+        run: |
+          set -euo pipefail
+          for robot in "Googlebot/2.1; +http://www.google.com/bot.html" "bingbot/2.0; +http://www.bing.com/bingbot.htm" "OAI-SearchBot/1.0; +https://openai.com/searchbot"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -A "Mozilla/5.0 (compatible; $robot)" https://epilabs.org/approvals)
+            echo "$robot -> $code"
+            test "$code" = "200"
+          done
 
       - name: Cloud health
         run: |
@@ -65,7 +91,7 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' https://cloud.epilabs.org/health)
           test "$code" = "200"
           body=$(curl -fsS https://cloud.epilabs.org/)
-          grep -qF "no approval step" <<<"$body"
+          grep -qF "Your EPI account" <<<"$body"
 
       # Where "Start free trial" on every page leads, and where the install line
       # it gives gets the package. The index answers 401 without a token.
@@ -86,12 +112,27 @@ jobs:
           test "$code" = "301"
           test "$location" = "https://epilabs.org/verify/"
 
+      # Copies of the website. Search engines showed them instead of epilabs.org.
+      # The last one sleeps when nobody uses it, so it gets more time.
+      - name: Old addresses lead to the website
+        run: |
+          set -euo pipefail
+          for old in https://www.epilabs.org https://epi-recorder.pages.dev https://epi-verify-portal.onrender.com; do
+            headers=$(curl -sI --max-time 120 --retry 2 --retry-all-errors "$old/plans?from=smoke")
+            code=$(awk 'NR==1{print $2}' <<<"$headers")
+            location=$(awk 'tolower($1)=="location:"{print $2}' <<<"$headers" | tr -d '\r')
+            echo "$old -> $code $location"
+            test "$code" = "301"
+            test "$location" = "https://epilabs.org/plans?from=smoke"
+          done
+
       - name: Summary
         run: |
           {
             echo "### Production smoke passed"
-            echo "- epilabs.org, /approvals, /pilot, /security, /it-guide, /verify, /plans, /reviewers"
+            echo "- epilabs.org, /approvals, /pilot, /security, /it-guide, /verify, /plans, /reviewers, the four pages for buyers and the guides"
+            echo "- Google, Bing and ChatGPT search may read the pages"
             echo "- .well-known/did.json and security.txt"
             echo "- cloud.epilabs.org/health, the trial page and the package index"
-            echo "- verify.epilabs.org -> epilabs.org/verify (301)"
+            echo "- verify.epilabs.org -> epilabs.org/verify (301), and three old copies -> epilabs.org"
           } >> "$GITHUB_STEP_SUMMARY"

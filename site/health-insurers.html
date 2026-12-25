@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI prior authorization: show that a person decided | EPI Labs</title>
+  <meta name="description" content="More US states say that AI may not deny care on its own. Record who decided each denial, what they opened, and whether your reviewers catch mistakes.">
+  <meta property="og:title" content="A denial needs a person. Show that the person really decided.">
+  <meta property="og:description" content="For health plans, reviewers and their AI vendors: who decided, which documents they opened, and whether they catch mistakes.">
+  <meta property="og:url" content="https://epilabs.org/health-insurers">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/og/health.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://epilabs.org/health-insurers">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it make us compliant?", "acceptedAnswer": {"@type": "Answer", "text": "No software does. The laws ask that a qualified person decides, and that you can show it. EPI Approvals gives you the record for the second part, and tests that tell you about the first."}}, {"@type": "Question", "name": "May the AI approve on its own?", "acceptedAnswer": {"@type": "Answer", "text": "In Washington the law says that algorithms “may be used to process and approve prior authorization requests”. Whether yours may do it in your states and under your contracts is a question for your lawyers and your medical director. EPI Approvals can also keep a person on every case."}}, {"@type": "Question", "name": "Does the record show the diagnosis?", "acceptedAnswer": {"@type": "Answer", "text": "It shows what your system sends to the reviewer. Send a case number and the documents they need, and keep the record where your patient data already lives."}}, {"@type": "Question", "name": "What does an auditor or a court get?", "acceptedAnswer": {"@type": "Answer", "text": "One file for each decision. The free checker shows who signed, when, what they opened, and whether anything was changed since. They need no account and no access to your systems."}}, {"@type": "Question", "name": "How do our reviewers sign in?", "acceptedAnswer": {"@type": "Answer", "text": "With your company account, for example Microsoft Entra ID or Okta. Each decision is then signed on their own device."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "The first 14 days are free. Then $500 a month or $5,000 a year for the whole plan, any number of reviewers and decisions. With a contract of your own: Enterprise, from $20,000 a year. All prices"}}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+
+        <div class="ap-hero" style="grid-template-columns:minmax(0,1fr)">
+          <div class="z-blur-in z-blur-in--d1">
+            <span class="z-eyebrow">For health plans and utilization review</span>
+            <h1 class="z-h1" style="margin-top:1rem;max-width:56rem">A denial needs a person. <span style="color:var(--acc-envelope)">Show that the person really decided.</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:46rem">More US states say it: AI may not deny care on its own. A name in a log does not show that anybody looked. EPI Approvals keeps for each decision who signed it, which documents they opened and how long they had it in front of them. And it tests whether your reviewers catch mistakes.</p>
+            <div class="ap-actions">
+            <a class="z-btn-primary" href="/plans#contact">Book a 30-minute demo</a>
+            <a class="z-btn-ghost" href="/health/sample-prior-authorization-record/">Open a sample record</a>
+          </div>
+          </div>
+        </div>
+
+        <section class="ap-part" aria-labelledby="which">
+          <h2 id="which" class="z-h2">What the AI may do, and what it never does</h2>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="which">
+            <table class="z-table">
+              <thead><tr><th scope="col">Decision</th><th scope="col">The AI</th><th scope="col">The person</th><th scope="col">What stays as proof</th></tr></thead>
+              <tbody>
+                <tr><td>Approve a request that meets the guideline</td><td data-label="The AI">Alone later, inside signed limits: only the codes on your list, up to an amount</td><td data-label="The person">Sees 1 in 20, picked at random</td><td data-label="What stays as proof">The signed limits, and the number they rest on</td></tr>
+                <tr><td>Deny, shorten or change care</td><td data-label="The AI">Prepares, never decides. The rule &ldquo;always a person&rdquo; cannot be signed away</td><td data-label="The person">A licensed clinician of yours decides, with a reason</td><td data-label="What stays as proof">Their signature on exactly this decision, before the letter goes out</td></tr>
+                <tr><td>Answer an appeal</td><td data-label="The AI">Collects the documents</td><td data-label="The person">Decides, with a reason</td><td data-label="What stays as proof">What they opened, and what they changed</td></tr>
+                <tr><td>Pay a claim</td><td data-label="The AI">Alone later, up to an amount</td><td data-label="The person">Everything above, and every refusal</td><td data-label="What stays as proof">The limits, and each payment compared with them</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ap-note">If nobody answers in time, nothing goes out. The limits are examples: your medical director chooses.</p>
+        </section>
+
+        <section class="ap-part" aria-labelledby="states">
+          <h2 id="states" class="z-h2">What the states say</h2>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="states">
+            <table class="z-table">
+              <thead><tr><th scope="col">State, and since when</th><th scope="col">What it says</th><th scope="col">Source</th></tr></thead>
+              <tbody>
+                <tr><td>Washington<br>11 June 2026, some parts from 1 January 2027</td><td data-label="What it says">&ldquo;Artificial intelligence shall not be the sole means used to deny, delay, or modify health care services.&rdquo; Only a licensed physician or health professional may deny for medical necessity. Algorithms may approve. The insurance commissioner can audit your AI policies.</td><td data-label="Source"><a href="https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/Senate/5395-S2.SL.pdf" target="_blank" rel="noopener noreferrer">SB 5395, section 2</a></td></tr>
+                <tr><td>Arizona<br>1 July 2026</td><td data-label="What it says">The medical director reviews each denial and &ldquo;may not rely solely on recommendations from any other source&rdquo;.</td><td data-label="Source"><a href="https://www.azleg.gov/ars/20/03407.htm" target="_blank" rel="noopener noreferrer">A.R.S. 20-3407</a></td></tr>
+                <tr><td>California<br>1 January 2025</td><td data-label="What it says">When care is denied, delayed or changed for medical necessity, a licensed physician or qualified professional decides, not an AI tool.</td><td data-label="Source"><a href="https://sd13.senate.ca.gov/news/press-release/september-30-2024/governor-signs-physicians-make-decisions-act-keeping-medical" target="_blank" rel="noopener noreferrer">State senate on SB 1120</a></td></tr>
+                <tr><td>Indiana<br>1 July 2026</td><td data-label="What it says">AI may not be the only reason to lower the code of a claim. A person has to look at the medical record.</td><td data-label="Source"><a href="https://iga.in.gov/pdf-documents/124/2026/house/bills/HB1271/HB1271.07.ENRS.pdf" target="_blank" rel="noopener noreferrer">HB 1271</a></td></tr>
+                <tr><td>Iowa<br>1 July 2026</td><td data-label="What it says">AI may do the first review of a request. It may not be the only reason to deny, delay or reduce it.</td><td data-label="Source"><a href="https://www.legis.iowa.gov/docs/publications/LGE/91/HF2635.pdf" target="_blank" rel="noopener noreferrer">HF 2635</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ap-note">We read the text of the first two laws, and only summaries of the others. Becker&rsquo;s counts seven such state laws passed in 2026 (<a href="https://www.beckerspayer.com/policy-updates/7-ai-health-insurance-state-laws-passed-in-2026/" target="_blank" rel="noopener noreferrer">the list</a>). This is not legal advice, and EPI does not make a plan compliant. It gives you the record to answer with.</p>
+        </section>
+
+        <section class="ap-part" aria-labelledby="look">
+          <h2 id="look" class="z-h2">118 decisions, two seconds each. Is that a review?</h2>
+          <p class="z-body ap-lead">A reviewer who approves everything in seconds looks the same in a log as one who reads each case. So EPI Approvals plants a mistake now and then: a copy of a real request with one wrong value, which is never carried out. Whoever catches it is really looking.</p>
+          <div class="ap-shot" style="margin-top:1.75rem;max-width:62rem"><picture><source media="(max-width: 47.99rem)" srcset="/assets/approvals/trust-table-phone.webp" width="780" height="1941"><img src="/assets/approvals/trust-table.webp" width="2200" height="1820" loading="lazy" alt="How far you can trust your AI. Refund a lost parcel: wrong at most 1 in 29, allowed alone until 23 March 2027. Reject an applicant: not known yet, 0 of 6 planted mistakes seen. Decline a claim: 1 in 3. Below, the reviewers: Tom Becker caught 18 of 20 planted mistakes and takes 42 seconds. Mei Lin approved all 118 decisions without a change, in 2 seconds each, and approved 6 of 6 planted mistakes."></picture></div>
+          <p class="ap-note">Real screen, made-up company. The AI that declines claims is corrected too often to work alone. And Mei Lin approved all 118 in two seconds each, the planted mistakes too: a yes like that says nothing. Tell your reviewers that there are tests before you start.</p>
+        </section>
+
+        <section class="ap-part" aria-labelledby="data">
+          <h2 id="data" class="z-h2">Patient data stays with you</h2>
+          <div class="ap-grid ap-grid--three">
+            <div class="ap-card"><div class="ap-card__who">Your server</div><h3 class="z-h3-card">We receive nothing</h3><p class="z-body">EPI Approvals runs on your own server, and we have no access to it. US health authorities say that selling software alone does not make a vendor a business associate, as long as it has no access to patient data. (<a href="https://www.hhs.gov/hipaa/for-professionals/faq/is-software-vendor-business-associate/index.html" target="_blank" rel="noopener noreferrer">HHS</a>)</p></div>
+            <div class="ap-card"><div class="ap-card__who">Your reviewers</div><h3 class="z-h3-card">Nothing new to install</h3><p class="z-body">They get a message with a link, see the request and the documents, correct, approve or refuse, and sign with face, fingerprint or PIN.</p></div>
+            <div class="ap-card"><div class="ap-card__who">Your systems</div><h3 class="z-h3-card">One line, or two web requests</h3><p class="z-body">Your engineers put the question in front of the letter. We help with the first one. Do not send us patient data, not even in a question to us.</p></div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="vendor">
+          <div class="ap-two" style="margin-top:0">
+            <div class="ap-card ap-card--main">
+              <h2 id="vendor" class="z-h3-card">You sell AI to health plans?</h2>
+              <p class="z-body">Sooner or later a plan asks you: who approved this denial, and can you prove that it was before it went out? With a record for each decision you answer in minutes, and nobody needs a login to your system.</p>
+              <p class="ap-more"><a href="/health/prior-authorization-decision-record/">The record, field by field &rarr;</a></p>
+              <p class="ap-more"><a href="/health/sample-prior-authorization-record/">A sample to send to your customer &rarr;</a></p>
+            </div>
+            <div>
+              <h2 class="z-h2">What is missing today</h2>
+              <ul class="z-body ap-list">
+                <li>A ready connector for your utilization management or claims system.</li>
+                <li>SOC 2, HITRUST or ISO 27001. We have none of them yet.</li>
+                <li>A business associate agreement. We do not offer one today, so patient data must stay on your server.</li>
+                <li>Customer stories. The first version came out in December 2026.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="questions">
+          <h2 id="questions" class="z-h2">Questions</h2>
+          <div class="ap-faq">
+            <details><summary>Does it make us compliant?</summary><p class="z-body">No software does. The laws ask that a qualified person decides, and that you can show it. EPI Approvals gives you the record for the second part, and tests that tell you about the first.</p></details>
+            <details><summary>May the AI approve on its own?</summary><p class="z-body">In Washington the law says that algorithms &ldquo;may be used to process and approve prior authorization requests&rdquo;. Whether yours may do it in your states and under your contracts is a question for your lawyers and your medical director. EPI Approvals can also keep a person on every case.</p></details>
+            <details><summary>Does the record show the diagnosis?</summary><p class="z-body">It shows what your system sends to the reviewer. Send a case number and the documents they need, and keep the record where your patient data already lives.</p></details>
+            <details><summary>What does an auditor or a court get?</summary><p class="z-body">One file for each decision. The free checker shows who signed, when, what they opened, and whether anything was changed since. They need no account and no access to your systems.</p></details>
+            <details><summary>How do our reviewers sign in?</summary><p class="z-body">With your company account, for example Microsoft Entra ID or Okta. Each decision is then signed on their own device.</p></details>
+            <details><summary>What does it cost?</summary><p class="z-body">The first 14 days are free. Then $500 a month or $5,000 a year for the whole plan, any number of reviewers and decisions. With a contract of your own: Enterprise, from $20,000 a year. <a href="/plans">All prices</a></p></details>
+          </div>
+          <div class="ap-actions">
+            <a class="z-btn-primary" href="/plans#contact">Book a 30-minute demo</a>
+            <a class="z-btn-ghost" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+          </div>
+        </section>
+
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

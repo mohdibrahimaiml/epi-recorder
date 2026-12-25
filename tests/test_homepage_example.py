@@ -136,4 +136,4 @@ def test_the_homepage_quotes_the_signed_approval_as_it_is():
     assert "corrected it to 160" in html and "160" in answer["reason"]
     assert "approval.executed" in steps and "Then it ran." in html
     assert 'href="/verify/?demo=approval"' in html
-    assert "/assets/demo/demo-approval-refund.epi" in (REPO / "website" / "js" / "zenjin-epi.js").read_text(encoding="utf-8")
+    assert 'approval: "demo-approval-refund.epi"' in (REPO / "website" / "js" / "zenjin-epi.js").read_text(encoding="utf-8")

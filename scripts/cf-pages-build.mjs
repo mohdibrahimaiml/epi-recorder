@@ -66,8 +66,8 @@ const PUBLIC_MD_ALLOWLIST = new Set(["README.md"]);
 // carry (one offer, one price), and the ones that must never come back
 // (retired tiers). tests/test_website_offer.py checks this list against the
 // real page, so the guard cannot drift away from the page again.
-const PLANS_PAGE_REQUIRED = ["AI vendor review", "$5,000", "$10,000", "$16,000", "first 3 customers"];
-const PLANS_PAGE_RETIRED = ["Decision File pilot", "Design Partner", "Agent Evidence Sprint", "Pick your evidence plan"];
+const PLANS_PAGE_REQUIRED = ["EPI Approvals", "$500 / month", "$5,000 / year", "From $20,000 / year"];
+const PLANS_PAGE_RETIRED = ["Decision File pilot", "Design Partner", "Agent Evidence Sprint", "Pick your evidence plan", "AI vendor review", "Full engagement", "Readiness assessment"];
 const skipExcludedPublicMd = (src) => {
   let st;
   try {
@@ -105,7 +105,9 @@ for (const DEST of DESTINATIONS) {
     console.log(`Removed stale ${DEST}/pricing/ directory`);
   }
 
-  // Ensure CF treats this as a static site (not a Worker-only project)
+  // The functions run for pages (one address) and for the API paths. Pictures,
+  // styles, scripts and fonts go out without them: Cloudflare counts every
+  // request a function sees, and a visit would count a dozen times.
   const routesPath = join(DEST, "_routes.json");
   writeFileSync(
     routesPath,
@@ -113,7 +115,7 @@ for (const DEST of DESTINATIONS) {
       {
         version: 1,
         include: ["/*"],
-        exclude: [],
+        exclude: ["/assets/*", "/css/*", "/js/*", "/fonts/*", "/favicon.ico"],
       },
       null,
       2,

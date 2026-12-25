@@ -25,6 +25,12 @@ on:
       - "epi-official/js/home-verify.js"
       - "verify_portal/static/js/decisions.js"
       - "verify_portal/static/js/home-verify.js"
+      - "website/js/zenjin-epi.js"
+      - "website/js/mistakes.js"
+      - "website/css/zenjin-epi.css"
+      - "website/human-in-the-loop-test.html"
+      - "tests/test_nav_signed_in.py"
+      - "tests/test_guides_browser.py"
       - "tests/test_verify_drop.py"
       - "tests/test_verify_witness.py"
       - "tests/test_verify_witness_js.py"
@@ -53,6 +59,12 @@ on:
       - "epi-official/js/home-verify.js"
       - "verify_portal/static/js/decisions.js"
       - "verify_portal/static/js/home-verify.js"
+      - "website/js/zenjin-epi.js"
+      - "website/js/mistakes.js"
+      - "website/css/zenjin-epi.css"
+      - "website/human-in-the-loop-test.html"
+      - "tests/test_nav_signed_in.py"
+      - "tests/test_guides_browser.py"
       - "tests/test_verify_drop.py"
       - "tests/test_verify_witness.py"
       - "tests/test_verify_witness_js.py"
@@ -94,3 +106,6 @@ jobs:
       # Fails, not skips, if Chromium is missing (EPI_REQUIRE_BROWSER).
       - name: Render the verdict box
         run: python -m pytest tests/browser tests/test_demo_human_approval.py tests/test_approval_labels_browser.py tests/test_verify_drop.py tests/test_verify_witness.py -q --maxfail=5
+
+      - name: The website's menu, trial button and two-minute test
+        run: python -m pytest tests/test_nav_signed_in.py tests/test_guides_browser.py -q --maxfail=5

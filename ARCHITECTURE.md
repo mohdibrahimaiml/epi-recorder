@@ -5,7 +5,7 @@ EPI (Evidence Packaged Infrastructure) turns an AI agent's run into a signed, ta
 Two surfaces live in this repo, plus one hosted service that deliberately does not:
 
 - **epi-recorder** — SDK + CLI. Offline record / seal / verify. Required.
-- **EPI Cloud** (`https://cloud.epilabs.org`) — optional hosted service: free workspace for storage and sharing; the hosted witness comes with the paid plans (Startup, Growth, Enterprise). Trust pages, Evidence Room. Login for the website and `epi cloud login`. **The server implementation is not part of this repository**; only the open client (`epi_cli/cloud.py`) and the witness protocol are. See [Open core](#open-core-what-is-free-and-what-is-paid).
+- **EPI Cloud** (`https://cloud.epilabs.org`) — optional hosted service: free workspace for storage and sharing; the hosted witness comes with every paid plan. Trust pages, Evidence Room. Login for the website and `epi cloud login`. **The server implementation is not part of this repository**; only the open client (`epi_cli/cloud.py`) and the witness protocol are. See [Open core](#open-core-what-is-free-and-what-is-paid).
 - **Website** (`website/` → `https://epilabs.org`) — marketing and in-browser verify. Not a docs site; technical docs live in `docs/`.
 
 ```mermaid

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Iterable
@@ -518,6 +518,14 @@ def decided_at(response: dict[str, Any]) -> datetime | None:
     return parse_time(response.get("signed_at"))
 
 
+def _signed_at(items: list[dict[str, Any]]) -> datetime | None:
+    """When the last of them signed, or None if one of the times cannot be read."""
+    try:
+        return max(decided_at(entry["content"]["response"]) for entry in items)
+    except Exception:
+        return None
+
+
 def _default_registry() -> Any:
     try:
         from epi_core.approvers import ApproverRegistry
@@ -585,6 +593,10 @@ _NOT_ABOUT_ORDER = (
     PLANTED_CHECK,
     PERMISSION,
 )
+
+
+#: Two companies' clocks never agree to the second.
+_CLOCKS_DIFFER = timedelta(minutes=5)
 
 
 def _approvals_needed(request: dict[str, Any]) -> int:
@@ -872,6 +884,40 @@ def _status_of(
     return APPROVED
 
 
+def _witnessed_alone(
+    entries: list[dict[str, Any]],
+    request_id: str,
+    permission: dict[str, Any],
+    status: str,
+    basis: str,
+) -> tuple[str, str, bool, list[str]]:
+    """Nobody answered this one, so there is no order to check. The witness still knows, on its
+    own clock, whether the action was asked for while the permission was good."""
+    ran = _find_witness(entries, WITNESS_EXECUTED, request_id)
+    if not ran:
+        found = EXECUTION_NOT_WITNESSED if status == ALLOWED else status
+        return found, basis, False, ["witness has no execution receipt for this request"]
+    if len(ran) > 1:
+        return APPROVAL_REUSED, basis, False, ["the same action was executed more than once (witness)"]
+    # The first report about it: the one about the action itself can be sent late.
+    heard = parse_time(_earliest_received([*_find_witness(entries, WITNESS_REQUEST, request_id), *ran]))
+    if heard is None:
+        return status, "witness reports without received_at (not independent)", False, [
+            "the witness log has no received_at for these reports; when it ran is not independently proven"
+        ]
+    basis = "witness received_at (independent)"
+    ends = parse_time(permission["request"].get("expires_at"))
+    if ends is not None and heard > ends + _CLOCKS_DIFFER:
+        return ACTION_WITHOUT_APPROVAL, basis, True, [
+            f"the witness first heard of it on {heard.date()}, after the permission had ended ({ends.date()})"
+        ]
+    if permission["signed_at"] is not None and heard < permission["signed_at"] - _CLOCKS_DIFFER:
+        return ACTION_BEFORE_APPROVAL, basis, True, [
+            f"the witness heard of it on {heard.date()}, before the permission was signed ({permission['signed_at'].date()})"
+        ]
+    return status, basis, True, []
+
+
 def analyze(
     steps: list[dict[str, Any]],
     witness_entries: Iterable[dict[str, Any]] | None = None,
@@ -998,6 +1044,7 @@ def analyze(
                 "request": request,
                 "index": max(entry["index"] for entry in response_items),
                 "signed_by": names,
+                "signed_at": _signed_at(response_items),
                 "by_server": by_server,
                 "ended": ended.get(request_id),
             }
@@ -1062,6 +1109,10 @@ def analyze(
                             findings.append(
                                 "the customer received the approval before the request"
                             )
+        elif witness_entries is not None and status in (ALLOWED, ALLOWED_BY_UNKNOWN):
+            given = permissions[str(execution_item["content"].get("permission"))]
+            status, basis, independent, said = _witnessed_alone(entries, request_id, given, status, basis)
+            findings.extend(said)
 
         results.append(
             {

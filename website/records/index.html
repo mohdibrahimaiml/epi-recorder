@@ -11,9 +11,9 @@
   <meta property="og:description" content="What an AI saw, decided and why, in one signed .epi file that anyone can check offline.">
   <meta property="og:url" content="https://epilabs.org/records/">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="720">
+  <meta property="og:image" content="https://epilabs.org/assets/og/records.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:video" content="https://epilabs.org/assets/epi-walkthrough.mp4">
   <meta property="og:video:secure_url" content="https://epilabs.org/assets/epi-walkthrough.mp4">
   <meta property="og:video:type" content="video/mp4">
@@ -22,10 +22,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Every AI decision needs a Decision Record | EPI Labs">
   <meta name="twitter:description" content="One sealed Decision Record per AI decision: signed, independently verifiable, and checkable offline. Open source.">
-  <meta name="twitter:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta name="twitter:image" content="https://epilabs.org/assets/og/records.jpg">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="preload" as="image" href="/assets/logo-white.png">
-  <link rel="preload" as="image" href="/assets/logo-trimmed.png">
   <link rel="preload" as="image" type="image/webp" href="/assets/hero-artwork.webp" fetchpriority="high">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
   <script type="application/ld+json">
@@ -49,7 +47,7 @@
           "@type": "VideoObject",
           "name": "EPI Labs — Don't argue with auditors. Hand them a file.",
           "description": "Why immutable cloud logs are incomplete evidence, and how EPI seals an AI agent run into a portable .epi file that any auditor can verify offline.",
-          "thumbnailUrl": ["https://epilabs.org/assets/epi-walkthrough-og.jpg"],
+          "thumbnailUrl": ["https://epilabs.org/assets/og/records.jpg"],
           "uploadDate": "2026-10-24T09:00:00+05:30",
           "duration": "PT60S",
           "contentUrl": "https://epilabs.org/assets/epi-walkthrough.mp4",
@@ -69,8 +67,8 @@
       <a href="/" class="z-brand">
         <span class="sr-only">EPI Labs home</span>
         <span class="z-brand__stack" aria-hidden="true">
-          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
-          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+          <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
         </span>
       </a>
 
@@ -94,6 +92,24 @@
                 <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
+                    </span>
+                  </a>
+                </li>
                 <li>
                   <a href="/decision-record/" role="menuitem" class="z-popover__item">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
@@ -194,6 +210,8 @@
     <a href="/plans">Pricing</a>
     <a href="/verify/">Check a file</a>
     <a href="/records/" aria-current="page">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
     <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
     <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
     <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
@@ -596,7 +614,7 @@
               Every sealed record is also numbered. If one is sealed but never reported, your customer&rsquo;s log shows the gap: <strong style="color:var(--foreground);font-weight:500">MISSING #42</strong>.
             </p>
             <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
-              Your customer can run the log themselves for free, or you can use EPI Cloud&rsquo;s hosted witness, which comes with Startup and above, from $500 a month. A free workspace stores and shares files (1 customer, 1 share link, 10 files a year, 30 days) but does not witness.
+              Your customer can run the log themselves for free, or you can use the witness that we run in EPI Cloud, which comes with every paid plan, from $500 a month. A free account stores and shares files (1 customer, 1 share link, 10 files a year, 30 days) but does not witness.
             </p>
           </div>
         </div>
@@ -801,7 +819,7 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
             <div class="z-tri-card__step">Step 01 · Capture</div>
             <h3 class="z-h3-card" style="margin-top:0.5rem">Record it</h3>
             <p class="z-body" style="margin-top:0.875rem">
-              Wrap OpenAI, Anthropic or LangChain in the free open-source recorder, or use the LiteLLM callback and the <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi gateway serve</code> proxy with the <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi-enterprise</code> package (Growth, Enterprise and the full engagement). Every step is hash-chained as it executes, with secrets redacted by default.
+              Wrap OpenAI, Anthropic or LangChain in the free open-source recorder, or use the LiteLLM callback and the <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi gateway serve</code> proxy, which come with Enterprise. Every step is hash-chained as it executes, with secrets redacted by default.
             </p>
           </div>
 
@@ -1220,7 +1238,7 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
                 </h3>
                 <div id="faq-p5" role="region" aria-labelledby="faq-b5" class="z-faq-panel">
                   <div class="z-faq-panel__inner">
-                    Run <code>pip install epi-recorder &amp;&amp; epi demo --no-browser</code> to record, seal and verify your first decision offline in 60 seconds — it is free. If a customer is reviewing your AI, <strong style="color:var(--foreground);font-weight:500">EPI Cloud Startup</strong> is $500 a month: their reviewer can check your records and tell if one was changed or held back, and we help you connect your first workflow. <a href="/plans#contact" style="color:var(--acc-envelope);text-decoration:underline">Book a 30-minute demo</a> or see <a href="/plans" style="color:var(--acc-envelope);text-decoration:underline">Pricing</a>. Want us to do the work? The AI vendor review service is optional and starts at $5,000.
+                    Run <code>pip install epi-recorder &amp;&amp; epi demo --no-browser</code> to record, seal and verify your first decision offline in 60 seconds — it is free. If a customer is reviewing your AI, <strong style="color:var(--foreground);font-weight:500">EPI Approvals</strong> is $500 a month for your whole company: it asks people before your AI acts, your customer can check who approved what and tell if a record was changed or held back, and we help you connect your first workflow. <a href="/plans#contact" style="color:var(--acc-envelope);text-decoration:underline">Book a 30-minute demo</a> or see <a href="/plans" style="color:var(--acc-envelope);text-decoration:underline">Pricing</a>.
                   </div>
                 </div>
               </li>
@@ -1237,12 +1255,12 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
   <div class="z-shell" style="margin-top:auto">
     <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
     <footer class="z-center z-footer" aria-label="Site footer">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
         <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
           <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
             <span class="z-brand__stack" aria-hidden="true">
-              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
-              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+              <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
           <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
@@ -1256,7 +1274,30 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
         <div>
@@ -1286,8 +1327,6 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
             <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
             <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>

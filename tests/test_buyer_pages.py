@@ -24,6 +24,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_buyer_pages  # noqa: E402
 
+# One page for each kind of company that decides about money or care.
+DOORS = ("fintech.html", "banks.html", "health-insurers.html", "ai-agents.html")
+
 
 def _read(name: str) -> str:
     return (SITE / name).read_text(encoding="utf-8")
@@ -136,7 +139,7 @@ def test_the_guide_is_for_the_version_people_install() -> None:
     assert f"**Product version:** {version} of `epi-recorder`" in (ROOT / "docs" / "APPROVALS-IT-GUIDE.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", ["index.html", "approvals.html", "plans.html", "security.html", "pilot.html", "it-guide.html", "use-cases.html"])
+@pytest.mark.parametrize("name", ["index.html", "approvals.html", "plans.html", "security.html", "pilot.html", "it-guide.html", "use-cases.html", *DOORS])
 def test_buyer_pages_have_one_heading_and_describe_themselves(name: str) -> None:
     page = _read(name)
     assert len(re.findall(r"<h1[ >]", page)) == 1
@@ -149,3 +152,33 @@ def test_buyer_pages_have_one_heading_and_describe_themselves(name: str) -> None
         if heads > 2:
             for row in re.findall(r"<tr[^>]*><td.*?</tr>", table, re.S):
                 assert row.count("data-label=") >= heads - 2, row[:200]
+
+
+@pytest.mark.parametrize("name", DOORS)
+def test_every_door_is_found_and_leads_on(name: str) -> None:
+    path = "/" + name.removesuffix(".html")
+    for where in ("index.html", "use-cases.html"):
+        page = _read(where)
+        assert f'href="{path}"' in page[page.index("<main") : page.index("</main>")], where
+    assert f'href="{path}"' in _read("_footer.html")
+    assert f"<loc>https://epilabs.org{path}</loc>" in _read("sitemap.xml")
+    assert f"(https://epilabs.org{path})" in _read("llms.txt")
+
+    page = _read(name)
+    main = page[page.index("<main") : page.index("</main>")]
+    assert 'href="https://cloud.epilabs.org/approvals"' in main, "the trial"
+    assert "$500" in main and 'href="/plans"' in main, "the price"
+    picture = re.search(r'<meta property="og:image" content="https://epilabs\.org(/[^"]+)"', page).group(1)
+    assert (SITE / picture.lstrip("/")).is_file(), picture
+
+
+def test_the_page_shows_what_the_script_prints() -> None:
+    """/ai-agents shows ten attacks on a signed payment. test_break_it.py runs them."""
+    script = _read("assets/demo/break_it.py")
+    tries = script[script.index("TRIES = [") : script.index("\n]\n")]
+    names = re.findall(r'^    \("([^"]+)", ', tries, re.M)
+    page = _read("ai-agents.html")
+    shown = next(part for part in re.findall(r"<pre[^>]*>(.*?)</pre>", page, re.S) if "CAUGHT" in part)
+    lines = re.split(r"\n(?=\S)", html.unescape(shown.strip()))
+    assert [" ".join(line.split()).split(" ", 1)[1] for line in lines] == names and len(names) == 11
+    assert "Nine of ten are caught." in page and "The last one works." in page

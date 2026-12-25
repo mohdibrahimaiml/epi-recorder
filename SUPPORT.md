@@ -11,7 +11,7 @@ carries contractual uptime yet.
 | Surface | Status | Help channel |
 |---|---|---|
 | `epi-recorder` open source (record / seal / `epi verify` / viewer) | Supported, Apache-2.0 | GitHub issues |
-| EPI Cloud (witness, trust links, Evidence Room) | **Generally available** - self-serve (Free, Startup, Growth), expect changes | Email (below) + GitHub issues |
+| EPI Cloud (witness, trust links, Evidence Room) | **Generally available** - self-serve, expect changes | Email (below) + GitHub issues |
 | Legacy hosted paths (MCP on Render) | Best-effort, frozen | GitHub issues |
 | Spec implementers (`docs/spec/`) | Supported via test vectors | GitHub issues |
 

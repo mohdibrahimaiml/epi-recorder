@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spending limits for AI agents, signed by a person | EPI Labs</title>
+  <meta name="description" content="A key says that your agent can pay, not that somebody allowed it. Sign its limits, keep proof for each action, and try to break the proof yourself.">
+  <meta property="og:title" content="Who allowed your agent to do that? Put the answer in a file.">
+  <meta property="og:description" content="A person signs what the agent may do alone. Every action carries that signature, and anybody can check it. Try to break one.">
+  <meta property="og:url" content="https://epilabs.org/ai-agents">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://epilabs.org/assets/og/agents.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://epilabs.org/ai-agents">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is there a blockchain in it?", "acceptedAnswer": {"@type": "Answer", "text": "No. It uses ordinary signatures, so a file can be checked offline. If your agent pays on a chain, put the same order number into the payment and into the values, and the two belong together."}}, {"@type": "Question", "name": "How does the other side know who Priya is?", "acceptedAnswer": {"@type": "Answer", "text": "They ask the company once for a short code, by phone or in the contract, and give it to the checker. From then on every file from that company is checked against it. Never take the code from the file itself."}}, {"@type": "Question", "name": "Can the agent sign for itself?", "acceptedAnswer": {"@type": "Answer", "text": "No. The signature needs the person’s own device, unlocked with face, fingerprint or PIN. Your side checks it before anything runs."}}, {"@type": "Question", "name": "Is there an MCP server?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for the free part: agents can record and check files with it. Integrations"}}, {"@type": "Question", "name": "Can we try it without talking to anybody?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The trial works in full for 14 days on your own computer. You need no card."}}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header id="site-navbar" class="z-header">
+    <div class="z-header__gutter-left" aria-hidden="true"></div>
+    <div class="z-header__center">
+      <a href="/" class="z-brand">
+        <span class="sr-only">EPI Labs home</span>
+        <span class="z-brand__stack" aria-hidden="true">
+          <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
+        </span>
+      </a>
+
+      <nav aria-label="Primary" class="z-nav">
+        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
+        <a href="/use-cases" class="z-nav__link">Use cases</a>
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
+
+        <div class="z-nav__dropdown-wrap" data-open="false">
+          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
+            Free tools
+            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </a>
+          <div class="z-popover" id="arch-menu" role="menu">
+            <div class="z-popover__panel">
+              <a href="/records/" role="menuitem" class="z-popover__top">
+                <span>Decision records: what your AI did</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+              </a>
+              <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Decision Record</span>
+                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">How it works</span>
+                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/trust" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Trust model</span>
+                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/integrations" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Integrations</span>
+                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/reviewers" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">You received a file?</span>
+                      <span class="z-popover__hint">How a reviewer checks it</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/docs/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Docs</span>
+                      <span class="z-popover__hint">Install it, record, check</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/blog/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Blog</span>
+                      <span class="z-popover__hint">What we changed, and why</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">GitHub</span>
+                      <span class="z-popover__hint">The source code, Apache-2.0</span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <a href="/verify/" class="z-nav__link">Check a file</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <span id="nav-auth-slot" class="z-nav__auth-desktop">
+          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
+        </span>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      </div>
+    </div>
+    <div class="z-header__gutter-right" aria-hidden="true"></div>
+  </header>
+
+  <!-- Zenjin-Style Floating Mobile Navigation Card -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
+    <a href="/approvals">EPI Approvals</a>
+    <a href="/use-cases">Use cases</a>
+    <a href="/security">Security</a>
+    <a href="/plans">Pricing</a>
+    <a href="/verify/">Check a file</a>
+    <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
+    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
+    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
+    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
+    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
+    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
+    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
+    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
+    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
+    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
+    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
+  </div>
+
+  <main id="main-content" style="padding-top:3.5rem">
+    <div class="z-shell">
+      <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+      <div class="z-center">
+
+        <div class="ap-hero">
+          <div class="z-blur-in z-blur-in--d1">
+            <span class="z-eyebrow">For people who build AI agents</span>
+            <h1 class="z-h1" style="margin-top:1rem">Who allowed your agent to do that? <span style="color:var(--acc-envelope)">Put the answer in a file.</span></h1>
+            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">A key or a wallet says that your agent <em>can</em> pay. It does not say that somebody <em>allowed</em> it. With EPI Approvals a person signs what the agent may do alone, and every action carries that signature. Anybody can check it: without your server, without us, without an account.</p>
+            <div class="ap-actions">
+            <a class="z-btn-primary" href="#break">Try to break it</a>
+            <a class="z-btn-ghost" href="/verify/?demo=permission">Open the sample payment</a>
+          </div>
+          </div>
+          <div class="z-blur-in z-blur-in--d2">
+            <div class="ap-check">
+              <div class="ap-card__who">What one payment leaves behind</div>
+              <p class="is-ok">Nobody changed this file since it was sealed.</p>
+              <p><strong style="font-weight:500;color:var(--foreground)">Pay maps.example for order D-2291?</strong><br>12 USD, by buying-agent 2.1, on 22 December 2026.</p>
+              <p><strong style="font-weight:500;color:var(--foreground)">No person saw this one.</strong> Priya Nair, risk manager, signed that this AI may do it alone: up to 20 USD each, two suppliers, 60 a day, until 21 March 2027.</p>
+              <p><strong style="font-weight:500;color:var(--foreground)">Shown before the signature:</strong> 84 decided by people, none changed. 14 of 14 planted mistakes caught. So at most 1 in 17 is wrong, 95% sure.</p>
+              <p class="ap-note">From a real file, made by the product for a made-up company. <a href="/verify/?demo=permission" style="text-decoration:underline;text-underline-offset:3px">Open it yourself</a>: no account, nothing to install.</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="ap-part" aria-labelledby="break">
+          <h2 id="break" class="z-h2">Try to break it</h2>
+          <div class="ap-two">
+            <div>
+              <p class="z-body">In this file an agent paid 12 dollars alone. It was allowed up to 20. You are the attacker, and you have almost everything: the agent, its server and every key on it. Only the device of the person who signed is not yours.</p>
+              <pre tabindex="0">pip install epi-recorder
+curl -O https://epilabs.org/assets/demo/break_it.py
+curl -O https://epilabs.org/assets/demo/demo-permission-payment.epi
+python break_it.py demo-permission-payment.epi</pre>
+              <p class="z-body" style="margin-top:0.9rem">The script is short, and it tries ten things. Add an eleventh. If you find one that works, write to <a href="mailto:security@epilabs.org">security@epilabs.org</a>.</p>
+            </div>
+            <div>
+              <pre tabindex="0" style="margin-top:0">holds   Change nothing
+CAUGHT  Pay 1,200 instead of 12
+CAUGHT  Raise the limit to 2,000, then pay 1,200
+CAUGHT  Pay somebody who is not on the list
+CAUGHT  Add your own company to the list
+CAUGHT  Pay after the last day
+CAUGHT  Use another version of the AI
+CAUGHT  Leave the permission out
+CAUGHT  Take the yes to something else
+CAUGHT  Sign a higher limit in the same name, with your key
+holds   Pay after the last day, and write an earlier
+        day into the file</pre>
+              <p class="ap-note">Nine of ten are caught. <strong>The last one works.</strong> The times in a file come from the company&rsquo;s own server, so whoever owns the server can write another day. If you do not trust them, run a <a href="/trust#witness">witness</a>: a small list of your own, with your own times.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="shows">
+          <h2 id="shows" class="z-h2">What the file shows, and what it does not</h2>
+          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="shows">
+            <table class="z-table">
+              <thead><tr><th scope="col">Question</th><th scope="col">The file</th><th scope="col">If you need more</th></tr></thead>
+              <tbody>
+                <tr><td>Who allowed it, and how far?</td><td data-label="The file"><strong>Yes.</strong> Name, role, limits, last day and version of the agent, signed on that person&rsquo;s device</td><td data-label="If you need more">Confirm the company once: they read a short code to you by phone</td></tr>
+                <tr><td>Was this action inside the limits?</td><td data-label="The file"><strong>Yes.</strong> Each value is compared with the signed limits</td><td data-label="If you need more">Change one value yourself and <a href="#break">see it fail</a></td></tr>
+                <tr><td>Did a person see this one?</td><td data-label="The file"><strong>Yes.</strong> A name, or &ldquo;No person saw this one&rdquo;</td><td data-label="If you need more">The company&rsquo;s report shows how many a person saw</td></tr>
+                <tr><td>When was it?</td><td data-label="The file">As the company&rsquo;s server says</td><td data-label="If you need more">Your own witness notes the time</td></tr>
+                <tr><td>How many ran that day?</td><td data-label="The file"><strong>No.</strong> One file is one action. The server counts them</td><td data-label="If you need more">Ask for the report, or count at your witness</td></tr>
+                <tr><td>Did the money arrive?</td><td data-label="The file"><strong>No.</strong> It says that the software reported it as done</td><td data-label="If you need more">Put the same order number into the payment, and look it up</td></tr>
+                <tr><td>Was it a good idea to buy this?</td><td data-label="The file"><strong>No.</strong></td><td data-label="If you need more">A person sees 1 in 20, picked at random</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="code">
+          <h2 id="code" class="z-h2">In your agent</h2>
+          <div class="ap-two">
+            <div>
+              <pre tabindex="0">from epi_enterprise.approvals import needs_approval
+
+def facts(amount, payee, **_):   # from your own system
+    price = price_list(payee)
+    return {"because": [f"Their price list says {price} USD"]}
+
+@needs_approval("Pay for a data service",
+                model="buying-agent 2.1",
+                change=["amount"], details=facts)
+def pay(amount, currency, payee, order):
+    ...   # your wallet, your card, your API</pre>
+              <p class="z-body" style="margin-top:0.9rem">At first every call asks a person. Once somebody signed limits, a call inside them runs at once, in about 20 milliseconds, and everything else still asks. A new version of the agent starts again.</p>
+            </div>
+            <div>
+              <ul class="z-body ap-list" style="margin-top:0">
+                <li><strong>Any framework.</strong> It sits on the function that acts, not in the agent: LangGraph, CrewAI, the OpenAI Agents SDK or your own loop.</li>
+                <li><strong>Not Python?</strong> Two web requests: one asks, one reads the answer.</li>
+                <li><strong>Any way to pay.</strong> Protocols such as x402 and AP2 carry the payment and what the buyer agreed to (<a href="https://ap2-protocol.org/topics/ap2-and-x402" target="_blank" rel="noopener noreferrer">AP2</a>). EPI Approvals adds who in your company allowed the agent, up to where, and how often it was wrong.</li>
+                <li><strong>A way to stop.</strong> Everybody who decides can stop the agent with one press. Then every call raises <code class="k">Stopped</code>.</li>
+                <li><strong>Its limit.</strong> It covers what goes through it. An agent with another key of its own can still use that key.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="open">
+          <h2 id="open" class="z-h2">What is open, and what costs money</h2>
+          <div class="ap-grid ap-grid--three">
+            <div class="ap-card"><div class="ap-card__who">Open, Apache-2.0</div><h3 class="z-h3-card">Checking, for ever</h3><p class="z-body">The checker, the file format, the <a href="https://github.com/mohdibrahimaiml/epi-recorder/tree/main/docs/spec/test-vectors" target="_blank" rel="noopener noreferrer">test files</a> and the <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/WITNESS.md" target="_blank" rel="noopener noreferrer">witness protocol</a>. You can write a checker of your own, and it has to come to the same result.</p></div>
+            <div class="ap-card"><div class="ap-card__who">$500 a month</div><h3 class="z-h3-card">Asking and signing</h3><p class="z-body">The server that asks people, collects signatures, plants mistakes, counts, and says yes inside signed limits. For the whole company, on your own server. <a href="/plans">Prices</a></p></div>
+            <div class="ap-card"><div class="ap-card__who">Partners</div><h3 class="z-h3-card">You build for others?</h3><p class="z-body">Payment networks, agent platforms and wallets: if your customers ask who allowed an agent, let us test one real flow together. <a href="/plans#contact">Write to us</a>.</p></div>
+          </div>
+        </section>
+
+        <section class="ap-part" aria-labelledby="questions">
+          <h2 id="questions" class="z-h2">Questions</h2>
+          <div class="ap-faq">
+            <details><summary>Is there a blockchain in it?</summary><p class="z-body">No. It uses ordinary signatures, so a file can be checked offline. If your agent pays on a chain, put the same order number into the payment and into the values, and the two belong together.</p></details>
+            <details><summary>How does the other side know who Priya is?</summary><p class="z-body">They ask the company once for a short code, by phone or in the contract, and give it to the checker. From then on every file from that company is checked against it. Never take the code from the file itself.</p></details>
+            <details><summary>Can the agent sign for itself?</summary><p class="z-body">No. The signature needs the person&rsquo;s own device, unlocked with face, fingerprint or PIN. Your side checks it before anything runs.</p></details>
+            <details><summary>Is there an MCP server?</summary><p class="z-body">Yes, for the free part: agents can record and check files with it. <a href="/integrations">Integrations</a></p></details>
+            <details><summary>Can we try it without talking to anybody?</summary><p class="z-body">Yes. The trial works in full for 14 days on your own computer. You need no card.</p></details>
+          </div>
+          <div class="ap-actions">
+            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+            <a class="z-btn-ghost" href="/trust">How the check works</a>
+          </div>
+        </section>
+
+      </div>
+      <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <div class="z-shell" style="margin-top:auto">
+    <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
+    <footer class="z-center z-footer" aria-label="Site footer">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
+        <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
+          <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
+            <span class="z-brand__stack" aria-hidden="true">
+              <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
+            </span>
+          </a>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
+            <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
+            <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
+            <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
+            <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
+            <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
+            <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
+            <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
+            <a href="/integrations" class="z-footer-col__link" style="font-size:0.8rem">Integrations</a>
+            <a href="/docs/" class="z-footer-col__link" style="font-size:0.8rem">Docs</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Evidence</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/trust" class="z-footer-col__link" style="font-size:0.8rem">Trust model</a>
+            <a href="/proof/" class="z-footer-col__link" style="font-size:0.8rem">Proof</a>
+            <a href="/forge-a-log/" class="z-footer-col__link" style="font-size:0.8rem">Forge-a-log demo</a>
+            <a href="/checklist/" class="z-footer-col__link" style="font-size:0.8rem">Checklist</a>
+            <a href="/standards" class="z-footer-col__link" style="font-size:0.8rem">Standards</a>
+            <a href="/insurance/sample-claim-record/" class="z-footer-col__link" style="font-size:0.8rem">Sample record</a>
+            <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Known limitations</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
+            <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
+            <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Company</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/about" class="z-footer-col__link" style="font-size:0.8rem">About</a>
+            <a href="/faq/" class="z-footer-col__link" style="font-size:0.8rem">FAQ</a>
+            <a href="/blog/" class="z-footer-col__link" style="font-size:0.8rem">Blog</a>
+            <a href="/status" class="z-footer-col__link" style="font-size:0.8rem">Status</a>
+            <a href="/plans#contact" class="z-footer-col__link" style="font-size:0.8rem">Contact</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Legal</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/terms" class="z-footer-col__link" style="font-size:0.8rem">Terms</a>
+            <a href="/privacy" class="z-footer-col__link" style="font-size:0.8rem">Privacy</a>
+            <a href="/refund" class="z-footer-col__link" style="font-size:0.8rem">Refund</a>
+            <a href="/.well-known/security.txt" class="z-footer-col__link" style="font-size:0.8rem">Security.txt</a>
+            <a href="/.well-known/epi-trust-registry.json" class="z-footer-col__link" style="font-size:0.8rem">Trust registry</a>
+          </div>
+        </div>
+      </div>
+      <div class="z-footer-bottom" style="margin-top:2.5rem">
+        <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+      </div>
+    </footer>
+    <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
+  </div>
+
+  <script src="/js/auth-ui.js"></script>
+  <script src="/js/zenjin-epi.js"></script>
+</body>
+</html>

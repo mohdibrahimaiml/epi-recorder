@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import timedelta
 
 import pytest
 
@@ -221,10 +222,12 @@ def _places(value, path=()):
         yield from _places(inner, (*path, name))
 
 
-def test_nonsense_in_a_permission_is_a_problem_and_never_a_crash(world):
+def test_nonsense_in_a_permission_is_a_problem_and_never_a_crash(tmp_path, world):
     tom, priya, server, registry = world
     record = permission_records(tom, priya, server)["permission: used"]
     clean = judge(record, registry)
+    nobody = ApproverRegistry(tmp_path / "nobody")
+    witness = [{"type": pa.WITNESS_EXECUTED, "request_id": "r1", "received_at": record[2]["content"]["requested_at"]}]
     for path in [path for path in _places(record) if len(path) > 1]:
         for value in (None, True, 0, 2**60, float("nan"), "", "\ud800", [None], {"a": 1}):
             broken = copy.deepcopy(record)
@@ -235,3 +238,45 @@ def test_nonsense_in_a_permission_is_a_problem_and_never_a_crash(world):
             place[last] = value
             found = judge(broken, registry)
             assert broken == record or found["status"] == "problems" or found == clean, (path, value)
+            assert judge(broken, nobody, witness_entries=witness)["requests"], (path, value)
+
+
+def test_the_witness_knows_when_it_really_ran(tmp_path, world):
+    """Whoever has the company's server writes the times in the file. A witness has a clock of its own."""
+    tom, priya, server, registry = world
+    record = permission_records(tom, priya, server)["permission: used"]
+    request, answer = record[0]["content"], record[1]["content"]["response"]
+    signed, ends = pa.decided_at(answer), pa.parse_time(request["expires_at"])
+
+    def with_witness(*ran, asked=None, who=registry):
+        heard = [{"type": pa.WITNESS_EXECUTED, "request_id": "r1", "received_at": time and time.isoformat()} for time in ran]
+        if asked:
+            heard.append({"type": pa.WITNESS_REQUEST, "request_id": "r1", "received_at": asked.isoformat()})
+        item = judge(record, who, witness_entries=heard)["requests"][1]
+        return item["status"], item["independent"], item["findings"][-1]
+
+    minute, day = timedelta(minutes=1), timedelta(days=1)
+    in_time = signed + day
+    fine = "no person saw this one; Tom Becker signed a permission that covers it"
+    assert with_witness(in_time) == (pa.ALLOWED, True, fine)
+    assert with_witness(ends + minute) == (pa.ALLOWED, True, fine), "two clocks never agree to the second"
+    assert with_witness(signed - minute) == (pa.ALLOWED, True, fine)
+    # The witness was down when it ran and heard of it late. It had heard the question in time.
+    assert with_witness(ends + 2 * day, asked=in_time) == (pa.ALLOWED, True, fine)
+    assert with_witness(ends + 2 * day) == (
+        pa.ACTION_WITHOUT_APPROVAL, True,
+        f"the witness first heard of it on {(ends + 2 * day).date()}, after the permission had ended ({ends.date()})",
+    )
+    assert with_witness(signed - 2 * day) == (
+        pa.ACTION_BEFORE_APPROVAL, True,
+        f"the witness heard of it on {(signed - 2 * day).date()}, before the permission was signed ({signed.date()})",
+    )
+    assert with_witness() == (pa.EXECUTION_NOT_WITNESSED, False, "witness has no execution receipt for this request")
+    assert with_witness(in_time, in_time + minute)[0] == pa.APPROVAL_REUSED
+    status, independent, why = with_witness(None)
+    assert status == pa.ALLOWED and not independent and "no received_at" in why
+    # Before you confirmed the company, too: a wrong time stays wrong, and silence never sounds better.
+    nobody = ApproverRegistry(tmp_path / "nobody")
+    assert with_witness(in_time, who=nobody)[:2] == (pa.ALLOWED_BY_UNKNOWN, True)
+    assert with_witness(ends + 2 * day, who=nobody)[0] == pa.ACTION_WITHOUT_APPROVAL
+    assert with_witness(who=nobody)[0] == pa.ALLOWED_BY_UNKNOWN

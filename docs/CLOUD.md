@@ -41,22 +41,27 @@ what is waiting; `epi cloud status` shows the count. The same offline seal check
 `epi cloud push` uses still gates delivery: a file changed after sealing is
 never sent. `EPI_AUTO_PUSH_TIMEOUT` (default 30 s) bounds one background attempt.
 
-## Plans (pricing note v3)
+## Plans
 
-Public site: [epilabs.org/plans](https://epilabs.org/plans). Signing in creates
-a free workspace; there is no approval step. We charge per **customer
-relationship**, not per AI agent: agents are fair use on every plan.
+Public site: [epilabs.org/plans](https://epilabs.org/plans). There is one paid product,
+[EPI Approvals](https://epilabs.org/approvals), and it runs on the customer's own server. EPI Cloud is the
+account where a customer starts the trial, pays, and finds the install line. For a company that somebody outside
+checks (an auditor, a partner bank, a customer) it also shares files and keeps an independent witness.
+Signing in creates a free account; there is no approval step. We never charge per person, per decision or
+per AI agent.
 
 | Plan | Price | Customer relationships | Independent witness | Evidence Room files | Retention | How |
 |------|-------|------------------------|---------------------|---------------------|-----------|-----|
 | Free | $0 | 1 | no | 10 / year | 30 days | self-serve, 7-day share links |
-| Startup | $500 / month or $5,000 / year | 3 (more by agreement) | every decision | 1,000 / year | kept while subscribed | card in the dashboard, or invoice |
-| Growth | $2,000 / month or $20,000 / year | 15 (more by agreement) | every decision | 10,000 / year | kept while subscribed | card in the dashboard, or invoice |
-| Enterprise | from $40,000 / year | unlimited | every decision | custom | custom | annual contract |
+| EPI Approvals | $500 / month or $5,000 / year | 3 (more by agreement) | every decision | 1,000 / year | kept while subscribed | card in the account, or invoice |
+| Enterprise | from $20,000 / year | as agreed | every decision | as agreed | kept while subscribed | annual contract |
 
-Every paid plan also includes [EPI Approvals](https://epilabs.org/approvals) for
-one company, which runs on the company's own server. Growth and Enterprise add
+A customer relationship is one outside party that checks the company's records. EPI Approvals covers one company
+with any number of people, AIs and decisions. Enterprise adds a contract of its own, several servers or companies,
 the team gateway, the framework adapters and the guardrails.
+
+On the payment form and the invoice, EPI Approvals is called "EPI Cloud Startup" (`startup` in the API). The earlier
+plan Growth (`growth`) is not sold any more. A workspace that has it keeps what it had.
 
 The hosted witness (EPI Cloud acting as the independent third party) is part
 of the paid plans. A Free workspace's witness reports are refused with HTTP
@@ -65,12 +70,11 @@ them after an upgrade (`epi witness flush`). Verifying a file, and the
 open-source receiver a reviewer runs themselves (`epi witness serve`), stay
 free on every plan: the reviewer never pays.
 
-Prices are USD and exclude taxes. An owner upgrades in the EPI Cloud dashboard:
-pick Startup or Growth under Billing and pay by card in the Paddle checkout
-(Paddle.com is the Merchant of Record). The webhook moves the workspace to the
-plan when the payment clears. A workspace that already has a subscription
-manages it under Manage billing; to switch between Startup and Growth, email
-mohdibrahim@epilabs.org. Invoicing is still available on request.
+Prices are USD and exclude taxes. An owner subscribes at
+[cloud.epilabs.org/approvals/buy](https://cloud.epilabs.org/approvals/buy) and pays by card in the Paddle checkout
+(Paddle.com is the Merchant of Record). The webhook moves the account to the plan when the payment clears.
+Invoices, the card and cancelling are under Manage billing. An order by invoice and Enterprise: write to
+mohdibrahim@epilabs.org.
 Limits are per workspace. A share link is a reviewer trust link and does not
 count toward the relationship limit.
 
@@ -78,14 +82,14 @@ Retention lasts while the subscription is active. After cancelling, the customer
 has **90 days to export everything**; downgrading to Free applies that 90-day
 window to existing files and never deletes them immediately. Upgrading extends
 existing files to the longer limit, so a payment never leaves a file on a
-shorter clock. A paid-to-paid downgrade (Growth to Startup) never shortens a
+shorter clock. A move to a smaller paid plan never shortens a
 file either: only new files use the new plan's retention. Evidence Room files
 are counted per rolling year.
 
 Usage is fair use on paid plans: witnessed runs are reported in the dashboard
 and founder usage, with no per-run limit and no 402 for usage. The witness
 route's only plan check is the one above: a Free workspace's report is refused
-(402 `plan_required`); on Design Partner, Startup, Growth and Enterprise every
+(402 `plan_required`); on every paid plan every
 report is accepted and chained.
 
 Verification is never limited or charged, and reviewers never pay.

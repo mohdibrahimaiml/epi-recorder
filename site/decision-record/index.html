@@ -14,7 +14,7 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Every AI decision needs a Decision Record","url":"https://epilabs.org/decision-record/","description":"Structure of a sealed .epi AI Decision Record: inputs, reasons, model version, approval, and verification checklist.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
-  <meta property="og:image" content="https://epilabs.org/assets/epi-walkthrough-og.jpg">
+  <meta property="og:image" content="https://epilabs.org/assets/og/records.jpg">
   <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
@@ -26,8 +26,8 @@
       <a href="/" class="z-brand">
         <span class="sr-only">EPI Labs home</span>
         <span class="z-brand__stack" aria-hidden="true">
-          <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
-          <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+          <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+          <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
         </span>
       </a>
 
@@ -51,6 +51,24 @@
                 <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
               </a>
               <ul class="z-popover__grid">
+                <li>
+                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Two-minute test</span>
+                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="/guides/" role="menuitem" class="z-popover__item">
+                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
+                    <span>
+                      <span class="z-popover__title">Guides</span>
+                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
+                    </span>
+                  </a>
+                </li>
                 <li>
                   <a href="/decision-record/" role="menuitem" class="z-popover__item" aria-current="page">
                     <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
@@ -151,6 +169,8 @@
     <a href="/plans">Pricing</a>
     <a href="/verify/">Check a file</a>
     <a href="/records/">Free tools</a>
+    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
+    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
     <a href="/decision-record/" class="z-mobile-menu__sub" aria-current="page"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
     <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
     <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
@@ -286,8 +306,8 @@
 
         <div style="margin-top:4rem;max-width:44rem">
           <span class="z-eyebrow">Where this fits</span>
-          <h2 class="z-h2" style="margin-top:1rem">A record is the product. The review is the service.</h2>
-          <p class="z-body" style="margin-top:1rem">If a customer is asking for the record behind a decision, that is the <a href="/plans" style="color:var(--acc)">AI vendor review engagement</a>: one workflow, thirty days, a Decision Record per case, and a review pack. If you only want to produce and read records yourself, the recorder and verifier are free and open source.</p>
+          <h2 class="z-h2" style="margin-top:1rem">The record is free. The signature in it is what companies buy.</h2>
+          <p class="z-body" style="margin-top:1rem">Making records and reading them is free and open source, for you and for whoever checks you. <a href="/approvals" style="color:var(--acc)">EPI Approvals</a> adds what a record alone cannot have: it asks the right person before the AI acts, puts their signature into the record, and measures whether they really look. <a href="/plans" style="color:var(--acc)">$500 a month for your whole company</a>.</p>
           <p class="z-body" style="margin-top:1rem">Technical details — sealing, keys, the customer witness and offline verification — live on the <a href="/trust" style="color:var(--acc)">trust model</a> page.</p>
           <p class="z-body" style="margin-top:1rem">Working in insurance? The NAIC's questions to insurers and these eight fields line up closely. See <a href="/insurance/ai-vendor-decision-record/" style="color:var(--acc)">the minimum AI decision record for insurance AI vendors</a>.</p>
           <p class="z-body" style="margin-top:1rem">For a claim worked end to end, including a signed human override, see <a href="/insurance/sample-claim-record/" style="color:var(--acc)">the sample claim record</a>.</p>
@@ -300,12 +320,12 @@
   <div class="z-shell" style="margin-top:auto">
     <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
     <footer class="z-center z-footer" aria-label="Site footer">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:2.25rem 2rem">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:2.25rem 1.5rem">
         <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:0.9rem;max-width:34rem">
           <a href="/" class="z-brand z-footer-logo" aria-label="EPI Labs home">
             <span class="z-brand__stack" aria-hidden="true">
-              <img src="/assets/logo-white.png" alt="" width="145" height="60" class="z-brand__img--dark">
-              <img src="/assets/logo-trimmed.png" alt="" width="145" height="60" class="z-brand__img--light">
+              <img src="/assets/logo-white.webp" alt="" width="145" height="60" class="z-brand__img--dark">
+              <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
           <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
@@ -319,7 +339,30 @@
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
             <a href="/pilot" class="z-footer-col__link" style="font-size:0.8rem">Three-week plan</a>
             <a href="/use-cases" class="z-footer-col__link" style="font-size:0.8rem">Use cases</a>
-            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">EPI Cloud</a>
+            <a href="https://cloud.epilabs.org/" class="z-footer-col__link" style="font-size:0.8rem" target="_blank" rel="noopener noreferrer">Your account</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Made for</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/fintech" class="z-footer-col__link" style="font-size:0.8rem">Fintech</a>
+            <a href="/banks" class="z-footer-col__link" style="font-size:0.8rem">Banks</a>
+            <a href="/health-insurers" class="z-footer-col__link" style="font-size:0.8rem">Health insurers</a>
+            <a href="/ai-agents" class="z-footer-col__link" style="font-size:0.8rem">AI agents that pay</a>
+            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">AI vendors</a>
+            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">Reviewers</a>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Guides</div>
+          <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
+            <a href="/human-in-the-loop-test" class="z-footer-col__link" style="font-size:0.8rem">Two-minute test</a>
+            <a href="/ai-autonomy-calculator" class="z-footer-col__link" style="font-size:0.8rem">Autonomy calculator</a>
+            <a href="/ai-agent-approval-policy" class="z-footer-col__link" style="font-size:0.8rem">Approval policy</a>
+            <a href="/human-in-the-loop-tools" class="z-footer-col__link" style="font-size:0.8rem">Tools compared</a>
+            <a href="/guides/eu-ai-act/" class="z-footer-col__link" style="font-size:0.8rem">EU AI Act</a>
+            <a href="/guides/rbi-ai-guidance/" class="z-footer-col__link" style="font-size:0.8rem">RBI guidance on AI</a>
+            <a href="/guides/" class="z-footer-col__link" style="font-size:0.8rem">All guides</a>
           </div>
         </div>
         <div>
@@ -349,8 +392,6 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Topics</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/reviewers" class="z-footer-col__link" style="font-size:0.8rem">For reviewers</a>
-            <a href="/insurance/ai-vendor-decision-record/" class="z-footer-col__link" style="font-size:0.8rem">For AI vendors</a>
             <a href="/ai-auditability/" class="z-footer-col__link" style="font-size:0.8rem">AI auditability</a>
             <a href="/ai-explainability/" class="z-footer-col__link" style="font-size:0.8rem">AI explainability</a>
             <a href="/ai-observability/" class="z-footer-col__link" style="font-size:0.8rem">AI observability</a>

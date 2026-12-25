@@ -455,7 +455,7 @@ Example shape:
 #### Wiring `approval_guard` to a pre-action gate
 
 An `approval_guard` rule becomes evidence only when the action runs through the
-interceptor with an approval gate. The gate is **EPI Approvals**, in the licensed
+interceptor with an approval gate. The gate is **[EPI Approvals](https://epilabs.org/approvals)**, in the licensed
 `epi-enterprise` package ([plans](https://epilabs.org/plans)). Without one,
 `REQUIRE_APPROVAL` still raises and the tool does not run, so nothing risky slips
 through; there is just nobody to ask.

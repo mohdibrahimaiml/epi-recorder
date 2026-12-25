@@ -4,6 +4,20 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `epi verify --witness-log` also checks what the AI did alone. An action the witness first
+  heard of after the signed permission had ended, or before it was signed, counts as an action
+  nobody approved, and one the witness never heard of is named. Until now the list was only
+  compared with decisions that people made. Two clocks may differ by five minutes.
+- A sample payment that an AI made alone, inside limits a person signed:
+  [epilabs.org/verify/?demo=permission](https://epilabs.org/verify/?demo=permission), and
+  [a script that tries to cheat with it](https://epilabs.org/assets/demo/break_it.py).
+
+### Changed
+
+- Messages about paid features name the plans that exist: EPI Approvals and Enterprise.
+
 ## [4.13.0] - 2026-12-24
 
 4.13 checks approvals that were signed on a phone or laptop, and what an AI did alone under a signed permission. Asking people for their approval is now a product of its own, [EPI Approvals](https://epilabs.org/approvals). Recording and checking stay free, and files sealed by earlier versions verify as with 4.12.13.
