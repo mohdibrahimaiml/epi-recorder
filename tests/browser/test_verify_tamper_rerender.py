@@ -63,7 +63,8 @@ def test_flip_and_restore_re_render_every_line(request) -> None:
     )
     try:
         page.goto(base + "/verify/", wait_until="networkidle")
-        page.click("#loadSampleValidBtn")
+        # A file whose steps are not packed: with one byte changed it can still be read.
+        page.set_input_files("#fileInput", website / "assets" / "sample.epi")
         page.wait_for_function(
             "() => { const e = document.querySelector('#chk2'); return e && /PASS/.test(e.innerText); }",
             timeout=20000,

@@ -51,9 +51,20 @@ def test_one_product_has_one_price_on_every_page_that_sells_it():
         "index.html", "plans.html", "approvals.html", "pilot.html", "records/index.html", "decision-record/index.html",
         "checklist/index.html", "proof/index.html", "fintech.html", "banks.html", "health-insurers.html", "faq/index.html",
         "insurance/ai-vendor-decision-record/index.html", "insurance/sample-claim-record/index.html",
+        "health/sample-prior-authorization-record/index.html",
     ):
         page = _html(name)
         assert "EPI Approvals" in page and "$500 a month" in page, name
+
+
+def test_a_sample_leads_to_the_product_and_not_only_to_a_call():
+    for name in (
+        "health/sample-prior-authorization-record/index.html", "insurance/sample-claim-record/index.html",
+        "insurance/ai-vendor-decision-record/index.html", "checklist/index.html", "proof/index.html", "verify/index.html",
+    ):
+        page = _html(name)
+        content = page[page.index("<main"):page.index("</main>")]  # the menu has these links on every page
+        assert 'href="/approvals"' in content and 'href="https://cloud.epilabs.org/approvals"' in content, name
 
 
 def test_there_are_three_plans_and_no_fourth():
