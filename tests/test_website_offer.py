@@ -6,6 +6,7 @@ import html
 import json
 import pathlib
 import re
+from html.parser import HTMLParser
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 SITE = REPO / "website"
@@ -102,9 +103,31 @@ def test_standards_moved_to_its_own_page_linked_from_the_footer():
     assert (SITE / "sitemap.xml").read_text(encoding="utf-8").count("/standards") == 1
 
 
+class _Reader(HTMLParser):
+    """The words of a page, without its scripts and styles."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.words: list[str] = []
+        self.hidden = 0
+
+    def handle_starttag(self, tag, attrs) -> None:
+        self.hidden += tag in ("script", "style")
+
+    def handle_endtag(self, tag) -> None:
+        self.hidden -= tag in ("script", "style")
+
+    def handle_data(self, data) -> None:
+        if not self.hidden:
+            self.words.append(data)
+
+
 def _visible(page: str) -> str:
-    body = re.sub(r"<script.*?</script>|<style.*?</style>", "", page[page.index("<body"):], flags=re.S)
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", body)).split())
+    reader = _Reader()
+    reader.feed(page)
+    reader.close()
+    assert reader.hidden == 0
+    return " ".join("".join(reader.words).split())
 
 
 def test_a_buyer_reads_the_name_of_the_plan_and_not_of_the_install_file():
@@ -112,7 +135,7 @@ def test_a_buyer_reads_the_name_of_the_plan_and_not_of_the_install_file():
     offenders = [
         name
         for name, page in _all_html().items()
-        if "<body" in page and not name.startswith("blog") and re.search(r"epi-enterprise|EPI Enterprise", _visible(page))
+        if not name.startswith("blog") and re.search(r"epi-enterprise|EPI Enterprise", _visible(page))
     ]
     assert not offenders, offenders
 
@@ -131,10 +154,11 @@ def test_search_engines_get_only_answers_that_people_can_read():
 
     seen = 0
     for name, page in _all_html().items():
-        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+        blocks = [part.split("</script>", 1)[0] for part in page.split('<script type="application/ld+json">')[1:]]
+        visible = _visible(page) if blocks else ""
         for text in questions([json.loads(block) for block in blocks]):
             seen += 1
-            assert " ".join(html.unescape(text).split()) in _visible(page), (name, text)
+            assert " ".join(html.unescape(text).split()) in visible, (name, text)
     assert seen > 150
 
 
