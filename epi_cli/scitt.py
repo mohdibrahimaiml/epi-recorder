@@ -23,6 +23,7 @@ from epi_cli.keys import KeyManager
 from epi_core.container import EPI_CONTAINER_FORMAT_LEGACY, EPIContainer
 from epi_core.local_scitt import LOCAL_SCITT_SERVICE_URL
 from epi_core.local_scitt import register_statement as register_local_statement
+from epi_core.manifest_members import manifest_storage_json
 from epi_core.schemas import ManifestModel
 from epi_core.scitt import (
     SCITTRegistrationError,
@@ -636,7 +637,7 @@ def _build_scitt_artifact(
     # local self-issued one (the old behaviour) silently discarded the
     # remote registration while governance still claimed the remote URL.
 
-    manifest_json = signed_manifest.model_dump_json(indent=2).encode("utf-8")
+    manifest_json = manifest_storage_json(signed_manifest).encode("utf-8")
     extra_files = {
         "artifacts/scitt/statement.cbor": statement_bytes,
         "artifacts/scitt/receipt.cbor": receipt_bytes,

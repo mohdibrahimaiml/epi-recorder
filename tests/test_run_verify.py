@@ -32,12 +32,14 @@ def _make_minimal_epi(tmp_path: Path, signed: bool = False, include_viewer: bool
 
     import hashlib
     steps_hash = hashlib.sha256(steps_content.encode()).hexdigest()
+    viewer = "<html><body>Viewer</body></html>"
+    listed = {"viewer.html": hashlib.sha256(viewer.encode()).hexdigest()} if include_viewer else {}
 
     manifest = ManifestModel(
         workflow_id=uuid4(),
         created_at=utc_now(),
         cli_command="python test.py",
-        file_manifest={"steps.jsonl": steps_hash},
+        file_manifest={"steps.jsonl": steps_hash} | listed,
     )
 
     if signed:
@@ -50,7 +52,7 @@ def _make_minimal_epi(tmp_path: Path, signed: bool = False, include_viewer: bool
         zf.writestr("manifest.json", manifest.model_dump_json(indent=2))
         zf.writestr("steps.jsonl", steps_content)
         if include_viewer:
-            zf.writestr("viewer.html", "<html><body>Viewer</body></html>")
+            zf.writestr("viewer.html", viewer)
 
     return epi_path
 

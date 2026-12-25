@@ -32,6 +32,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from epi_core.container import EPIContainer
+from epi_core.manifest_members import manifest_storage_json
 from epi_core.schemas import ManifestModel
 from epi_core.scitt import (
     create_scitt_receipt,
@@ -119,7 +120,7 @@ def embed_scitt(
                 # Skip old manifest.json and SCITT artifacts (we'll write new ones)
                 if name == "manifest.json":
                     if not seen_manifest:
-                        zf_out.writestr("manifest.json", signed_manifest.model_dump_json(indent=2))
+                        zf_out.writestr("manifest.json", manifest_storage_json(signed_manifest))
                         seen_manifest = True
                     continue
 
