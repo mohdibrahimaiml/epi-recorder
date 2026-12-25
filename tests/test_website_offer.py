@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+import json
 import pathlib
 import re
 
@@ -98,6 +100,51 @@ def test_standards_moved_to_its_own_page_linked_from_the_footer():
     footer = index[index.rindex("<footer"): index.rindex("</footer>")]
     assert 'href="/standards"' in footer
     assert (SITE / "sitemap.xml").read_text(encoding="utf-8").count("/standards") == 1
+
+
+def _visible(page: str) -> str:
+    body = re.sub(r"<script.*?</script>|<style.*?</style>", "", page[page.index("<body"):], flags=re.S)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", body)).split())
+
+
+def test_a_buyer_reads_the_name_of_the_plan_and_not_of_the_install_file():
+    # epi-enterprise is only the name of the file that pip installs. It may stand in code and in the old news.
+    offenders = [
+        name
+        for name, page in _all_html().items()
+        if "<body" in page and not name.startswith("blog") and re.search(r"epi-enterprise|EPI Enterprise", _visible(page))
+    ]
+    assert not offenders, offenders
+
+
+def test_search_engines_get_only_answers_that_people_can_read():
+    def questions(data):
+        if isinstance(data, dict):
+            if data.get("@type") == "Question":
+                yield data["name"]
+                yield data["acceptedAnswer"]["text"]
+            for value in data.values():
+                yield from questions(value)
+        elif isinstance(data, list):
+            for value in data:
+                yield from questions(value)
+
+    seen = 0
+    for name, page in _all_html().items():
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+        for text in questions([json.loads(block) for block in blocks]):
+            seen += 1
+            assert " ".join(html.unescape(text).split()) in _visible(page), (name, text)
+    assert seen > 150
+
+
+def test_every_address_for_a_price_leads_to_the_one_page_with_prices():
+    lines = (SITE / "_redirects").read_text(encoding="utf-8").splitlines()
+    rules = {line.split()[0]: line.split()[1] for line in lines if line.startswith("/")}
+    for path in ("/enterprise", "/enterprise/", "/enterprise.html", "/pricing", "/pricing/", "/pricing.html"):
+        assert rules[path] == "/plans", path
+    # A card is asked for in the account only. Nothing here may open the payment form of an old plan.
+    assert not [path.name for path in SITE.rglob("*.js") if "Paddle" in path.read_text(encoding="utf-8", errors="ignore")]
 
 
 def _js_list(script: str, name: str) -> list[str]:

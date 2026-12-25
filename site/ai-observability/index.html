@@ -16,7 +16,20 @@
   <link rel="canonical" href="https://epilabs.org/ai-observability/">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"AI Observability vs Verifiable Decision Evidence","url":"https://epilabs.org/ai-observability/","description":"Comparing LLM observability dashboards (LangSmith, Langfuse, Arize, Datadog) with portable, offline-verifiable .epi decision records.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is EPI different from AI observability tools like LangSmith, Langfuse, or Arize?","acceptedAnswer":{"@type":"Answer","text":"AI observability platforms are designed for internal engineering teams to inspect latency, cost, and prompt traces inside the vendor's cloud. EPI produces one cryptographically sealed .epi file per decision that leaves your platform so a third party can verify it offline."}},{"@type":"Question","name":"Can we use EPI alongside existing AI observability tools?","acceptedAnswer":{"@type":"Answer","text":"Yes. Keep your existing tracing stack for debugging and monitoring, and wrap consequential decision paths with epi-recorder (OpenAI, Anthropic, LangChain, or OpenTelemetry) to seal verifiable artifacts."}}]}]}</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "AI Observability vs Verifiable Decision Evidence",
+    "url": "https://epilabs.org/ai-observability/",
+    "description": "Comparing LLM observability dashboards (LangSmith, Langfuse, Arize, Datadog) with portable, offline-verifiable .epi decision records.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "EPI Labs",
+      "url": "https://epilabs.org"
+    }
+  }
+  </script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -240,7 +253,7 @@
 
           <h2 class="z-h2" style="margin-top:2.75rem">Use EPI alongside your observability stack</h2>
           <p class="z-body" style="margin-top:0.85rem">
-            You do not have to rip out existing LLM telemetry. Wrap OpenAI, Anthropic, or LangChain in a few lines with open-source <code class="k">epi-recorder</code>—or capture from LiteLLM, LangGraph, and OpenTelemetry via <code class="k">epi-enterprise</code>—only on the consequential decision paths where an external party may demand proof later.
+            You do not have to rip out existing LLM telemetry. Wrap OpenAI, Anthropic, or LangChain in a few lines with open-source <code class="k">epi-recorder</code>—or capture from LiteLLM, LangGraph, and OpenTelemetry with Enterprise—only on the consequential decision paths where an external party may demand proof later.
           </p>
 
           <h2 class="z-h2" style="margin-top:2.75rem">Related guides</h2>
