@@ -40,7 +40,7 @@
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <header id="site-navbar" class="z-header">
+  <header id="site-navbar" class="z-header"><!--email_off-->
     <div class="z-header__gutter-left" aria-hidden="true"></div>
     <div class="z-header__center">
       <a href="/" class="z-brand">
@@ -217,18 +217,18 @@
         <div style="max-width:46rem">
           <div class="blog-body"><p>The IETF SCITT framework was designed to prove that a software artifact existed, was produced by a known identity, and has not been tampered with. This maps directly onto proving what an AI agent did after the fact.</p>
 <blockquote><p><strong>Update, December 2026.</strong> The SCITT architecture is now a published IETF standard: <a href="https://www.rfc-editor.org/rfc/rfc9943.html">RFC 9943</a>, <em>An Architecture for Trustworthy and Transparent Digital Supply Chains</em> (Standards Track, June 2026). This post describes EPI's local implementation of the concepts; it is not a claim of conformance to the RFC.</p></blockquote>
-<h2>Core Concepts</h2>
+<h2 id="core-concepts">Core Concepts</h2>
 <p>SCITT defines three concepts:</p>
 <ul><li><strong>Statement.</strong> A COSE Sign1 envelope with a payload and signature. Says: "This content existed, signed by this key."</li><li><strong>Transparency Service.</strong> An append-only log that assigns each statement a sequence number.</li><li><strong>Receipt.</strong> A signed proof of log inclusion with a Merkle proof for independent verification.</li></ul>
-<h2>Mapping to AI Evidence</h2>
+<h2 id="mapping-to-ai-evidence">Mapping to AI Evidence</h2>
 <p>An AI agent execution produces a sequence of events. Each event can be wrapped in a COSE Sign1 statement. The hash is anchored in a transparency log. The log returns a receipt proving inclusion at a specific time.</p>
 <p>The result: proof that an AI decision existed at a specific time, signed by a known key, independently verifiable without trusting the log operator.</p>
-<h2>Practical Implementation</h2>
+<h2 id="practical-implementation">Practical Implementation</h2>
 <p>EPI implements a local SCITT transparency service using a SQLite-backed append-only log. When an <code class="k">.epi</code> artifact is produced, the manifest is wrapped in COSE Sign1, registered in the log, and the receipt is embedded in the artifact.</p>
 <p>Verification is two-phase:</p>
 <ol><li>Integrity and signature checks</li><li>SCITT receipt verification using the Merkle inclusion proof</li></ol>
 <p>Receipt verification requires no network access when the service key is known -- the proof is self-contained.</p>
-<h2>Why This Matters</h2>
+<h2 id="why-this-matters">Why This Matters</h2>
 <p>SCITT moves an artifact from "this looks valid" to "this was provably produced by a known identity at a known time."</p></div>
           <div style="border:1px solid var(--border-grid);padding:1.5rem;margin-top:3rem">
             <p class="z-body" style="margin:0"><strong>Check a record yourself.</strong> Verification runs on your machine, needs no account, and is never charged.</p>
@@ -346,7 +346,7 @@
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
         <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
       </div>
-    </footer>
+    <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
   </div>
 

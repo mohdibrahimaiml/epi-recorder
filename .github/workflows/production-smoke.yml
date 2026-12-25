@@ -55,6 +55,8 @@ jobs:
           check https://epilabs.org/it-guide "docker"
           check https://epilabs.org/verify/ "Verify a .epi File Offline"
           check https://epilabs.org/plans "Create a free account"
+          # Not Cloudflare's "[email protected]", which search engines would read.
+          check https://epilabs.org/plans "mailto:mohdibrahim@epilabs.org"
           check https://epilabs.org/reviewers "Needs epi-recorder"
           check https://epilabs.org/fintech "Let your AI move money"
           check https://epilabs.org/banks "Give your AI the same"

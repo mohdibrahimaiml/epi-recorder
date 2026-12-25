@@ -40,7 +40,7 @@
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <header id="site-navbar" class="z-header">
+  <header id="site-navbar" class="z-header"><!--email_off-->
     <div class="z-header__gutter-left" aria-hidden="true"></div>
     <div class="z-header__center">
       <a href="/" class="z-brand">
@@ -216,21 +216,21 @@
       <div style="padding:2.5rem clamp(1.5rem, 5vw, 3rem) 4rem">
         <div style="max-width:46rem">
           <div class="blog-body"><p>4.10.0 is out. It is the release where EPI stops being a good record for one company and becomes a record that survives a <strong>relationship</strong> between companies.</p>
-<h2>The problem with one key and several customers</h2>
+<h2 id="the-problem-with-one-key-and-several-customers">The problem with one key and several customers</h2>
 <p>An AI vendor rarely has one customer. The same signing key seals runs for several banks, insurers or hospital groups. Before 4.10, that key produced one seal sequence: customer A saw seals #1, #3, #4 and concluded #2 was missing, when #2 belonged to customer B.</p>
 <p>4.10 gives every customer an independent chain. Each seal number, previous link and content digest is scoped to the audience that received it. A file sealed for two customers stores only salted commitments, so neither copy reveals the other's numbers, count or identity. <code class="k">epi witness audit</code> reports gaps per customer, and a withheld seal is visible only in the chain it belongs to.</p>
 <p>This matters in a sales conversation: a bank does not want a report that leaks its competitor's activity. Per-customer chains make the same artifact safe to hand to both.</p>
-<h2>Releases and approvals became records, not settings</h2>
+<h2 id="releases-and-approvals-became-records-not-settings">Releases and approvals became records, not settings</h2>
 <p>A decision is only defensible if you can show what policy and model produced it, and who approved the action before it ran.</p>
 <ul><li><code class="k">epi release create</code> seals the policy, prompts, model ids, tool schemas and code by hash. <code class="k">required_approvals</code> is inside the digest.</li><li><code class="k">epi release approve</code> (part of <a href="https://epilabs.org/approvals">EPI Approvals</a> from 4.13) adds a signature from the approver's own key and reports it to the witness, so approval time is observed outside the vendor's system.</li><li><code class="k">epi verify --release</code> answers MATCHES, DRIFT, UNAPPROVED RELEASE, APPROVED AFTER USE and the rest.</li><li><code class="k">ApprovalGate</code> (also EPI Approvals from 4.13) binds one exact tool call and blocks expiry, changed arguments, nonce reuse, the sealing key and unpinned approvers. <code class="k">--require-pre-action-approval</code> reports APPROVED BEFORE ACTION only when the witness order is request &lt; response &lt; executed.</li></ul>
 <p>The demo on <a href="https://epilabs.org/verify">epilabs.org/verify</a> runs those commands against files we ship.</p>
-<h2>Apache-2.0, and what stays free</h2>
+<h2 id="apache-20-and-what-stays-free">Apache-2.0, and what stays free</h2>
 <p>From 4.10.0 the public tool is Apache-2.0, with an explicit patent grant. Versions up to and including 4.9.0 remain MIT, permanently.</p>
 <p>Recording, sealing, verification, release records, analysis, the witness receiver, AGT/TRACE conversion and the reviewer tooling stay free. (Updated for 4.13: checking an approval stays free too; asking people and getting their signature, and the oversight report, are now <a href="https://epilabs.org/approvals">EPI Approvals</a>.) The paid <code class="k">epi-enterprise</code> package is the operational layer: EPI Approvals, gateway, adapters, guardrails, integrate, and the compliance command surface. The free wheel ships a stub at each moved import path so nothing fails with a parse error.</p>
-<h2>What a reviewer still has to decide</h2>
+<h2 id="what-a-reviewer-still-has-to-decide">What a reviewer still has to decide</h2>
 <p>A signature proves the file has not changed since it was sealed. It does not prove nothing was omitted: that needs a witness that existed before sealing. An unpinned file reports <strong>NOT A KEY YOU TRUST</strong> until you confirm the sender's key out of band. Release and pre-action checks are CLI checks; the browser verifier covers the seal.</p>
 <p>Those are properties, not defects. The <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/KNOWN_LIMITATIONS.md">known limitations</a> say so plainly.</p>
-<h2>Try it</h2>
+<h2 id="try-it">Try it</h2>
 <pre tabindex="0"><code class="language-bash">pip install -U epi-recorder
 epi demo --no-browser
 epi verify epi-recordings/demo_refund.epi</code></pre>
@@ -351,7 +351,7 @@ epi verify epi-recordings/demo_refund.epi</code></pre>
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.0</div>
         <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
       </div>
-    </footer>
+    <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
   </div>
 

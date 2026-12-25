@@ -87,7 +87,7 @@ def _inline(text: str) -> str:
 
     text = re.sub(r"`([^`]+)`", _stash, text)
     text = re.sub(
-        r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+        r"\[([^\]]+)\]\(((?:https?://|#)[^)\s]+)\)",
         r'<a href="\2">\1</a>',
         text,
     )
@@ -96,6 +96,11 @@ def _inline(text: str) -> str:
     for index, code in enumerate(codes):
         text = text.replace(f"\x00{index}\x00", f'<code class="k">{code}</code>')
     return text
+
+
+def _slug(heading: str) -> str:
+    """The name GitHub gives a heading, so that one link works there and on the website."""
+    return re.sub(r"[^\w\- ]", "", heading.lower()).strip().replace(" ", "-")
 
 
 def _is_block_start(line: str) -> bool:
@@ -167,7 +172,8 @@ def markdown_to_html(text: str) -> str:
                 index += 1
                 continue
             first_heading_skipped = True
-            out.append(f"<h{level}>{_inline(heading.group(2).strip())}</h{level}>")
+            title = heading.group(2).strip()
+            out.append(f'<h{level} id="{_slug(title)}">{_inline(title)}</h{level}>')
             index += 1
             continue
 

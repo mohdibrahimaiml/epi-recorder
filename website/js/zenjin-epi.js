@@ -617,8 +617,12 @@
         var file = new File([activeOriginalBytes], activeOriginalName, {
           type: "application/vnd.epi+zip"
         });
-        window.epiVerifyDroppedFile(file);
+        var checked = window.epiVerifyDroppedFile(file);
         activateTamperLab(activeOriginalBytes, activeOriginalName, false, null);
+        await checked;
+        // Whoever opens a sample is at the top of the page, and the result is
+        // below the screen: without this it looks as if nothing happened.
+        document.getElementById("dropResult").scrollIntoView();
       } catch (err) {
         console.error("Sample load failed:", err);
       }

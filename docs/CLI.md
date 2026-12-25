@@ -660,12 +660,8 @@ When `--users-file` is set, the browser app shows a small local sign-in form and
 Starts the EPI AI capture gateway (part of EPI Enterprise; requires a licence).
 
 ```bash
-pip install epi-recorder
-pip install --index-url https://token:<TOKEN>@pypi.epilabs.org/simple/ --extra-index-url https://pypi.org/simple epi-enterprise==1.3.0
-# The second index is safe: public epi-enterprise is a 0.0.0 name holder, so pip picks this one.
-# Do not add --no-deps on a fresh machine: it also skips fastapi/uvicorn and the gateway will not start.
-# or, with the wheel EPI Labs sends you:
-# pip install ./epi_enterprise-1.3.2-py3-none-any.whl
+# Install it with the line from your account: https://cloud.epilabs.org/account
+# The epi-enterprise on PyPI is only an empty 0.0.0 that holds the name.
 epi gateway serve
 epi gateway serve --port 9000 --storage-dir ./gateway-vault
 epi gateway serve --retention-mode redacted_hashes --proxy-failure-mode fail-closed

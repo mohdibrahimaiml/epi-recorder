@@ -212,8 +212,18 @@ docker run -i --rm -v epi-approvals-new:/data --entrypoint epi epi-approvals app
 The backup is complete while the server runs. It holds the server's own key and your documents,
 so keep it as safe as the server: whoever has that key can write a false list of your approvers.
 
-**To update,** make a backup, build the image again and start it. The data is brought up to date
-by itself. To go back, restore the backup with the old image.
+**To update,** make a backup as above. Then, in the folder with your `Dockerfile`:
+
+```bash
+docker tag epi-approvals epi-approvals:before      # keep the old version, to go back
+docker build --no-cache --pull --secret id=install,src=install.txt -t epi-approvals .
+docker rm -f epi-approvals                         # your data stays, it is in the volume
+# Now the same "docker run" as the first time.
+```
+
+Without `--no-cache` Docker takes the old version again. The data is brought up to date by itself,
+and the server is away for a few seconds. To go back, restore the backup into a new volume and run
+`epi-approvals:before` with it.
 
 **To watch it:** `GET /healthz` answers `{"ok": true}` when the server runs and can read its data.
 
