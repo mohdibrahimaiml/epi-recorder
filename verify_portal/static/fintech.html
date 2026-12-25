@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/fintech">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does EPI hold or move our money?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your own code pays, with your own keys. EPI Approvals only answers whether it may."}}, {"@type": "Question", "name": "How much time does it add to a payment?", "acceptedAnswer": {"@type": "Answer", "text": "About 20 milliseconds when the payment is inside signed limits, plus the way to your server. We measured that on a machine with four cores, where it did 64 payments a second. When a person has to decide, it takes as long as they take."}}, {"@type": "Question", "name": "What happens when the server is down?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing that needs approval runs. A payment is never made because nobody could be asked. A restart takes seconds."}}, {"@type": "Question", "name": "Does it replace our fraud checks?", "acceptedAnswer": {"@type": "Answer", "text": "No. Fraud checks look for bad customers and stolen cards. EPI Approvals looks at your own AI: what it may do, who allowed that, and how often it is wrong."}}, {"@type": "Question", "name": "Our agent pays with a card or a wallet of its own. Does it fit?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, that is the case in the sample above. See EPI Approvals for AI agents."}}, {"@type": "Question", "name": "Do we need a long purchase?", "acceptedAnswer": {"@type": "Answer", "text": "No. The trial starts without us and works in full for 14 days. Then it is $500 a month by card, or $5,000 a year. If your bank needs a contract of its own, that is Enterprise."}}]}</script>
 </head>
 <body>
@@ -407,6 +407,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

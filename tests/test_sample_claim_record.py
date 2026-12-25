@@ -41,7 +41,7 @@ def test_it_shows_a_preview_and_links_to_the_real_artifact():
     # The site sends X-Frame-Options: DENY, so an iframe would be blocked in
     # production. A real screenshot stands in, and the record opens separately.
     assert "<iframe" not in text
-    assert 'src="/assets/demo/naic-claim-override-preview.jpg"' in text
+    assert 'src="/assets/demo/naic-claim-override-preview.jpg?v=2"' in text
     assert 'href="/assets/demo/naic-claim-override"' in text
     assert "Case Overview" not in text
     assert "Decision and Reasons" not in text

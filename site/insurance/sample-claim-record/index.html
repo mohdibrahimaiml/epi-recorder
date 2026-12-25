@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta name="theme-color" content="#0D1117">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"A worked claim record","url":"https://epilabs.org/insurance/sample-claim-record/","description":"Worked homeowners claim AI decision record with adjuster override, policy citation, and cryptographic seal.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
   <style>
     .sc-block { padding-left: 1.5rem; padding-right: 1.5rem; }
@@ -223,8 +223,31 @@
         </div>
 
         <div class="sc-block" style="margin-top:3rem;max-width:64rem">
+          <span class="z-eyebrow">In EPI Approvals</span>
+          <h2 class="z-h2" style="margin-top:1rem">This is what the adjuster sees.</h2>
+          <p class="z-body" style="margin-top:1rem;max-width:44rem">A link on their own phone. They can correct the AI before they sign.</p>
+          <ol class="ap-steps" tabindex="0" aria-label="The adjuster&rsquo;s phone, in three steps">
+            <li>
+              <div><h3 class="z-h3-card">1. The AI wants to deny</h3><p class="z-body">The adjuster reads the plumber&rsquo;s report and corrects the answer.</p></div>
+              <img src="/assets/approvals/adjuster-ask.webp?v=2" width="780" height="1688" loading="lazy" alt="A phone, Example Mutual: claims-agent asks about claim CLM-2026-04417. Deny the water damage claim? The AI says deny: moisture for at least three weeks, exclusion E.2(c). Estimate $9,400. The adjuster, Dana Whitfield, changed the decision to partial payment and the payable amount to $8,400. Button: Approve with changes.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">2. The change is signed</h3><p class="z-body">The AI&rsquo;s answer stays visible, crossed out, next to the reason.</p></div>
+              <img src="/assets/approvals/adjuster-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approve with these changes? Decision: deny crossed out, partial payment. Payable: $0 crossed out, $8,400. Why: plumber report PLB-7731, the supply line ruptured suddenly, the seepage exclusion does not cover this loss. Button: Sign with Face ID, fingerprint or PIN.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">3. The AI does that, and nothing else</h3><p class="z-body">It gets the corrected values back, with the signature.</p></div>
+              <img src="/assets/approvals/adjuster-done.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approved with changes and signed. claims-agent can go on now. Changed decision to partial payment, changed payable to $8,400, with the reason and the time of the signature.">
+            </li>
+          </ol>
+          <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">Real screens of <a href="/approvals" style="color:var(--acc)">EPI Approvals</a> with this invented claim, taken on 25 December 2026. The record below is the same case, sealed by a script.</p>
+        </div>
+
+        <div class="sc-block" style="margin-top:4rem;max-width:64rem">
+          <span class="z-eyebrow">After the decision</span>
+          <h2 class="z-h2" style="margin-top:1rem;margin-bottom:2rem">What your auditor opens.</h2>
           <a class="sc-shot" href="/assets/demo/naic-claim-override" target="_blank" rel="noopener">
-            <img src="/assets/demo/naic-claim-override-preview.jpg" width="1600" height="1150" loading="lazy"
+            <img src="/assets/demo/naic-claim-override-preview.jpg?v=2" width="1600" height="1150" loading="lazy"
                  alt="Top of the decision record for claim CLM-2026-04417: the heading reads Partial payment, $8,400. Below it, who signed it: Dana Whitfield, Claims Adjuster, with their reason, the time and an independent time stamp.">
           </a>
           <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">
@@ -392,6 +415,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

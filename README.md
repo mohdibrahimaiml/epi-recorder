@@ -95,10 +95,10 @@ there. Re-running never overwrites evidence: it writes `demo-2.epi`, `demo-3.epi
 <div align="center">
   <img
     src="https://raw.githubusercontent.com/mohdibrahimaiml/epi-recorder/main/docs/assets/epi-file-viewer-full.png"
-    alt="EPI offline viewer showing a sealed .epi file: timeline, integrity checks and decision context"
+    alt="The EPI viewer on a sealed file, offline: Refund approval investigation. Integrity verified, signature valid, the signer still has to be confirmed, and what was checked."
     width="900"
   />
-  <p><em>Forensic view of a sealed run. Sample artifact: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/assets/readme-demo.epi"><code>docs/assets/readme-demo.epi</code></a></em></p>
+  <p><em>A sealed run, opened with <code>epi view</code>. Sample file: <a href="https://github.com/mohdibrahimaiml/epi-recorder/blob/main/docs/assets/readme-demo.epi"><code>docs/assets/readme-demo.epi</code></a></em></p>
 </div>
 
 ## What a `.epi` file is

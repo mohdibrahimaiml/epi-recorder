@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/ai-agents">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is there a blockchain in it?", "acceptedAnswer": {"@type": "Answer", "text": "No. It uses ordinary signatures, so a file can be checked offline. If your agent pays on a chain, put the same order number into the payment and into the values, and the two belong together."}}, {"@type": "Question", "name": "How does the other side know who Priya is?", "acceptedAnswer": {"@type": "Answer", "text": "They ask the company once for a short code, by phone or in the contract, and give it to the checker. From then on every file from that company is checked against it. Never take the code from the file itself."}}, {"@type": "Question", "name": "Can the agent sign for itself?", "acceptedAnswer": {"@type": "Answer", "text": "No. The signature needs the person’s own device, unlocked with face, fingerprint or PIN. Your side checks it before anything runs."}}, {"@type": "Question", "name": "Is there an MCP server?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for the free part: agents can record and check files with it. Integrations"}}, {"@type": "Question", "name": "Can we try it without talking to anybody?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The trial works in full for 14 days on your own computer. You need no card."}}]}</script>
 </head>
 <body>
@@ -424,6 +424,6 @@ def pay(amount, currency, payee, order):
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://epilabs.org/human-in-the-loop-tools">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does human in the loop mean for AI agents?", "acceptedAnswer": {"@type": "Answer", "text": "The agent prepares an action, and a person approves, changes or refuses it before it happens. It is used for actions that cost money, reach customers, change systems or decide something about a person."}}, {"@type": "Question", "name": "Which human-in-the-loop tool is the best?", "acceptedAnswer": {"@type": "Answer", "text": "The one that is already where your work runs. If it runs in n8n, Zapier or Copilot Studio, start with the step that is built in. If you write the agent yourself, start with LangGraph’s interrupts. Take a separate product when you need proof of who approved what, or a number for how often the AI is wrong."}}, {"@type": "Question", "name": "Is there a free way?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. LangGraph’s interrupts are open source, and you build the page and the log yourself. gotoHuman is free for one person. From us, recording what an AI did and checking any file is free and open source. EPI Approvals is free for 14 days, then $500 a month."}}, {"@type": "Question", "name": "What can I use instead of HumanLayer?", "acceptedAnswer": {"@type": "Answer", "text": "HumanLayer began as a service that asked people for approval, later turned to coding agents, and Factory announced in November 2026 that it bought it. (The New Stack) If you used its approval step, LangGraph’s interrupts are close to it in code. In EPI Approvals you write @needs_approval above your function, and the rest is ready."}}, {"@type": "Question", "name": "Can we start with a simple button and change later?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, and for a first trial that is often right. From the first day, log three things: the exact values the person saw, their name, and the time. Without them you cannot show later that the approvals were real, and you have no numbers to let the AI go."}}]}</script>
 </head>
 <body>
@@ -392,6 +392,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>

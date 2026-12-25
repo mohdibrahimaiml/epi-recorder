@@ -79,3 +79,22 @@ def test_a_sample_holds_no_rule_or_computer_name_from_somewhere_else(name):
     assert "DESKTOP-" not in text
     if "policy.json" in inside:
         assert json.loads(inside["policy.json"])["policy_id"] == "claims-rules"
+
+
+@pytest.mark.parametrize("folder", ["approvals", "demo", "og"])
+def test_no_picture_on_the_website_shows_a_white_interface(folder):
+    """The website is black. A light screenshot is a sign that an old interface came back."""
+    image = pytest.importorskip("PIL.Image")
+    pictures = [p for p in (ROOT / "website" / "assets" / folder).rglob("*") if p.suffix in (".webp", ".jpg", ".png")]
+    assert pictures
+    for picture in pictures:
+        small = image.open(picture).convert("L").resize((32, 32))
+        light = sum(1 for value in small.tobytes() if value > 170) / 1024
+        assert light < 0.25, f"{picture.name} is {light:.0%} light"
+
+
+def test_the_old_record_template_is_gone_from_the_website():
+    for page in (ROOT / "website").rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        for old in ("Policy Compliance Summary", "record-card", "Case investigation"):
+            assert old not in text, f"{page.relative_to(ROOT)} still has {old!r}"

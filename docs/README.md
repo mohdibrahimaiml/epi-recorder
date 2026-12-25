@@ -185,7 +185,6 @@ The MCP server runs locally from PyPI (`uvx epi-recorder-mcp`, listed in the Off
 | [rfcs/agt-portable-evidence-mapping.md](./rfcs/agt-portable-evidence-mapping.md) | Frozen community RFC (May 2026; names v4.1.0) |
 | [epi-verifier/](./epi-verifier/) | Independent JS helper; file-integrity needs JSZip; step-chain check is not done |
 | [assets/SAMPLES.md](./assets/SAMPLES.md) | Sample `.epi` files for `epi verify` |
-| `dashboard-v2/` | Browser-test screenshots, not a user guide |
 
 ---
 

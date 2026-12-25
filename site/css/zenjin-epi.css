@@ -2580,6 +2580,16 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
 .ap-phones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; align-items: start; max-width: 34rem; }
 .ap-phones img, .ap-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border-grid); }
 .ap-phones img { border-radius: 1rem; }
+/* Three screens that tell one story: side by side, or swiped through on a phone. */
+.ap-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.25rem; list-style: none; margin: 2rem 0 0; padding: 0; }
+.ap-steps img { display: block; width: 100%; height: auto; border: 1px solid var(--border-grid); border-radius: 1rem; }
+.ap-steps h3 { margin-bottom: 0.35rem; }
+.ap-steps .z-body { font-size: 0.9rem; margin-bottom: 1rem; }
+.ap-steps > li { display: flex; flex-direction: column; justify-content: space-between; }
+@media (max-width: 47.99rem) {
+  .ap-steps { grid-auto-columns: min(76%, 19rem); overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 0.75rem; }
+  .ap-steps > li { scroll-snap-align: start; }
+}
 .ap-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
 .ap-note { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); margin-top: 0.75rem; }
 .ap-note strong, .ap-lead strong, .ap-list strong, .ap-card strong { color: var(--foreground); font-weight: 500; }

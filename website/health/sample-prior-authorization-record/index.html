@@ -12,7 +12,7 @@
   <meta property="og:type" content="article">
   <meta name="theme-color" content="#0D1117">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=4">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"A sample prior authorization record","url":"https://epilabs.org/health/sample-prior-authorization-record/","description":"Invented prior authorization decision record: AI recommendation, licensed reviewer sign-off before the denial is issued, witness log and offline verification.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
   <style>
     .sp-block { padding-left: 1.5rem; padding-right: 1.5rem; }
@@ -227,8 +227,31 @@
         </div>
 
         <div class="sp-block" style="margin-top:3rem;max-width:64rem">
+          <span class="z-eyebrow">In EPI Approvals</span>
+          <h2 class="z-h2" style="margin-top:1rem">This is what the doctor sees.</h2>
+          <p class="z-body" style="margin-top:1rem;max-width:44rem">A link on their own phone. No app to install, and EPI Labs receives no patient data.</p>
+          <ol class="ap-steps" tabindex="0" aria-label="The doctor&rsquo;s phone, in three steps">
+            <li>
+              <div><h3 class="z-h3-card">1. The AI may not send it</h3><p class="z-body">It asks the doctor, with its reasons and both documents.</p></div>
+              <img src="/assets/approvals/doctor-ask.webp?v=2" width="780" height="1688" loading="lazy" alt="A phone, Example Health: prior-auth-agent asks about request PA-2026-11873. Deny the lumbar MRI for member MBR-DEMO-0001? The AI says deny: 3 weeks of symptoms, 1 week of physical therapy; the plan asks for 6 weeks of care first; no red-flag finding in the note. Service MRI lumbar spine. The decision can be changed. Buttons: Say no, Approve.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">2. The doctor decides and signs</h3><p class="z-body">With a reason, and with face, fingerprint or PIN.</p></div>
+              <img src="/assets/approvals/doctor-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approve this? Deny the lumbar MRI for member MBR-DEMO-0001. Why: exam normal, no red-flag findings, the criteria are not met today, resubmit after 6 weeks of care or sooner with new symptoms. Button: Sign with Face ID, fingerprint or PIN.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">3. Only now it goes out</h3><p class="z-body">What they opened and how long they had it stays in the file.</p></div>
+              <img src="/assets/approvals/doctor-done.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approved and signed. prior-auth-agent can go on now. Below, the time the request was open, documents opened 2 of 2, the reason and the time of the signature.">
+            </li>
+          </ol>
+          <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">Real screens of <a href="/approvals" style="color:var(--acc)">EPI Approvals</a> with this invented request, taken on 25 December 2026. The record below is the same case, sealed on 20 December.</p>
+        </div>
+
+        <div class="sp-block" style="margin-top:4rem;max-width:64rem">
+          <span class="z-eyebrow">After the decision</span>
+          <h2 class="z-h2" style="margin-top:1rem;margin-bottom:2rem">What your auditor opens.</h2>
           <a class="sp-shot" href="/assets/demo/prior-auth/prior-auth-record" target="_blank" rel="noopener">
-            <img src="/assets/demo/prior-auth/prior-auth-preview.jpg" width="1600" height="1150" loading="lazy"
+            <img src="/assets/demo/prior-auth/prior-auth-preview.jpg?v=2" width="1600" height="1150" loading="lazy"
                  alt="Top of the record for request PA-2026-11873: the heading reads Denied. Below it, who signed it: the demo reviewer, before the denial was issued, with their reasons, the time and an independent time stamp.">
           </a>
           <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">
@@ -408,6 +431,6 @@
   </div>
 
   <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/zenjin-epi.js?v=4"></script>
 </body>
 </html>
