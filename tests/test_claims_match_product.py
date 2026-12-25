@@ -96,6 +96,15 @@ def test_each_door_says_what_is_missing_today() -> None:
     assert "What the file shows, and what it does not" in _read(SITE / "ai-agents.html")
 
 
+def test_customers_staff_may_sign_only_on_a_server_of_their_own() -> None:
+    """What the licence allows since EPI Approvals 1.5.2, with its condition, on the price page and in the guide."""
+    plans = " ".join(_read(SITE / "plans.html").split())
+    assert "You run a separate server for each customer" in plans
+    assert 'href="/it-guide#if-your-customers-people-sign"' in plans
+    assert 'id="if-your-customers-people-sign"' in _read(SITE / "it-guide.html")
+    assert "Never put two customers on one server" in " ".join(_read(DOCS / "APPROVALS-IT-GUIDE.md").split())
+
+
 def test_the_medicare_numbers_come_with_their_source_and_their_limits() -> None:
     page = _read(SITE / "health-insurers.html")
     part = page[page.index('aria-labelledby="medicare"') : page.index('aria-labelledby="states"')]

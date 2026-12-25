@@ -556,12 +556,28 @@ def _load_scitt_service_public_key() -> bytes | None:
         return None
 
 
+def _load_revoked_registry_keys() -> frozenset[str]:
+    """Hex keys that EPI Labs' own public registry lists as revoked."""
+    registry_path = STATIC_DIR / ".well-known" / "epi-trust-registry.json"
+    data = json.loads(registry_path.read_text(encoding="utf-8"))
+    return frozenset(str(k).strip().lower() for k in data.get("revoked_keys") or [])
+
+
 def _sign_attestation(payload: dict) -> str | None:
-    """Sign an attestation payload with the EPI Labs Ed25519 key."""
+    """Sign an attestation payload with the EPI Labs Ed25519 key.
+
+    Never with a revoked one: the server may still hold a key that the registry
+    has already withdrawn. Then the report goes out without an attestation.
+    """
     private_key = _load_attestation_private_key()
     if private_key is None:
         return None
     try:
+        if private_key.public_key().public_bytes_raw().hex() in _load_revoked_registry_keys():
+            import logging
+
+            logging.getLogger(__name__).error("The attestation key is revoked. Nothing is signed with it.")
+            return None
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         signature = private_key.sign(canonical.encode("utf-8"))
         return signature.hex()
