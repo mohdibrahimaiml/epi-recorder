@@ -67,6 +67,19 @@ def test_headers_and_footers_are_identical_apart_from_the_current_page_mark() ->
     assert len(footers) == 1, f"{len(footers)} different footers"
 
 
+def test_our_email_address_stays_readable_for_search_engines_and_ai_assistants() -> None:
+    """Cloudflare replaces an address with "[email protected]" and a link that is a
+    404 for everything that is not a browser, except between these two marks."""
+    for page in _pages():
+        text = page.read_text(encoding="utf-8")
+        before, _, rest = text.partition("<!--email_off-->")
+        marked, end, after = rest.partition("<!--/email_off-->")
+        assert end and "mailto:mohdibrahim@epilabs.org" in marked, page
+        # Cloudflare leaves <head> alone, where the data for search engines is.
+        for outside in (before.partition("</head>")[2], after):
+            assert "@epilabs.org" not in outside, page
+
+
 def test_the_nav_has_every_agreed_link_desktop_and_mobile() -> None:
     header = _header((WEBSITE / "index.html").read_text(encoding="utf-8"))
     desktop, menu = header.split('<div id="mmenu"')

@@ -1,7 +1,10 @@
 <!-- The one site header. scripts/apply_nav.py copies it into every page
      between the skip link and <main>, marking the current page with
-     aria-current="page". Edit here, then run: python scripts/apply_nav.py -->
-  <header id="site-navbar" class="z-header">
+     aria-current="page". Edit here, then run: python scripts/apply_nav.py
+     email_off, up to its end in the footer, tells Cloudflare to leave our email
+     address alone. Without it, everything that is not a browser (search engines,
+     AI assistants) reads "[email protected]". -->
+  <header id="site-navbar" class="z-header"><!--email_off-->
     <div class="z-header__gutter-left" aria-hidden="true"></div>
     <div class="z-header__center">
       <a href="/" class="z-brand">

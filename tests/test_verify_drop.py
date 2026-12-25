@@ -254,6 +254,28 @@ def test_change_one_byte_really_breaks_the_loaded_file(site, browser, start) -> 
         pg.close()
 
 
+@pytest.mark.parametrize("start", ["?demo=approval", "?demo=permission", "button"])
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_sample_brings_its_result_onto_the_screen(site, browser, start, width) -> None:
+    """The result is below the first screen. Without a move, nothing seems to happen."""
+    pg = browser.new_page(viewport={"width": width, "height": 800})
+    try:
+        pg.goto(site + "/verify/" + (start if start.startswith("?") else ""))
+        if start == "button":
+            pg.click("#loadSampleValidBtn")
+        pg.wait_for_selector("text=hasn't been changed since it was sealed", timeout=15000)
+        pg.wait_for_function(
+            """() => {
+                const top = document.getElementById("dropResult").getBoundingClientRect().top;
+                const menu = document.getElementById("site-navbar").getBoundingClientRect().bottom;
+                return top >= menu && top < innerHeight / 2;
+            }""",
+            timeout=5000,
+        )
+    finally:
+        pg.close()
+
+
 def test_the_demo_link_shows_a_signed_decision_and_loads_nothing_else(site, browser) -> None:
     """/approvals links to one signed decision. An address in the link is never loaded."""
     pg = browser.new_page()

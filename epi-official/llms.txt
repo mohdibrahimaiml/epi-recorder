@@ -48,6 +48,7 @@ People approve what the AI does on their own phone or computer, with Face ID, a 
 - [IT guide](https://epilabs.org/it-guide): container, company sign-in, connections, log events, backup
 - [Plans](https://epilabs.org/plans): open source is free; EPI Approvals $500/month or $5,000/year for one whole company, with help to connect the first workflow; Enterprise from $20,000/year. Nothing is counted per person or per decision
 - [Free trial](https://cloud.epilabs.org/approvals)
+- Contact: mohdibrahim@epilabs.org for a demo, a question, a contract or an invoice; security@epilabs.org for security reports
 
 ## Guides (free, no email address needed)
 
