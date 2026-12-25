@@ -5,7 +5,8 @@ Parses every href/src in website/**/*.html and requires:
     /foo -> foo.html, /foo/ -> foo/index.html, /foo.html direct);
   - /api/*, /scitt/*, /.well-known/* resolve to Functions routes or files;
   - github.com blob/main/... links point at paths that exist in this repo.
-External links (other hosts, mailto:, fragments) are out of scope.
+  - a link inside a page leads to a place on that page.
+External links (other hosts, mailto:) are out of scope.
 """
 
 from __future__ import annotations
@@ -89,3 +90,16 @@ def test_no_dead_internal_links_or_assets():
             if not _internal_exists(url_path, redirects):
                 dead.append(f"{rel}: {raw}")
     assert not dead, "dead links or missing assets:\n" + "\n".join(sorted(set(dead)))
+
+
+def test_links_inside_a_page_lead_to_a_place_on_it():
+    """The IT guide showed "[stop an AI](#stop-an-ai)" to its readers: the converter did not know such links."""
+    bad: list[str] = []
+    for page in sorted(WEBSITE.rglob("*.html")):
+        rel = page.relative_to(WEBSITE).as_posix()
+        text = page.read_text(encoding="utf-8")
+        places = set(re.findall(r'\bid="([^"]+)"', text))
+        bad += [f"{rel}: #{name}" for name in re.findall(r'href="#([^"]+)"', text) if name not in places]
+        shown = re.sub(r"<(script|style|pre|code)\b.*?</\1>|<!--.*?-->|<[^>]+>", " ", text, flags=re.S)
+        bad += [f"{rel}: {raw}" for raw in re.findall(r"\[[^\]\n]+\]\([^)\n]+\)", shown)]
+    assert not bad, bad
