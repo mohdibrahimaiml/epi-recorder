@@ -952,15 +952,13 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
           </div>
           <div class="z-intro-grid__aside z-reveal">
             <p style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-muted)">
-              No .epi file on your device yet?
+              No file yet?
             </p>
             <p class="z-body" style="margin-top:0.5rem">
-              Load our sealed <code style="font-family:var(--font-mono)">sample.epi</code> directly into the browser verifier. Once a file is loaded (yours or the sample), you can also test flipping 1 byte to see how the seal fails closed.
+              Open one of ours. You see who decided what, and then you can change one byte of it and watch the check fail.
             </p>
             <div style="margin-top:1.25rem">
-              <button type="button" id="loadSampleValidBtn" class="z-btn-primary" style="padding:0.65rem 1.25rem;font-size:0.8125rem">
-                Load demo sample.epi
-              </button>
+              <a href="/verify/?demo=approval" class="z-btn-primary" style="padding:0.65rem 1.25rem;font-size:0.8125rem">Open a signed decision</a>
             </div>
           </div>
         </div>
@@ -972,27 +970,27 @@ Pre-action: <span style="color:#ef4444">ACTION BEFORE APPROVAL</span></div>
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
               <p class="drop-title">Drop a .epi file here</p>
-              <p>or click to browse · verified locally via WebCrypto · <a href="/assets/sample.epi" download style="color:var(--acc-envelope);text-decoration:underline">download sample.epi</a></p>
+              <p>or click to browse · verified locally via WebCrypto · <a href="/assets/demo/demo-approval-refund.epi" download style="color:var(--acc-envelope);text-decoration:underline">download a sample</a></p>
               <button type="button" id="dropChooseFileBtn" class="z-btn-primary" style="margin-top:0.75rem;padding:0.55rem 1rem;font-size:0.75rem">Choose a file</button>
               <input type="file" id="fileInput" accept=".epi,.zip" style="display:none">
               <div id="dropResult" style="display:none" aria-live="polite" role="status"></div>
             </div>
 
-            <!-- Post-Upload Tamper Lab (Hidden until a user uploads a .epi file or clicks Load demo sample.epi) -->
+            <!-- Post-Upload Tamper Lab (Hidden until a user opens a .epi file) -->
             <div id="tamperLabBar" class="z-tamper-lab" role="region" aria-label="Tamper simulation lab for loaded file">
               <div class="z-tamper-lab__head">
                 <span>LOADED FILE: <strong id="tamperFileName" style="color:var(--foreground)">—</strong></span>
                 <span style="color:var(--text-muted)">Try changing one byte</span>
               </div>
               <p style="margin-top:0.35rem;color:var(--text-body);font-family:var(--font-sans);font-size:0.8125rem">
-                Want to verify that a single modified byte breaks the seal? Flip 1 byte in this loaded file in memory and re-run WebCrypto:
+                Does one changed byte really break the seal? Change one in this file, here in your browser, and check it again:
               </p>
               <div class="z-tamper-lab__actions">
                 <button type="button" id="tamperLoadedFileBtn" class="z-tamper-lab__btn">
-                  Flip 1 Byte in This File &amp; Re-Verify
+                  Change one byte and check again
                 </button>
                 <button type="button" id="restoreLoadedFileBtn" class="z-tamper-lab__btn z-tamper-lab__btn--restore" style="display:none">
-                  Restore Original Unmodified File
+                  Back to the original file
                 </button>
               </div>
               <p id="tamperLabStatus" style="display:none;margin-top:0.6rem;font-size:0.72rem;line-height:1.5"></p>

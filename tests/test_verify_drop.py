@@ -230,8 +230,7 @@ def test_a_human_approved_file_is_not_reported_as_tampered(site, browser) -> Non
         ctx.close()
 
 
-@pytest.mark.parametrize("start", ["?demo=approval", "button"])
-def test_change_one_byte_really_breaks_the_loaded_file(site, browser, start) -> None:
+def test_change_one_byte_really_breaks_the_loaded_file(site, browser) -> None:
     """The page says the checker rejected the changed file, so it must have.
 
     It used to change byte 200. In a file without a built-in viewer, which is
@@ -240,9 +239,7 @@ def test_change_one_byte_really_breaks_the_loaded_file(site, browser, start) -> 
     """
     pg = browser.new_page()
     try:
-        pg.goto(site + "/verify/" + (start if start.startswith("?") else ""))
-        if start == "button":
-            pg.click("#loadSampleValidBtn")
+        pg.goto(site + "/verify/?demo=approval")
         pg.wait_for_selector("text=hasn't been changed since it was sealed", timeout=15000)
         pg.click("#tamperLoadedFileBtn")
         pg.wait_for_selector("text=/changed after (it was sealed|sealing)/", timeout=15000)
@@ -254,24 +251,53 @@ def test_change_one_byte_really_breaks_the_loaded_file(site, browser, start) -> 
         pg.close()
 
 
-@pytest.mark.parametrize("start", ["?demo=approval", "?demo=permission", "button"])
+RESULT_ON_SCREEN = """() => {
+    const top = document.getElementById("dropResult").getBoundingClientRect().top;
+    const menu = document.getElementById("site-navbar").getBoundingClientRect().bottom;
+    return top > menu - 2 && top < innerHeight / 2;
+}"""
+
+
+@pytest.mark.parametrize("sample", ["A decision a person signed", "A payment an AI made alone"])
 @pytest.mark.parametrize("width", [390, 1280])
-def test_a_sample_brings_its_result_onto_the_screen(site, browser, start, width) -> None:
-    """The result is below the first screen. Without a move, nothing seems to happen."""
+def test_every_answer_comes_onto_the_screen(site, browser, sample, width) -> None:
+    """The buttons stand away from the result. Without a move, nothing seems to happen."""
     pg = browser.new_page(viewport={"width": width, "height": 800})
     try:
-        pg.goto(site + "/verify/" + (start if start.startswith("?") else ""))
-        if start == "button":
-            pg.click("#loadSampleValidBtn")
+        pg.goto(site + "/verify/")
+        pg.click(f"text={sample}")
         pg.wait_for_selector("text=hasn't been changed since it was sealed", timeout=15000)
-        pg.wait_for_function(
-            """() => {
-                const top = document.getElementById("dropResult").getBoundingClientRect().top;
-                const menu = document.getElementById("site-navbar").getBoundingClientRect().bottom;
-                return top >= menu && top < innerHeight / 2;
-            }""",
-            timeout=5000,
-        )
+        pg.wait_for_function(RESULT_ON_SCREEN, timeout=5000)
+        why_amber = "Our samples come out amber, not green."
+        assert why_amber in pg.inner_text("#dropResult")
+        pg.click("#tamperLoadedFileBtn")
+        pg.wait_for_selector("#dropResult >> text=/changed after (it was sealed|sealing)/", timeout=15000)
+        pg.wait_for_function(RESULT_ON_SCREEN, timeout=5000)
+        assert why_amber not in pg.inner_text("#dropResult")
+        assert "DAMAGED" in pg.inner_text("#chk1"), "the list beside it has to say so too"
+    finally:
+        pg.close()
+
+
+def test_a_click_in_the_result_does_not_ask_for_a_file(site, browser) -> None:
+    """The result lies inside the box that asks for a file when somebody clicks it."""
+    pg = browser.new_page()
+    asked: list[object] = []
+    pg.on("filechooser", lambda chooser: asked.append(chooser))
+    try:
+        pg.goto(site + "/verify/?demo=approval")
+        pg.click("text=Tom Becker approved with changes", timeout=15000)
+        details = pg.locator("#dropResult summary", has_text="Details")
+        details.click()
+        assert details.evaluate("summary => summary.parentElement.open")
+        details.press("Enter")
+        assert not details.evaluate("summary => summary.parentElement.open"), "the keyboard has to work too"
+        with pg.expect_download() as sample:
+            pg.click("text=download a sample")
+        assert sample.value.suggested_filename == "demo-approval-refund.epi"
+        with pg.expect_file_chooser():
+            pg.click("text=Drop .epi file here")
+        assert len(asked) == 1, "only the box itself asks for a file"
     finally:
         pg.close()
 

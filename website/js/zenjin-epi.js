@@ -534,7 +534,6 @@
 
   /* ── 8. Context-Aware Verifier & Post-Upload Tamper Lab ─────────────── */
   function initVerifierAndTamperLab() {
-    var loadDemoBtn = document.getElementById("loadSampleValidBtn");
     var tamperLab = document.getElementById("tamperLabBar");
     var tamperFileName = document.getElementById("tamperFileName");
     var tamperStatus = document.getElementById("tamperLabStatus");
@@ -542,6 +541,7 @@
     var restoreBtn = document.getElementById("restoreLoadedFileBtn");
     var fileInput = document.getElementById("fileInput");
     var dropZone = document.getElementById("dropZoneEl");
+    var sampleNote = document.getElementById("sampleNote");
 
     // Store the user's currently uploaded/loaded .epi bytes so Tamper Lab only acts on an active file!
     var activeOriginalBytes = null;
@@ -557,17 +557,15 @@
       if (tamperStatus) {
         if (isTampered && flippedInfo) {
           tamperStatus.style.display = "block";
-          tamperStatus.style.color = "#fda4af";
+          tamperStatus.style.color = "var(--tamper)";
           tamperStatus.textContent =
-            "TAMPER SIMULATION ACTIVE: Flipped 1 byte at offset " +
+            "Flipped 1 byte at offset " +
             flippedInfo.offsetHex +
             " (" +
             flippedInfo.beforeHex +
             " → " +
             flippedInfo.afterHex +
-            ") in " +
-            activeOriginalName +
-            ". Notice how the verifier above immediately rejected the modified file.";
+            "). The check above now fails.";
         } else {
           tamperStatus.style.display = "none";
           tamperStatus.textContent = "";
@@ -607,6 +605,15 @@
       });
     }
 
+    // Whoever opens a sample or changes a byte is away from the result:
+    // without this it looks as if nothing happened.
+    async function check(file, note) {
+      var result = document.getElementById("dropResult");
+      await window.epiVerifyDroppedFile(file);
+      if (note) result.prepend(note);
+      result.scrollIntoView();
+    }
+
     async function openDemo(url) {
       if (typeof window.epiVerifyDroppedFile !== "function") return;
       try {
@@ -617,24 +624,14 @@
         var file = new File([activeOriginalBytes], activeOriginalName, {
           type: "application/vnd.epi+zip"
         });
-        var checked = window.epiVerifyDroppedFile(file);
         activateTamperLab(activeOriginalBytes, activeOriginalName, false, null);
-        await checked;
-        // Whoever opens a sample is at the top of the page, and the result is
-        // below the screen: without this it looks as if nothing happened.
-        document.getElementById("dropResult").scrollIntoView();
+        // Why a sample is amber stands above the result, so it comes along.
+        var note = sampleNote.cloneNode(true);
+        note.removeAttribute("id");
+        await check(file, note);
       } catch (err) {
         console.error("Sample load failed:", err);
       }
-    }
-
-    // Helper button: Load demo sample.epi
-    if (loadDemoBtn) {
-      loadDemoBtn.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        openDemo("/assets/sample.epi");
-      });
     }
 
     // /verify/?demo=approval opens the signed decision shown on /approvals, and
@@ -642,7 +639,7 @@
     // Only names on this list are loaded, never an address from the link.
     var demos = { approval: "demo-approval-refund.epi", permission: "demo-permission-payment.epi" };
     var demo = /[?&]demo=(approval|permission)(&|$)/.exec(window.location.search);
-    if (dropZone && demo) {
+    if (sampleNote && demo) {
       openDemo("/assets/demo/" + demos[demo[1]]);
     }
 
@@ -690,7 +687,7 @@
         var tamperedFile = new File([copy], tamperedName, {
           type: "application/vnd.epi+zip"
         });
-        window.epiVerifyDroppedFile(tamperedFile);
+        check(tamperedFile);
         activateTamperLab(copy, tamperedName, true, {
           offsetHex: "0x" + pos.toString(16).toUpperCase().padStart(4, "0"),
           beforeHex: "0x" + before.toString(16).toUpperCase().padStart(2, "0"),
@@ -710,7 +707,7 @@
         var origFile = new File([activeOriginalBytes], activeOriginalName, {
           type: "application/vnd.epi+zip"
         });
-        window.epiVerifyDroppedFile(origFile);
+        check(origFile);
         activateTamperLab(activeOriginalBytes, activeOriginalName, false, null);
       });
     }

@@ -190,29 +190,26 @@
           <div class="z-intro-grid__title z-blur-in z-blur-in--d1">
             <div class="z-eyebrow">
               <span class="z-eyebrow__dot" aria-hidden="true"></span>
-              <span>Private Browser Verifier · Zero Upload</span>
+              <span>Free · nothing is uploaded</span>
             </div>
             <h1 id="verify-page-heading" class="z-h1" style="margin-top:1rem">
               Check a <span style="color:var(--acc-envelope)">.epi</span> evidence file.
             </h1>
             <p class="z-body" style="margin-top:1.25rem;max-width:36rem">
-              This page loads over the internet, but your <code style="font-family:var(--font-mono)">.epi</code> file stays inside this browser tab. All container extraction, SHA-256 member hashing, step-chain checks, and Ed25519 signature verification run locally via WebCrypto.
+              Somebody sent you a <code style="font-family:var(--font-mono)">.epi</code> file? Drop it below. You see who decided what, and whether anything was changed since. The file stays in this browser tab, and you need no account.
             </p>
           </div>
           <div class="z-intro-grid__aside z-blur-in z-blur-in--d2">
             <p style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-muted)">
-              No .epi file on your device yet?
+              No file yet? Open one of ours
             </p>
-            <p class="z-body" style="margin-top:0.5rem">
-              Load our sealed <code style="font-family:var(--font-mono)">sample.epi</code> into the verifier. Once a file is loaded (yours or the sample), the Tamper Lab below unlocks so you can test flipping 1 byte in memory.
-            </p>
-            <div style="margin-top:1.25rem">
-              <button type="button" id="loadSampleValidBtn" class="z-btn-primary" style="padding:0.65rem 1.25rem;font-size:0.8125rem">
-                Load demo sample.epi
-              </button>
+            <div style="margin-top:0.9rem;display:grid;gap:0.6rem">
+              <a href="?demo=approval" id="loadSampleValidBtn" class="z-btn-primary" style="padding:0.65rem 1.25rem;font-size:0.8125rem">A decision a person signed</a>
+              <a href="?demo=permission" class="z-btn-ghost" style="padding:0.65rem 1.25rem;font-size:0.8125rem;text-transform:none;letter-spacing:0">A payment an AI made alone</a>
             </div>
-            <p class="z-body" style="margin-top:0.75rem;font-size:0.78rem;color:var(--text-muted)">
-              The demo signer is not pinned, so the result reads &ldquo;seal valid &middot; signer unknown&rdquo;. That is the honest default; pinning the sender&rsquo;s key out of band is what turns it into a PASS.
+            <p class="z-body" style="margin-top:0.75rem">Then change one byte of it, and watch the check fail.</p>
+            <p class="z-body" id="sampleNote" style="margin:0.75rem 0;font-family:var(--font-sans);font-size:0.8125rem;color:var(--text-body)">
+              Our samples come out amber, not green. That is right: this page can show that nobody changed the file, but not whose key sealed it (signer unknown). In real use you save the sender&rsquo;s key once, and <code style="font-family:var(--font-mono)">epi verify</code> then names them.
             </p>
           </div>
         </div>
@@ -224,10 +221,33 @@
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
               <p class="drop-title">Drop .epi file here</p>
-              <p>or click to browse · file will not be uploaded · <a href="/assets/sample.epi" download style="color:var(--acc-envelope);text-decoration:underline">download sample.epi</a></p>
+              <p>or click to browse · file will not be uploaded · <a href="/assets/demo/demo-approval-refund.epi" download style="color:var(--acc-envelope);text-decoration:underline">download a sample</a></p>
               <button type="button" id="dropChooseFileBtn" class="z-btn-primary" style="margin-top:0.75rem;padding:0.55rem 1rem;font-size:0.75rem">Choose a file</button>
               <input type="file" id="fileInput" accept=".epi,.zip" style="display:none">
               <div id="dropResult" style="display:none" aria-live="polite" role="status"></div>
+            </div>
+
+            <!-- Post-Upload Tamper Lab (Hidden until a file is uploaded or loaded!) -->
+            <div id="tamperLabBar" class="z-tamper-lab" role="region" aria-label="Tamper simulation lab for loaded file">
+              <div class="z-tamper-lab__head">
+                <span>LOADED FILE: <strong id="tamperFileName" style="color:var(--foreground)">—</strong></span>
+                <span style="color:var(--text-muted)">Interactive Tamper Test</span>
+              </div>
+              <p style="margin-top:0.35rem;color:var(--text-body);font-family:var(--font-sans);font-size:0.8125rem">
+                Does one changed byte really break the seal? Change one in this file, here in your browser, and check it again:
+              </p>
+              <div class="z-tamper-lab__actions">
+                <button type="button" id="tamperLoadedFileBtn" class="z-tamper-lab__btn">
+                  Change one byte and check again
+                </button>
+                <button type="button" id="restoreLoadedFileBtn" class="z-tamper-lab__btn z-tamper-lab__btn--restore" style="display:none">
+                  Back to the original file
+                </button>
+              </div>
+              <p id="tamperLabStatus" style="display:none;margin-top:0.6rem;font-size:0.72rem;line-height:1.5"></p>
+              <p class="z-body" style="margin-top:0.9rem;font-family:var(--font-sans);font-size:0.875rem">
+                Want this for the decisions of your own AI? <a href="/approvals">See EPI Approvals</a> or <a href="https://cloud.epilabs.org/approvals">start a free trial</a>.
+              </p>
             </div>
 
             <div class="drop" id="witnessZoneEl"
@@ -239,29 +259,9 @@
                 edited; your log proves the vendor reported <em>this</em> case. A re-sealed forgery is a valid
                 file — only your log catches it.
               </p>
-              <button type="button" id="witnessChooseFileBtn" class="z-btn-primary" style="margin-top:0.6rem;padding:0.45rem 0.9rem;font-size:0.72rem">Choose a witness log</button>
+              <button type="button" id="witnessChooseFileBtn" class="z-btn-ghost" style="margin-top:0.6rem;padding:0.45rem 0.9rem;font-size:0.72rem;text-transform:none;letter-spacing:0">Choose a witness log</button>
               <input type="file" id="witnessInput" accept=".jsonl,.json,.txt" style="display:none">
               <div id="witnessStatus" style="display:none;margin-top:0.55rem;font-size:0.72rem;line-height:1.5" aria-live="polite" role="status"></div>
-            </div>
-
-            <!-- Post-Upload Tamper Lab (Hidden until a file is uploaded or loaded!) -->
-            <div id="tamperLabBar" class="z-tamper-lab" role="region" aria-label="Tamper simulation lab for loaded file">
-              <div class="z-tamper-lab__head">
-                <span>LOADED FILE: <strong id="tamperFileName" style="color:var(--foreground)">—</strong></span>
-                <span style="color:var(--text-muted)">Interactive Tamper Test</span>
-              </div>
-              <p style="margin-top:0.35rem;color:var(--text-body);font-family:var(--font-sans);font-size:0.8125rem">
-                Want to verify that a single modified byte breaks the seal? Flip 1 byte in this loaded file in memory and re-run WebCrypto:
-              </p>
-              <div class="z-tamper-lab__actions">
-                <button type="button" id="tamperLoadedFileBtn" class="z-tamper-lab__btn">
-                  Flip 1 Byte in This File &amp; Re-Verify
-                </button>
-                <button type="button" id="restoreLoadedFileBtn" class="z-tamper-lab__btn z-tamper-lab__btn--restore" style="display:none">
-                  Restore Original Unmodified File
-                </button>
-              </div>
-              <p id="tamperLabStatus" style="display:none;margin-top:0.6rem;font-size:0.72rem;line-height:1.5"></p>
             </div>
           </div>
 
@@ -279,7 +279,8 @@
               <div class="chk" id="chk6"><span class="cd"></span> 06 · Full audit &rarr; CLI</div>
             </div>
             <p class="z-body" style="margin-top:1rem;color:var(--text-muted);font-size:0.78rem">
-              This page checks the seal: structure, hashes, signature and the step chain.
+              This page checks the seal: structure, SHA-256 hashes, Ed25519 signature and the step chain,
+              all in your browser (WebCrypto).
               Operation completeness and any declared capture scope are computed by
               <code style="font-family:var(--font-mono)">epi verify</code> on your machine.
               A browser tab does not evaluate them, and this page does not claim that every

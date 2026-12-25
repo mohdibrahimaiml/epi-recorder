@@ -2054,7 +2054,7 @@ html[data-theme="light"] .z-stage__pill {
   font-size: 0.7rem;
   border: 1px solid rgba(244, 63, 94, 0.55);
   background: rgba(244, 63, 94, 0.1);
-  color: #fda4af;
+  color: var(--tamper);
   border-radius: 0.25rem;
   transition: background-color 0.15s;
 }
@@ -2066,7 +2066,7 @@ html[data-theme="light"] .z-stage__pill {
 .z-tamper-lab__btn--restore {
   border-color: rgba(16, 185, 129, 0.55);
   background: rgba(16, 185, 129, 0.1);
-  color: #6ee7b7;
+  color: var(--verified);
 }
 
 .z-tamper-lab__btn--restore:hover {

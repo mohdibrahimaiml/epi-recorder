@@ -11,6 +11,13 @@ var dz=document.getElementById('dropZoneEl'),fi=document.getElementById('fileInp
 var EPI_MIMETYPE='application/vnd.epi+zip',EPI_ENVELOPE_MAGIC='<!--';
 
 function damagedHtml(e){var m=String((e&&e.message)||e||'').replace(/^\s*Bug\s*:\s*/i,'');return '<strong>This file is damaged or was changed after sealing. Don&rsquo;t rely on it.</strong>'+'<br><span style="opacity:.7;font-size:.85em">Ask the sender for the original file. Technical detail: '+esc(m)+'</span>';}
+
+// Nothing in a damaged file can be read, so only the first of the six lines has an answer.
+function showDamaged(e){
+  showResult('fail',damagedHtml(e));
+  var first=document.getElementById('chk1');
+  if(first)first.innerHTML='<span class="check-dot"></span> 01 · Structure <span style="color:var(--tamper)">DAMAGED — nothing else can be checked</span>'; // static-html: no file text
+}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 // A signature made for other content says nothing good about this content.
@@ -719,7 +726,7 @@ async function processFile(f){
     try{zipBuf=extractZIPPayload(u8,containerFmt)}
     catch(ex){showResult('fail','<strong>Could not locate ZIP payload</strong><br>'+esc(ex.message));return}
     var zip;
-    try{zip=await JSZip.loadAsync(zipBuf)}catch(e){showResult('fail',damagedHtml(e));return}
+    try{zip=await JSZip.loadAsync(zipBuf)}catch(e){showDamaged(e);return}
 
     var report={facts:{structure_ok:false,integrity_ok:false,signature_valid:null,has_signature:false,mismatches:{},chain_ok:true,sequence_ok:true,completeness_ok:true,transparency_ok:null},identity:{status:'UNKNOWN',name:null,detail:null,registry_verified:false,public_key_id:null,fingerprint:null},metadata:{spec_version:'?',workflow_id:'?',created_at:'?',files_checked:0,verifier_version:'browser',steps_count:null},trust_level:'NONE',trust_message:''};
 
@@ -865,7 +872,7 @@ async function processFile(f){
       report.trust_message='The file was changed after it was sealed — do not rely on it.';
     }
     showReport(report,'');
-  }catch(e){showResult('fail',damagedHtml(e))}
+  }catch(e){showDamaged(e)}
 }
 
 
@@ -1247,9 +1254,12 @@ function resetChecks(){
 if(dz&&fi&&dr){
   var chooseBtn=document.getElementById('dropChooseFileBtn');
   if(chooseBtn){chooseBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fi.click()})}
-  dz.addEventListener('click',function(){fi.click()});
+  // The result and the sample link lie inside the box: whoever opens "Details"
+  // or follows the link wants that, and not a dialog that asks for a file.
+  function meansTheBox(e){return !dr.contains(e.target)&&!e.target.closest('a')}
+  dz.addEventListener('click',function(e){if(meansTheBox(e))fi.click()});
   dz.addEventListener('keydown',function(e){
-    if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}
+    if((e.key==='Enter'||e.key===' ')&&meansTheBox(e)){e.preventDefault();fi.click()}
   });
   ['dragenter','dragover','dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault()});document.body.addEventListener(ev,function(e){e.preventDefault()})});
   ['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(){dz.classList.add('drag-over')})});
