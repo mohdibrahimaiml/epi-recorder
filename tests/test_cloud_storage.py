@@ -104,6 +104,27 @@ def test_storage_show_and_set(monkeypatch, home):
     assert out.exit_code == 2
 
 
+@pytest.mark.parametrize(("endpoint", "kind"), [
+    ("https://acct.r2.cloudflarestorage.com", "r2"),
+    ("https://ACCT.eu.r2.cloudflarestorage.com:443/", "r2"),
+    ("https://r2.cloudflarestorage.com.example.org", "s3"),
+    ("https://s3.example.org/x.r2.cloudflarestorage.com", "s3"),
+    ("https://notr2.cloudflarestorage.com", "s3"),
+])
+def test_the_host_of_the_address_says_which_provider_it_is(monkeypatch, home, endpoint, kind):
+    base = _authed(monkeypatch)
+    out = _invoke(["storage", "set", "s3://acme/p", "--endpoint", endpoint, *base])
+    assert out.exit_code == 0, out.output
+    sent = [call for client in FakeClient.instances for call in client.calls if call["method"] == "PUT"]
+    assert sent[-1]["json"]["kind"] == kind
+
+
+def test_a_broken_address_is_an_answer_and_no_crash(monkeypatch, home):
+    out = _invoke(["storage", "set", "s3://acme/p", "--endpoint", "https://[broken", *_authed(monkeypatch)])
+    assert out.exit_code == 2, out.output
+    assert "[FAIL]" in out.output
+
+
 def test_storage_flush_empty_and_pending(monkeypatch, home, tmp_path: Path):
     out = _invoke(["storage", "flush"])
     assert out.exit_code == 0, out.output

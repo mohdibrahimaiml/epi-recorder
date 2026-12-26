@@ -918,7 +918,13 @@ async def verify(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Verification failed: {exc}")
+        import logging
+
+        logging.getLogger(__name__).exception("Verification failed")
+        raise HTTPException(
+            status_code=500,
+            detail="The check could not be finished. Check the file on your own computer with: epi verify",
+        ) from exc
     finally:
         if tmp_path is not None:
             tmp_path.unlink(missing_ok=True)

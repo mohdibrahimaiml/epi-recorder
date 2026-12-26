@@ -18,6 +18,10 @@ All notable changes to EPI Recorder are documented here.
 - After the seal only these names may be added: `review.json`, `review_index.json`, `reviews/*.json`,
   `review_timestamps/*.json`, and the two files of a public log's receipt in `artifacts/scitt/`. Before,
   any name in these folders passed.
+- The reasons of a failed check are only sentences we wrote. An unexpected error could name a folder of
+  the computer that ran the check, also on a server that shows the reason to somebody else.
+- `epi cloud storage set` looks at the host of the address to tell which provider it is, not at a piece
+  of text anywhere in it.
 
 ### Changed
 

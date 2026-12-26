@@ -546,11 +546,11 @@ class TrustRegistry:
             did_document = resolve_did_web(did)
             resolved_keys = extract_ed25519_keys(did_document)
         except DidResolutionError as exc:
-            return False, None, f"DID resolution failed: {exc}"
+            return False, None, f"DID resolution failed: {exc.reason}"
         except KeyNotFoundError as exc:
-            return False, None, f"DID document valid but no Ed25519 key: {exc}"
+            return False, None, f"DID document valid but no Ed25519 key: {exc.reason}"
         except Exception as exc:
-            return False, None, f"DID verification error: {exc}"
+            return False, None, f"DID verification error: {type(exc).__name__}"
 
         if public_key_hex.lower() in [k.lower() for k in resolved_keys]:
             # A local pin name beats the DID document's own id: the pin is
