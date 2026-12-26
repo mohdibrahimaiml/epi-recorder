@@ -197,7 +197,9 @@ EPI_WITNESS_SECRET=...
 
 The witness is a free program that they run themselves (`epi witness serve`), or an inbox in your
 account at [cloud.epilabs.org](https://cloud.epilabs.org), which signs a receipt for every line.
-`epi verify --witness-log` compares the two.
+Whoever opens your records through a link of your account sees both side by side: what the file says,
+and what the witness heard when it happened. On the command line `epi verify --witness-log` compares
+the two (for single decisions with an `epi-recorder` newer than 4.13.1).
 
 | It gets | It does not get |
 |---|---|

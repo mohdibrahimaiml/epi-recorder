@@ -249,7 +249,10 @@ def test_the_witness_knows_when_it_really_ran(tmp_path, world):
     signed, ends = pa.decided_at(answer), pa.parse_time(request["expires_at"])
 
     def with_witness(*ran, asked=None, who=registry):
-        heard = [{"type": pa.WITNESS_EXECUTED, "request_id": "r1", "received_at": time and time.isoformat()} for time in ran]
+        heard = [
+            {"type": pa.WITNESS_EXECUTED, "request_id": "r1", "executed_at": n, "received_at": time and time.isoformat()}
+            for n, time in enumerate(ran)
+        ]
         if asked:
             heard.append({"type": pa.WITNESS_REQUEST, "request_id": "r1", "received_at": asked.isoformat()})
         item = judge(record, who, witness_entries=heard)["requests"][1]

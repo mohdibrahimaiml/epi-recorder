@@ -16,9 +16,18 @@ All notable changes to EPI Recorder are documented here.
 
 - `epi export-summary --witness-log received.jsonl`: the page says "signed before the action" when
   your own witness log confirms it.
+- `epi verify --witness-log` understands files with people's decisions. An approvals server makes
+  such a file when somebody asks for it, so the witness never heard of the file, only of every
+  decision when it happened. The check now compares each of them: the question, the answer, the
+  values it ran with and the order. It says "heard of all 58 decisions when they happened", names
+  the ones it never heard of, and fails a file that says something else than the witness heard.
 
 ### Fixed
 
+- `epi verify` could show "Witness: WITNESSED" next to a file that was changed after sealing. It now
+  says that the witness is not counted, because the seal is broken. The result was FAIL before, too.
+- A report that was sent to the witness twice, because the network dropped, was read as an approval
+  used twice.
 - The viewer said "GAPS (1)" when a person had answered an approval request after the file was
   sealed, on files that `epi verify` passes. It now says OK, and names a request that still waits
   for a person as waiting.

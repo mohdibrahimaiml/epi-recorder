@@ -158,9 +158,12 @@ def test_the_witness_audit_reports_an_approval_used_twice() -> None:
         "executed_at": "2026-11-08T10:00:00+00:00",
         "received_at": "2026-11-08T10:00:01+00:00",
     }
-    result = analyze([entry, {**entry, "received_at": "2026-11-08T10:00:02+00:00"}])
+    again = {**entry, "executed_at": "2026-11-08T10:00:02+00:00", "received_at": "2026-11-08T10:00:03+00:00"}
+    result = analyze([entry, again])
     assert result["problems"]["approval_reuse"] == 1
     assert result["ok"] is False
+    # Sent again word for word, because the network dropped the first answer: one run, not two.
+    assert analyze([entry, {**entry, "received_at": "2026-11-08T10:05:00+00:00"}])["problems"]["approval_reuse"] == 0
 
 
 def test_a_signed_witness_document_uses_its_own_time_not_the_vendors(tmp_path: Path) -> None:

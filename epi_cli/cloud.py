@@ -1219,6 +1219,8 @@ _WITNESS_LABELS = {
     ),
     "different_version": "a different copy of this run was witnessed, not this exact file",
     "no_inbox": "no customer linked yet, so not witnessed",
+    "decision_in_witness": "witnessed when the decision was made",
+    "compared_when_opened": "compared with the witness when your customer opens the link",
 }
 
 

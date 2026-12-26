@@ -337,6 +337,20 @@ shows the same result as its own line whenever `--witness-log` was given —
   simply not what you were told about. Headline
   `✘ FAIL — NOT THE VERSION REPORTED TO YOU`, in every policy.
 
+A file with people's decisions is another case. An approvals server makes it when somebody asks for
+it, so the witness never heard of the file, only of every decision when it happened. The check then
+compares each decision with its reports: the question, the answer, the values it ran with, and the
+order.
+
+- `WITNESSED (heard of all 58 decisions when they happened)`.
+- `HEARD OF 57 OF 58 DECISIONS` — the detail names what was never reported. WARN, and FAIL under
+  `--policy strict`. Ask the company why.
+- `HEARD SOMETHING ELSE` (JSON status `MISMATCH`) — the witness heard another question, another
+  answer or other values, or that it ran before the answer. FAIL in every policy. The file alone
+  cannot show this: a company can have a person sign again on its own server.
+
+Planted tests and the signing of a permission are never reported, so they are not counted.
+
 A second `Sequence:` line shows where the file sits in the vendor's chain
 (`#57 of chain 3f2a…, log contiguous 1..412`). It is display-only: an old
 file says `not present`, and a gap in the log does not change the verdict —
