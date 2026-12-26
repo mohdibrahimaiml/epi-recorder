@@ -1,20 +1,20 @@
 {
- "example": "Made up: the company, the people, the requests and the times. Real: the files, the signatures and the checks.",
- "example_fingerprint": "b4db efcd 03c6 d609",
- "vendor": "Acme Prior Auth Demo",
- "link_label": "Example Health Plan, week of 14 December 2026",
+ "example": "Made up: the company, the people, the claims and the times. Real: the files, the signatures and the checks.",
+ "example_fingerprint": "8bbb 1290 f192 fa7d",
+ "vendor": "Acme Claims Demo",
+ "link_label": "Example Insurance, week of 14 December 2026",
  "expires_at": null,
  "agents": [
   {
    "id": "agt_example",
-   "name": "Example Health Plan",
+   "name": "Example Insurance",
    "status": "active"
   }
  ],
  "inboxes": [
   {
    "id": "inb_example",
-   "label": "Example Health Plan",
+   "label": "Example Insurance",
    "total_witnessed": 55,
    "records": 0,
    "decisions": 24
@@ -24,12 +24,12 @@
   {
    "id": "art_example_denial",
    "agent_id": "agt_example",
-   "claimed_sha256": "f2afa940e0b49a523acbe29662a8aca493688c3237b8a5a695dab7adeb33bc99",
-   "size_bytes": 503556,
-   "workflow_id": "1782a099-1093-4b73-92ff-2e11875eac4d",
-   "goal": "Send this denial: MRI of the lower back?",
-   "sealed_at": "2026-12-18T22:06:00.044086Z",
-   "key_fingerprint": "b4dbefcd03c6d609",
+   "claimed_sha256": "f0d29fa83a8b1a21f55f4f65ab480e21715b693c98ad46bf25a98cf196150aed",
+   "size_bytes": 503380,
+   "workflow_id": "905809ac-c820-4e7d-a4a2-87972dcfb935",
+   "goal": "Send this denial: Scratched phone?",
+   "sealed_at": "2026-12-18T22:06:00.032146Z",
+   "key_fingerprint": "8bbb1290f192fa7d",
    "signature_check": "valid",
    "witness_status": "decision_in_witness",
    "content_url": "/t/acme-demo/denial.epi"
@@ -37,12 +37,12 @@
   {
    "id": "art_example_changed",
    "agent_id": "agt_example",
-   "claimed_sha256": "4d257819a0eb5e9f0c75bd384c92d6b06851993b25d6d3592f5a6c5486a60f85",
-   "size_bytes": 503343,
-   "workflow_id": "d0a3e9fa-d0bd-4ede-b987-0cd59a87cc3f",
-   "goal": "Send this denial: Knee surgery?",
-   "sealed_at": "2026-12-18T22:06:21.134323Z",
-   "key_fingerprint": "b4dbefcd03c6d609",
+   "claimed_sha256": "ed22e27e0100ed1a72012463b1bee7e27126f0389dcaea5f0723c6a665f791c2",
+   "size_bytes": 503483,
+   "workflow_id": "e2412379-a98b-4245-bb11-36c6f77ff40e",
+   "goal": "Send this denial: Water damage in the kitchen?",
+   "sealed_at": "2026-12-18T22:06:21.111181Z",
+   "key_fingerprint": "8bbb1290f192fa7d",
    "signature_check": "valid",
    "witness_status": "decision_in_witness",
    "content_url": "/t/acme-demo/changed.epi"
@@ -50,12 +50,12 @@
   {
    "id": "art_example_refused",
    "agent_id": "agt_example",
-   "claimed_sha256": "17dd368dd266121cdc3fac01ca570be5b80298afbac6a6c134f882f6f979002b",
-   "size_bytes": 502300,
-   "workflow_id": "91efa90d-a912-40c6-8ef1-4cc6fd0dccef",
-   "goal": "Send this denial: Sleep study at home?",
-   "sealed_at": "2026-12-18T22:06:42.223320Z",
-   "key_fingerprint": "b4dbefcd03c6d609",
+   "claimed_sha256": "b2f1911618dd7dfcb0c035458de33b014541f278c520d1c9bb98b708d226653d",
+   "size_bytes": 502187,
+   "workflow_id": "906aac40-bc7e-415e-9b95-69b2b929a1f6",
+   "goal": "Send this denial: Stolen camera?",
+   "sealed_at": "2026-12-18T22:06:42.187308Z",
+   "key_fingerprint": "8bbb1290f192fa7d",
    "signature_check": "valid",
    "witness_status": "decision_in_witness",
    "content_url": "/t/acme-demo/refused.epi"
@@ -63,12 +63,12 @@
   {
    "id": "art_example_week",
    "agent_id": "agt_example",
-   "claimed_sha256": "22dea631ec7fa2de8ed5bdbd9568a6584c753335f38b6562bc8b08273997f2a3",
-   "size_bytes": 807468,
-   "workflow_id": "338c11fc-b42d-4f91-a18e-f9e309b5635b",
+   "claimed_sha256": "fe3cf84b08f5db97b914a7d7073c181767c593f5db2354151c97471f2ba8aa46",
+   "size_bytes": 806048,
+   "workflow_id": "e0e24cb1-814a-4f2c-870a-b651c46461f2",
    "goal": "26 decisions: 10 reviewed by people, 16 by the AI alone",
-   "sealed_at": "2026-12-18T22:07:03.321975Z",
-   "key_fingerprint": "b4dbefcd03c6d609",
+   "sealed_at": "2026-12-18T22:07:03.271181Z",
+   "key_fingerprint": "8bbb1290f192fa7d",
    "signature_check": "valid",
    "witness_status": "compared_when_opened",
    "content_url": "/t/acme-demo/week.epi"

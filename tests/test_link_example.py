@@ -96,7 +96,7 @@ def test_nothing_is_loaded_before_the_click(cloud, page) -> None:  # noqa: F811
 @pytest.mark.browser
 def test_the_browser_finds_the_same(cloud, page) -> None:  # noqa: F811
     _open(page, f"{cloud.base}/t/acme-demo/")
-    assert page.inner_text("#vendorTitle") == "Acme Prior Auth Demo shares 4 records with you"
+    assert page.inner_text("#vendorTitle") == "Acme Claims Demo shares 4 records with you"
     assert page.inner_text("#verdict") == "All 4 files check out. One thing is left for you"
     assert list(_checks(page).values()) == ["ok", "ok", "ok", "warn"]
     said = page.inner_text("#trustSummary")

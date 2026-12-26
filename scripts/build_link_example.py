@@ -29,7 +29,7 @@ DIFFERENT = (
         '      <section class="z-center trust-main rx">\n',
         '      <section class="z-center trust-main rx">\n'
         '        <p class="rx-example"><strong>Example.</strong> This is what your customer or auditor sees. The company, the people, '
-        "the requests and the times are made up, and the witness&rsquo;s lines were made for this page. The signatures are real, "
+        "the claims and the times are made up, and the witness&rsquo;s lines were made for this page. The signatures are real, "
         "and so is every check that runs here.</p>\n",
     ),
     (
