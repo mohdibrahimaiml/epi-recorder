@@ -558,6 +558,22 @@ def test_a_report_with_many_decisions_is_folded(cloud, page, made) -> None:
     assert "Nobody looked at this one. Tom Becker had signed on" in last.inner_text()
 
 
+def test_a_decision_in_two_files_counts_once(cloud, page, made) -> None:
+    """One can be in a file of its own and in the file of the month."""
+    month = made.file("month", *[one.record for one in made.decisions])
+    _open(page, cloud.share("sh_twice", *made.files, month, witness=told(*made.decisions)))
+    said = page.inner_text("#trustSummary")
+    assert page.inner_text("#verdict") == "All 4 files check out. One thing is left for you"
+    assert "Tom Becker decided 3 times: 1 approved, 1 approved with changes and 1 refused." in said
+    assert "EPI Labs heard of all 3 decisions when they happened" in said
+    # What is wrong in one of the files stays wrong, however often the others are right.
+    wrong = [dict(step) for step in made.decisions[0].record]
+    wrong[-1] = {**wrong[-1], "content": {**wrong[-1]["content"], "args_digest": "0" * 64}}
+    _open(page, cloud.share("sh_two_stories", *made.files, made.file("another story", wrong), witness=told(*made.decisions)))
+    assert "1 decision has a problem." in page.inner_text("#trustSummary")
+    assert page.inner_text("#verdict") == "Do not rely on 1 of these 4 files"
+
+
 def test_many_files_are_read_in_parts(cloud, page, made) -> None:
     url = cloud.share("sh_lots", *[made.files[1]] * 30, witness=told(made.decisions[1]))
     _open(page, url)

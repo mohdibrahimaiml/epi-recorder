@@ -37,9 +37,13 @@ def _apply(rules, path: str) -> str:
 
 def test_demo_beats_splat():
     rules = _rules()
+    assert _apply(rules, "/t/acme-demo") == "/t/acme-demo/"
     assert _apply(rules, "/t/acme-demo/") == "/t/acme-demo/"
-    assert _apply(rules, "/t/acme-demo/demo.js") == "/t/acme-demo/demo.js"
-    assert _apply(rules, "/t/acme-demo/demo-data.json") == "/t/acme-demo/demo-data.json"
+    served = [path.name for path in (REPO / "website" / "t" / "acme-demo").iterdir() if path.name != "index.html"]
+    assert len(served) == 6
+    for name in served:
+        assert (f"/t/acme-demo/{name}", f"/t/acme-demo/{name}") in rules, "an identity rule, like the others"
+        assert _apply(rules, f"/t/acme-demo/{name}") == f"/t/acme-demo/{name}"
     assert _apply(rules, "/t/app.js") == "/t/app.js"
 
 

@@ -1,17 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-example="/t/acme-demo/">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Acme Demo Corp — Evidence (DEMO) — EPI Cloud</title>
-  <meta name="description" content="DEMO trust page: witness counts, key history, and sealed sample files. Sample data, not a real customer.">
+  <title>Example of a shared link | EPI Cloud</title>
+  <meta name="description" content="What your customer or auditor sees when you send them a link from EPI Cloud: a made-up company, real signed files, real checks.">
+  <link rel="canonical" href="https://epilabs.org/t/acme-demo/">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta property="og:title" content="Acme Demo Corp — Evidence (DEMO)">
-  <meta property="og:description" content="DEMO trust page with sample witness counts and real sealed .epi files.">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/css/zenjin-epi.css?v=5">
-  <link rel="stylesheet" href="/css/zenjin-trust.css">
+  <link rel="stylesheet" href="/css/zenjin-trust.css?v=2">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -192,51 +191,88 @@
   <main id="main-content" style="padding-top:3.5rem">
     <div class="z-shell">
       <div class="z-gutter z-gutter--left" aria-hidden="true"></div>
-      <section class="z-center trust-main">
-        <div class="demo-banner">
-          <strong>Demo with sample data.</strong> Not a real customer. Counts on this page are illustrations.
-          Files below are real sealed <code class="k">.epi</code> files you can check yourself.
-        </div>
+      <section class="z-center trust-main rx">
+        <p class="rx-example"><strong>Example.</strong> This is what your customer or auditor sees. The company, the people, the requests and the times are made up, and the witness&rsquo;s lines were made for this page. The signatures are real, and so is every check that runs here.</p>
         <div class="z-eyebrow">
           <span class="z-eyebrow__dot" aria-hidden="true"></span>
-          <span>EPI Cloud · Trust page · DEMO</span>
+          <span id="linkLabel">EPI Cloud</span>
         </div>
-        <h1 class="z-h1" style="margin-top:1rem">Acme Demo Corp — evidence (DEMO)</h1>
-        <p class="z-body" style="margin-top:1.25rem;max-width:44rem">Loan-underwriting agent · witness-first evidence. Hashes of every run are witnessed; full records stay with the vendor. Real trust links look like <code class="k">/t/{slug}#k=…</code> (token in the fragment, never in <code class="k">?k=</code>).</p>
+        <h1 class="z-h1" id="vendorTitle" tabindex="-1" style="margin-top:1rem">A company shares its AI records with you</h1>
+        <p class="z-body rx-lede" id="lede">You will see what its AI wanted to do, who decided, and when. Your browser checks every file itself, so you do not have to take the company&rsquo;s word for it.</p>
 
-        <!-- Gate: data loads only after a human click. No tracking on page load. -->
-        <div id="gate" style="margin:2rem 0">
-          <div class="tier">
-            <h2>Acme Demo Corp (DEMO)</h2>
-            <div class="tdesc">3 sample files · DEMO witness counts · DEMO key history. Nothing loads until you click — scanners and previews create no view signal.</div>
-            <button type="button" class="btn btn-pri" id="gateBtn">Open evidence</button>
-            <span id="gateStatus" class="status-line" role="status" aria-live="polite"></span>
-            <span class="gate-small">DEMO page — no views, clicks, or verifications leave this browser.</span>
+        <!-- Gate: nothing loads until a person clicks, so scanners and link previews fetch nothing. -->
+        <div id="gate" class="rx-gate">
+          <button type="button" class="z-btn-primary" id="gateBtn">Open and check</button>
+          <p id="gateStatus" class="status-line" role="status" aria-live="polite"></p>
+          <ul class="rx-plain">
+            <li>Free for you. No account, nothing to install.</li>
+            <li>The files are checked on this device and are not sent anywhere.</li>
+            <li>On a real link, the company sees that it was opened and files were checked, not who did it. This example reports nothing.</li>
+          </ul>
+        </div>
+
+        <div id="trustContent" hidden>
+          <section class="rx-verdict" id="summaryBox" aria-labelledby="verdict">
+            <h2 id="verdict" role="status" aria-live="polite"></h2>
+            <p id="verdictSub"></p>
+            <div id="trustSummary" class="rx-checks"></div>
+          </section>
+
+          <h2 id="recordsTitle">The records</h2>
+          <div id="trustFiles"></div>
+
+          <section class="rx-screen">
+          <h2>Keep it</h2>
+          <div class="rx-two">
+            <div class="tier">
+              <h3>Everything in one file</h3>
+              <p class="tdesc">All files of this link, what the witness heard, and a page that says how to check them without us and what to expect.</p>
+              <button type="button" class="btn btn-pri" id="packBtn">Download everything</button>
+              <span id="packStatus" class="status-line" role="status" aria-live="polite"></span>
+            </div>
+            <div class="tier">
+              <h3>This page for your own file</h3>
+              <p class="tdesc">What was checked, the result and the time, on paper or as a PDF.</p>
+              <button type="button" class="btn btn-sec" id="printBtn">Print or save as PDF</button>
+            </div>
           </div>
-        </div>
+          </section>
 
-        <div id="demoContent" style="display:none">
-          <h2>Witnessed runs (DEMO counts)</h2>
-          <section class="stats"><div class="stats-in" id="demoStats"></div></section>
+          <h2>Check it without us</h2>
+          <div id="verifyYourself">
+            <p>You do not have to trust this website either. The free checker works offline:</p>
+            <div class="term" id="verifyCmd">pip install epi-recorder
+epi verify FILE.epi --policy strict --offline</div>
+          </div>
 
-          <h2>Key history (DEMO)</h2>
-          <div id="demoKeys"></div>
+          <h2>What this page cannot tell you</h2>
+          <ul class="rx-plain">
+            <li><strong>Whether a decision was right.</strong> You see who decided what, when, and on which facts.</li>
+            <li><strong>What nobody recorded.</strong> No record can show what is missing. Compare with your own list of cases, and with how many the witness heard of.</li>
+            <li><strong>Whether the key is really theirs.</strong> Only your call to them can.</li>
+          </ul>
 
-          <h2>Daily checkpoint (DEMO)</h2>
-          <div id="demoCheckpoint"></div>
+          <details class="terms"><summary>Words on this page</summary><dl>
+            <dt>Signed</dt><dd>The file carries a signature over everything in it. Change one letter and it no longer fits.</dd>
+            <dt>Fingerprint</dt><dd>A short code for a key, such as <code class="k">ff09 77d2 7a60 6699</code>. Two keys never share one, so reading it out over the phone is enough to know whose key it is.</dd>
+            <dt>Outside witness</dt><dd>EPI Labs, not the company. When something happens, the witness gets a code for it, never the content, and writes down the time by its own clock. The company cannot change that afterwards.</dd>
+            <dt>Permission</dt><dd>What people signed beforehand that the AI may do alone, up to which limit and until when.</dd>
+            <dt>Planted test</dt><dd>A case with a mistake put there on purpose, mixed in with the real ones, to see whether the people who approve really look.</dd>
+          </dl></details>
 
-          <h2>Files — Verify in my browser (DEMO files, real seals)</h2>
-          <p style="font-size:.9rem">Each file is fetched from this site and hashed in your tab. The recomputed SHA-256 must equal <code class="k">claimed_sha256</code> or the file shows red. Amber identity (not pinned) is correct for a demo key.</p>
-          <div class="plans" id="demoFiles" style="margin:1.25rem 0 2.5rem"></div>
-
-          <h2>Verify yourself (offline, open tools)</h2>
-          <div class="term">epi verify FILE --policy strict --witness-log received.jsonl --offline</div>
-          <p style="font-size:.86rem">Sealing key fingerprint for out-of-band confirmation: <code class="k">7004 fce0 a4a9 2327</code> (DEMO key from the sample files above).</p>
-          <p style="font-size:.86rem">Public key: <code class="k">92dc7b40403f6383527773b35eb9305ddf01306889ad4e9987a098e6304bead0</code></p>
+          <section class="rx-screen">
+          <h2>Got a file another way?</h2>
+          <p>Check it here. It stays on this device.</p>
+          <div class="drop" id="dropZoneEl" role="button" tabindex="0" aria-label="Choose an .epi file to check">
+            <h3>Drop an .epi file here</h3>
+            <p>or click to choose one</p>
+          </div>
+          <input type="file" id="fileInput" accept=".epi,.zip" hidden>
+          <div id="dropResult" role="status" aria-live="polite"></div>
+          </section>
 
           <div class="section-divider"></div>
-          <p style="font-size:.9rem">Reviewing an AI vendor? Ask them for an EPI trust link. (Free for reviewers, always.) — <a href="/plans#contact" style="color:var(--acc-envelope)">Talk to EPI Labs</a></p>
-          <p style="font-size:.8rem;color:var(--text-muted)">DEMO footer — this page is a sales sample at <code class="k">/t/acme-demo</code>. Real pages carry per-customer witness data.</p>
+          <p class="rx-end">Do you want to send a link like this one? <a href="/cloud">See how EPI Cloud works</a></p>
         </div>
       </section>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
@@ -355,7 +391,8 @@
   <script src="/js/jszip.min.js"></script>
   <script src="/js/epi-manifest-preimage.js?v=38"></script>
   <script src="/js/epi-verify-core.js?v=40"></script>
-  <script src="/t/acme-demo/demo.js?v=2"></script>
+  <script src="/js/decisions.js?v=2"></script>
+  <script src="/t/app.js?v=4"></script>
   <script src="/js/auth-ui.js?v=5"></script>
   <script src="/js/zenjin-epi.js?v=5"></script>
 </body>

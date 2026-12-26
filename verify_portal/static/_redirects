@@ -46,11 +46,15 @@
 /enterprise/index.html /plans 301
 /enterprise.html /plans 301
 #
-# DEMO trust page: static /t/acme-demo. Identity rules so
-# the /t/* splat below cannot steal demo.js / demo-data.json.
+# The example of a shared link: the same page with files of a made-up company
+# next to it. Identity rules so the /t/* splat below cannot steal them.
 /t/acme-demo /t/acme-demo/ 301
-/t/acme-demo/demo.js /t/acme-demo/demo.js 200
-/t/acme-demo/demo-data.json /t/acme-demo/demo-data.json 200
+/t/acme-demo/trust.json /t/acme-demo/trust.json 200
+/t/acme-demo/witness.json /t/acme-demo/witness.json 200
+/t/acme-demo/denial.epi /t/acme-demo/denial.epi 200
+/t/acme-demo/changed.epi /t/acme-demo/changed.epi 200
+/t/acme-demo/refused.epi /t/acme-demo/refused.epi 200
+/t/acme-demo/week.epi /t/acme-demo/week.epi 200
 /t/acme-demo/* /t/acme-demo/:splat 200
 #
 # Trust pages (M2): pretty /t/{slug} links render one static shell

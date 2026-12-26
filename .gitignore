@@ -113,6 +113,10 @@ installer/windows/Output/
 # Sample prior authorization record (invented; demo keys only)
 !website/assets/demo/prior-auth/prior-auth-record.epi
 !site/assets/demo/prior-auth/prior-auth-record.epi
+!website/t/acme-demo/*.epi
+!site/t/acme-demo/*.epi
+!epi-official/t/acme-demo/*.epi
+!verify_portal/static/t/acme-demo/*.epi
 !examples/*.epi
 !tests/fixtures/legacy_u2028_4127.epi
 # The published "Break the seal" challenge artifact (public keys only, no private

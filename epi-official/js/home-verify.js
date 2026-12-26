@@ -847,7 +847,7 @@ async function processFile(f){
     else if(report.facts.signature_valid===false){report.trust_level='NONE';report.trust_message='Signature invalid — artifact may be tampered'}
     else{report.trust_level='NONE';report.trust_message='Verification incomplete in browser — not verified, use epi verify --policy strict offline for claim audit'}
 
-    try{report.witness=await witnessForFile(manifest,manifestHashForWitness,u8,report.facts.integrity_ok);}catch(e){report.witness={status:'NOT CHECKED'}}
+    try{report.witness=await witnessForFile(manifest,manifestHashForWitness,u8,report.facts.integrity_ok,(report.story||{}).decisions);}catch(e){report.witness={status:'NOT CHECKED'}}
 
     // A changed display layer is a changed file. The inner ZIP may still hash
     // and its manifest signature may still verify, but the artifact as a whole
@@ -876,6 +876,8 @@ async function processFile(f){
 var wz=document.getElementById('witnessZoneEl'),wi=document.getElementById('witnessInput'),ws=document.getElementById('witnessStatus');
 var witnessLog=null,lastFile=null;
 
+function aboutADecision(report){return String(report.type||'').indexOf('epi.approval_')===0}
+
 function parseWitnessLog(text){
   var reports=[],signed=false;
   var trimmed=String(text||'').trim();
@@ -895,7 +897,7 @@ function parseWitnessLog(text){
       reports.push(inner);
       return;
     }
-    if(item.workflow_id)reports.push(item);
+    if(item.workflow_id||aboutADecision(item))reports.push(item);
   });
   return{reports:reports,signed:signed,error:reports.length?'':'no witness reports in that file'};
 }
@@ -926,7 +928,27 @@ async function witnessContentDigest(manifest){
   }catch(e){return null}
 }
 
-function witnessVerdict(manifest,manifestHash,fileSha,contentDigest,log,integrityOk){
+// A file with people's decisions is made when somebody asks for it. No witness ever heard of the
+// file, only of every decision when it happened. Same rules as epi verify --witness-log.
+function witnessOfDecisions(decisions,log,integrityOk){
+  var ids=(decisions||[]).map(function(d){return d.id});
+  var about=(log.reports||[]).filter(function(r){return aboutADecision(r)&&ids.indexOf(r.request_id)>=0});
+  if(!about.length)return null;
+  if(integrityOk===false)return{status:'NOT CHECKED'};
+  var told=decisions.map(function(d){var h=epiDecisions.heard(d,about);return{state:h.state,line:'"'+d.question+'": '+h.why}});
+  told=told.filter(function(h){return h.state});
+  function lines(state){
+    var some=told.filter(function(h){return h.state===state}).map(function(h){return h.line});
+    return some.slice(0,3).join('; ')+(some.length>3?'; and '+(some.length-3)+' more':'');
+  }
+  var count={heard:told.filter(function(h){return h.state==='same'}).length,of:told.length};
+  if(lines('different'))return{status:'MISMATCH',decisions:count,detail:lines('different')};
+  if(lines('missing'))return{status:'NOT IN WITNESS LOG',decisions:count,detail:lines('missing')};
+  return{status:'WITNESSED',decisions:count,
+    detail:'your own log (unsigned) heard of every decision in this file when it happened, and of the same one'};
+}
+
+function witnessVerdict(manifest,manifestHash,fileSha,contentDigest,log,integrityOk,decisions){
   var goal=String((manifest&&manifest.goal)||'').trim();
   var wf=String((manifest&&manifest.workflow_id)||'');
   var sameId=[],sameCase=[];
@@ -979,6 +1001,8 @@ function witnessVerdict(manifest,manifestHash,fileSha,contentDigest,log,integrit
     return{status:'MISMATCH',reports:sameId.length,received_at:latest(sameId),
       detail:'a different version of this case was reported to you ('+sameId.length+' report(s), latest '+(latest(sameId)||'unknown time')+'); this copy was never reported'};
   }
+  var decided=witnessOfDecisions(decisions,log,integrityOk);
+  if(decided)return decided;
   if(sameCase.length){
     return{status:'MISMATCH',reports:sameCase.length,received_at:latest(sameCase),
       detail:'a different version of "'+goal+'" was reported to you ('+sameCase.length+' report(s), latest '+(latest(sameCase)||'unknown time')+'); this copy was never reported'};
@@ -1014,12 +1038,12 @@ async function loadWitnessFile(f){
   }
 }
 
-async function witnessForFile(manifest,manifestHash,u8,integrityOk){
+async function witnessForFile(manifest,manifestHash,u8,integrityOk,decisions){
   if(!witnessLog)return{status:'NOT CHECKED'};
   var fileSha=null,contentDigest=null;
   try{fileSha=await sha256(u8)}catch(e){}
   contentDigest=await witnessContentDigest(manifest);
-  return witnessVerdict(manifest,manifestHash,fileSha,contentDigest,witnessLog,integrityOk);
+  return witnessVerdict(manifest,manifestHash,fileSha,contentDigest,witnessLog,integrityOk,decisions);
 }
 
 function setDropSealState(type){
@@ -1190,7 +1214,8 @@ function witnessLineHTML(report){
   if(!w.status||w.status==='NOT CHECKED')return'';
   var colors={WITNESSED:'var(--verified)',MISMATCH:'var(--tamper)','NOT IN WITNESS LOG':'var(--warn)','NOT CONFIRMED':'var(--warn)'};
   var color=colors[w.status]||'var(--ink-dim)';
-  var label=w.status==='WITNESSED'?'Witness: matches your log':('Witness: '+w.status);
+  var label=w.status==='WITNESSED'?'Witness: matches your log':('Witness: '+w.status),n=w.decisions;
+  if(n)label=w.status==='MISMATCH'?'Witness: heard something else':'Witness: heard of '+n.heard+' of '+n.of+(n.of===1?' decision':' decisions');
   var when=w.received_at?(' <span style="color:var(--ink-dim)">(reported '+esc(String(w.received_at).slice(0,19).replace('T',' '))+' UTC)</span>'):'';
   return '<div style="margin-top:0.45rem;font-size:0.72rem;color:'+color+'"><strong>'+esc(label)+'</strong>'+when+'<br><span style="color:var(--ink-dim)">'+esc(w.detail||'')+'</span></div>';
 }
@@ -1200,6 +1225,8 @@ function plainHeadline(report){
   // The witness log is the only thing that can call a re-sealed forgery out,
   // so its verdict leads when the seal itself is intact.
   var sealOk=f.integrity_ok===true&&f.signature_valid!==false;
+  if(sealOk&&w.decisions&&w.status==='MISMATCH')return'The witness heard something else than this file says. Don\'t rely on it.';
+  if(sealOk&&w.decisions&&w.status==='NOT IN WITNESS LOG')return'Your witness did not hear of everything in this file when it happened. Ask the company why.';
   if(sealOk&&w.status==='MISMATCH')return'This is not the version your witness recorded. Don\'t rely on it.';
   if(sealOk&&w.status==='NOT CONFIRMED')return'Your witness log carries signed receipts - pin the witness key to check them (epi verify --witness-pubkey).';
   if(sealOk&&w.status==='NOT IN WITNESS LOG')return'This file is not in your witness log - it was never reported to you.';
@@ -1273,6 +1300,8 @@ if(typeof window!=='undefined'){
   window.epiVerifyDroppedFile=processFile;
   window.epiLoadWitnessLog=loadWitnessFile;
   window.epiWitnessVerdict=witnessVerdict;
+  window.epiParseWitnessLog=parseWitnessLog;
+  window.epiWitnessLine=witnessLineHTML;
   window.epiWitnessContentDigest=witnessContentDigest;
   window.epiIsPreJcsSpec=typeof globalThis.epiIsPreJcsSpec==='function'?globalThis.epiIsPreJcsSpec:undefined;
   // Read-only label helpers. The browser tests use these to assert the exact

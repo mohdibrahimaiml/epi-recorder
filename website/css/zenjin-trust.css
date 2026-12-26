@@ -305,6 +305,18 @@ code.k {
 .rx .z-eyebrow__dot { background: var(--acc-witness); box-shadow: none; }
 .rx .term { margin-top: 0.875rem; word-break: normal; overflow-wrap: anywhere; }
 .rx .drop { margin-top: 0.875rem; }
+/* The example says what is made up, on screen and on paper, before and after it is opened. */
+.trust-main .rx-example {
+  border-left: 3px solid var(--acc-witness);
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+  margin-bottom: 2rem;
+  font-size: 0.9rem;
+}
+.rx-example strong { color: var(--foreground); }
+.rx-one { white-space: nowrap; }
+.rx-more { margin-top: 1rem; }
+
 .rx-lede { margin-top: 1.25rem; max-width: 42rem; }
 .rx-gate { margin: 2rem 0; }
 .rx-plain { margin: 1.25rem 0 0; padding: 0; list-style: none; max-width: 46rem; }
@@ -430,6 +442,7 @@ code.k {
 
 @media print {
   .trust-main { padding: 0; }
-  .rx-gate, .rx-do, .rx-link, .drop, #more, #printBtn, #packBtn, .rx-check .btn, .rx-end, .section-divider { display: none; }
-  .rx-card, .rx-check { break-inside: avoid; }
+  .rx-screen, .terms, .rx-gate, .rx-do, .rx-link, #more, .rx-check .btn, .rx-end, .section-divider { display: none; }
+  .rx-card, .rx-check, .rx-list > details { break-inside: avoid; }
+  .trust-main h2, .rx-card > header { break-after: avoid; }
 }

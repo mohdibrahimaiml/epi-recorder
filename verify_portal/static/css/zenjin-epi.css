@@ -17,6 +17,7 @@
   --surface-hover: rgba(255, 255, 255, 0.055);
   --nav-bg: rgba(0, 0, 0, 0.82);
   --panel: #08080a;
+  --scrim: rgba(0, 0, 0, 0.6);
   --bar: 3.5rem;                           /* height of the header, 4rem from 64rem on */
 
   /* Typography Colors (WCAG AA >= 4.5:1 calibrated on #000 & #070708) */
@@ -96,6 +97,7 @@ html[data-theme="light"] {
   --surface-hover: rgba(0, 0, 0, 0.045);
   --nav-bg: rgba(250, 250, 250, 0.85);
   --panel: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.25);
 
   --foreground: #09090b;
   --text-primary: #18181b;
@@ -542,7 +544,7 @@ details[open] > summary > .z-nav__chevron {
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
-  transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out), visibility 0.16s;
+  transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out), visibility 0s 0.16s;
 }
 
 .z-nav__group[data-open] > .z-mega,
@@ -550,6 +552,7 @@ details[open] > summary > .z-nav__chevron {
   opacity: 1;
   visibility: visible;
   transform: none;
+  transition-delay: 0s; /* visible at once, so that the keyboard can go in */
 }
 
 /* While a menu is open the bar is as solid as the menu, and the page steps back. */
@@ -564,7 +567,7 @@ details[open] > summary > .z-nav__chevron {
   left: 0;
   right: 0;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: var(--scrim);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s var(--ease-out);
@@ -698,8 +701,13 @@ details[open] > summary > .z-nav__chevron {
 }
 
 .z-mega__strip a {
+  margin-right: 1rem;
   font-weight: 500;
   color: var(--text-secondary);
+}
+
+.z-mega__strip a:last-child {
+  margin-right: 0;
 }
 
 .z-mega__strip a:hover {
@@ -780,7 +788,7 @@ details[open] > summary > .z-nav__chevron {
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
-  transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out), visibility 0.16s;
+  transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out), visibility 0s 0.16s;
 }
 
 .z-drop :is(a, button) {
@@ -876,6 +884,11 @@ html[data-theme="light"] .z-theme-btn svg:first-child {
 
 html.z-menu-open {
   overflow: hidden;
+}
+
+/* The same buttons stand at the end of the open menu. */
+html.z-menu-open :is(.z-nav__cta, .z-nav__me) {
+  visibility: hidden;
 }
 
 .z-mobile-menu__list {

@@ -324,15 +324,31 @@
     return d.answers.length ? 'approved' : d.allowed ? 'alone' : 'unanswered';
   }
 
-  function peopleRow(done) {
-    var all = [], people = {}, n = {}, wrong = 0;
-    done.forEach(function (f) { all = all.concat(f.found.decisions); });
-    all.forEach(function (d) {
-      n[outcome(d)] = (n[outcome(d)] || 0) + 1;
-      if (d.problem || d.answers.some(function (a) { return a.problem; })) wrong += 1;
-      if (witnessed(d)) d.answers.forEach(function (a) { people[a.who] = true; });
+  /**
+   * Every decision once: one can be in a file of its own and in the file of the month. What is wrong
+   * in either file stays wrong.
+   */
+  function decisionsIn(done) {
+    var all = new Map();
+    done.forEach(function (f) {
+      f.found.decisions.forEach(function (d, n) {
+        var key = JSON.stringify([d.id, d.digest]), one = all.get(key), h = f.heard && f.heard[n];
+        if (!one) all.set(key, one = { d: d, wrong: false, states: [] });
+        one.wrong = one.wrong || Boolean(d.problem) || d.answers.some(function (a) { return a.problem; });
+        if (h && h.state) one.states.push(h.state);
+      });
     });
-    var who = Object.keys(people), byPeople = (n.approved || 0) + (n.changed || 0) + (n.refused || 0);
+    return Array.from(all.values());
+  }
+
+  function peopleRow(done) {
+    var all = decisionsIn(done), people = new Set(), n = {}, wrong = 0;
+    all.forEach(function (one) {
+      n[outcome(one.d)] = (n[outcome(one.d)] || 0) + 1;
+      if (one.wrong) wrong += 1;
+      if (witnessed(one.d)) one.d.answers.forEach(function (a) { people.add(a.who); });
+    });
+    var who = Array.from(people), byPeople = (n.approved || 0) + (n.changed || 0) + (n.refused || 0);
     var kinds = [[n.approved, 'approved'], [n.changed, 'approved with changes'], [n.refused, 'refused']]
       .filter(function (k) { return k[0]; }).map(function (k) { return k[0] + ' ' + k[1]; });
     var more = [];
@@ -352,9 +368,15 @@
     if (!done.length || witness === null) return row('wait', 'An outside witness', p('Asking what EPI Labs heard when it happened…'));
     if (witness.failed) return row('warn', 'The witness could not be asked', p('EPI Labs did not answer just now. This says nothing about the files.') + '<button type="button" class="btn btn-sec" data-do="ask-again">Ask again</button>');
     var states = [], decisions = 0, plain = 0;
+    decisionsIn(done).forEach(function (one) {
+      if (witnessed(one.d)) decisions += 1;
+      // The worst that was found about it, in whichever file.
+      if (one.states.length) states.push(['different', 'missing', 'same'].find(function (s) { return one.states.indexOf(s) >= 0; }));
+    });
     done.forEach(function (f) {
+      if (f.found.decisions.length) return;
+      plain += 1;
       (f.heard || []).forEach(function (h) { if (h.state) states.push(h.state); });
-      if (f.found.decisions.length) decisions += f.found.decisions.filter(witnessed).length; else plain += 1;
     });
     if (!states.length) return row('info', 'An outside witness', p('Nothing here is of the kind that the witness hears about.'));
     var thing = !plain ? 'decision' : !decisions ? 'record' : 'item';
@@ -387,7 +409,8 @@
           : reg && !yes ? '<span class="rx-small">They registered this key with EPI on ' + esc(day(reg.valid_from)) + '. That alone does not show that it is theirs.</span>' : '') +
         '</div>';
     }).join('');
-    var where = !open.length ? '' : '<p class="rx-small">They find it in EPI Approvals under People, or with <code class="k">epi keys list</code>. If theirs is different, do not rely on these files.</p>';
+    var where = !open.length ? '' : '<p class="rx-small">They find it in EPI Approvals under People, or with <code class="k">epi keys list</code>. If theirs is different, do not rely on these files.</p>' +
+      (EXAMPLE ? '<p class="rx-small">In this example nobody answers the phone. They would read out: <span class="rx-one">' + esc(doc.example_fingerprint) + '</span></p>' : '');
     return row(open.length ? 'warn' : 'ok', open.length ? 'Left for you: is the key really theirs?' : 'You confirmed that the key is theirs', intro + change + list + where);
   }
 
@@ -474,8 +497,8 @@
     var d = f.found.decisions[n], h = heardOf(f, n), kind = outcome(d), both = hasWitness() && witnessed(d) && !(witness && witness.failed);
     var facts = valuesHtml(d) +
       (d.says ? '<p class="rx-small">The AI’s proposal: ' + esc(d.says) + '</p>' : '') +
-      (d.because.length ? '<p class="rx-small">' + (d.because.length === 1 ? 'The AI’s reason: ' : 'The AI’s reasons: ') + esc(d.because.join('; ')) + '</p>' : '') +
-      (d.permission ? '<ul class="rx-plain">' + d.permission.map(function (l) { return '<li>' + esc(sentence(l)) + '</li>'; }).join('') + '</ul>' : '') +
+      (d.because.length ? '<p class="rx-small">' + (d.permission ? 'What the numbers said: ' : d.because.length === 1 ? 'The AI’s reason: ' : 'The AI’s reasons: ') + esc(d.because.join('; ')) + '</p>' : '') +
+      (d.permission ? '<ul class="rx-plain">' + d.permission.map(function (l, i) { return '<li>' + esc(i ? sentence(l) : l) + '</li>'; }).join('') + '</ul>' : '') +
       (d.alone ? '<p>Nobody looked at this one. ' + esc(d.alone) + ' had signed on ' + esc(day(d.allowed.from)) + ' that the AI may do this alone, inside written limits.</p>' : '') +
       (d.test ? '<p class="rx-small">The right answer was known beforehand. Nothing ran.</p>' : '') +
       (d.needed > 1 ? '<p class="rx-small">' + esc(d.needed + ' people had to approve this one.') + '</p>' : '') +
@@ -508,7 +531,7 @@
     return '<div class="rx-list">' + all.slice(0, first).map(function (d, n) {
       var h = heardOf(f, n), wrong = d.problem || d.answers.some(function (a) { return a.problem; }) || h.state === 'different' ? 'bad' : h.state === 'missing' ? 'warn' : 'ok';
       return '<details id="' + id + '-d' + n + '"><summary>' + mark(wrong) + '<span>' + esc(d.question) + '</span>' + chip(d) + '<span class="rx-small">' + esc(day(d.asked)) + '</span></summary>' + decisionHtml(f, n) + '</details>';
-    }).join('') + '</div>' + (all.length > first ? '<p><button type="button" class="btn btn-sec" data-do="all" data-file="' + esc(id) + '">Show all ' + all.length + ' decisions</button></p>' : '');
+    }).join('') + '</div>' + (all.length > first ? '<p class="rx-more"><button type="button" class="btn btn-sec" data-do="all" data-file="' + esc(id) + '">Show the other ' + (all.length - first) + '</button></p>' : '');
   }
 
   function titleOf(f) { return (f.found && f.found.manifest.goal) || f.art.goal || 'Record ' + String(f.art.claimed_sha256 || '').slice(0, 8); }
@@ -703,6 +726,7 @@
       say('   Call ' + doc.vendor + ' on a number you already know, NOT one from this',
         '   folder or from the message it came with. Ask for their fingerprint.', '   It must be:', '');
       keys.forEach(function (k) { say('     ' + groupFp(k.fp) + '   (' + plural(k.files, 'file', 'files') + ')'); });
+      if (EXAMPLE) say('', '   This is an example, so there is nobody to call. They would say:', '   ' + doc.example_fingerprint);
       say('', '   If it is the same, tell the checker:', '');
       keys.forEach(function (k, n) {
         say(k.people ? '     epi approvers add "' + k.first + '" --fingerprint "<what they read to you>"'
@@ -836,6 +860,14 @@
   });
   $('packBtn').addEventListener('click', downloadPack);
   $('printBtn').addEventListener('click', function () { window.print(); });
+  // On paper nobody can ask for the rest of a long list, and the fingerprint ties the paper to the file.
+  var unfolded = [];
+  window.addEventListener('beforeprint', function () {
+    files.forEach(function (f, n) { if (f.step === 'done' && f.found.decisions.length > LIST_FIRST && !f.all) { f.all = true; paintFile(n); } });
+    unfolded = Array.from(document.querySelectorAll('.rx-numbers:not([open])'));
+    unfolded.forEach(function (d) { d.open = true; });
+  });
+  window.addEventListener('afterprint', function () { unfolded.forEach(function (d) { d.open = false; }); });
 
   var zone = $('dropZoneEl'), input = $('fileInput');
   zone.addEventListener('click', function () { input.click(); });
