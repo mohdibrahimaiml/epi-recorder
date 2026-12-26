@@ -1,9 +1,24 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.13.1. Old files still verify — this page says what
+**Product version:** 4.13.2. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.13.2
+
+A security release. Files that EPI wrote verify as with 4.13.1.
+
+- **Update if you check files from other people.** Up to 4.13.1, a page or a text could be put
+  around the signed parts of a file, and `epi verify` still called the file unchanged. What was
+  signed was never affected: a changed step, decision or approval failed before, too. Now every
+  byte of a file must belong to something signed, or to plain bookkeeping that agrees with it.
+- **After the seal only these names may be added:** `review.json`, `review_index.json`,
+  `reviews/*.json`, `review_timestamps/*.json`, and the two files of a public log's receipt in
+  `artifacts/scitt/`. Any other name fails.
+- **The exported record and the viewer have the design of the website.** `epi export-summary`
+  writes one page a person outside the team can read, and `epi view` uses the same look and
+  plain section names. Both still load nothing from the network.
 
 ## Upgrading to 4.13.1
 

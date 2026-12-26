@@ -1,5 +1,12 @@
 # Releasing epi-recorder
 
+**4.13.2 status (26 Dec 2026): prepared, publish pending.** Security release:
+bytes that belong to nothing signed no longer pass inside a signed file, and the
+exported record and viewer have the design of the website. **Affected: 4.13.1
+and older**, tried on eight versions from 3.0.0 on. Tag `v4.13.2` on the release
+commit will create the GitHub Release and publish `epi-recorder` and
+`epi-recorder-mcp` through Trusted Publishing.
+
 **4.13.1 status (25 Dec 2026): published.** Security release: a
 field or a viewer that nobody signed no longer passes inside a signed file (#491),
 and the key "EPI Labs Official" is revoked (#489). **Affected: 4.0.2 to 4.13.0**,
