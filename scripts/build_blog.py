@@ -253,7 +253,7 @@ def _header() -> str:
 def _footer() -> str:
     shell = _shell()
     start = shell.index('  <div class="z-shell" style="margin-top:auto">')
-    end = shell.index('\n\n  <script src="/js/auth-ui.js">')
+    end = shell.index('\n\n  <script src="/js/auth-ui.js')
     return shell[start:end]
 
 

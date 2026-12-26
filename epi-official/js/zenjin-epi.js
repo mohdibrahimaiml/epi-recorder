@@ -1,6 +1,6 @@
 /**
  * EPI LABS — ZENJIN-GRADE TELEMETRY & CHOREOGRAPHY ENGINE (zenjin-epi.js)
- * - 160ms hover-intent popover mega-menu + Escape key handler
+ * - The header: three menus (mouse, touch and keyboard) and the menu on a phone
  * - IntersectionObserver scroll-reveal (.z-reveal / .z-reveal--media)
  * - Launch film walkthrough video controller (matches Zenjin launch film)
  * - 6 deterministic multi-beat SVG telemetry state machines
@@ -34,7 +34,8 @@
       var isDark = t === "dark";
       btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
       btn.setAttribute("title", isDark ? "Switch to light mode" : "Switch to dark mode");
-      btn.innerHTML = isDark ? "&#9788;" : "&#9790;";
+      var name = btn.querySelector("[data-theme-name]");
+      if (name) name.textContent = isDark ? "Light mode" : "Dark mode";
     });
   }
 
@@ -51,69 +52,81 @@
     applyTheme(next);
   });
 
-  /* ── 2. Navbar Hover-Intent Mega-Menu (160ms grace timer) & Mobile Menu ── */
+  /* ── 2. The header: its menus, and the menu on a phone ──────────────── */
   function initNavbar() {
-    var wrap = document.querySelector(".z-nav__dropdown-wrap");
-    var trigger = wrap ? wrap.querySelector("[data-dropdown-trigger]") : null;
-    var closeTimer = null;
+    var header = document.getElementById("site-navbar");
+    if (!header) return;
+    var groups = header.querySelectorAll(".z-nav__group");
+    var open = null; // the group whose menu is open
+    var timer = 0;
+    var hoveredAt = 0;
 
-    function clearTimer() {
-      if (closeTimer) {
-        clearTimeout(closeTimer);
-        closeTimer = null;
-      }
-    }
-
-    function setOpen(open) {
-      if (!wrap || !trigger) return;
-      wrap.setAttribute("data-open", open ? "true" : "false");
-      trigger.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-
-    if (wrap && trigger) {
-      wrap.addEventListener("mouseenter", function () {
-        clearTimer();
-        setOpen(true);
-      });
-      wrap.addEventListener("mouseleave", function () {
-        clearTimer();
-        closeTimer = setTimeout(function () {
-          setOpen(false);
-        }, 160);
-      });
-      trigger.addEventListener("click", function (e) {
-        if (window.innerWidth < 1024) {
-          e.preventDefault();
-          var isOpen = wrap.getAttribute("data-open") === "true";
-          setOpen(!isOpen);
-        }
+    function show(group) {
+      clearTimeout(timer);
+      open = group;
+      groups.forEach(function (g) {
+        g.toggleAttribute("data-open", g === group);
+        g.querySelector("button").setAttribute("aria-expanded", String(g === group));
       });
     }
+
+    groups.forEach(function (group) {
+      var button = group.querySelector("button");
+      // A mouse opens a menu after a moment, so that passing over the bar opens nothing.
+      group.addEventListener("pointerenter", function (e) {
+        if (e.pointerType !== "mouse") return;
+        clearTimeout(timer);
+        if (open !== group) timer = setTimeout(function () { show(group); hoveredAt = Date.now(); }, 110);
+      });
+      group.addEventListener("pointerleave", function (e) {
+        if (e.pointerType !== "mouse") return;
+        clearTimeout(timer);
+        timer = setTimeout(function () { show(null); }, 200);
+      });
+      button.addEventListener("click", function () {
+        // The click of somebody who aims at a menu that has just opened under the mouse keeps it open.
+        show(open === group && Date.now() - hoveredAt > 500 ? null : group);
+      });
+      button.addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowDown") return;
+        e.preventDefault();
+        show(group);
+        group.querySelector("a").focus();
+      });
+      group.addEventListener("focusout", function (e) {
+        if (open === group && e.relatedTarget && !group.contains(e.relatedTarget)) show(null);
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (open && !open.contains(e.target)) show(null);
+    });
 
     var burger = document.getElementById("burger");
-    var mmenu = document.getElementById("mmenu");
-    if (burger && mmenu) {
-      burger.addEventListener("click", function () {
-        var open = !mmenu.classList.contains("open");
-        if (open) { mmenu.classList.add("open"); } else { mmenu.classList.remove("open"); }
-        burger.setAttribute("aria-expanded", open ? "true" : "false");
-      });
-      mmenu.querySelectorAll("a").forEach(function (a) {
-        a.addEventListener("click", function () {
-          mmenu.classList.remove("open");
-          burger.setAttribute("aria-expanded", "false");
-        });
-      });
+    var menu = document.getElementById("mmenu");
+    function phone(on) {
+      menu.classList[on ? "add" : "remove"]("open");
+      document.documentElement.classList[on ? "add" : "remove"]("z-menu-open");
+      burger.setAttribute("aria-expanded", String(on));
+      // What is behind the menu cannot be reached with the keyboard or a screen reader.
+      for (var el = menu.nextElementSibling; el; el = el.nextElementSibling) el.inert = on;
+      var here = on && menu.querySelector("details [aria-current]");
+      if (here) here.closest("details").open = true;
+    }
+    if (burger && menu) {
+      burger.addEventListener("click", function () { phone(!menu.classList.contains("open")); });
+      menu.addEventListener("click", function (e) { if (e.target.closest("a")) phone(false); });
+      window.matchMedia("(min-width: 68rem)").addEventListener("change", function (e) { if (e.matches) phone(false); });
     }
 
     window.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        clearTimer();
-        setOpen(false);
-        if (mmenu && mmenu.classList.contains("open")) {
-          mmenu.classList.remove("open");
-          if (burger) burger.setAttribute("aria-expanded", "false");
-        }
+      if (e.key !== "Escape") return;
+      if (open) {
+        var button = open.querySelector("button");
+        if (open.contains(document.activeElement)) button.focus();
+        show(null);
+      } else if (menu && menu.classList.contains("open")) {
+        phone(false);
+        burger.focus();
       }
     });
   }
