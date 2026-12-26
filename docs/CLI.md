@@ -129,7 +129,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | `epi witness audit <received.jsonl>` | Find seals the vendor never reported: gaps, forks, broken links, tail gaps (`--strict` also fails on declared burns and new chains). | [WITNESS.md](./WITNESS.md) |
 | `epi witness report` | What the customer's witness knows, by case. | [WITNESS.md](./WITNESS.md) |
 | `epi witness heartbeat --key <name>` | Send a signed "sealed up to #N" report through the witness outbox. | [WITNESS.md](./WITNESS.md) |
-| `epi witness check --link "<share link>"` | Audit a hosted witness with the link that a company sent you: the signed total of each day, the hash chain, the public log (Rekor). Offline: `--offline --chain <chain.jsonl> --checkpoints <checkpoints.json>` (`--export <export.jsonl>` optional); `--allow-http` for local trials only. Needs a version newer than 4.13.1. | [WITNESS.md](./WITNESS.md) |
+| `epi witness check --link "<share link>"` | Audit a hosted witness with the link that a company sent you: the signed total of each day, the hash chain, the public log (Rekor). Offline: `--offline --chain <chain.jsonl> --checkpoints <checkpoints.json>` (`--export <export.jsonl>` optional); `--allow-http` for local trials only. Needs 4.13.2 or newer. | [WITNESS.md](./WITNESS.md) |
 | `epi release create` / `history` | Seal a release record; list releases with who approved them. `epi release approve` is EPI Approvals (paid). | [RELEASES.md](./RELEASES.md) |
 | `epi policy profiles` / `lint` | List built-in policy profiles; check a policy for semantic errors. | [POLICY.md](./POLICY.md) |
 | `epi export agt <file.epi>` | Export a sealed file to AGT-style audit JSON. | [AGT-EXPORT.md](./AGT-EXPORT.md) |

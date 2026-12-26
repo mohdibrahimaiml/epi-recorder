@@ -276,7 +276,7 @@ epi witness check --link "https://epilabs.org/t/<id>#k=<secret>"
 epi witness check --offline --chain chain.jsonl --checkpoints checkpoints.json
 ```
 
-Both need an `epi-recorder` newer than 4.13.1. The command of 4.13.1 and earlier
+Both need `epi-recorder` 4.13.2 or newer. The command of 4.13.1 and earlier
 cannot read a log of EPI Cloud.
 
 A nightly job in the hosted service (`crons = ["5 0 * * *"]`) signs

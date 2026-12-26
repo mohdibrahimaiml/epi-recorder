@@ -1,11 +1,20 @@
 # Releasing epi-recorder
 
-**4.13.2 status (26 Dec 2026): prepared, publish pending.** Security release:
+**4.13.2 status (26 Dec 2026): published.** Security release:
 bytes that belong to nothing signed no longer pass inside a signed file, and the
 exported record and viewer have the design of the website. **Affected: 4.13.1
-and older**, tried on eight versions from 3.0.0 on. Tag `v4.13.2` on the release
-commit will create the GitHub Release and publish `epi-recorder` and
-`epi-recorder-mcp` through Trusted Publishing.
+and older**, tried on eight versions from 3.0.0 on. Tag `v4.13.2` on `2d07c1b2`,
+created by **Cut release** (not signed with the maintainer key); `epi-recorder`
+4.13.2 (both provenance endpoints return 200) and `epi-recorder-mcp` 4.13.2 are
+on PyPI through Trusted Publishing, and the published wheel holds exactly the
+files that were tested: it accepts none of the 139 altered files of the test
+and all 29 honest ones. The SBOM and `epi-recorder-mcp-4.13.2.mcpb` are
+attached, and the MCP Registry lists 4.13.2 as latest with a bundle SHA-256 that
+matches the release asset. The user journey passed against PyPI 4.13.2
+(`install=pypi`) on Ubuntu, Windows and macOS; the first run, minutes after the
+upload, got the old package list on Ubuntu, and that job passed when run again.
+The Windows installer `epi-setup-4.13.2.exe` is attached with `SHA256SUMS.txt`
+and the Sigstore bundles of both. `epi-enterprise` 1.5.3 works with it unchanged.
 
 **4.13.1 status (25 Dec 2026): published.** Security release: a
 field or a viewer that nobody signed no longer passes inside a signed file (#491),

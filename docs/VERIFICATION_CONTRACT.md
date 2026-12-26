@@ -330,7 +330,7 @@ Identity pinning (`KNOWN`) requires CLI key pin / trust bundle.
    `file_manifest`; member order (beyond `mimetype` first) and entry
    timestamps are not covered and do not affect the verdict; duplicate
    or colliding member names, archive comments, extra fields, and bytes
-   before or after the ZIP payload are rejected outright. After 4.13.1
+   before or after the ZIP payload are rejected outright. From 4.13.2 on
    the same goes for every byte between two members, for a folder entry
    that holds data or no member, for a local header that differs from the
    central directory, and for a page in front of a file sealed without one.

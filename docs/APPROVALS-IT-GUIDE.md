@@ -207,7 +207,7 @@ EPI_WITNESS_SECRET=...
 ```
 
 On the command line `epi verify --witness-log` compares the two (for single decisions with an
-`epi-recorder` newer than 4.13.1).
+`epi-recorder` 4.13.2 or newer).
 
 | It gets | It does not get |
 |---|---|
