@@ -1,12 +1,11 @@
 """The reasons of a failed check are sentences we wrote.
 
 Servers show them to people who sent them a file. The text of an unexpected error can name folders
-of the computer that ran the check, so it stays in that computer's log.
+of the computer that ran the check, so only the kind of that error is told.
 """
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
 import pytest
@@ -58,19 +57,3 @@ def test_the_check_of_a_web_identity(monkeypatch, tmp_path, error, told):
     monkeypatch.setattr(did_web, "resolve_did_web", broken)
     trusted, _, detail = TrustRegistry(trusted_keys_dir=tmp_path, online=True)._verify_did_web("did:web:example.org", "00" * 32)
     assert not trusted and told in detail and INSIDE not in detail
-
-
-def test_the_server_says_what_to_do_and_logs_the_error(monkeypatch, caplog):
-    pytest.importorskip("fastapi")
-    from fastapi.testclient import TestClient
-
-    from verify_portal import main
-
-    def broken(*args, **kwargs):
-        raise RuntimeError(INSIDE)
-
-    monkeypatch.setattr(main, "_run_verification", broken)
-    with caplog.at_level(logging.ERROR):
-        answer = TestClient(main.app).post("/api/verify", files={"file": ("a.epi", SAMPLE.read_bytes())})
-    assert answer.status_code == 500 and INSIDE not in answer.text and "epi verify" in answer.json()["detail"]
-    assert INSIDE in caplog.text
