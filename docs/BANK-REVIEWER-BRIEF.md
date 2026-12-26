@@ -60,8 +60,9 @@ Add `-v` for the full report.
   source ([github.com/mohdibrahimaiml/epi-recorder](https://github.com/mohdibrahimaiml/epi-recorder)),
   with no network call required.
 - **Your file stays yours unless you send it.** In witness-only and self-hosted
-  modes the `.epi` file never leaves your environment, and EPI Cloud receives a
-  hash-only receipt. Pushing or sharing the file uploads it. The
+  modes the `.epi` file never leaves your environment. In witness-only mode EPI
+  Cloud receives fingerprints, and for a decision also the action, who decided
+  and when. Pushing or sharing the file uploads it. The
   [zero-data page](trust/ZERO-DATA-DEPLOYMENT.md) lists the exact fields that
   leave. Telemetry is opt-in ([TELEMETRY-PRIVACY](TELEMETRY-PRIVACY.md)).
 - **You can check a file in a browser** without installing anything:

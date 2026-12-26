@@ -33,7 +33,7 @@ This folder has four kinds of files. Only the first kind is current product docu
 | Product | What it is | Canonical docs |
 |---------|------------|----------------|
 | **epi-recorder** | Open-source Python SDK + `epi` CLI. Records an agent run, seals a portable `.epi` file, verifies it **offline**. Apache-2.0. No account required. | [USER-GUIDE.md](./USER-GUIDE.md), root [README.md](../README.md), [CLI.md](./CLI.md) |
-| **EPI Cloud** | A customer's account and optional hosted layer at `https://cloud.epilabs.org`. Witness (hash-only receipts), trust pages, Evidence Room for files you *choose* to share. Sign-in creates a free workspace with no approval step; the hosted witness comes with every paid plan. Verification, and the witness receiver a customer runs themselves, stay free. | [CLOUD.md](./CLOUD.md), [WITNESS.md](./WITNESS.md), [STORAGE.md](./STORAGE.md) |
+| **EPI Cloud** | A customer's account at `https://cloud.epilabs.org` (trial, licence, payment, team), and optionally a way to show records to somebody outside: share links for the files you *choose*, and an outside witness that hears of every decision. Sign-in creates a free workspace with no approval step; the hosted witness comes with every paid plan. Verification, and the witness receiver a customer runs themselves, stay free. | [CLOUD.md](./CLOUD.md), [WITNESS.md](./WITNESS.md), [STORAGE.md](./STORAGE.md) |
 | **Website** | Public site `https://epilabs.org`. Marketing, in-browser verify, plans, legal. Source of truth is `website/` only. | [WEBSITE.md](./WEBSITE.md) |
 
 How the pieces fit: [ARCHITECTURE.md](../ARCHITECTURE.md).  
@@ -101,7 +101,7 @@ Seal, identity, and policy are three different checks. Details: [VERIFICATION_CO
 | Doc | Purpose |
 |-----|---------|
 | [CLOUD.md](./CLOUD.md) | Product claims, customer path |
-| [WITNESS.md](./WITNESS.md) | Hash-only receipts (self-hosted endpoint or Cloud) |
+| [WITNESS.md](./WITNESS.md) | What the witness hears, and how to check it (self-hosted endpoint or Cloud) |
 | [STORAGE.md](./STORAGE.md) | Customer-owned bucket (credentials never leave the recorder) |
 | [DPA.md](./DPA.md) | Data processing addendum, starting point (counsel review) |
 | [SUBPROCESSORS.md](./SUBPROCESSORS.md) | Who touches customer data and what they see |

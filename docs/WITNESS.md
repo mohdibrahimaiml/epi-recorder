@@ -2,9 +2,11 @@
 
 **Product version:** 4.13.1. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
-How a vendor reports every seal to its customer, and how the customer keeps
-and checks those reports. A witness receipt is **hash-only**. It is not a
-copy of the run and not a regulatory certificate.
+How a vendor reports every seal and every decision to its customer, and how the
+customer keeps and checks those reports. A report about a sealed file is
+**hash-only**. A report about a decision also names the action, who decided, and
+the decision ([below](#reports-about-decisions)). Neither is a copy of the run or
+a regulatory certificate.
 
 ## What it is
 
@@ -33,6 +35,23 @@ time (a run printed as `3 steps` reports `"steps": 6`).
 
 `content_digest` covers the sealed evidence: every manifest field and file
 hash except the signature and transparency receipts added after sealing.
+
+### Reports about decisions
+
+When people decide what an AI may do ([EPI Approvals](https://epilabs.org/approvals)),
+the witness hears three things, each when it happens:
+
+| Report | What it says |
+| --- | --- |
+| `epi.approval_request`: somebody was asked | Name of the action, when it was asked and until when it can be answered, fingerprints of the question and of the values |
+| `epi.approval_response`: they decided | **Who decided**, the decision, when it was signed, fingerprints of the question and of the signature |
+| `epi.approval_executed`: it ran | Name of the action, when it ran, fingerprints of the question, the values and the answer |
+
+It does not hear the question itself, the values, the reasons or the documents.
+The name is the one the person has in EPI Approvals. It is personal data, so say
+in your own privacy notice that a witness gets it. Keep customer and patient data
+out of the names of actions. Every field, with its source in the code:
+[ZERO-DATA-DEPLOYMENT](./trust/ZERO-DATA-DEPLOYMENT.md#exactly-what-leaves).
 
 ## Sequence numbers and gaps
 
@@ -228,7 +247,10 @@ ordered, hash-chained log:
 entry_hash = sha256(prev_hash ‖ sha256(payload_raw) ‖ received_at)
 ```
 
-starting at `GENESIS`. Three public endpoints per inbox:
+starting at `GENESIS`. Each inbox has three addresses. The first two answer only a
+member of the company, a key that may read, or a share link that covers this
+customer (header `X-EPI-Share-Token`, the part of the link after `#k=`). The third
+is public.
 
 - `GET /w/{id}/export.jsonl` — one line per report, in order, the same shape
   as `received.jsonl` above: the vendor's exact payload bytes, then the
@@ -247,13 +269,21 @@ Audit EPI Labs itself (verifies checkpoint signatures, recomputes the chain,
 checks Rekor anchoring):
 
 ```bash
-epi witness check --inbox-url https://cloud.epilabs.org/w/inb_abc
+# With the link that the company sent you
+epi witness check --link "https://epilabs.org/t/<id>#k=<secret>"
+
+# Without a network, with two files of "Download everything" in EPI Cloud
+epi witness check --offline --chain chain.jsonl --checkpoints checkpoints.json
 ```
 
-A daily cron in the hosted service (`crons = ["5 0 * * *"]`) signs
-`{"inbox","day","count","head_hash"}` with the EPI Cloud witness Ed25519 key
-and anchors it in the Sigstore Rekor transparency log and an RFC 3161
-timestamp. Rewriting the log would require rewriting both public anchors.
+Both need an `epi-recorder` newer than 4.13.1. The command of 4.13.1 and earlier
+cannot read a log of EPI Cloud.
+
+A nightly job in the hosted service (`crons = ["5 0 * * *"]`) signs
+`{"inbox","day","count","head_hash"}` for every day that is over, with the EPI
+Cloud witness Ed25519 key, and anchors it in the Sigstore Rekor transparency log
+and an RFC 3161 timestamp. Rewriting the log would require rewriting both public
+anchors.
 
 ### Cross-check the public mirror
 
@@ -262,12 +292,12 @@ fails when history was rewritten:
 
 ```bash
 # Against the hosted mirror (once it exists)
-epi witness check --inbox-url https://cloud.epilabs.org/w/inb_abc \
+epi witness check --link "https://epilabs.org/t/<id>#k=<secret>" \
   --mirror https://raw.githubusercontent.com/<owner>/epi-witness-checkpoints/main
 
-# Against a local clone, or entirely offline
+# Against a local clone
 git clone https://github.com/<owner>/epi-witness-checkpoints
-epi witness check --inbox-url https://cloud.epilabs.org/w/inb_abc \
+epi witness check --link "https://epilabs.org/t/<id>#k=<secret>" \
   --mirror ./epi-witness-checkpoints
 ```
 
@@ -287,15 +317,15 @@ A separate public git mirror (`epi-witness-checkpoints`) is **planned but not
 published** as of 23 Oct 2026 — the GitHub URL currently returns 404. Until it
 exists, the signed `/w/{id}/checkpoints` endpoint plus Rekor are the public
 record; do not tell customers to cross-check a repo that is not there. The
-daily cron does **not** back up D1 — database exports are still a weekly
-manual founder op (documented in the internal ops runbook).
+signed totals are also in the daily copy of the database
+([DATA-RETENTION](./DATA-RETENTION.md#backups)).
 
 **What changes when the mirror exists:** the `witness-mirror` workflow starts
 pushing to it every day (it is already written, append-only and signature-checked;
 it succeeds trivially while the secrets are unset), the two commands above become
-the customer-facing cross-check, and this paragraph plus the "planned" note in
-[docs/CLOUD.md](CLOUD.md) are updated to say it is live. Nothing else changes:
-the mirror holds hashes only, never customer evidence.
+the customer-facing cross-check, and this paragraph is updated to say it is
+live. Nothing else changes: the mirror holds the signed totals only, never the
+lines of the log.
 
 ## Customer: check a file
 

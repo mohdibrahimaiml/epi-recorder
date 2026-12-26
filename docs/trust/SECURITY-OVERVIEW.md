@@ -1,8 +1,9 @@
 # Security overview
 
 **Product version:** 4.13.1. For a bank CISO or a vendor-risk reviewer. Every
-statement here is checkable in the public repository (`mohdibrahimaiml/epi-recorder`)
-or by running a command. Where something is not in place, it says so.
+statement about the recorder is checkable in the public repository
+(`mohdibrahimaiml/epi-recorder`) or by running a command. The source of EPI Cloud
+is not public. Where something is not in place, it says so.
 
 ---
 
@@ -20,8 +21,8 @@ The recorder runs **on your machine**, inside your process. The `.epi` file is
 written wherever you point it. Three deployment modes exist
 ([ZERO-DATA-DEPLOYMENT](./ZERO-DATA-DEPLOYMENT.md)):
 
-- **A - witness-only:** EPI Cloud receives hashes, counts and identifiers, never
-  content.
+- **A - witness-only:** EPI Cloud receives hashes, counts and identifiers, and
+  for a decision also the action, who decided and when. Never the content.
 - **B - self-hosted witness:** nothing reaches EPI Labs.
 - **C - full push:** the whole record is uploaded. Not for patient or customer
   data.
@@ -58,11 +59,11 @@ must never leave should be kept out of the record, not entrusted to the redactor
   by itself mean every ZIP member is intact - see
   [VERIFICATION_CONTRACT](../VERIFICATION_CONTRACT.md).
 - **Timestamps:** optional RFC 3161 tokens from a public authority. Only a
-  32-byte SHA-256 digest is submitted (`epi_core/notarize.py:154-172`).
+  32-byte SHA-256 digest is submitted (`_build_rfc3161_request` in
+  `epi_core/notarize.py`).
 - **Keys at rest:** by default an Ed25519 private key file with `0600`
-  permissions in a `0700` directory (`epi_core/keys.py:320-364`). It can be
-  passphrase-encrypted by setting `EPI_KEY_PASSWORD`
-  (`epi_core/keys.py:348-353`). Without that, the key file is not encrypted at
+  permissions in a `0700` directory (`KeyManager` in `epi_core/keys.py`). It can be
+  passphrase-encrypted by setting `EPI_KEY_PASSWORD`. Without that, the key file is not encrypted at
   rest; its protection is the file permissions and the host.
 - **Hardware and KMS:** the signing key can live in any PKCS#11 HSM, AWS KMS or
   GCP KMS, so the private key never leaves the vault
@@ -79,13 +80,29 @@ must never leave should be kept out of the record, not entrusted to the redactor
 
 ## 5. Access control to EPI Cloud
 
-Sign-in uses a device-code flow; the CLI stores a per-workspace API key at
-`~/.epi/cloud.json` with `0600` permissions (`docs/CLOUD.md`).
+- **Signing in:** with Google, GitHub or a code by email (8 digits, valid for 15
+  minutes, used once, five tries). There is no EPI password. A second factor is
+  the one of your Google or GitHub account; EPI Cloud has none of its own, and
+  no SAML.
+- **Staying signed in:** a sign-in ends after 7 days without use, and after 30
+  days in any case. The cookie goes only to this host, only over HTTPS, and
+  scripts cannot read it. Everybody sees where they are signed in and can end one
+  place or all others.
+- **Roles:** an owner makes and ends share links, deletes files, adds and removes
+  people and pays. A member adds files and customers. A viewer only looks.
+- **Computers** sign in with a short code. Each gets a key of its own, stored at
+  `~/.epi/cloud.json` with `0600` permissions. It can add files and public keys and
+  cannot read any record; an owner can end it at any time.
+- **Share links:** the secret part is shown once and stored as a hash. A link has
+  an end date, can be limited to one customer, and can be ended at once.
+- **Log:** sign-ins and sign-outs, files, links, keys, people, plan changes and
+  deletions are written down.
+- **At rest:** Cloudflare encrypts the [files](https://developers.cloudflare.com/r2/reference/data-security/),
+  the [database](https://developers.cloudflare.com/d1/reference/data-security/)
+  and the [witness log](https://developers.cloudflare.com/durable-objects/reference/data-security/).
 
-**Not verified here, and not claimed:** SSO/SAML, MFA enforcement, and
-role-based access inside the Cloud workspace. The Cloud Worker source is not in
-the public repository, so this review could not inspect it. If you need answers
-on these for a security review, ask `security@epilabs.org`.
+The source of EPI Cloud is not public, so this cannot be checked in the
+repository. Ask `security@epilabs.org` to be shown.
 
 ## 6. Secure development
 
@@ -117,17 +134,19 @@ no bug bounty.
 
 Recording does not depend on EPI Cloud. Witness reports go through a local
 outbox and are retried; a failed upload never fails the seal
-(`epi_recorder/api.py:2747-2760`). In Mode B the witness is yours to run and
+(`_witness_seal` in `epi_recorder/api.py`). In Mode B the witness is yours to run and
 back up. Verification works fully offline.
 
 ## 9. Retention and deletion
 
 Per [DATA-RETENTION](../DATA-RETENTION.md): Free keeps 10 runs for 30 days;
 paid plans keep runs while subscribed; after a paid plan ends there is a 90-day
-export window. Expiry is enforced by a daily delete job, with an audit-log
-record kept after the bytes are gone. Witness entries are hash-only and cannot
-be rewritten without breaking the chain; closing an account does not rewrite
-history.
+export window, and "Download everything" gives an owner all files and what the
+witness heard. Expiry is enforced by a nightly job, with an audit-log
+record kept after the bytes are gone. Witness entries hold no content (for a
+decision: the action, who decided and when) and cannot be rewritten without
+breaking the chain; closing an account does not rewrite history. The database
+is copied every day, and each copy is deleted after 90 days.
 
 ## 10. Compliance status
 

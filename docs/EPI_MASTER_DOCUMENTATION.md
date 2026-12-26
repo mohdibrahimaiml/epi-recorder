@@ -27,9 +27,9 @@ Agent workflow  →  epi-recorder (record, redact, seal)  →  recording.epi
 
 A hosted layer at `https://cloud.epilabs.org` for vendors who need to **show a customer a run** without mailing files around:
 
-- **Witness:** hash-only receipts of runs (not the full `.epi` by default).
+- **Outside witness:** hears of every sealed run (fingerprints only) and of every decision (also the action, who decided and when). Never the content.
 - **Trust page:** a link a reviewer opens in a browser.
-- **Evidence Room:** only the files the vendor *selects* to share (25 MB max per file).
+- **Records:** only the files the vendor *selects* to share (25 MB max per file).
 - **Customer-owned storage:** full `.epi` retention can stay in the vendor’s own S3-compatible bucket. EPI Cloud does not receive those bucket credentials.
 
 Open-source sealing and verification stay free. Cloud is not a paywall on `epi verify`.
@@ -134,7 +134,7 @@ epi demo                 # or record your own workflow, then epi cloud push
 
 Then create a **customer-scoped** share/trust link on the Cloud dashboard. The reviewer opens the link (nothing to install) or downloads the evidence pack and runs `epi verify` offline.
 
-Witness receipts are hash-only. Full files in the Evidence Room are only what the vendor uploaded. Customer-bucket credentials never go to EPI Cloud ([STORAGE.md](./STORAGE.md), [CLOUD.md](./CLOUD.md)).
+The witness receives no content ([WITNESS.md](./WITNESS.md#reports-about-decisions)). Full files in EPI Cloud are only what the vendor uploaded. Customer-bucket credentials never go to EPI Cloud ([STORAGE.md](./STORAGE.md), [CLOUD.md](./CLOUD.md)).
 
 Free Cloud plan: **1 customer relationship, 10 stored files a year, 30 days of storage, one 7-day share link**. EPI Approvals ($500/month or $5,000/year for one company): 3 customers / 1,000 files a year / kept while subscribed. Enterprise (from $20,000/year): as agreed, with the gateway, the adapters and the guardrails. Verification is not metered. EPI Approvals is bought by card, or by invoice on request.
 

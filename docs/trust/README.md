@@ -1,6 +1,6 @@
 # Security trust pack
 
-**Product version:** 4.13.1. Last reviewed: 2026-12-06.
+**Product version:** 4.13.1. Last reviewed: 2026-12-26.
 
 Documents for a vendor-risk reviewer, a bank CISO or a healthcare security
 team who is assessing EPI on behalf of an AI vendor's customer. They are
@@ -35,21 +35,26 @@ Related documents outside this folder: [Bank reviewer brief](../BANK-REVIEWER-BR
 - No SOC 2 Type II report, no ISO/IEC 27001 audit, no HITRUST assessment.
 - No independent penetration test has been completed.
 - No HIPAA business associate agreement is in place yet.
-- No SSO, MFA or role model inside EPI Cloud has been verified for this pack.
+- EPI Cloud has no SAML and no second factor of its own: people sign in with
+  Google, GitHub or a code by email. It has three roles ([what is there](./SECURITY-OVERVIEW.md#5-access-control-to-epi-cloud)).
+  EPI Approvals has company sign-in (OpenID Connect).
 
 These are gaps, not footnotes. If the review needs any of them, the honest
 answer is "not yet", and the reviewer should plan accordingly.
 
 ## How to check a claim
 
-Claims cite a file and line at tag `v4.12.5`, or a command you can run. For
+Claims cite a file and a name in it, or a command you can run. For
 example, the redaction table can be checked against `epi_core/redactor.py`, and
-the witness fields against `epi_core/webhook.py`. Download the source and look:
+the witness fields against `build_witness_payload` in `epi_core/webhook.py`.
+Download the source and look:
 
 ```bash
 git clone https://github.com/mohdibrahimaiml/epi-recorder
-cd epi-recorder && git checkout v4.12.5
 ```
+
+The source of EPI Cloud is not public. What this pack says about it cannot be
+checked that way; ask `security@epilabs.org` to be shown.
 
 ## What this pack is not
 

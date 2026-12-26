@@ -112,21 +112,21 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
     ("IAM-02", "Access control", "Is MFA enforced on administrative accounts?", "FILL",
      "Not verifiable from the public code.",
      "-", "Confirm MFA on the cloud, GitHub and registrar accounts."),
-    ("IAM-03", "Access control", "Is single sign-on available for EPI Cloud?", "FILL",
-     "The Cloud Worker source is not public. Only a device-code login is visible in the CLI.",
-     "docs/CLOUD.md", "State whether SAML/OIDC SSO exists or is planned."),
-    ("IAM-04", "Access control", "Are roles defined inside EPI Cloud?", "FILL",
-     "No role model could be verified.",
-     "-", "Describe viewer, uploader and admin roles, or state there is one role."),
-    ("IAM-05", "Access control", "Are API keys scoped and rotatable?", "Partial",
-     "The CLI stores a per-workspace key at 0600. Rotation exists as a revoke and re-issue flow.",
-     "docs/CLOUD.md, epi_cli/cloud.py", "Document a rotation cadence."),
+    ("IAM-03", "Access control", "Is single sign-on available for EPI Cloud?", "Partial",
+     "People sign in with Google, GitHub or a code by email. There is no SAML. EPI Approvals, on the customer's own server, has company sign-in with OpenID Connect.",
+     "docs/trust/SECURITY-OVERVIEW.md, docs/APPROVALS-IT-GUIDE.md", ""),
+    ("IAM-04", "Access control", "Are roles defined inside EPI Cloud?", "Yes",
+     "Owner, member and viewer. Only an owner makes share links, deletes files, manages people and pays. A viewer only looks.",
+     "docs/trust/SECURITY-OVERVIEW.md", ""),
+    ("IAM-05", "Access control", "Are API keys scoped and rotatable?", "Yes",
+     "Each computer has a key of its own that can add files and read none, stored at 0600. A read key is made separately. An owner ends a key at any time, and signing in again gives a new one.",
+     "docs/trust/SECURITY-OVERVIEW.md, epi_cli/cloud.py", ""),
     ("IAM-06", "Access control", "Is there a joiner, mover and leaver process?", "FILL",
      "No formal process exists.",
      "-", "Write a one-page process."),
     ("IAM-07", "Access control", "Are privileged actions logged?", "Partial",
-     "EPI Cloud keeps an audit log for file and retention actions per the retention doc. Console-level access is not covered.",
-     "docs/DATA-RETENTION.md", "Confirm what the Cloud audit log records."),
+     "EPI Cloud writes down sign-ins, files, links, keys, people, plan changes and deletions. Access to the console of the cloud provider is not covered.",
+     "docs/trust/SECURITY-OVERVIEW.md", "Add access to the provider's console."),
     ("IAM-08", "Access control", "Is remote administrative access controlled?", "FILL",
      "Not documented.",
      "-", "Describe the access path to production."),
@@ -143,7 +143,7 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
      "docs/KEY-CUSTODY.md", "Turn the guidance into a policy."),
     ("CRY-04", "Cryptography and keys", "Are private keys encrypted at rest by default?", "Partial",
      "The key file is 0600 in a 0700 directory. It is encrypted only when EPI_KEY_PASSWORD is set.",
-     "epi_core/keys.py:320-364", "Recommend a passphrase or HSM in the deployment guide."),
+     "epi_core/keys.py", "Recommend a passphrase or HSM in the deployment guide."),
     ("CRY-05", "Cryptography and keys", "Can the signing key live in an HSM or cloud KMS?", "Yes",
      "PKCS#11 HSMs, AWS KMS and GCP KMS are supported so the key never leaves the vault.",
      "docs/KEY-CUSTODY.md", ""),
@@ -164,33 +164,33 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
     ("DAT-01", "Data security and privacy", "Is data encrypted in transit to EPI Cloud?", "Yes",
      "EPI Cloud is served over HTTPS. A self-hosted witness must sit behind a TLS proxy.",
      "docs/CLOUD.md, docs/trust/ZERO-DATA-DEPLOYMENT.md", ""),
-    ("DAT-02", "Data security and privacy", "Is data encrypted at rest in EPI Cloud?", "FILL",
-     "Storage-layer encryption is a Cloudflare setting and is not verifiable here.",
-     "-", "Confirm R2/D1 encryption and key ownership."),
+    ("DAT-02", "Data security and privacy", "Is data encrypted at rest in EPI Cloud?", "Yes",
+     "Cloudflare encrypts files, database and witness log with keys that it manages. There is no key of the customer's own.",
+     "https://developers.cloudflare.com/r2/reference/data-security/", ""),
     ("DAT-03", "Data security and privacy", "Is personal data redacted by default?", "Partial",
-     "Email, phone (3-4 digit groups), US SSN and card numbers are caught in steps. Names, addresses, IBAN, Aadhaar, PAN, patient ids and dates of birth are not. In 4.12.5 the manifest goal and notes are not redacted.",
-     "epi_core/redactor.py:18-104", "Add identifier classes for the target market."),
+     "Email, phone, US SSN, card numbers, IBAN, Aadhaar, India PAN and fields named like mrn or date_of_birth are caught in steps, goal and notes. Names, addresses and identifiers in free text are not.",
+     "docs/trust/ZERO-DATA-DEPLOYMENT.md, epi_core/redactor.py", "Keep out of the record what must never leave."),
     ("DAT-04", "Data security and privacy", "Can redaction be turned off?", "Yes",
      "redact=False disables it and emits a warning that secrets may be written.",
-     "epi_recorder/api.py:1197-1202", ""),
+     "epi_recorder/api.py", ""),
     ("DAT-05", "Data security and privacy", "Is there a data-retention policy?", "Yes",
      "Retention is defined per plan, with a 90-day export window after a paid plan ends.",
      "docs/DATA-RETENTION.md", ""),
     ("DAT-06", "Data security and privacy", "Is deletion supported?", "Partial",
-     "Cloud files are deleted on expiry with an audit record. Full account removal is a written request, by design, because the witness chain is not rewritten.",
+     "An owner deletes single files. Files are also deleted when their time is over, with an audit record. Full account removal is a written request, by design, because the witness chain is not rewritten.",
      "docs/DATA-RETENTION.md", ""),
-    ("DAT-07", "Data security and privacy", "Are witness reports minimised to hashes?", "Yes",
-     "By default the report carries hashes, counts and identifiers, not content.",
-     "epi_core/webhook.py:673-730", ""),
+    ("DAT-07", "Data security and privacy", "Are witness reports minimised to hashes?", "Partial",
+     "A report about a sealed file carries hashes, counts and identifiers. A report about a decision also names the action, the person who decided and the decision. Never the question, the values, the reasons or the documents.",
+     "docs/trust/ZERO-DATA-DEPLOYMENT.md, epi_core/webhook.py", "Use a staff number instead of a name, or your own witness, if names must not leave."),
     ("DAT-08", "Data security and privacy", "Is there a record of processing or a DPIA?", "FILL",
      "Not documented.",
      "docs/DPA.md", "Prepare a short record of processing."),
     ("DAT-09", "Data security and privacy", "Can data be kept in a chosen location?", "Yes",
      "A self-hosted witness or customer-owned bucket keeps all content in the customer's environment.",
      "docs/WITNESS.md, docs/STORAGE.md", ""),
-    ("DAT-10", "Data security and privacy", "Are backups encrypted?", "FILL",
-     "Backup arrangements are not documented.",
-     "-", "Describe backup encryption and location."),
+    ("DAT-10", "Data security and privacy", "Are backups encrypted?", "Partial",
+     "The database is copied every day to Cloudflare storage, which encrypts it with keys that Cloudflare manages. The copies are kept 90 days. They are not yet encrypted with a key of our own.",
+     "docs/DATA-RETENTION.md", "Encrypt the copies with a key of our own."),
 
     # Secure development
     ("DEV-01", "Secure development", "Is code reviewed before merge?", "Yes",
@@ -240,8 +240,8 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
 
     # Logging and monitoring
     ("LOG-01", "Logging and monitoring", "Are security-relevant events logged?", "Partial",
-     "CI logs are retained by GitHub. Cloud audit logging exists for file and retention events per the docs.",
-     "docs/DATA-RETENTION.md", "List the events the Cloud audit log records."),
+     "EPI Cloud logs sign-ins, files, links, keys, people, plan changes and deletions. CI logs are retained by GitHub. Customers cannot read the audit log themselves yet.",
+     "docs/trust/SECURITY-OVERVIEW.md", "Show the audit log to the customer."),
     ("LOG-02", "Logging and monitoring", "Are logs protected against tampering?", "Yes",
      "The witness log is append-only and hash-chained with daily checkpoints.",
      "docs/WITNESS.md", ""),
@@ -293,7 +293,7 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
      "-", "Describe backup testing."),
     ("BCP-04", "Business continuity", "Can recording continue if EPI Cloud is unavailable?", "Yes",
      "Witness reports queue in a local outbox and are retried; a failed upload never fails the seal.",
-     "epi_recorder/api.py:2747-2760", ""),
+     "epi_recorder/api.py", ""),
     ("BCP-05", "Business continuity", "Can verification run without any service?", "Yes",
      "epi verify and the browser verifier work offline.",
      "docs/VERIFICATION_CONTRACT.md, epi_viewer_static/", ""),
@@ -305,15 +305,15 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
     ("SUP-01", "Supply chain", "Are subprocessors listed?", "Yes",
      "The subprocessor page lists every party that can receive data, including the timestamp authorities.",
      "docs/SUBPROCESSORS.md", ""),
-    ("SUP-02", "Supply chain", "Are subprocessor regions known?", "FILL",
-     "Regions are not recorded for any subprocessor.",
-     "docs/SUBPROCESSORS.md", "Fill the region column."),
+    ("SUP-02", "Supply chain", "Are subprocessor regions known?", "Partial",
+     "Cloudflare: US. For the others the page refers to the provider.",
+     "docs/SUBPROCESSORS.md", "Add the region of every provider."),
     ("SUP-03", "Supply chain", "Are DPAs in place with subprocessors?", "FILL",
      "Not documented.",
      "docs/DPA.md", "Collect the subprocessor DPAs."),
     ("SUP-04", "Supply chain", "Are subprocessor changes notified to customers?", "Partial",
-     "The page commits to adding a subprocessor before it receives data. The notice period is not set.",
-     "docs/SUBPROCESSORS.md", "Set a notice period."),
+     "The page commits to adding a subprocessor before it receives data, and a customer can object within 14 days. There is no message to each customer.",
+     "docs/SUBPROCESSORS.md, docs/DPA.md", "Tell each customer directly."),
     ("SUP-05", "Supply chain", "Is the software supply chain monitored?", "Yes",
      "Dependency audit, SBOM, Scorecard and signed releases run in CI.",
      ".github/workflows/", ""),
@@ -363,7 +363,7 @@ BANKS: list[tuple[str, str, str, str, str, str, str]] = [
      "docs/trust/", "Assemble and date the programme."),
     ("BANK-06", "Banks and healthcare: PCI DSS", "Are card numbers redacted by default?", "Yes",
      "Visa/Mastercard, Amex and card last-4 patterns are in the default set.",
-     "epi_core/redactor.py:95-97", ""),
+     "epi_core/redactor.py", ""),
     ("BANK-07", "Banks and healthcare: PCI DSS", "Is card data stored in EPI Cloud?", "Partial",
      "Not by design. It is stored if a customer pushes or shares a file that contains it.",
      "docs/trust/ZERO-DATA-DEPLOYMENT.md", "State this in the deployment guide."),
@@ -374,8 +374,8 @@ BANKS: list[tuple[str, str, str, str, str, str, str]] = [
      "Not documented.",
      "-", "State how a regulator request is handled."),
     ("BANK-10", "Banks and healthcare: RBI outsourcing", "Can data be localised in India?", "Yes",
-     "A self-hosted witness and customer-owned storage keep data in the customer's chosen location. EPI Cloud regions are not confirmed.",
-     "docs/WITNESS.md, docs/STORAGE.md", "Confirm Cloud region if Cloud is used."),
+     "A self-hosted witness and customer-owned storage keep data in the customer's chosen location, and EPI Approvals runs on the customer's own server. EPI Cloud itself is in the US.",
+     "docs/WITNESS.md, docs/STORAGE.md, docs/SUBPROCESSORS.md", ""),
     ("BANK-11", "Banks and healthcare: DORA", "Is EPI Labs an ICT third-party provider?", "Yes",
      "EPI Cloud is an ICT service to the vendor. Obligations fall mainly on the financial entity.",
      "docs/DORA-VENDOR-EVIDENCE.md", ""),
@@ -407,8 +407,8 @@ BANKS: list[tuple[str, str, str, str, str, str, str]] = [
      "Not present in a contract in this repository.",
      "docs/DPA.md", "Add the clause."),
     ("BANK-21", "Banks and healthcare: exit", "Can a customer export all their data?", "Yes",
-     "The .epi files are portable and verifiable offline, and the witness log is a plain JSONL file.",
-     "docs/STANDALONE-VERIFIER.md, docs/WITNESS.md", ""),
+     "An owner presses Download everything in EPI Cloud: every file, a list with fingerprints, and what the witness heard. The .epi files are portable and verifiable offline, and the witness log is a plain JSONL file.",
+     "docs/DATA-RETENTION.md, docs/STANDALONE-VERIFIER.md", ""),
     ("BANK-22", "Banks and healthcare: exit", "Is data deleted on exit?", "Partial",
      "Cloud files expire and can be deleted with an audit record. Full account removal is a written request.",
      "docs/DATA-RETENTION.md", "Document the exit deletion timeline."),
@@ -533,7 +533,7 @@ def build_workbook(path: Path) -> None:
 
 def build_csv(path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8-sig") as fh:
-        w = csv.writer(fh)
+        w = csv.writer(fh, lineterminator="\n")
         w.writerow(HEADERS)
         w.writerows(QUESTIONS)
         w.writerows(BANKS)
@@ -573,8 +573,9 @@ DIAGRAM = """
 
   <rect x="196" y="88" width="124" height="84" rx="6" fill="#ecfdf5" stroke="#059669"/>
   <text x="258" y="109" font-size="10.5" text-anchor="middle" fill="#111827">Witness report</text>
-  <text x="258" y="125" font-size="9.5" text-anchor="middle" fill="#4b5563">hashes + ids</text>
-  <text x="258" y="139" font-size="9.5" text-anchor="middle" fill="#4b5563">no content</text>
+  <text x="258" y="125" font-size="9.5" text-anchor="middle" fill="#4b5563">hashes + ids; for a</text>
+  <text x="258" y="139" font-size="9.5" text-anchor="middle" fill="#4b5563">decision also action,</text>
+  <text x="258" y="153" font-size="9.5" text-anchor="middle" fill="#4b5563">who and when</text>
 
   <line x1="101" y1="76" x2="101" y2="86" stroke="#374151" stroke-width="1.4" marker-end="url(#a)"/>
   <line x1="101" y1="120" x2="101" y2="130" stroke="#374151" stroke-width="1.4" marker-end="url(#a)"/>
@@ -614,14 +615,13 @@ HTML_TEMPLATE = """<!doctype html>
     src: url("{font}") format("woff2");
     font-weight: 100 900; font-style: normal;
   }}
-  @page {{ size: A4; margin: 0; }}
+  @page {{ size: A4; margin: 14mm 15mm; }}
   html {{ -webkit-print-color-adjust: exact; }}
   body {{
     font-family: "Inter", "Segoe UI", system-ui, sans-serif;
     font-size: 10pt; line-height: 1.45; color: #111827;
     margin: 0;
   }}
-  .wrap {{ padding: 16mm 15mm 16mm 15mm; }}
   h1 {{ font-size: 20pt; line-height: 1.2; margin: 0 0 6pt; letter-spacing: -0.02em; }}
   h2 {{ font-size: 12.5pt; margin: 14pt 0 5pt; padding-top: 6pt;
         border-top: 1px solid #e5e7eb; }}

@@ -11,8 +11,10 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 
 | Page | Role |
 |------|------|
-| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, one answer for each kind of buyer |
+| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, the two products side by side (`#products`), one answer for each kind of buyer |
 | `/approvals` | EPI Approvals, the paid product: people approve what an AI does on their own phone. Real screens of a made-up company; the pictures are in `website/assets/approvals/` |
+| `/cloud` | EPI Cloud: one link for whoever checks the company, the outside witness, the account. Real screens of a made-up company; the pictures are in `website/assets/cloud/` |
+| `/t/<id>` | The page behind a share link (`website/t/app/`, `website/t/app.js`): the browser checks every file and compares each decision with the witness. `/t/acme-demo/` is a complete example with real files, made by `scripts/build_link_example.py` |
 | `/use-cases` | Which decisions an AI may take alone later and which always need a person; below, where a law already asks for proof |
 | `/fintech`, `/banks`, `/health-insurers`, `/ai-agents` | One door for each kind of buyer, linked from the front page, `/use-cases` and the footer. Quote a rule word for word only after reading the original; everything else is described, with a link. `/ai-agents` shows the sample payment and `assets/demo/break_it.py`, ten attacks on it: `tests/test_break_it.py` keeps the page, the script and the file in step |
 | `/pilot` | The three-week plan to forward, with a calculator. The sums are in `website/js/pilot.js`; nothing typed in leaves the browser |
@@ -91,10 +93,12 @@ Match these or the page is wrong:
 - Open-source record / seal / verify is Apache-2.0 from 4.10.0 and free (4.9.0 and earlier are MIT). No account required.
 - Verification is never charged.
 - EPI Cloud is **self-serve** (sign-in creates a workspace, no approval step), not a hosted-verification paywall. It is the customer's account: trial, install line, payment. EPI Approvals is bought there by card; Enterprise is invoiced directly. On the payment form EPI Approvals is called "EPI Cloud Startup".
-- Nothing is charged per person, per decision or per AI agent. EPI Cloud has limits only for customer relationships, Evidence Room files per year, retention and share links. Usage is not metered or blocked. Retention lasts while subscribed, and after cancelling the customer has 90 days to export everything.
+- Nothing is charged per person, per decision or per AI agent. EPI Cloud has limits only for customer relationships, stored files per year, retention and share links. Usage is not metered or blocked. Retention lasts while subscribed, and after cancelling the customer has 90 days to export everything.
 - The seal proves integrity **after sealing**, not completeness of capture.
 - Accounts live on EPI Cloud.
-- EPI Approvals runs on the customer's own server and EPI Labs receives nothing from it. Say what is
+- EPI Approvals runs on the customer's own server and EPI Labs receives nothing from it, unless the
+  customer switches on the outside witness or adds a file to EPI Cloud. The witness then gets the name of
+  each action, who decided, the decision, the times and fingerprints: never say "only hashes". Say what is
   missing (no SOC 2, no ISO 27001, no outside penetration test, no failover) wherever security is discussed.
 - The number ("at most 1 in 20 is wrong") is an estimate that is right 95 times in 100, from decisions that
   people checked. Never call it a guarantee, and never say that a law lets an AI act alone.
