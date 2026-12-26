@@ -1,14 +1,19 @@
-/* EPI Cloud trust page (real data). Bot-proof by design:
-   - Token lives in the URL fragment (#k=): never sent to servers or proxies.
-     It is stripped from the address bar on load and sent only as a header.
-     A copy is kept in sessionStorage (this tab only, keyed by slug) so a
-     refresh still works; it is never written to a URL, cookie or log.
-   - Nothing is fetched until the human gate click. No events on page load.
-   - Events (opened/verified_file/...) fire on human actions only.
-   - ?api= override exists for local Playwright tests only (same-origin default).
-*/
+/* The page behind an EPI Cloud link: records that a company shares with a customer or an auditor.
+ *
+ * Green is only what this browser checked itself, or what the outside witness (EPI Labs) heard.
+ * Everything that comes out of a file is the company's word and is shown as that.
+ *
+ * - The token lives in the URL fragment (#k=): never sent to servers or proxies. It is stripped from
+ *   the address bar on load and sent only as a header. A copy is kept in sessionStorage (this tab
+ *   only, keyed by slug) so a refresh still works; it is never written to a URL, cookie or log.
+ * - Nothing is fetched and nothing is reported before a person clicks.
+ * - ?api= exists for local Playwright tests only (same-origin default).
+ * - /t/acme-demo/ is this same page with files of a made-up company next to it (data-example).
+ */
 (function () {
   'use strict';
+
+  function $(id) { return document.getElementById(id); }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -16,19 +21,22 @@
     });
   }
 
-  function params() {
-    return new URLSearchParams(window.location.search || '');
-  }
+  /* ---- the link ------------------------------------------------------------------------------ */
+
+  // Set in the example's own HTML, never by anything in the address.
+  var EXAMPLE = document.documentElement.getAttribute('data-example') || '';
+
+  function params() { return new URLSearchParams(window.location.search || ''); }
 
   function slug() {
+    if (EXAMPLE) return 'example';
     var m = (window.location.pathname || '').match(/^\/t\/([^/]+)\/?$/);
     if (m && m[1] !== 'app' && m[1] !== 'acme-demo' && m[1].slice(-5) !== '.html') return m[1];
     return params().get('s') || '';
   }
 
   function token() {
-    var h = window.location.hash || '';
-    var m = h.match(/(?:^#|[&?])k=([^&]+)/);
+    var m = (window.location.hash || '').match(/(?:^#|[&?])k=([^&]+)/);
     return m ? decodeURIComponent(m[1]) : '';
   }
 
@@ -50,8 +58,7 @@
     var host = (window.location.hostname || '').toLowerCase();
     var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' ||
                   host === '0.0.0.0' || /\.localhost$/.test(host);
-    if (!isLocal) return '';
-    return String(override).replace(/\/$/, '');
+    return isLocal ? String(override).replace(/\/$/, '') : '';
   }
 
   var SLUG = slug();
@@ -70,7 +77,7 @@
   var TOKEN = token();
   if (TOKEN) storeToken(TOKEN); else TOKEN = storedToken();
   var API = apiBase();
-  var loaded = false;
+  var opened = false;
 
   // Strip the fragment immediately so the token never lingers in the URL
   // (address bar, bookmarks, screenshots). The sessionStorage copy above
@@ -78,337 +85,593 @@
   try {
     if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
   } catch (e) { /* ignore */ }
+  // The whole link pasted into a tab that already shows this page changes only the part after
+  // the #, and a browser does not load a page again for that.
+  window.addEventListener('hashchange', function () { if (token()) window.location.reload(); });
 
-  function api(path, opts) {
-    return fetch(API + path, opts);
+  function api(part, opts) {
+    if (EXAMPLE) return fetch(EXAMPLE + (part ? 'witness.json' : 'trust.json'));
+    opts = opts || {};
+    opts.headers = Object.assign({ 'X-EPI-Share-Token': TOKEN }, opts.headers);
+    return fetch(API + '/v1/trust/' + encodeURIComponent(SLUG) + part, opts);
+  }
+  function post(part, body, more) {
+    return api(part, Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, more));
   }
 
   function sendEvent(kind, detail) {
-    if (!loaded) return;
-    api('/v1/trust/' + encodeURIComponent(SLUG) + '/events', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-EPI-Share-Token': TOKEN },
-      body: JSON.stringify(detail ? { kind: kind, detail: detail } : { kind: kind }),
-      keepalive: true,
-    }).catch(function () { /* events are best-effort */ });
-  }
-
-  function stat(num, key, desc) {
-    return '<div class="stat"><div class="sv"><span>' + esc(num) + '</span></div>' +
-      '<div class="sk">' + esc(key) + '</div><div class="sd">' + esc(desc) + '</div></div>';
-  }
-
-  /* Display helpers shared by the summary, cards, pack and drop zone. */
-  function normFp(fp) {
-    return String(fp || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 16);
-  }
-  function groupFp(fp) {
-    var n = normFp(fp);
-    return n.replace(/(.{4})(?=.)/g, '$1 ');
-  }
-  // "2026-10-19 15:55 UTC": unambiguous for a reviewer in any time zone.
-  function fmtWhen(iso) {
-    var s = String(iso || '');
-    var m = s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-    return m ? m[1] + ' ' + m[2] + ' UTC' : s;
-  }
-  function shortId(f) {
-    return String(f.claimed_sha256 || f.id || '').slice(0, 8);
-  }
-  function fileTitle(f) {
-    return f.goal || ('Sealed run ' + String(f.claimed_sha256 || '').slice(0, 8));
-  }
-  function plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
-  // Facts about the shared set, computed once per render. Everything here
-  // restates fields of the trust record; nothing is inferred beyond them.
-  function analyse(doc) {
-    var arts = doc.artifacts || [];
-    var counts = {};
-    arts.forEach(function (f) {
-      var k = normFp(f.key_fingerprint);
-      if (k) counts[k] = (counts[k] || 0) + 1;
-    });
-    var main = '';
-    Object.keys(counts).forEach(function (k) { if (!main || counts[k] > counts[main]) main = k; });
-    var registered = {};
-    (doc.keys || []).forEach(function (k) {
-      var n = normFp(k.fingerprint);
-      if (n) registered[n] = k;
-    });
-    return {
-      n: arts.length,
-      witnessed: arts.filter(function (f) { return f.witness_status === 'witnessed'; }).length,
-      changed: arts.filter(function (f) { return f.witness_status === 'different_version'; }).length,
-      badSeal: arts.filter(function (f) { return f.signature_check === 'invalid'; }).length,
-      keyCounts: counts,
-      mainKey: main,
-      distinctKeys: Object.keys(counts).length,
-      registered: registered,
-      hasRegistered: Object.keys(registered).length > 0,
-    };
-  }
-
-  function renderSummary(doc, a) {
-    var out = [];
-    if (!a.n) {
-      out.push('<p class="sum-line">No files have been shared on this link yet. The witness counts below cover the runs the vendor registered.</p>');
-    } else {
-      var notW = a.n - a.witnessed - a.changed;
-      var line = a.witnessed === a.n
-        ? (a.n === 1 ? 'The shared file was' : 'All ' + a.n + ' shared files were') + ' registered with EPI’s independent witness when ' + (a.n === 1 ? 'it was' : 'they were') + ' made, and the copies shared here match what was registered.'
-        : a.witnessed + ' of ' + a.n + ' shared files were registered with EPI’s independent witness when they were made, and the copies shared here match what was registered.';
-      out.push('<p class="sum-line"><span class="sum-dot ' + (a.witnessed === a.n ? 'ok' : 'warn') + '"></span>' + esc(line) + '</p>');
-      if (notW > 0) {
-        out.push('<p class="sum-line"><span class="sum-dot warn"></span>' + esc(plural(notW, 'file was', 'files were') + ' not registered with the witness — ask the vendor why.') + '</p>');
-      }
-      if (a.changed > 0) {
-        out.push('<p class="sum-line"><span class="sum-dot bad"></span>' + esc(plural(a.changed, 'file differs', 'files differ') + ' from the version that was registered. Treat ' + (a.changed === 1 ? 'it' : 'them') + ' as changed and ask the vendor.') + '</p>');
-      }
-      if (a.badSeal > 0) {
-        out.push('<p class="sum-line"><span class="sum-dot bad"></span>' + esc(plural(a.badSeal, 'file has', 'files have') + ' a broken seal. Don’t rely on ' + (a.badSeal === 1 ? 'it' : 'them') + '.') + '</p>');
-      }
-    }
-    // Who signed: honest about what is and is not established.
-    var keyLine;
-    if (a.hasRegistered) {
-      var regs = (doc.keys || []).filter(function (k) { return !k.revoked_at; }).map(function (k) { return groupFp(k.fingerprint); });
-      keyLine = 'The vendor registered signing key ' + (regs.join(', ') || groupFp((doc.keys[0] || {}).fingerprint)) +
-        ' with EPI. Registration alone does not prove who they are: confirm the fingerprint with the vendor directly (for example by phone) before relying on who signed.';
-    } else {
-      keyLine = 'The vendor has not registered a signing key with EPI. We can’t confirm who signed these files until you confirm the vendor’s key fingerprint with them directly (it is shown on each file below).';
-    }
-    if (a.distinctKeys > 1) keyLine += ' These files were signed with ' + a.distinctKeys + ' different keys.';
-    // Amber: who signed is not established until the reviewer confirms the key.
-    out.push('<p class="sum-line"><span class="sum-dot ' + (a.hasRegistered && a.distinctKeys <= 1 ? 'info' : 'warn') + '"></span>' + esc(keyLine) + '</p>');
-    if (doc.expires_at) {
-      out.push('<p class="sum-line sum-small">This link is valid until ' + esc(fmtWhen(doc.expires_at)) + '.</p>');
-    }
-    out.push('<p class="sum-line sum-small">Re-check any file in this browser with the Verify button on each file, or check everything offline with the evidence pack below.</p>');
-    out.push('<details class="terms"><summary>What these terms mean</summary><dl>' +
-      '<dt>Witnessed</dt><dd>When the run was recorded, its fingerprint (hash) was sent to EPI’s witness service, which logged it with the time it arrived. The vendor cannot change that log entry afterwards, so a later edit to the file would no longer match.</dd>' +
-      '<dt>Checkpoint</dt><dd>Once a day (00:05 UTC) the witness signs a summary of its whole log, so entries cannot be quietly removed or reordered later.</dd>' +
-      '<dt>Seal</dt><dd>The file’s built-in lock: every part of the record is hashed and the list of hashes is signed. Any change after sealing breaks it.</dd>' +
-      '<dt>Signing key</dt><dd>The key the vendor’s software used to sign the seal. A valid signature shows the file was not changed; it shows <em>who</em> signed only once you have confirmed the key belongs to the vendor.</dd>' +
-      '<dt>SHA-256 fingerprint</dt><dd>A short code computed from a file’s exact bytes. Change one byte and the code changes completely, so matching codes mean identical files. A key fingerprint (e.g. <code class="k">ff09 77d2 7a60 6699</code>) is the same idea for a key: read it to the vendor to confirm the key.</dd>' +
-      '</dl></details>');
-    return out.join('');
-  }
-
-  function verifyYourselfHtml(doc, a) {
-    var folder = safeSlug(doc.vendor || 'vendor');
-    return '<div class="term">' + esc('# 1. Pin the vendor’s signing key (once), after they confirm its fingerprint to you\n' +
-      'epi keys trust ' + folder + '/FILE.epi --name ' + folder + ' --fingerprint "<fingerprint the vendor read to you>"\n' +
-      '# 2. Verify each file against the witness lines in the pack\n' +
-      PACK_OFFLINE_CMD) + '</div>' +
-      '<p style="font-size:.86rem;color:var(--mut)">Download the evidence pack above, unzip it, and run these from the unzipped folder. ' +
-      'Its <code class="k">README.txt</code> lists every file with the result to expect and where to get the EPI witness key for <code class="k">&lt;PASTE-KEY&gt;</code>. ' +
-      'Without step 1 the file’s integrity, signature and witness receipt still check, but the decision reads FAIL (“identity unknown” or “not a key you trust”) until you pin the key — that is about who signed, not a sign the file changed.</p>';
-  }
-
-  function render(doc) {
-    var a = analyse(doc);
-    document.getElementById('vendorTitle').textContent = doc.vendor + ' — evidence';
-    document.getElementById('gateVendor').textContent = doc.vendor + ' — ' + doc.link_label;
-    try { document.title = doc.vendor + ' — evidence'; } catch (e) { /* ignore */ }
-    var sum = document.getElementById('trustSummary');
-    if (sum) sum.innerHTML = renderSummary(doc, a); // static-html: built from esc() only
-    var vy = document.getElementById('verifyYourself');
-    if (vy) vy.innerHTML = verifyYourselfHtml(doc, a); // static-html: built from esc() only
-
-    var stats = '';
-    if (a.n) {
-      var notW = a.n - a.witnessed;
-      stats += stat(a.witnessed + ' of ' + a.n, 'Shared files witnessed',
-        notW ? plural(notW, 'file', 'files') + ' not witnessed.' : 'Every shared file is in the witness log.');
-    }
-    (doc.inboxes || []).forEach(function (b) {
-      // Before the first signed daily checkpoint there are no per-date counts
-      // yet: say so instead of showing a contradictory "0 in the last 30 days".
-      var desc = b.awaiting_checkpoint
-        ? 'Counts by date appear after the daily checkpoint (00:05 UTC).'
-        : b.d30 + ' in the last 30 days · ' + b.d90 + ' in 90 days.';
-      stats += stat(b.total_witnessed, 'Runs in witness log · ' + b.label,
-        'Every run the vendor registered for ' + b.label + ', shared here or not. ' + desc);
-    });
-    if (!stats) stats = stat('0', 'Runs witnessed', 'No witness data in scope yet.');
-    document.getElementById('trustStats').innerHTML = stats; // static-html: built from esc() only
-
-    var keys = '';
-    (doc.keys || []).forEach(function (k) {
-      keys += '<div class="tier"><h3>Signing key</h3>' +
-        '<div style="font-family:var(--mono);font-size:.74rem;overflow-wrap:anywhere">fingerprint <code class="k">' +
-        esc(groupFp(k.fingerprint) || k.fingerprint) + '</code> · since ' + esc(fmtWhen(k.valid_from)) +
-        (k.revoked_at ? ' · <span style="color:var(--bad)">revoked ' + esc(fmtWhen(k.revoked_at)) + '</span>' : ' · current') +
-        (k.revoke_reason ? '<br>revocation reason: ' + esc(k.revoke_reason) : '') + '</div></div>';
-    });
-    if (!keys) {
-      keys = '<div class="tier"><div class="tdesc">The vendor has not registered a signing key with EPI. Registration would be informational only anyway: to know who signed, confirm the key fingerprint shown on each file with the vendor directly.</div></div>';
-    }
-    document.getElementById('trustKeys').innerHTML = keys; // static-html: built from esc() only
-
-    function witLine(f) {
-      var st = f.witness_status;
-      if (st === 'witnessed') {
-        return '<div style="color:var(--ok)">Witnessed ✓ — this exact file is in the witness log.</div>';
-      }
-      if (st === 'no_inbox') {
-        return '<div style="color:var(--warn)">Not witnessed — the vendor has no witness inbox for this yet, so EPI can’t independently confirm when it was made. Ask the vendor why.</div>';
-      }
-      // different_version already shows the red "Needs review" line below;
-      // a second warning saying the same thing only adds noise.
-      if (st === 'different_version') {
-        return '';
-      }
-      return '<div style="color:var(--warn)">Not witnessed — this file was not registered with the witness when it was created, so EPI can’t independently confirm when it was made. Ask the vendor why.</div>';
-    }
-
-    function keyLine(f) {
-      var fp = normFp(f.key_fingerprint);
-      if (!fp) {
-        return f.signature_check === 'unsigned'
-          ? '<div style="color:var(--warn);font-size:.82rem">Not signed — anyone could have produced this file.</div>'
-          : '';
-      }
-      var bits = 'Signed by key <code class="k">' + esc(groupFp(fp)) + '</code>';
-      if (a.distinctKeys > 1 && fp !== a.mainKey) {
-        bits += ' <span style="color:var(--warn)">— a different key from the other files</span>';
-      }
-      if (a.hasRegistered) {
-        var reg = a.registered[fp];
-        bits += reg
-          ? (reg.revoked_at ? ' <span style="color:var(--bad)">— a key the vendor revoked</span>' : ' — matches a key the vendor registered')
-          : ' <span style="color:var(--warn)">— not one of the vendor’s registered keys</span>';
-      }
-      return '<div style="font-size:.82rem;color:var(--mut);overflow-wrap:anywhere">' + bits + '</div>';
-    }
-
-    var files = '';
-    (doc.artifacts || []).forEach(function (f, idx) {
-      var bad = f.signature_check === 'invalid' || f.witness_status === 'different_version';
-      var fileUrl = f && (f.content_url || f.download_url);
-      var meta = [];
-      if (f.sealed_at) meta.push('Sealed ' + fmtWhen(f.sealed_at));
-      if (shortId(f)) meta.push('id ' + shortId(f));
-      files += '<div class="tier"><h3>' + esc(fileTitle(f)) + '</h3>' +
-        (meta.length ? '<div style="font-size:.8rem;color:var(--mut)">' + esc(meta.join(' · ')) + '</div>' : '') +
-        '<div style="font-family:var(--mono);font-size:.72rem;color:var(--dim);overflow-wrap:anywhere;word-break:break-all">sha256 <code class="k" style="overflow-wrap:anywhere;word-break:break-all;white-space:normal">' + esc(f.claimed_sha256) + '</code></div>' +
-        keyLine(f) +
-        witLine(f) +
-        (bad ? '<div style="color:var(--bad)">Needs review: ' + esc(f.signature_check) + ' / ' + esc(f.witness_status) + '</div>' : '') +
-        (fileUrl ? '<div style="margin-top:10px"><button type="button" class="btn btn-sec" data-artifact="' + idx + '">Verify these bytes</button> <a href="#" data-dlartifact="' + idx + '" style="font-size:.8rem;color:var(--mut)">Download file</a></div>' +
-          '<div class="vresult" role="status" aria-live="polite" style="margin-top:10px;font-size:.82rem"></div>' : '') +
-        '</div>';
-    });
-    if (files) {
-      files = '<p style="font-size:.84rem;color:var(--mut)">The Verify button on each file confirms that the file you get from this page matches the shared record exactly and re-checks its seal in this browser. Independent proof comes from the witness receipt and the offline check in the evidence pack.</p>' + files;
-    }
-    if (!files) {
-      files = '<div class="tier"><h3>Evidence Room</h3><div class="tdesc">No selected files shared yet. Witness counts above cover every run; files the vendor selects for review appear here.</div></div>';
-    } else if (a.n >= 200) {
-      files = '<p style="font-size:.86rem;color:var(--warn)">Showing the ' + a.n + ' most recently shared files. Older files on this link are not listed here.</p>' + files;
-    }
-    document.getElementById('trustFiles').innerHTML = files; // static-html: built from esc() only
-
-    document.getElementById('trustContent').style.display = '';
-    document.getElementById('gate').style.display = 'none';
-    wireArtifactButtons(doc);
-  }
-
-  var currentDoc = null;
-
-  function wireArtifactButtons(doc) {
-    currentDoc = doc;
-    document.querySelectorAll('[data-artifact]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var f = (currentDoc.artifacts || [])[Number(btn.getAttribute('data-artifact'))];
-        var url = f && (f.content_url || f.download_url);
-        if (!f || !url) return;
-        var box = btn.closest('.tier').querySelector('.vresult');
-        box.style.display = '';
-        box.innerHTML = '<span style="color:var(--dim)">Fetching shared bytes…</span>';
-        fetchBytes(url).then(function (buf) {
-          verifyBlob(new Blob([buf], { type: 'application/octet-stream' }), box, f.claimed_sha256);
-        }).catch(function (e) {
-          box.innerHTML = '<span style="color:var(--bad)">Could not fetch: ' + esc(e.message) + '</span>';
-        });
-      });
-    });
-    document.querySelectorAll('[data-dlartifact]').forEach(function (a) {
-      a.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        var idx = Number(a.getAttribute('data-dlartifact'));
-        var f = (currentDoc.artifacts || [])[idx];
-        var url = f && (f.content_url || f.download_url);
-        if (!f || !url) return;
-        var name = packFileName(f, idx, {});  // goal-slug + seal date + short sha
-        if (/^data:/i.test(url)) {
-          var d = document.createElement('a');
-          d.href = url;
-          d.download = name;
-          document.body.appendChild(d);
-          d.click();
-          d.remove();
-          return;
-        }
-        fetchBytes(url).then(function (buf) {
-          triggerBlobDownload(new Blob([buf], { type: 'application/octet-stream' }), name);
-        }).catch(function () { /* fetch errors surface on the Verify button */ });
-      });
-    });
-  }
-
-  /* Whole-link evidence pack (M6). Human click only: nothing here runs on
-     page load or on the gate click. Every file is SHA-256 hash-checked
-     against the shared record BEFORE zipping; any mismatch aborts the
-     whole pack (no partial download, no events). */
-  function safeSlug(s) {
-    return String(s == null ? '' : s).toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'evidence';
-  }
-
-  function needsAuth(url) {
-    return /^https?:/i.test(url) || url.charAt(0) === '/';
+    if (!opened || EXAMPLE) return;
+    post('/events', detail ? { kind: kind, detail: detail } : { kind: kind }, { keepalive: true })
+      .catch(function () { /* events are best-effort */ });
   }
 
   function fetchBytes(url) {
-    var opts = { credentials: 'same-origin' };
-    if (needsAuth(url)) opts.headers = { 'X-EPI-Share-Token': TOKEN };
-    return fetch(url, opts).then(function (res) {
+    var origin = new URL(url, window.location.href).origin;
+    // The token goes to our own addresses only, wherever a file may be kept.
+    var ours = !EXAMPLE && (origin === window.location.origin || (API && origin === new URL(API).origin));
+    return fetch(url, { credentials: 'same-origin', headers: ours ? { 'X-EPI-Share-Token': TOKEN } : {} }).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.arrayBuffer();
     });
   }
 
-  function packFileName(f, idx, used) {
-    var fromUrl = '';
-    try {
-      var path = String(f.content_url || f.download_url || '').split('#')[0].split('?')[0];
-      var last = path.split('/').pop() || '';
-      if (/\.epi$/i.test(last)) fromUrl = last;
-    } catch (e) { /* ignore */ }
-    // Otherwise: goal-slug + seal date/time + short sha, so many runs with the
-    // same goal still get distinct, recognisable names.
-    var when = String(f.sealed_at || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-    var base = fromUrl || (
-      safeSlug(f.goal || f.workflow_id || ('file-' + (idx + 1))).slice(0, 48).replace(/-+$/, '') +
-      (when ? '-' + when[1] + when[2] + when[3] + '-' + when[4] + when[5] : '') +
-      (f.claimed_sha256 ? '-' + String(f.claimed_sha256).slice(0, 8) : '') + '.epi');
-    var name = base;
-    var n = 1;
-    while (used[name]) {
-      n += 1;
-      name = base.replace(/\.epi$/i, '') + '-' + n + '.epi';
+  /* ---- words --------------------------------------------------------------------------------- */
+
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function two(n) { return String(n).padStart(2, '0'); }
+  function when(iso) { var t = new Date(iso || NaN); return isNaN(t) ? null : t; }
+  // One clock for every reader, wherever they are: UTC, and the month as a word.
+  function day(iso) {
+    var t = when(iso);
+    return t ? t.getUTCDate() + ' ' + MONTHS[t.getUTCMonth()] + ' ' + t.getUTCFullYear() : '';
+  }
+  function clock(iso) {
+    var t = when(iso);
+    return t ? two(t.getUTCHours()) + ':' + two(t.getUTCMinutes()) + ':' + two(t.getUTCSeconds()) : '';
+  }
+  function dayAndTime(iso) { return when(iso) ? day(iso) + ', ' + clock(iso).slice(0, 5) + ' UTC' : ''; }
+
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function joined(names) { return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]; }
+  function sentence(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function spaced(name) { return String(name).replace(/_/g, ' '); }
+  function shown(v) { return v === true ? 'yes' : v === false ? 'no' : v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v); }
+
+  function normFp(fp) { return String(fp || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 16); }
+  function groupFp(fp) { return normFp(fp).replace(/(.{4})(?=.)/g, '$1 '); }
+  function safeSlug(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'records';
+  }
+
+  var MARKS = { ok: ['\u2713', 'Fine'], warn: ['!', 'Ask about it'], bad: ['\u2715', 'Do not rely on it'], info: ['\u2013', 'For your information'], wait: ['\u2026', 'Checking'] };
+  function mark(state) { return '<span class="rx-mark ' + state + '" role="img" aria-label="' + MARKS[state][1] + '">' + MARKS[state][0] + '</span>'; }
+  function told(state, html) { return '<p class="rx-told ' + state + '">' + mark(state) + '<span>' + html + '</span></p>'; }
+
+  /* ---- one file, checked here ----------------------------------------------------------------- */
+
+  function hexOf(buf) { return Array.from(new Uint8Array(buf), function (b) { return two(b.toString(16)); }).join(''); }
+  async function sha256(data) { return hexOf(await crypto.subtle.digest('SHA-256', data)); }
+
+  /** What this browser finds in these bytes. `expected` is the hash the link gave for the file. */
+  async function inspect(buffer, expected) {
+    var found = { sha: await sha256(buffer), problems: [], decisions: [], manifest: {}, signer: '', steps: 0 };
+    function problem(state, text) { found.problems.push({ state: state, text: text }); }
+    if (expected && found.sha !== String(expected).toLowerCase()) problem('bad', 'This is not the file that was shared: its bytes do not match the record of this link.');
+    if (!window.verifyEPI || !window.JSZip || !window.epiDecisions) {
+      problem('warn', 'This browser could not load the checker. Download the file and run epi verify.');
+      return found;
     }
+    var seal;
+    try { seal = await window.verifyEPI(new Blob([buffer])); } catch (e) { seal = { structure: false, message: e && e.message }; }
+    if (!seal.structure || !seal.manifest) problem('bad', 'This is not a readable EPI file.');
+    else if (!seal.integrity || seal.signature === false) problem('bad', 'It was changed after it was signed. ' + sentence(String(seal.message || '')).replace(/\.?$/, '.'));
+    if (found.problems.length) return found;
+
+    var zip = await window.JSZip.loadAsync(window.epiExtractZipBytes(new Uint8Array(buffer)));
+    var steps = zip.file('steps.jsonl') ? await zip.file('steps.jsonl').async('string') : '';
+    found.manifest = JSON.parse(await zip.file('manifest.json').async('string'));
+    found.steps = steps.split('\n').filter(function (l) { return l.trim(); }).length;
+    if (seal.signature === true) found.signer = (await sha256(new TextEncoder().encode(String(found.manifest.public_key).trim().toLowerCase()))).slice(0, 16);
+    else if (!found.manifest.signature) problem('warn', 'It is not signed. Anyone could have made it.');
+    else problem('warn', 'This browser cannot check the signature. Use a current browser, or run epi verify.');
+    if (found.manifest.content_truncated === true) problem('warn', 'The file itself says that part of its content was cut off.');
+    found.decisions = await window.epiDecisions.read(steps);
+    found.decisions.forEach(function (d) {
+      [d.problem].concat(d.answers.map(function (a) { return a.problem; })).filter(Boolean).forEach(function (why) {
+        problem('bad', (found.decisions.length > 1 ? '“' + d.question + '”: ' : '') + sentence(why) + '.');
+      });
+    });
+    return found;
+  }
+
+  /* ---- the outside witness -------------------------------------------------------------------- */
+
+  // The witness hears of what an AI does or asks, not of planted tests or of the signing of a permission.
+  function witnessed(d) { return !d.test && !d.permission; }
+
+  /** Asks what it heard about these files and the decisions in them, 50 at a time. */
+  async function askWitness(found) {
+    var asked = [];
+    found.forEach(function (f) {
+      f.decisions.filter(witnessed).forEach(function (d) { asked.push(['requests', d.id]); });
+      if (!f.decisions.length) asked.push(['files', f.sha]);
+    });
+    var answer = { complete: true, lines: [], pubkey: null };
+    for (var at = 0; at < asked.length; at += 50) {
+      var body = { requests: [], files: [] };
+      asked.slice(at, at + 50).forEach(function (a) { body[a[0]].push(a[1]); });
+      var res = await post('/heard', body);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var part = await res.json();
+      answer.complete = answer.complete && part.complete !== false;
+      answer.pubkey = part.witness_pubkey || answer.pubkey;
+      answer.lines = answer.lines.concat(part.lines || []);
+      if (EXAMPLE) break;
+    }
+    answer.reports = answer.lines.map(function (l) {
+      try { return Object.assign(JSON.parse(l.payload_raw), { received_at: l.received_at }); } catch (e) { return {}; }
+    });
+    return answer;
+  }
+
+  /** Per decision (or for the file, when it holds none): {state, why, at}. */
+  function compare(f, witness) {
+    if (f.decisions.length) {
+      return f.decisions.map(function (d) { return window.epiDecisions.heard(d, witness.reports); });
+    }
+    var line = witness.reports.find(function (r) { return r.type === 'epi.sealed' && r.file_sha256 === f.sha; });
+    if (line) return [{ state: 'same', why: null, at: { sealed: line.received_at } }];
+    if (f.art && f.art.witness_status === 'different_version') return [{ state: 'different', why: 'the witness heard of another version of this record', at: {} }];
+    return [{ state: 'missing', why: 'the witness never heard of this record', at: {} }];
+  }
+
+  /* ---- what is known so far ------------------------------------------------------------------- */
+
+  var doc = null;       // the trust record of this link
+  var files = [];       // one entry per shared file: {art, step: waiting|checking|unread|done, found, heard}
+  var witness = null;   // null: not asked yet; {failed: true}; or what it heard
+  var checkedAt = '';
+  // At most this much is read without being asked again. An auditor may be on a phone.
+  var AT_ONCE = 25, BYTES_AT_ONCE = 60e6;
+
+  function hasWitness() { return (doc.inboxes || []).length > 0; }
+
+  /** What a file says counts only when it is the file that was shared and nothing in it was changed. */
+  function counts(f) { return Boolean(f.found.signer) || !f.found.problems.some(function (x) { return x.state === 'bad'; }); }
+
+  /**
+   * Signed with a key that the company withdrew later? What the witness had heard before that day
+   * still counts, because whoever has the key now cannot change that. The company's own clock proves
+   * nothing here, and a file signed after that day is not theirs any more.
+   */
+  function withdrawn(f) {
+    var key = f.found && f.found.signer && registeredKey(f.found.signer);
+    if (!key || !key.revoked_at) return null;
+    var end = when(key.revoked_at), about = day(key.revoked_at) + (key.revoke_reason ? ' (' + key.revoke_reason + ')' : '');
+    var before = f.heard && f.heard.length && f.heard.every(function (h) {
+      return h.state === 'same' && [h.at.asked, h.at.ran, h.at.sealed].concat(h.at.said || []).every(function (t) { return !t || when(t) < end; });
+    });
+    if (before) return { state: 'info', text: 'Its key was withdrawn on ' + about + '. The witness had heard of this before that, so it still counts.' };
+    var made = when(f.found.manifest.created_at);
+    return made && made < end
+      ? { state: 'warn', text: 'Its key was withdrawn on ' + about + '. Only their own clock says that this was signed before. Ask ' + doc.vendor + ' about it.' }
+      : { state: 'bad', text: 'It was signed with a key that ' + doc.vendor + ' withdrew on ' + about + '.' };
+  }
+
+  /** Everything to say about one file, worst first. */
+  function problemsOf(f) {
+    var all = f.found ? f.found.problems.slice() : [];
+    (f.heard || []).forEach(function (h, n) {
+      if (h.state !== 'different' && h.state !== 'missing') return;
+      var d = f.found.decisions[n], where = f.found.decisions.length > 1 ? '“' + d.question + '”: ' : '';
+      all.push({ state: h.state === 'different' ? 'bad' : 'warn', text: where + sentence(h.why) + '.', witness: true });
+    });
+    var gone = withdrawn(f);
+    if (gone && gone.state !== 'info') all.push(gone);
+    return all.sort(function (a, b) { return (b.state === 'bad') - (a.state === 'bad'); });
+  }
+  function stateOf(f) {
+    var all = problemsOf(f);
+    return all.length ? (all[0].state) : 'ok';
+  }
+  function registeredKey(fp) { return (doc.keys || []).find(function (k) { return normFp(k.fingerprint) === fp; }); }
+
+  /* The reader compares a key once, by phone. This browser remembers it, so that the next link of the
+     same company does not ask again, and says so when the company suddenly signs with another key. */
+  var KEYS_STORE = 'epi-confirmed-keys', inMemory = {};
+  function confirmedKeys() {
+    if (EXAMPLE) return inMemory;
+    try { return JSON.parse(window.localStorage.getItem(KEYS_STORE)) || {}; } catch (e) { return inMemory; }
+  }
+  function confirmKey(fp, yes) {
+    var keys = confirmedKeys();
+    if (yes) keys[fp] = { company: doc.vendor, at: new Date().toISOString() }; else delete keys[fp];
+    inMemory = keys;
+    if (!EXAMPLE) try { window.localStorage.setItem(KEYS_STORE, JSON.stringify(keys)); } catch (e) { /* kept for this visit only */ }
+  }
+
+  /** The keys that signed the files here, the most used first. */
+  function signers() {
+    var count = {};
+    files.forEach(function (f) { var fp = f.found && f.found.signer; if (fp) count[fp] = (count[fp] || 0) + 1; });
+    return Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).map(function (fp) { return { fp: fp, files: count[fp] }; });
+  }
+
+  /* ---- the first answer ------------------------------------------------------------------------ */
+
+  function row(state, title, html) {
+    return '<div class="rx-check">' + mark(state) + '<div><h3>' + esc(title) + '</h3>' + html + '</div></div>';
+  }
+  function p(text) { return '<p>' + esc(text) + '</p>'; }
+
+  function unchangedRow(done) {
+    var changed = done.filter(function (f) { return !counts(f); }).length;
+    var unsigned = done.filter(function (f) { return !f.found.signer; }).length - changed;
+    if (!done.length) return row('wait', 'Nothing was changed', p('Reading the files…'));
+    if (changed) return row('bad', 'Something was changed', p(plural(changed, 'file is', 'files are') + ' not as signed, or not the file that was shared. What ' + (changed === 1 ? 'it says is' : 'they say is') + ' not shown.'));
+    if (unsigned) return row('warn', 'Not everything is signed', p(plural(unsigned, 'file carries', 'files carry') + ' no signature that could be checked here.'));
+    return row('ok', 'Nothing was changed', p(done.length < files.length ? 'The ' + done.length + ' of ' + files.length + ' files read so far are exactly as they were signed.'
+      : done.length === 1 ? 'The file is exactly as it was signed.' : 'All ' + done.length + ' files are exactly as they were signed.'));
+  }
+
+  function outcome(d) {
+    if (d.permission) return 'permission';
+    if (d.test) return 'test';
+    if (d.answers.some(function (a) { return a.decision === 'deny'; })) return 'refused';
+    if (d.answers.some(function (a) { return a.decision === 'change'; })) return 'changed';
+    return d.answers.length ? 'approved' : d.allowed ? 'alone' : 'unanswered';
+  }
+
+  function peopleRow(done) {
+    var all = [], people = {}, n = {}, wrong = 0;
+    done.forEach(function (f) { all = all.concat(f.found.decisions); });
+    all.forEach(function (d) {
+      n[outcome(d)] = (n[outcome(d)] || 0) + 1;
+      if (d.problem || d.answers.some(function (a) { return a.problem; })) wrong += 1;
+      if (witnessed(d)) d.answers.forEach(function (a) { people[a.who] = true; });
+    });
+    var who = Object.keys(people), byPeople = (n.approved || 0) + (n.changed || 0) + (n.refused || 0);
+    var kinds = [[n.approved, 'approved'], [n.changed, 'approved with changes'], [n.refused, 'refused']]
+      .filter(function (k) { return k[0]; }).map(function (k) { return k[0] + ' ' + k[1]; });
+    var more = [];
+    if (n.alone) more.push(plural(n.alone, 'was', 'were') + ' done by the AI alone, inside limits that people had signed.');
+    if (n.unanswered) more.push(plural(n.unanswered, 'was', 'were') + ' never answered.');
+    if (n.test) more.push(plural(n.test, 'is a planted test', 'are planted tests') + ', to see whether people really look.');
+    if (!all.length) return row('info', 'People decided', p(!done.length ? 'Reading the files…' : done.length === 1 ? 'This file holds no decision by a person. It shows what the software did.' : 'These files hold no decision by a person. They show what the software did.'));
+    var line = !byPeople ? '' : who.length === 1
+      ? who[0] + ' decided ' + (byPeople === 1 ? 'once' : byPeople + ' times') + ': ' + joined(kinds) + '.'
+      : who.length + ' people decided ' + byPeople + ' times: ' + joined(kinds) + '.';
+    if (wrong) return row('bad', 'A decision does not hold', p(plural(wrong, 'decision has', 'decisions have') + ' a problem. It is written at the record below.') + p([line].concat(more).join(' ')));
+    return row('ok', byPeople ? 'People decided, and signed it themselves' : 'The rules were kept', p([line].concat(more).join(' ')));
+  }
+
+  function witnessRow(done) {
+    if (!hasWitness()) return row('warn', 'No outside witness', p('Nobody outside wrote these down when they happened, so every time here comes from the company’s own clock. Ask them why.'));
+    if (!done.length || witness === null) return row('wait', 'An outside witness', p('Asking what EPI Labs heard when it happened…'));
+    if (witness.failed) return row('warn', 'The witness could not be asked', p('EPI Labs did not answer just now. This says nothing about the files.') + '<button type="button" class="btn btn-sec" data-do="ask-again">Ask again</button>');
+    var states = [], decisions = 0, plain = 0;
+    done.forEach(function (f) {
+      (f.heard || []).forEach(function (h) { if (h.state) states.push(h.state); });
+      if (f.found.decisions.length) decisions += f.found.decisions.filter(witnessed).length; else plain += 1;
+    });
+    if (!states.length) return row('info', 'An outside witness', p('Nothing here is of the kind that the witness hears about.'));
+    var thing = !plain ? 'decision' : !decisions ? 'record' : 'item';
+    var same = states.filter(function (s) { return s === 'same'; }).length;
+    var other = states.filter(function (s) { return s === 'different'; }).length, missing = states.length - same - other;
+    // How many it heard of in all, so that nobody has to be content with a selection.
+    var inAll = (doc.inboxes || []).reduce(function (sum, b) { return b[decisions ? 'decisions' : 'records'] == null ? NaN : sum + b[decisions ? 'decisions' : 'records']; }, 0);
+    var here = decisions || plain, about = decisions ? 'decision' : 'record';
+    var total = inAll > here ? 'It heard of ' + plural(inAll, about, about + 's') + ' in all, and you see ' + here + ' here. Ask for others if you want to choose yourself.' : '';
+    if (other) return row('bad', 'The witness heard something else', p('What EPI Labs heard does not fit ' + plural(other, thing, thing + 's') + '. It is written at the record below.') + (total ? p(total) : ''));
+    if (missing) return row('warn', 'The witness did not hear of everything', p(states.length === 1 ? 'EPI Labs never heard of this ' + thing + '. Ask why it was not reported.'
+      : 'EPI Labs heard of ' + (same || 'none') + ' of ' + states.length + ' ' + thing + 's when they happened. Ask why ' + (missing === 1 ? 'one was' : missing + ' were') + ' not reported.') + (total ? p(total) : ''));
+    return row('ok', 'An outside witness heard the same', p('EPI Labs heard of ' + (same === 1 ? 'this ' + thing + ' when it' : 'all ' + same + ' ' + thing + 's when they') + ' happened, and wrote down the time by its own clock.') + (total ? p(total) : ''));
+  }
+
+  function keyRow(done) {
+    var keys = signers(), confirmed = confirmedKeys();
+    if (!keys.length) return row(done.length ? 'warn' : 'wait', 'Is the key really theirs?', p(done.length ? 'No file here carries a signature that could be checked, so there is no key to compare.' : 'Reading the files…'));
+    var open = keys.filter(function (k) { return !confirmed[k.fp]; });
+    var before = open.length && Object.keys(confirmed).filter(function (fp) { return confirmed[fp].company === doc.vendor; });
+    var intro = !open.length ? '' : p('Anyone can make a key and call it ' + doc.vendor + '. So call them, on a number you already know, and ask for their fingerprint. It must be:');
+    var change = before && before.length ? told('warn', 'You confirmed another key for ' + esc(doc.vendor) + ' before (' + esc(groupFp(before[0])) + ', on ' + esc(day(confirmed[before[0]].at)) + '). Ask them why it changed.') : '';
+    var list = keys.map(function (k) {
+      var yes = confirmed[k.fp], reg = registeredKey(k.fp);
+      return '<div class="rx-key"><span class="rx-print">' + esc(groupFp(k.fp)) + '</span>' +
+        (keys.length > 1 ? '<span class="rx-small">signed ' + esc(plural(k.files, 'file', 'files')) + '</span>' : '') +
+        (yes ? '<span class="rx-small">You confirmed it on ' + esc(day(yes.at)) + '. This browser remembers it.</span><button type="button" class="rx-link" data-do="unconfirm" data-key="' + esc(k.fp) + '">Undo</button>'
+          : '<button type="button" class="btn btn-sec" data-do="confirm" data-key="' + esc(k.fp) + '">It is the same</button>') +
+        (reg && reg.revoked_at ? '<span class="rx-small">They withdrew this one on ' + esc(day(reg.revoked_at)) + ', so ask for the one they had before.</span>'
+          : reg && !yes ? '<span class="rx-small">They registered this key with EPI on ' + esc(day(reg.valid_from)) + '. That alone does not show that it is theirs.</span>' : '') +
+        '</div>';
+    }).join('');
+    var where = !open.length ? '' : '<p class="rx-small">They find it in EPI Approvals under People, or with <code class="k">epi keys list</code>. If theirs is different, do not rely on these files.</p>';
+    return row(open.length ? 'warn' : 'ok', open.length ? 'Left for you: is the key really theirs?' : 'You confirmed that the key is theirs', intro + change + list + where);
+  }
+
+  function headline(done, waiting) {
+    var bad = done.filter(function (f) { return stateOf(f) === 'bad'; }).length;
+    var ask = done.filter(function (f) { return stateOf(f) === 'warn'; }).length + files.filter(function (f) { return f.step === 'unread'; }).length;
+    var n = files.length, open = signers().some(function (k) { return !confirmedKeys()[k.fp]; });
+    if (!n) return ['info', 'Nothing is shared here yet', 'When ' + doc.vendor + ' adds records to this link, you see them on this page.'];
+    if (bad) return ['bad', n === 1 ? 'Do not rely on this file' : 'Do not rely on ' + bad + ' of these ' + n + ' files', 'What is wrong stands at the ' + (bad === 1 ? 'record' : 'records') + ' below. Ask ' + doc.vendor + ' about it.'];
+    if (waiting) return ['wait', 'Checking ' + plural(n, 'file', 'files') + ' in your browser…', done.length + ' of ' + n + ' done.'];
+    if (done.length < n && !ask) return ['warn', done.length + ' of ' + n + ' files checked', 'The others wait until you ask for them, to spare your connection.'];
+    if (ask) return ['warn', n === 1 ? 'Ask about one thing' : 'Ask about ' + ask + ' of these ' + n + ' files', 'It stands at the ' + (ask === 1 ? 'record' : 'records') + ' below. Nothing was found changed.'];
+    if (!hasWitness()) return ['warn', n === 1 ? 'The file is as it was signed' : 'All ' + n + ' files are as they were signed', 'Two things are left for you: the times and the key.'];
+    return open ? ['warn', n === 1 ? 'The file checks out. One thing is left for you' : 'All ' + n + ' files check out. One thing is left for you', 'Compare the key by phone. Nobody can do that for you.']
+      : ['ok', n === 1 ? 'The file checks out' : 'All ' + n + ' files check out', 'Unchanged, signed with the key you confirmed' + (witness && !witness.failed ? ', and the outside witness heard the same.' : '.')];
+  }
+
+  function paintSummary() {
+    var done = files.filter(function (f) { return f.step === 'done'; });
+    var waiting = files.some(function (f) { return f.step === 'checking'; }) || (done.some(counts) && hasWitness() && witness === null);
+    var head = headline(done, waiting);
+    $('summaryBox').setAttribute('data-state', head[0]);
+    $('verdict').textContent = head[1];
+    $('verdictSub').textContent = head[2] + (checkedAt && !waiting ? ' Checked in this browser on ' + dayAndTime(checkedAt) + '.' : '');
+    // Of a changed file nothing is told but that, so nothing here is said about people, witness and key.
+    var good = done.filter(counts);
+    paint($('trustSummary'), !files.length ? '' : unchangedRow(done) + (done.length && !good.length ? '' : peopleRow(good) + witnessRow(good) + keyRow(good)));
+  }
+
+  /* ---- the records ------------------------------------------------------------------------------ */
+
+  /** Replaces what is shown, and leaves open what the reader had opened. */
+  function paint(el, html) {
+    var open = Array.from(el.querySelectorAll('details[open][id]'), function (d) { return d.id; });
+    el.innerHTML = html; // esc-built-html: every value went through esc()
+    open.forEach(function (id) { if ($(id)) $(id).open = true; });
+  }
+
+  var SAYS = { approved: 'Approved', changed: 'Approved with changes', refused: 'Refused', alone: 'Done by the AI alone', unanswered: 'Nobody answered', permission: 'Permission for the AI', test: 'Planted test' };
+  function chip(d) { return '<span class="rx-chip">' + esc(SAYS[outcome(d)] + (d.test ? ': ' + d.test : '')) + '</span>'; }
+
+  function valuesHtml(d) {
+    var names = Object.keys(d.values).concat(d.hidden.filter(function (h) { return !(h in d.values); }));
+    if (!names.length || d.permission) return '';
+    return '<dl class="rx-values">' + names.map(function (n) {
+      var value = d.hidden.indexOf(n) >= 0 ? '<em>hidden by the company</em>'
+        : Object.prototype.hasOwnProperty.call(d.changes, n) ? '<s>' + esc(shown(d.values[n])) + '</s> <strong>' + esc(shown(d.changes[n])) + '</strong>' : esc(shown(d.values[n]));
+      return '<div><dt>' + esc(spaced(n)) + '</dt><dd>' + value + '</dd></div>';
+    }).join('') + '</dl>';
+  }
+
+  var DID = { approve: 'approved', change: 'approved with changes', deny: 'said no' };
+
+  function answerHtml(a) {
+    var facts = [a.took ? 'took ' + a.took : '', a.documents ? 'opened ' + a.opened + ' of ' + plural(a.documents, 'document', 'documents') : '',
+      a.problem ? '' : a.device ? 'signed with their own device' : 'signed with a key file'].filter(Boolean);
+    return '<div class="rx-answer"><p><strong>' + esc(a.who) + '</strong>' + (a.role ? ', ' + esc(a.role) + ',' : '') + ' ' + esc(DID[a.decision] || 'answered') + '.</p>' +
+      (a.reason ? '<blockquote>' + esc(a.reason) + '</blockquote>' : '') +
+      (facts.length ? '<p class="rx-small">' + esc(sentence(facts.join(', '))) + '.</p>' : '') + '</div>';
+  }
+
+  /** Every step with the company's clock next to the witness's clock. */
+  function timesHtml(steps, h, both) {
+    var days = {};
+    steps.forEach(function (s) { [s.theirs, both ? s.heard : null].forEach(function (t) { if (when(t)) days[day(t)] = true; }); });
+    var one = Object.keys(days).length === 1;
+    function cell(t, none, label) {
+      return '<td data-label="' + label + '">' + (when(t) ? (one ? '' : esc(day(t)) + '<br>') + esc(clock(t)) : '<span class="rx-none">' + esc(none) + '</span>') + '</td>';
+    }
+    return '<table class="rx-times"><caption>' + (one ? esc(Object.keys(days)[0]) + ', times' : 'Times') + ' in UTC</caption><thead><tr><th scope="col">What happened</th><th scope="col">Their clock</th>' + (both ? '<th scope="col">The witness’s clock</th>' : '') + '</tr></thead><tbody>' +
+      steps.map(function (s) {
+        return '<tr><th scope="row">' + esc(s.what) + '</th>' + cell(s.theirs, s.none || 'not in the file', 'Their clock') +
+          (both ? cell(s.heard, h.asked === false ? '…' : s.silent || 'never heard', 'The witness’s clock') : '') + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  /** What the witness said about this one, before it was asked and when it could not be. */
+  function heardOf(f, n) {
+    if (f.heard && f.heard[n]) return f.heard[n];
+    return { state: null, at: { said: [] }, asked: false };
+  }
+
+  function decisionHtml(f, n) {
+    var d = f.found.decisions[n], h = heardOf(f, n), kind = outcome(d), both = hasWitness() && witnessed(d) && !(witness && witness.failed);
+    var facts = valuesHtml(d) +
+      (d.says ? '<p class="rx-small">The AI’s proposal: ' + esc(d.says) + '</p>' : '') +
+      (d.because.length ? '<p class="rx-small">' + (d.because.length === 1 ? 'The AI’s reason: ' : 'The AI’s reasons: ') + esc(d.because.join('; ')) + '</p>' : '') +
+      (d.permission ? '<ul class="rx-plain">' + d.permission.map(function (l) { return '<li>' + esc(sentence(l)) + '</li>'; }).join('') + '</ul>' : '') +
+      (d.alone ? '<p>Nobody looked at this one. ' + esc(d.alone) + ' had signed on ' + esc(day(d.allowed.from)) + ' that the AI may do this alone, inside written limits.</p>' : '') +
+      (d.test ? '<p class="rx-small">The right answer was known beforehand. Nothing ran.</p>' : '') +
+      (d.needed > 1 ? '<p class="rx-small">' + esc(d.needed + ' people had to approve this one.') + '</p>' : '') +
+      d.answers.map(answerHtml).join('');
+    var steps = [{ what: kind === 'permission' ? 'It was asked for' : 'The AI asked', theirs: d.asked, heard: h.at.asked }].concat(d.answers.map(function (a, i) {
+      return { what: a.who + ' ' + (DID[a.decision] || 'answered'), theirs: a.when, heard: (h.at.said || [])[i] };
+    }));
+    if (d.done) steps.push({ what: 'It ran', theirs: d.done.when, heard: h.at.ran });
+    else if (kind !== 'permission' && kind !== 'test') steps.push({ what: 'It did not run', theirs: null, none: '\u2013', heard: h.at.ran, silent: 'heard of no run' });
+    return '<div class="rx-body"><div>' + facts + '</div><div>' + timesHtml(steps, h, both) + '</div></div>';
+  }
+
+  /** The first line under a record: does it hold, and what did the witness hear? */
+  function standing(f) {
+    var problems = problemsOf(f), gone = withdrawn(f);
+    if (problems.length) return problems.map(function (x) { return told(x.state, esc(x.text)); }).join('');
+    var knows = (f.heard || []).some(function (h) { return h.state === 'same'; });
+    return told('ok', 'Exactly as it was signed' + (f.found.decisions.some(function (d) { return d.done && d.answers.length; }) ? ', and what ran is what was approved' : '') + '.' + (knows ? ' The witness heard the same.' : '')) + (gone ? told(gone.state, esc(gone.text)) : '');
+  }
+
+  function plainHtml(f) {
+    var h = heardOf(f, 0), both = hasWitness() && !(witness && witness.failed);
+    return '<div class="rx-body"><div><p>This record holds ' + esc(plural(f.found.steps, 'step', 'steps')) + ' of what the software did, and no decision by a person.</p><p class="rx-small">To read it step by step, download it and run <code class="k">epi view FILE.epi</code>.</p></div><div>' +
+      timesHtml([{ what: 'It was signed', theirs: f.found.manifest.created_at, heard: h.at.sealed }], h, both) + '</div></div>';
+  }
+
+  var LIST_FIRST = 20;
+  function listHtml(f, id) {
+    var all = f.found.decisions, first = f.all ? all.length : LIST_FIRST;
+    return '<div class="rx-list">' + all.slice(0, first).map(function (d, n) {
+      var h = heardOf(f, n), wrong = d.problem || d.answers.some(function (a) { return a.problem; }) || h.state === 'different' ? 'bad' : h.state === 'missing' ? 'warn' : 'ok';
+      return '<details id="' + id + '-d' + n + '"><summary>' + mark(wrong) + '<span>' + esc(d.question) + '</span>' + chip(d) + '<span class="rx-small">' + esc(day(d.asked)) + '</span></summary>' + decisionHtml(f, n) + '</details>';
+    }).join('') + '</div>' + (all.length > first ? '<p><button type="button" class="btn btn-sec" data-do="all" data-file="' + esc(id) + '">Show all ' + all.length + ' decisions</button></p>' : '');
+  }
+
+  function titleOf(f) { return (f.found && f.found.manifest.goal) || f.art.goal || 'Record ' + String(f.art.claimed_sha256 || '').slice(0, 8); }
+
+  function numbersHtml(f, id) {
+    var found = f.found, rows = [['This file (SHA-256)', found.sha]];
+    if (found.signer) rows.push(['Signed with the key', groupFp(found.signer)]);
+    if (found.decisions.length === 1) rows.push(['Number of the decision', found.decisions[0].id]);
+    if (found.manifest.created_at) rows.push(['The file was made', dayAndTime(found.manifest.created_at) + ', by their clock']);
+    if (found.manifest.workflow_id) rows.push(['Number of the record', found.manifest.workflow_id]);
+    return '<details id="' + id + '-numbers" class="rx-numbers"><summary>Numbers and fingerprints</summary><dl>' + rows.map(function (r) {
+      return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
+    }).join('') + '</dl></details>';
+  }
+
+  function cardHtml(f, id) {
+    var one = f.step === 'done' && f.found.decisions.length === 1 ? f.found.decisions[0] : null;
+    var html = '<header><h3>' + esc(titleOf(f)) + '</h3>' + (one ? chip(one) : '') + '</header>';
+    if (f.step === 'checking') return html + told('wait', 'Checking this file in your browser…');
+    if (f.step === 'waiting') return html + '<p class="rx-small">Not read yet.</p>' + buttons(id, 'Check this file');
+    if (f.step === 'unread') return html + told('warn', 'This file could not be loaded (' + esc(f.why) + '). Try again in a moment.') + buttons(id, 'Try again');
+    html += standing(f);
+    // What a changed file says is worth nothing, so it is not shown.
+    if (counts(f)) html += one ? decisionHtml(f, 0) : f.found.decisions.length ? listHtml(f, id) : f.found.manifest.goal === undefined ? '' : plainHtml(f);
+    return html + buttons(id, 'Check again') + numbersHtml(f, id);
+  }
+  function buttons(id, check) {
+    return !id || id === 'dropped' ? '' : '<p class="rx-do"><button type="button" class="btn btn-sec" data-do="download" data-file="' + id + '">Download this file</button> <button type="button" class="rx-link" data-do="check" data-file="' + id + '">' + check + '</button> <span class="rx-small" role="status"></span></p>';
+  }
+
+  function paintFile(n) { if ($('file-' + n)) paint($('file-' + n), cardHtml(files[n], 'file-' + n)); }
+
+  function paintFiles() {
+    var rest = files.filter(function (f) { return f.step === 'waiting'; }).length;
+    var html = files.map(function (f, n) { return '<article class="rx-card" id="file-' + n + '"></article>'; }).join('');
+    if (files.length >= 200) html = '<p class="rx-small">These are the 200 newest files. Older ones on this link are not listed.</p>' + html;
+    html += '<p id="more"' + (rest ? '' : ' hidden') + '><button type="button" class="btn btn-pri" data-do="more">Check the next files</button></p>';
+    $('trustFiles').innerHTML = html; // esc-built-html: numbers and fixed words only
+    files.forEach(function (f, n) { paintFile(n); });
+  }
+
+  function render() {
+    var n = files.length;
+    $('vendorTitle').textContent = n ? doc.vendor + ' shares ' + plural(n, 'record', 'records') + ' with you' : doc.vendor;
+    $('linkLabel').textContent = 'EPI Cloud · ' + doc.link_label;
+    $('lede').textContent = doc.expires_at ? 'This link works until ' + day(doc.expires_at) + '.' : '';
+    document.title = $('vendorTitle').textContent + ' | EPI Cloud';
+    $('recordsTitle').textContent = n === 1 ? 'The record' : 'The records';
+    $('gate').hidden = true;
+    $('trustContent').hidden = false;
+    paintFiles();
+    paintSummary();
+    $('vendorTitle').focus({ preventScroll: true });
+  }
+
+  /* ---- checking --------------------------------------------------------------------------------- */
+
+  async function checkFile(n) {
+    var f = files[n], url = f.art.content_url || f.art.download_url;
+    f.step = 'checking'; f.heard = null; paintFile(n);
+    try {
+      if (!url) throw new Error('no download offered');
+      f.found = await inspect(await fetchBytes(url), f.art.claimed_sha256 || 'missing');
+      f.found.art = f.art;
+      f.step = 'done';
+    } catch (e) {
+      f.step = 'unread'; f.found = null; f.why = (e && e.message) || String(e);
+    }
+    paintFile(n); paintSummary();
+  }
+
+  async function hearWitness() {
+    var done = files.filter(function (f) { return f.step === 'done'; }), good = done.filter(counts);
+    if (hasWitness() && good.length) {
+      witness = null; paintSummary();
+      try { witness = await askWitness(good.map(function (f) { return f.found; })); } catch (e) { witness = { failed: true }; }
+      // Silence of a witness that could not be asked is not "never heard of it".
+      if (!witness.complete) witness = { failed: true };
+      good.forEach(function (f) { f.heard = witness.failed ? null : compare(f.found, witness); });
+    }
+    checkedAt = new Date().toISOString();
+    done.forEach(function (f) { paintFile(files.indexOf(f)); });
+    paintSummary();
+  }
+
+  var busy = false;
+  /** Checks these files, three at a time, then asks the witness about all of them at once. */
+  async function check(numbers) {
+    if (busy || !numbers.length) return;
+    busy = true;
+    try {
+      var queue = numbers.slice();
+      queue.forEach(function (n) { files[n].step = 'checking'; paintFile(n); });
+      paintSummary();
+      await Promise.all([0, 1, 2].map(async function () { while (queue.length) await checkFile(queue.shift()); }));
+      if ($('more')) $('more').hidden = !files.some(function (f) { return f.step === 'waiting'; });
+      await hearWitness();
+      var fine = files.filter(function (f) { return f.step === 'done' && stateOf(f) === 'ok'; }).length;
+      sendEvent('verified_file', fine + ' of ' + files.length + ' files check out');
+    } finally { busy = false; }
+  }
+
+  function nextFiles() {
+    var bytes = 0, numbers = [];
+    files.forEach(function (f, n) {
+      if (f.step !== 'waiting' || numbers.length >= AT_ONCE) return;
+      bytes += Number(f.art.size_bytes) || 0;
+      if (numbers.length && bytes > BYTES_AT_ONCE) return;
+      numbers.push(n);
+    });
+    return numbers;
+  }
+
+  async function open() {
+    if (opened) return;
+    opened = true;
+    var status = $('gateStatus'), btn = $('gateBtn'), res;
+    status.textContent = 'Opening…';
+    try {
+      res = await api('');
+    } catch (e) {
+      opened = false;
+      status.textContent = 'EPI Cloud could not be reached. Check your connection and try again.';
+      return;
+    }
+    if (!res.ok) {
+      opened = false;
+      if (res.status === 404) {
+        // Final for this link: trying again cannot help, so it is not offered.
+        forgetToken();
+        btn.disabled = true;
+        status.textContent = 'This link has ended, was withdrawn, or is not complete. Ask the company for a new one.';
+      } else {
+        status.textContent = 'The records did not load (HTTP ' + res.status + '). Try again in a moment.';
+      }
+      return;
+    }
+    doc = await res.json();
+    status.textContent = '';
+    files = (doc.artifacts || []).map(function (art) { return { art: art, step: 'waiting', found: null, heard: null }; });
+    render();
+    sendEvent('opened');
+    await check(nextFiles());
+  }
+
+  /* ---- everything in one file --------------------------------------------------------------------- */
+
+  function packFileName(f, idx, used) {
+    var last = String(f.content_url || f.download_url || '').split('#')[0].split('?')[0].split('/').pop() || '';
+    // Otherwise goal, date, time and a short hash, so that many records with one goal keep names of their own.
+    var at = String(f.sealed_at || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    var base = /\.epi$/i.test(last) ? last :
+      safeSlug(f.goal || f.workflow_id || ('file-' + (idx + 1))).slice(0, 48).replace(/-+$/, '') +
+      (at ? '-' + at[1] + at[2] + at[3] + '-' + at[4] + at[5] : '') +
+      (f.claimed_sha256 ? '-' + String(f.claimed_sha256).slice(0, 8) : '') + '.epi';
+    var name = base, n = 1;
+    while (used[name]) { n += 1; name = base.replace(/\.epi$/i, '') + '-' + n + '.epi'; }
     used[name] = 1;
     return name;
   }
 
-  function triggerBlobDownload(blob, name) {
-    var objUrl = URL.createObjectURL(blob);
-    var a = document.createElement('a');
+  function save(blob, name) {
+    var objUrl = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = objUrl;
     a.download = name;
     document.body.appendChild(a);
@@ -416,312 +679,187 @@
     setTimeout(function () { URL.revokeObjectURL(objUrl); a.remove(); }, 4000);
   }
 
-  var PACK_OFFLINE_CMD = 'epi verify FILE --policy strict --witness-log witness.json --witness-pubkey <PASTE-KEY> --offline';
-  var PACK_HONESTY_NOTE = 'Each witness line carries an Ed25519 receipt from the EPI witness \u2014 checkable offline ONLY against a witness public key you pinned yourself (step 2). Full-log consistency is additionally covered by the signed daily checkpoint; per-line Merkle inclusion proofs are planned, not present.';
-  var PACK_KEY_NOTE = 'NEVER trust the witness_pubkey printed inside witness.json: it arrives in the same file as the stamps, so a forger swaps in their own (a passport printing its own stamp sample). Get the EPI witness key from https://cloud.epilabs.org/.well-known/epi-witness-key.json and confirm its fingerprint independently (your contract or a prior signed checkpoint). A public epi-witness-checkpoints GitHub mirror is planned but not yet published; cross-check there only when it exists. Paste the key as --witness-pubkey in step 3 (or set EPI_WITNESS_PUBKEY). Without it the verifier answers STAMP NOT CONFIRMED, never WITNESSED. If the result does not say "verified witness receipt", the pack proves nothing about the witness.';
+  var VERIFY = 'epi verify FILE --policy strict --offline';
+  var VERIFY_WITNESS = 'epi verify FILE --policy strict --witness-log witness.json --witness-pubkey <PASTE-KEY> --offline';
 
-  function buildPackReadme(doc, witness, folder, files) {
-    var out = [];
-    var vendorSlug = safeSlug(doc.vendor || 'vendor');
-    // Distinct signing keys, most-used first, each with one file to pin from.
-    var keyList = [];
-    var byKey = {};
-    files.forEach(function (x) {
-      var fp = normFp(x.art && x.art.key_fingerprint);
+  function buildPackReadme(folder, packed) {
+    var out = [], byKey = {}, keys = [], company = safeSlug(doc.vendor);
+    packed.forEach(function (x) {
+      var fp = x.found.signer;
       if (!fp) return;
-      if (!byKey[fp]) { byKey[fp] = { fp: fp, count: 0, file: folder + '/' + x.name }; keyList.push(byKey[fp]); }
-      byKey[fp].count += 1;
+      if (!byKey[fp]) { byKey[fp] = { fp: fp, files: 0, first: folder + '/' + x.name, people: x.found.decisions.length > 0 }; keys.push(byKey[fp]); }
+      byKey[fp].files += 1;
     });
-    keyList.sort(function (p, q) { return q.count - p.count; });
-    keyList.forEach(function (k, i) { k.pinName = i === 0 ? vendorSlug : vendorSlug + '-key' + (i + 1); });
-
-    out.push('EPI evidence pack — offline verification');
-    out.push('========================================');
-    out.push('Vendor: ' + (doc.vendor || 'unknown') + ' — ' + (doc.link_label || ''));
-    out.push('');
-    out.push('Every file below was SHA-256 hash-checked against the shared');
-    out.push('record before zipping. Re-check everything yourself, offline,');
-    out.push('from the folder this README is in (install: pip install epi-recorder).');
-    out.push('');
-    out.push('STEP 1 — Confirm and pin the vendor’s signing key (once)');
-    out.push('---------------------------------------------------------');
-    if (keyList.length) {
-      out.push('Signing key fingerprint(s) used by the files in this pack:');
-      keyList.forEach(function (k) {
-        out.push('  ' + groupFp(k.fp) + '   (' + plural(k.count, 'file', 'files') + ')');
+    keys.sort(function (a, b) { return b.files - a.files; });
+    var people = packed.some(function (x) { return x.found.decisions.length; }), plain = packed.some(function (x) { return !x.found.decisions.length; });
+    function say() { Array.prototype.push.apply(out, arguments); }
+    say(doc.vendor + ': the records of this link', '='.repeat((doc.vendor + ': the records of this link').length),
+      'For: ' + doc.link_label, 'Downloaded: ' + dayAndTime(new Date().toISOString()), '',
+      'Before packing, each file was compared with the record of the link (SHA-256).',
+      'Do not take our word for it. Check everything again, offline, from this folder.', '',
+      '1. Install the free checker (it needs Python 3.11 or newer)', '', '   pip install epi-recorder', '',
+      '2. Make sure that the key is theirs (once)', '');
+    if (keys.length) {
+      say('   Call ' + doc.vendor + ' on a number you already know, NOT one from this',
+        '   folder or from the message it came with. Ask for their fingerprint.', '   It must be:', '');
+      keys.forEach(function (k) { say('     ' + groupFp(k.fp) + '   (' + plural(k.files, 'file', 'files') + ')'); });
+      say('', '   If it is the same, tell the checker:', '');
+      keys.forEach(function (k, n) {
+        say(k.people ? '     epi approvers add "' + k.first + '" --fingerprint "<what they read to you>"'
+          : '     epi keys trust "' + k.first + '" --name ' + company + (n ? '-' + (n + 1) : '') + ' --fingerprint "<what they read to you>"');
       });
-      out.push('');
-      out.push('Ask the vendor — by phone or another channel you already trust, NOT');
-      out.push('this pack or the message it came with — to read you their signing key');
-      out.push('fingerprint. Only if it matches, pin it:');
-      out.push('');
-      keyList.forEach(function (k) {
-        out.push('  epi keys trust ' + k.file + ' --name ' + k.pinName + ' --fingerprint "<the fingerprint the vendor read to you>"');
-      });
-      out.push('');
-      out.push('epi refuses to pin unless the fingerprint you type matches the key in');
-      out.push('that file. Pin a key only if the vendor confirmed that exact fingerprint.');
+      say('', '   The checker refuses when what you type is not the key in the file.');
     } else {
-      out.push('No file in this pack carries a signing key fingerprint, so there is no');
-      out.push('key to pin: the strict check below cannot establish who made them.');
+      say('   No file here carries a signature, so there is no key to compare, and', '   nobody can say who made them.');
     }
-    out.push('');
-    out.push('STEP 2 — Get the EPI witness key (<PASTE-KEY> below)');
-    out.push('-------------------------------------------------');
-    out.push(PACK_KEY_NOTE);
-    out.push('');
-    out.push('STEP 3 — Verify each file');
-    out.push('------------------------');
-    out.push('  ' + PACK_OFFLINE_CMD);
-    out.push('');
-    out.push('  (replace FILE with one of the .epi files in ' + folder + '/,');
-    out.push('   and <PASTE-KEY> with the EPI witness key from step 2.)');
-    out.push('');
-    out.push('What passes even before step 1: the seal ("Integrity: Verified",');
-    out.push('"Signature: Valid") and, with the witness key from step 2, the witness');
-    out.push('receipt ("Witness: WITNESSED — verified witness receipt"). Until you pin');
-    out.push('the vendor’s key the DECISION reads FAIL ("Identity unknown" or "Not a');
-    out.push('key you trust"): that means EPI cannot tell you who signed, not that the');
-    out.push('file changed.');
-    out.push('');
-    out.push(PACK_HONESTY_NOTE);
-    out.push('');
-    out.push('Files and the result to expect after steps 1-3:');
-    files.forEach(function (x) {
-      var f = x.art || {};
-      var fp = normFp(f.key_fingerprint);
-      var k = fp ? byKey[fp] : null;
-      var expect;
-      if (f.signature_check === 'invalid') {
-        expect = 'FAIL — the seal is broken. Do not rely on this file.';
-      } else if (!fp) {
-        expect = 'FAIL — the file is not signed, so no signer can be confirmed.';
-      } else if (f.witness_status === 'different_version') {
-        expect = 'FAIL — witness MISMATCH: the witness log holds a different version of this run. Ask the vendor.';
-      } else if (f.witness_status !== 'witnessed') {
-        expect = 'FAIL — "never reported to your witness log". This file was not registered with the witness when it was made; ask the vendor why.';
-      } else {
-        expect = 'PASS (decision PASS, Witness: WITNESSED — verified witness receipt)' +
-          (k && keyList.length > 1 ? ', once key ' + groupFp(fp) + ' is pinned as ' + k.pinName : '') + '.';
-      }
-      out.push('  ' + folder + '/' + x.name);
-      out.push('    sha256 ' + x.sha);
-      if (x.goal || f.sealed_at) out.push('    ' + [x.goal, f.sealed_at ? 'sealed ' + fmtWhen(f.sealed_at) : ''].filter(Boolean).join(' — '));
-      if (fp) out.push('    signed by key ' + groupFp(fp));
-      out.push('    expect: ' + expect);
+    say('', '3. Check each file', '', '     ' + VERIFY, '');
+    if (plain) {
+      say('   To compare records with what the outside witness heard as well:', '', '     ' + VERIFY_WITNESS, '',
+        '   <PASTE-KEY> is the public key of the EPI witness:',
+        '   https://cloud.epilabs.org/.well-known/epi-witness-key.json',
+        '   Confirm it another way too, for example from your contract.',
+        '   NEVER trust the witness_pubkey printed inside witness.json: it came in the',
+        '   same folder as the stamps, so a forger would put in their own. Without the',
+        '   right key the checker answers STAMP NOT CONFIRMED, never WITNESSED. If the',
+        '   answer does not say "verified witness receipt", it proves nothing about the',
+        '   witness.',
+        '   Each line of witness.json carries a signed receipt of its own. That no line',
+        '   is missing is shown by the signed daily checkpoints, not by this folder.', '');
+    }
+    if (people) {
+      say('   For decisions of people, epi-recorder 4.13.1 and older cannot compare with',
+        '   the witness yet. The page of this link does it in your browser.', '');
+    }
+    say('4. What to expect', '', '   Before step 2 the checker answers FAIL ("Identity unknown"). That means it',
+      '   cannot say who signed, not that a file was changed.');
+    if (plain) say('   A record can also get WARN, with the reason next to it, for example when it', '   does not say what it was meant to capture. That is not a changed file either.');
+    say('');
+    packed.forEach(function (x) {
+      var f = x.art, broken = !x.found.signer && x.found.problems.some(function (q) { return q.state === 'bad'; });
+      say('   ' + folder + '/' + x.name, '     sha256 ' + x.found.sha);
+      var about = [x.found.manifest.goal || f.goal, x.found.manifest.created_at ? 'signed ' + dayAndTime(x.found.manifest.created_at) : ''].filter(Boolean).join(', ');
+      if (about) say('     ' + about);
+      if (x.found.signer) say('     signed with the key ' + groupFp(x.found.signer));
+      say('     expect: ' + (broken ? 'FAIL. The file is not as it was signed. Do not rely on it.'
+        : !x.found.signer ? 'FAIL. The file is not signed, so nobody can say who made it.'
+        : x.found.problems.some(function (q) { return q.state === 'bad'; }) ? 'a problem with a decision: ' + x.found.problems[0].text
+        : x.found.decisions.length ? 'PASS, after step 2.' : 'PASS or WARN, after step 2.') + (x.found.decisions.length || broken || !x.found.signer ? ''
+        : f.witness_status === 'witnessed' ? ' With the witness: WITNESSED.'
+        : f.witness_status === 'different_version' ? ' With the witness: FAIL, MISMATCH. It heard of another version. Ask them.'
+        : ' With the witness: FAIL, "never reported to your witness log". Ask them why.'));
     });
-    out.push('');
-    out.push('Trust record: trust.json (vendor, witness counts, key history with fingerprints).');
-    out.push('Witness lines: witness.json (per-line Ed25519 receipts; its printed');
-    out.push('witness_pubkey is a hint for display ONLY — never trust it, get the key');
-    out.push('from the two places in step 2).');
-    out.push('Manifest: MANIFEST.json (name + sha256 of every zipped file).');
-    out.push('');
+    say('', 'What is in this folder',
+      '   trust.json     what the link showed: company, files, registered keys',
+      '   witness.json   what the witness heard, each line with its signed receipt',
+      '   MANIFEST.json  name and SHA-256 of every file', '');
     return out.join('\n');
   }
 
   async function downloadPack() {
-    var status = document.getElementById('packStatus');
-    var btn = document.getElementById('packBtn');
-    if (!currentDoc || !status || !btn) return;
+    var status = $('packStatus'), btn = $('packBtn');
+    if (!doc) return;
     btn.disabled = true;
-    status.style.color = 'var(--dim)';
-    status.textContent = 'Building evidence pack\u2026';
+    status.className = 'status-line';
+    status.textContent = 'Collecting the files…';
     try {
-      var wres = await api('/v1/trust/' + encodeURIComponent(SLUG) + '/witness-lines', {
-        headers: { 'X-EPI-Share-Token': TOKEN },
-      });
-      if (!wres.ok) throw new Error('witness lines unavailable (HTTP ' + wres.status + '); pack aborted');
-      var witness = await wres.json();
-      var folder = safeSlug(currentDoc.vendor || 'vendor');
-      var used = {};
-      var files = [];
-      var arts = currentDoc.artifacts || [];
+      if (typeof JSZip === 'undefined') throw new Error('the packer did not load; try again in a moment');
+      var wres = await api('/witness-lines');
+      if (!wres.ok) throw new Error('what the witness heard could not be loaded (HTTP ' + wres.status + ')');
+      var heardLines = await wres.json(), folder = safeSlug(doc.vendor), used = {}, packed = [], arts = doc.artifacts || [];
       for (var i = 0; i < arts.length; i++) {
-        var f = arts[i];
-        var url = f && (f.content_url || f.download_url);
-        if (!url) throw new Error('a shared file has no download available; pack aborted');
-        status.textContent = 'Fetching file ' + (i + 1) + ' of ' + arts.length + '\u2026';
-        var buf = await fetchBytes(url);
-        var actual = hexOf(await crypto.subtle.digest('SHA-256', buf));
-        var claimed = String(f.claimed_sha256 || '').toLowerCase();
-        if (!claimed || actual !== claimed) {
-          throw new Error('a shared file does not match its record (sha256 ' +
-            (claimed || 'missing') + '); pack aborted \u2014 nothing was zipped');
-        }
-        files.push({ name: packFileName(f, i, used), buf: buf, sha: actual, goal: f.goal || f.workflow_id || '', art: f });
+        var url = arts[i].content_url || arts[i].download_url;
+        if (!url) throw new Error('one of the files cannot be downloaded');
+        status.textContent = 'File ' + (i + 1) + ' of ' + arts.length + '…';
+        var buf = await fetchBytes(url), actual = await sha256(buf), claimed = String(arts[i].claimed_sha256 || '').toLowerCase();
+        if (!claimed || actual !== claimed) throw new Error('one of the files does not match its record (sha256 ' + (claimed || 'missing') + '), so nothing was packed');
+        packed.push({ name: packFileName(arts[i], i, used), buf: buf, art: arts[i], found: await inspect(buf, claimed) });
       }
-      if (typeof JSZip === 'undefined') throw new Error('zip engine did not load; retry in a moment');
+      // The records come from one question to the witness, the decisions in them from the other.
+      if (packed.some(function (x) { return x.found.decisions.length; })) {
+        var more = await askWitness(packed.map(function (x) { return x.found; }));
+        if (!more.complete) throw new Error('the witness did not answer completely; try again in a moment');
+        var have = new Set((heardLines.lines || []).map(function (l) { return l.inbox + '#' + l.seq; }));
+        heardLines.lines = (heardLines.lines || []).concat(more.lines.filter(function (l) { return !have.has(l.inbox + '#' + l.seq); }));
+      }
       var zip = new JSZip();
-      files.forEach(function (x) { zip.file(folder + '/' + x.name, x.buf); });
-      zip.file('trust.json', JSON.stringify(currentDoc, null, 2) + '\n');
-      zip.file('witness.json', JSON.stringify(witness, null, 2) + '\n');
-      zip.file('README.txt', buildPackReadme(currentDoc, witness, folder, files));
-      zip.file('MANIFEST.json', JSON.stringify(files.map(function (x) {
-        return { name: folder + '/' + x.name, sha256: x.sha };
-      }), null, 2) + '\n');
-      status.textContent = 'Compressing\u2026';
-      var blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', streamFiles: true });
-      triggerBlobDownload(blob, folder + '-evidence-pack.zip');
-      status.style.color = 'var(--ok)';
-      status.textContent = 'Evidence pack downloaded (' + files.length + ' file(s), hashes verified).';
+      packed.forEach(function (x) { zip.file(folder + '/' + x.name, x.buf); });
+      zip.file('trust.json', JSON.stringify(doc, null, 2) + '\n');
+      zip.file('witness.json', JSON.stringify(heardLines, null, 2) + '\n');
+      zip.file('README.txt', buildPackReadme(folder, packed));
+      zip.file('MANIFEST.json', JSON.stringify(packed.map(function (x) { return { name: folder + '/' + x.name, sha256: x.found.sha }; }), null, 2) + '\n');
+      status.textContent = 'Packing…';
+      save(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', streamFiles: true }), folder + '-records.zip');
+      status.classList.add('ok');
+      status.textContent = 'Downloaded: ' + plural(packed.length, 'file', 'files') + ', each compared with its record.';
       sendEvent('downloaded_pack');
       sendEvent('downloaded_witness');
     } catch (e) {
-      status.style.color = 'var(--bad)';
-      status.textContent = 'Evidence pack failed: ' + (e && e.message ? e.message : e);
+      status.classList.add('bad');
+      status.textContent = 'Not downloaded: ' + (e && e.message ? e.message : e) + '.';
     } finally {
       btn.disabled = false;
     }
   }
 
-  async function load() {
-    if (loaded) return;
-    loaded = true;
-    var status = document.getElementById('gateStatus');
-    var btn = document.getElementById('gateBtn');
-    status.textContent = 'Loading evidence…';
-    var res;
-    try {
-      res = await api('/v1/trust/' + encodeURIComponent(SLUG), { headers: { 'X-EPI-Share-Token': TOKEN } });
-    } catch (e) {
-      loaded = false;
-      status.textContent = 'Could not reach the evidence service. Check your connection and retry.';
-      return;
-    }
-    if (!res.ok) {
-      loaded = false;
-      if (res.status === 404) {
-        // Final for this link: retrying cannot help, so don't offer it.
-        forgetToken();
-        if (btn) btn.disabled = true;
-        status.textContent = 'This link is invalid, expired, or revoked. Ask the vendor for a fresh trust link.';
-      } else {
-        status.textContent = 'Evidence failed to load (HTTP ' + res.status + '). Retry in a moment.';
-      }
-      return;
-    }
-    status.textContent = '';
-    render(await res.json());
-    sendEvent('opened');
+  async function downloadOne(n, button) {
+    var art = files[n].art, said = button.parentNode.querySelector('[role="status"]');
+    said.textContent = '';
+    try { save(new Blob([await fetchBytes(art.content_url || art.download_url)], { type: 'application/octet-stream' }), packFileName(art, n, {})); }
+    catch (e) { said.textContent = 'It could not be loaded (' + e.message + ').'; }
   }
 
-  /* Verify-a-file drop zone (same browser engine as /verify/). */
-  function hexOf(buf) {
-    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  /* ---- a file that came another way ----------------------------------------------------------------- */
+
+  async function checkDropped(blob) {
+    var box = $('dropResult');
+    box.innerHTML = '<div class="rx-card">' + told('wait', 'Checking the file on this device…') + '</div>'; // static-html
+    var found = await inspect(await blob.arrayBuffer(), null);
+    var twin = files.find(function (f) { return String(f.art.claimed_sha256 || '').toLowerCase() === found.sha; });
+    // Only what the link already asked about: nothing of a file from elsewhere is sent anywhere.
+    var f = { art: { goal: blob.name }, step: 'done', found: found, heard: twin ? twin.heard : null };
+    paint(box, '<div class="rx-card">' + told(twin ? 'ok' : 'info', twin ? 'This is a file of this link: “' + esc(titleOf(twin)) + '”.' : 'This file is not on this link, so the witness was not asked about it.') + cardHtml(f, 'dropped') + '</div>');
+    sendEvent('verified_file', found.problems.some(function (x) { return x.state === 'bad'; }) ? 'a file does not check out' : 'a file checks out');
   }
 
-  // Which shared file (if any) has exactly these bytes.
-  function sharedMatch(sha) {
-    var arts = (currentDoc && currentDoc.artifacts) || [];
-    for (var i = 0; i < arts.length; i++) {
-      if (String(arts[i].claimed_sha256 || '').toLowerCase() === sha) return arts[i];
-    }
-    return null;
-  }
+  /* ---- buttons --------------------------------------------------------------------------------------- */
 
-  // claimed: the shared record's sha256 ("Verify these bytes"), or null for
-  // a dropped file, which is then matched against every shared file.
-  async function verifyBlob(blob, box, claimed) {
-    box.style.display = '';
-    box.innerHTML = '<span style="color:var(--dim)">Checking the seal in this tab (file never uploaded)…</span>';
-    try {
-      var buf = await blob.arrayBuffer();
-      var actual = hexOf(await crypto.subtle.digest('SHA-256', buf));
-      var mismatch = !!claimed && actual !== String(claimed).toLowerCase();
-      var sealLine = '';
-      var sealFail = false;
-      try {
-        if (window.verifyEPI) {
-          // Flat shape from epi-verify-core.js: {structure, manifest,
-          // integrity, hashChain, signature(true/false/null), viewer, trust_level}.
-          var r = await window.verifyEPI(blob);
-          if (!r.structure || !r.manifest) {
-            sealFail = true;
-            sealLine = '<br><span style="color:var(--bad)">Seal check: FAIL — not a readable EPI container.</span>';
-          } else if (!r.integrity || r.signature === false) {
-            sealFail = true;
-            sealLine = '<br><span style="color:var(--bad)">Seal check: FAIL — ' + esc(r.message || 'integrity or signature failed') + '. Don’t rely on this file. Use epi verify for the full report.</span>';
-          } else if (r.signature === true) {
-            sealLine = '<br><span style="color:var(--warn)">Seal check: SEAL VALID · IDENTITY NOT PINNED — hashes and Ed25519 signature passed; this browser does not know the signer (amber is correct).</span>';
-          } else {
-            sealLine = '<br><span style="color:var(--warn)">Seal check: inconclusive in browser — run epi verify offline.</span>';
-          }
-        } else {
-          sealLine = '<br><span style="color:var(--dim)">Browser verifier not loaded — the hash check is still exact.</span>';
-        }
-      } catch (e) {
-        sealLine = '<br><span style="color:var(--warn)">Browser seal check error: ' + esc(e.message) + '</span>';
-      }
-      var hashTxt = '<span style="font-family:var(--mono);font-size:.72rem">(' + esc(actual.slice(0, 16)) + '…)</span>';
-      // Green only when every check on this line passed.
-      var okColor = sealFail ? 'var(--mut)' : 'var(--ok)';
-      if (mismatch) {
-        box.innerHTML = '<span style="color:var(--bad)">FAIL — these bytes do not match the shared record.</span>' + sealLine;
-      } else if (claimed) {
-        box.innerHTML = '<span style="color:' + okColor + '">Hash matches the shared record.</span> ' + hashTxt + sealLine;
-      } else {
-        var m = sharedMatch(actual);
-        var which;
-        if (m) {
-          var wit = m.witness_status === 'witnessed'
-            ? ' — witnessed ✓'
-            : (m.witness_status === 'different_version' ? ' — witness log holds a different version' : ' — not witnessed');
-          which = '<span style="color:' + (sealFail || m.witness_status !== 'witnessed' ? (sealFail ? 'var(--mut)' : 'var(--warn)') : 'var(--ok)') + '">' +
-            'This is the shared file “' + esc(fileTitle(m)) + '”' +
-            (m.sealed_at ? ' sealed ' + esc(fmtWhen(m.sealed_at)) : '') + ' (id ' + esc(shortId(m)) + ') above' + esc(wit) + '.</span> ' + hashTxt;
-        } else {
-          which = '<span style="color:var(--warn)">This file is not one of the files shared on this page.</span> ' + hashTxt;
-        }
-        box.innerHTML = which + sealLine;
-      }
-      sendEvent('verified_file', mismatch ? 'mismatch' : (sealFail ? 'seal_fail' : 'checked'));
-    } catch (e) {
-      box.innerHTML = '<span style="color:var(--bad)">Could not verify: ' + esc(e.message) + '</span>';
-    }
-  }
+  $('trustContent').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-do]');
+    if (!b) return;
+    var what = b.getAttribute('data-do'), n = Number((b.getAttribute('data-file') || '').slice(5));
+    if (what === 'confirm' || what === 'unconfirm') { confirmKey(b.getAttribute('data-key'), what === 'confirm'); paintSummary(); }
+    else if (what === 'check') check([n]);
+    else if (what === 'more') check(nextFiles());
+    else if (what === 'ask-again') hearWitness();
+    else if (what === 'all') { files[n].all = true; paintFile(n); }
+    else if (what === 'download') downloadOne(n, b);
+  });
+  $('packBtn').addEventListener('click', downloadPack);
+  $('printBtn').addEventListener('click', function () { window.print(); });
 
-  function wireDrop() {
-    var dz = document.getElementById('dropZoneEl');
-    var fi = document.getElementById('fileInput');
-    var dr = document.getElementById('dropResult');
-    if (!dz || !fi || !dr) return;
-    dz.addEventListener('click', function () { fi.click(); });
-    dz.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
-    fi.addEventListener('change', function () { if (fi.files && fi.files[0]) verifyBlob(fi.files[0], dr, null); });
-    ['dragover', 'dragenter'].forEach(function (t) { dz.addEventListener(t, function (e) { e.preventDefault(); }); });
-    dz.addEventListener('drop', function (e) {
-      e.preventDefault();
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) verifyBlob(e.dataTransfer.files[0], dr, null);
-    });
-  }
+  var zone = $('dropZoneEl'), input = $('fileInput');
+  zone.addEventListener('click', function () { input.click(); });
+  zone.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  input.addEventListener('change', function () { if (input.files[0]) checkDropped(input.files[0]); });
+  ['dragover', 'dragenter'].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); }); });
+  zone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files[0]) checkDropped(e.dataTransfer.files[0]);
+  });
 
-  var gateBtn = document.getElementById('gateBtn');
-  var packBtn = document.getElementById('packBtn');
-  if (packBtn) {
-    packBtn.addEventListener('click', function () {
-      downloadPack().catch(function (e) {
-        var status = document.getElementById('packStatus');
-        if (status) {
-          status.style.color = 'var(--bad)';
-          status.textContent = 'Evidence pack failed: ' + (e && e.message ? e.message : e);
-        }
-      });
-    });
-  }
+  var gate = $('gateBtn');
   if (!SLUG) {
-    document.getElementById('gateStatus').textContent = 'This trust link is incomplete (missing evidence reference). Ask the vendor for a fresh trust link.';
-    if (gateBtn) gateBtn.disabled = true;
-  } else if (!TOKEN) {
-    document.getElementById('gateStatus').textContent = 'This page was reloaded or the address was copied without its key — open the original link again (the key part after # is never sent to any server).';
-    if (gateBtn) gateBtn.disabled = true;
-  } else if (gateBtn) {
-    gateBtn.addEventListener('click', function () {
-      load().catch(function (e) {
-        loaded = false;
-        document.getElementById('gateStatus').textContent = 'Failed to load: ' + e.message;
+    $('gateStatus').textContent = 'This link is not complete. Ask the company for a new one.';
+    gate.disabled = true;
+  } else if (!TOKEN && !EXAMPLE) {
+    $('gateStatus').textContent = 'The part of the link after the # is missing. Open the link from the message you received, all of it.';
+    gate.disabled = true;
+  } else {
+    gate.addEventListener('click', function () {
+      open().catch(function (e) {
+        opened = false;
+        $('gateStatus').textContent = 'The records could not be opened: ' + e.message;
       });
     });
   }
-  wireDrop();
 })();

@@ -63,6 +63,7 @@ describe("trust proxy allow-list", () => {
     assert.equal(allowed("GET", "/v1/trust/sh_abc123"), true);
     assert.equal(allowed("GET", "/v1/trust/sh_abc123/witness-lines"), true);
     assert.equal(allowed("POST", "/v1/trust/sh_abc123/events"), true);
+    assert.equal(allowed("POST", "/v1/trust/sh_abc123/heard"), true);
     assert.equal(allowed("GET", "/v1/orgs/o1/artifacts/art_1/content"), true);
   });
 
@@ -78,6 +79,8 @@ describe("trust proxy allow-list", () => {
     assert.equal(allowed("PUT", "/v1/trust/sh_abc"), false);
     assert.equal(allowed("DELETE", "/v1/trust/sh_abc"), false);
     assert.equal(allowed("POST", "/v1/trust/sh_abc"), false);
+    assert.equal(allowed("GET", "/v1/trust/sh_abc123/heard"), false);
+    assert.equal(allowed("POST", "/v1/trust/sh_abc123/heard/x"), false);
     assert.equal(allowed("GET", "/v1/trust/sh_abc/other"), false);
     assert.equal(allowed("POST", "/v1/trust/sh_abc/witness-lines"), false);
   });

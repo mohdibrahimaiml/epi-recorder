@@ -8,6 +8,8 @@
  * Strict allow-list (fail closed):
  * - exact path shapes for GET /v1/trust/<slug>,
  *   GET /v1/trust/<slug>/witness-lines, POST /v1/trust/<slug>/events,
+ *   POST /v1/trust/<slug>/heard (what the outside witness heard about the
+ *   records of this link; the request holds numbers and hashes only),
  *   GET /v1/orgs/<org>/artifacts/<id>/content (the shared file bytes the
  *   trust page hashes and zips; still authorized by the share token)
  * - only GET/POST; query strings are dropped
@@ -25,6 +27,7 @@ const ROUTES = [
   { method: "GET", pattern: /^\/v1\/trust\/[A-Za-z0-9_-]{1,128}$/ },
   { method: "GET", pattern: /^\/v1\/trust\/[A-Za-z0-9_-]{1,128}\/witness-lines$/ },
   { method: "POST", pattern: /^\/v1\/trust\/[A-Za-z0-9_-]{1,128}\/events$/ },
+  { method: "POST", pattern: /^\/v1\/trust\/[A-Za-z0-9_-]{1,128}\/heard$/ },
   { method: "GET", pattern: /^\/v1\/orgs\/[A-Za-z0-9_-]{1,64}\/artifacts\/[A-Za-z0-9_-]{1,64}\/content$/ },
 ];
 
