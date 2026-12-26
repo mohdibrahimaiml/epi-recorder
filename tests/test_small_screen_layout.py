@@ -7,7 +7,6 @@ squashed eight columns into "D…" fragments on an 80-column terminal.
 
 from __future__ import annotations
 
-import inspect
 import io
 from pathlib import Path
 
@@ -18,12 +17,11 @@ SITE = REPO / "website"
 
 
 def test_decision_record_template_stacks_on_phones() -> None:
-    from epi_cli import export_summary
+    from epi_cli.record_page import STYLE
 
-    source = inspect.getsource(export_summary)
-    assert "@media (max-width: 760px)" in source
-    assert ".summary-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr))" in source
-    assert "overflow-wrap: anywhere" in source
+    assert "@media (max-width: 760px)" in STYLE
+    assert ".facts { display: flex; flex-wrap: wrap;" in STYLE
+    assert "overflow-wrap: anywhere" in STYLE
 
 
 def test_published_example_records_have_the_phone_layout() -> None:

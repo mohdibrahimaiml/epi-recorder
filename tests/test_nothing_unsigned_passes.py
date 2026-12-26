@@ -31,7 +31,7 @@ FIELDS = {
     "seal_chains": {"seal_chains": [{"seq": 9}]},
 }
 FILES = ["viewer.html", "notes.txt", "artifacts/approval.pdf", "review.json.bak", "manifest.json.old"]
-LATER = ["review.json", "reviews/r1.json", "review_timestamps/r1.tsr", "artifacts/scitt/receipt.cbor"]
+LATER = ["review.json", "reviews/r1.json", "review_timestamps/r1.json", "artifacts/scitt/receipt.cbor"]
 
 
 def _changed(tmp_path: Path, name: str, fields: dict | None = None, file: str | None = None) -> Path:

@@ -49,7 +49,7 @@ def test_baked_viewer_header_uses_seal_version_not_verifier_version():
         tmp = Path(tmpdir)
         out = _pack_minimal(tmp, ManifestModel(cli_command="test seal"))
         viewer_html = EPIContainer.read_member_text(out, "viewer.html")
-        assert f"EPI Artifact Viewer v{epi_recorder.__version__}" in viewer_html
+        assert f"EPI record · viewer v{epi_recorder.__version__}" in viewer_html
         assert "__EPI_VERSION__" not in viewer_html
 
 
@@ -75,7 +75,7 @@ def test_regenerated_viewer_uses_stored_version_for_old_artifact():
         )
         assert legacy.producer_version is None
         html_legacy = EPIContainer._create_embedded_viewer(tmp, legacy)
-        assert "EPI Artifact Viewer v4.4.1" in html_legacy
+        assert "EPI record · viewer v4.4.1" in html_legacy
 
         # Regenerate the viewer the way `epi view` / `epi export-html` does
         # and confirm the header reports the seal version, not the installed one.
@@ -85,9 +85,9 @@ def test_regenerated_viewer_uses_stored_version_for_old_artifact():
         from epi_cli.view import _create_decision_ops_viewer
 
         html = _create_decision_ops_viewer(unpack_dir, out)
-        assert "EPI Artifact Viewer v4.4.1" in html
+        assert "EPI record · viewer v4.4.1" in html
         if epi_recorder.__version__ != "4.4.1":
-            assert f"EPI Artifact Viewer v{epi_recorder.__version__}" not in html
+            assert f"EPI record · viewer v{epi_recorder.__version__}" not in html
 
 
 def test_viewer_template_labels_spec_and_producer_separately():

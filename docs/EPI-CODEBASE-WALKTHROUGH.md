@@ -40,7 +40,7 @@ The repo implements EPI as several connected layers:
 2. A **core artifact and trust layer** that builds and verifies `.epi` files.
 3. A **CLI** for running, viewing, verifying, reviewing, exporting, sharing, and `epi cloud`.
 4. An optional **self-hosted FastAPI gateway** (`epi_gateway`) for live capture and shared review — not EPI Cloud.
-5. **EPI Cloud** (`cloud.epilabs.org`) - hosted device login, hash-only witness, trust pages, and the Evidence Room. The server is in a separate private repository; the open client is `epi_cli/cloud.py`.
+5. **EPI Cloud** (`cloud.epilabs.org`) - the customer's account, sign-in for computers, the outside witness, share links and stored files. The server is in a separate private repository; the open client is `epi_cli/cloud.py`.
 6. A **browser viewer** for opening and reviewing Decision Records without rebuilding context from raw logs.
 7. The **public website** (`website/` → epilabs.org). Sign-in is EPI Cloud.
 
@@ -278,7 +278,7 @@ go to `site/` (Cloudflare Pages output), `verify_portal/static/`, and
 #### EPI Cloud (hosted, not in this repo)
 
 EPI Cloud (`epi-cloud` on Cloudflare): device login, witness inboxes,
-share links, Evidence Room uploads, public key registry, storage-target
+share links, stored files, public key registry, storage-target
 metadata. The Worker source moved to a separate private repository during the
 open-core split. This repository keeps the client (`epi_cli/cloud.py`), the
 witness protocol, and the verification path so a third party can interoperate.

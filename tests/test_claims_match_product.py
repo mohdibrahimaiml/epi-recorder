@@ -128,7 +128,7 @@ def test_witness_is_a_paid_feature_and_paid_plans_keep_files_while_subscribed() 
     # The hosted witness is part of both paid plans, unlimited there; Free does not witness.
     assert "Recording and verifying are unlimited and never counted, and so is witnessing on paid plans." in plans
     assert "Every decision witnessed, unlimited." not in plans
-    assert ">Independent witness</th>" in plans
+    assert ">Outside witness</th>" in plans
     records = _read(SITE / "records" / "index.html")
     assert "the witness that we run in EPI Cloud, which comes with every paid plan" in records
     assert "but does not witness" in records

@@ -918,6 +918,7 @@ _PRE_ACTION_LABELS = {
     "args_changed_after_approval": "ARGS CHANGED AFTER APPROVAL",
     "approval_expired": "APPROVAL EXPIRED",
     "approval_reused": "APPROVAL REUSED",
+    "not_as_witnessed": "NOT WHAT THE WITNESS HEARD",
     "signed_by_sealing_key": "SIGNED BY SEALING KEY",
     "unknown_approver": "APPROVER NOT PINNED",
     "auto_approved": "AUTO-APPROVED (NOT HUMAN)",
@@ -1083,6 +1084,111 @@ def _format_sequence_line(info: dict) -> str:
     )
 
 
+def _about_a_decision(report: object) -> bool:
+    return isinstance(report, dict) and str(report.get("type") or "").startswith("epi.approval_")
+
+
+def _decisions_in_witness_log(
+    epi_file: Path, manifest, unsigned: list[dict], signed: list[dict], trusted: list[str], explicit: bool
+) -> dict | None:
+    """The witness log for a file that people's decisions are in.
+
+    An approvals server makes such a file when somebody asks for it. The witness never heard of the
+    file, but of every decision when it happened, so that is what is compared. ``None`` when the
+    file holds no decision, or the log nothing about one.
+    """
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    from epi_core.approvers import ApproverRegistry
+    from epi_core.container import EPIContainer
+    from epi_core.pre_action import STEP_REQUEST, analyze
+
+    try:
+        steps = EPIContainer.read_steps(epi_file)
+    except Exception:
+        return None
+    numbers = {
+        str((step.get("content") or {}).get("request_id") or "")
+        for step in steps
+        if step.get("kind") == STEP_REQUEST and isinstance(step.get("content"), dict)
+    }
+
+    def ours(report: object) -> bool:
+        return _about_a_decision(report) and str(report.get("request_id") or "") in numbers
+
+    unsigned = [report for report in unsigned if ours(report)]
+    signed = [item for item in signed if ours(item.get("inner"))]
+    if not unsigned and not signed:
+        return None
+
+    entries, failed, own_log = [], [], not signed and not explicit
+    if own_log:
+        entries = unsigned
+    else:
+        failed = ["missing witness receipt" for _report in unsigned]
+        keys = []
+        for text in trusted:
+            try:
+                keys.append(Ed25519PublicKey.from_public_bytes(bytes.fromhex(text)))
+            except Exception:
+                continue
+        for item in signed:
+            receipt = item.get("receipt") or {}
+            about = str(receipt.get("artifact_sha256") or "")  # what the report is about, not this file
+            checks = [_verify_witness_receipt(item.get("payload_raw"), receipt, key, about) for key in keys]
+            if any(ok for ok, _why in checks):
+                entries.append({**item["inner"], "received_at": receipt["received_at"]})
+            else:
+                failed.append(checks[0][1] if checks else "no trusted witness key was given")
+    if not entries:
+        return {
+            "status": "NOT CONFIRMED",
+            "explicit_key": explicit,
+            "receipt_verified": 0,
+            "receipt_failures": len(failed),
+            "detail": (
+                f"WITNESS STAMP NOT CONFIRMED: {len(failed)} report(s) about the decisions in this file, "
+                f"and no stamp could be checked ({failed[0]}). A key that arrives inside the file proves "
+                "nothing: a forger swaps in their own. Get the EPI witness key from "
+                "https://cloud.epilabs.org/.well-known/epi-witness-key.json, confirm it another way, for "
+                "example from your contract, and re-run with --witness-pubkey <key> (or EPI_WITNESS_PUBKEY)."
+            ),
+        }
+
+    found = analyze(steps, entries, registry=ApproverRegistry(), sealing_key=getattr(manifest, "public_key", None))
+    told = [(item, item["witness"]) for item in found["requests"] if item.get("witness")]
+    names = {
+        str(step["content"].get("request_id")): str((step["content"].get("review") or {}).get("question") or step["content"].get("tool"))
+        for step in steps
+        if step.get("kind") == STEP_REQUEST and isinstance(step.get("content"), dict)
+    }
+
+    def line(state: str) -> str:
+        some = [f"{names.get(item['request_id'], item['request_id'])!r}: {one['why']}" for item, one in told if one["state"] == state]
+        return "; ".join(some[:3]) + (f"; and {len(some) - 3} more" if len(some) > 3 else "")
+
+    same = sum(one["state"] == "same" for _item, one in told)
+    result: dict = {
+        "matches": len(entries),
+        "decisions": {"heard": same, "of": len(told)},
+        "received_at": max((str(one["last_heard"]) for _item, one in told if one["last_heard"]), default=None),
+        **({} if own_log else {"receipt_verified": len(entries), "receipt_failures": len(failed)}),
+    }
+    if different := line("different"):
+        return {**result, "status": "MISMATCH", "detail": different}
+    if missing := line("missing"):
+        return {**result, "status": "NOT IN WITNESS LOG", "detail": f"{same} of {len(told)} decisions heard; {missing}"}
+    return {
+        **result,
+        "status": "WITNESSED",
+        "mode": "own-log-unsigned" if own_log else "verified-receipt",
+        "detail": (
+            ("WITNESSED - YOUR OWN LOG (unsigned)" if own_log else "WITNESSED - verified witness receipt")
+            + f": every decision in this file was heard when it happened ({same} of {len(told)})"
+        ),
+    }
+
+
 def _check_witness_log(epi_file: Path, manifest, witness_log, witness_pubkey: str | None = None) -> dict:
     """Compare the sealed file against the customer's witness log.
 
@@ -1146,7 +1252,7 @@ def _check_witness_log(epi_file: Path, manifest, witness_log, witness_pubkey: st
                         "raw": item,
                     }
                 )
-            elif item.get("workflow_id"):
+            elif item.get("workflow_id") or _about_a_decision(item):
                 legacy_entries.append(item)
             else:
                 # Unknown shape inside a signed doc: keep it visible for the
@@ -1185,7 +1291,10 @@ def _check_witness_log(epi_file: Path, manifest, witness_log, witness_pubkey: st
                 )
             else:
                 legacy_entries.append(entry)
-        _reports = [e for e in legacy_entries if e.get("workflow_id") and e.get("manifest_hash")]
+        _reports = [
+            e for e in legacy_entries
+            if (e.get("workflow_id") and e.get("manifest_hash")) or _about_a_decision(e)
+        ]
         if not _reports and not signed_items:
             # Wrong file, empty file or not a witness log: the check could not be
             # done. Never let that read as "the vendor never reported this".
@@ -1333,6 +1442,11 @@ def _check_witness_log(epi_file: Path, manifest, witness_log, witness_pubkey: st
     same = same_legacy + same_signed  # type: ignore[operator]
     result["matches"] = len(same)
     if not same:
+        decided = _decisions_in_witness_log(
+            epi_file, manifest, legacy_entries, signed_items, _trusted_hexes, bool(_explicit_hexes)
+        )
+        if decided is not None:
+            return {**result, **decided}
         # The workflow id is not in the log. That is NOT the strongest thing we
         # can say: if the customer's log holds a report for the SAME CASE (by
         # goal), this is a different version of a case they were told about -
@@ -3097,6 +3211,9 @@ def verify_command(
                         "FAIL" if active_policy == VerificationPolicy.STRICT else "WARN"
                     )
                     report["decision"]["reason"] = (
+                        f"Seal and signer are valid, but not every decision was reported to the witness "
+                        f"when it happened ({_witness.get('detail')}). Ask why."
+                    ) if _witness.get("decisions") else (
                         "Seal and signer are valid, but this seal was never reported to "
                         f"your witness log ({_witness.get('detail')}). It may be a re-run "
                         "or re-sealed copy; ask the vendor for the copy that is in your "
@@ -3146,6 +3263,7 @@ def verify_command(
                 _msg = str(_witness.get("detail") or "witness mismatch")
                 report["decision"]["reason"] = (
                     f"{_rs}; {_msg}" if _prior == "FAIL" else
+                    f"The witness heard something else. {_msg}. Do not rely on this file." if _witness.get("decisions") else
                     f"Not the version reported to you: {_msg}. Ask the vendor for the "
                     "copy that is in your witness log."
                 )
@@ -3550,7 +3668,18 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     _wit = report.get("witness") if isinstance(report.get("witness"), dict) else {}
     _wit_status = str(_wit.get("status") or "")
     if _wit_status and _wit_status != "NOT CHECKED":
-        if _wit_status == "WITNESSED":
+        _heard = _wit.get("decisions") or {}
+        if not integrity_ok or signature_valid is False:
+            # It heard of the file that was signed. What this one says proves nothing.
+            say("Witness: not counted, because the seal is broken")
+        elif _wit_status == "WITNESSED" and _heard:
+            _all = "this decision when it" if _heard["of"] == 1 else f"all {_heard['of']} decisions when they"
+            say(f"Witness: WITNESSED (heard of {_all} happened)")
+        elif _wit_status == "NOT IN WITNESS LOG" and _heard:
+            say(f"Witness: HEARD OF {_heard['heard']} OF {_heard['of']} DECISIONS")
+        elif _wit_status == "MISMATCH" and _heard:
+            say("Witness: HEARD SOMETHING ELSE")
+        elif _wit_status == "WITNESSED":
             _received = _wit.get("received_at") or "unknown time"
             say(f"Witness: WITNESSED (received {_received})")
         elif _wit_status == "NOT IN WITNESS LOG":
@@ -4011,6 +4140,9 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
             content_lines.append(
                 "  [dim]                re-packaged after the witness; sealed contents unchanged[/dim]"
             )
+    elif _wit.get("decisions") and _wit_status in ("NOT IN WITNESS LOG", "MISMATCH"):
+        _tone, _what = ("yellow", "NOT EVERYTHING WAS REPORTED") if _wit_status != "MISMATCH" else ("red", "HEARD SOMETHING ELSE")
+        content_lines.append(f"  [{_tone}]- Witness:      {_what} — {_rich_escape(_wit.get('detail') or '')}[/{_tone}]")
     elif _wit_status == "NOT IN WITNESS LOG":
         content_lines.append(
             "  [yellow]- Witness:      NOT IN WITNESS LOG — this file was never reported "

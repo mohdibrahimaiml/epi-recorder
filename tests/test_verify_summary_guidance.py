@@ -169,6 +169,13 @@ def test_short_summary_shows_witness_result(capsys):
     assert "Witness: WITNESSED (received 2026-01-01T00:00:00Z)" in out
 
 
+def test_short_summary_of_a_changed_file_never_says_witnessed(capsys):
+    broken = {"integrity_ok": False, "signature_valid": True}
+    report = _base_report(facts=broken, witness={"status": "WITNESSED", "received_at": "2026-01-01T00:00:00Z"})
+    out = _short_summary(report, capsys)
+    assert "Witness: not counted, because the seal is broken" in out and "WITNESSED" not in out
+
+
 def test_short_summary_shows_not_in_witness_log(capsys):
     report = _base_report(witness={"status": "NOT IN WITNESS LOG"})
     out = _short_summary(report, capsys)

@@ -24,6 +24,7 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import typer
 from rich.console import Console
@@ -1219,6 +1220,8 @@ _WITNESS_LABELS = {
     ),
     "different_version": "a different copy of this run was witnessed, not this exact file",
     "no_inbox": "no customer linked yet, so not witnessed",
+    "decision_in_witness": "witnessed when the decision was made",
+    "compared_when_opened": "compared with the witness when your customer opens the link",
 }
 
 
@@ -1658,6 +1661,7 @@ def storage_set(
         raise typer.Exit(2)
     try:
         target = parse_storage_url(url, region=region, endpoint=endpoint)
+        host = urlsplit(target.endpoint).hostname or ""
     except ValueError as exc:
         console.print(f"[red][FAIL][/red] {escape(str(exc))}")
         raise typer.Exit(2) from exc
@@ -1667,7 +1671,7 @@ def storage_set(
             res = client.put(
                 f"/v1/orgs/{creds['org']}/storage-target",
                 json={
-                    "kind": "r2" if "r2.cloudflarestorage.com" in target.endpoint else "s3",
+                    "kind": "r2" if host.endswith(".r2.cloudflarestorage.com") else "s3",
                     "endpoint": target.endpoint,
                     "bucket": target.bucket,
                     "region": target.region,

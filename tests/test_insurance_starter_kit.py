@@ -42,4 +42,4 @@ def test_insurance_claim_starter_kit_runs_and_exports_decision_record(tmp_path, 
     summary(str(output_path), out=summary_path, text=False)
     html = summary_path.read_text(encoding="utf-8")
     assert "EPI Decision Record" in html
-    assert "Policy Compliance Summary" in html
+    assert "Automatic checks" in html

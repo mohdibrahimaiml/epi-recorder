@@ -304,6 +304,7 @@ What the report can say, when something is wrong:
 | `APPROVER NOT PINNED` | a good signature by somebody you have not pinned |
 | `SIGNED BY SEALING KEY`, `AUTO-APPROVED (NOT HUMAN)` | not a person |
 | `EXECUTION NOT WITNESSED` | the customer's log never heard that it ran |
+| `NOT WHAT THE WITNESS HEARD` | the customer's log heard another question, another answer or other values |
 | `APPROVAL CANNOT BE CHECKED` | the file holds a value the check cannot read |
 
 `BLOCKED BEFORE ACTION (nothing ran)` is a good outcome: nobody approved, and nothing ran.

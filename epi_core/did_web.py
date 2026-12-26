@@ -22,7 +22,15 @@ except Exception:
     _EPI_VERSION = "unknown"
 
 
-class DidResolutionError(Exception):
+class _DidError(Exception):
+    """``reason`` is the text this module wrote for the reader."""
+
+    def __init__(self, reason: str = "") -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class DidResolutionError(_DidError):
     """Raised when a DID:WEB document cannot be fetched (network, HTTP error, etc.)."""
 
 
@@ -55,7 +63,7 @@ class _RequestsShim:
 requests = _RequestsShim()
 
 
-class KeyNotFoundError(Exception):
+class KeyNotFoundError(_DidError):
     """Raised when a DID document is valid but contains no Ed25519 key."""
 
 

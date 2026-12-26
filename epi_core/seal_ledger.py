@@ -41,6 +41,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from epi_core.approval_witness import reports_about
 from epi_core.filelock import FileLock
 from epi_core.jsonl import dumps_jsonl_line
 
@@ -783,6 +784,11 @@ def analyze(entries: Iterable[dict[str, Any]]) -> dict[str, Any]:
         request_id = str(entry.get("request_id") or "")
         if request_id:
             by_request.setdefault(request_id, []).append(entry)
+    # A report that was sent again after the network dropped is not a second run.
+    by_request = {
+        request_id: reports_about(items, "epi.approval_executed", request_id)
+        for request_id, items in by_request.items()
+    }
     approval_reuse = [
         {
             "request_id": request_id,

@@ -51,7 +51,9 @@ jobs:
           check https://epilabs.org/ "Decision Record"
           check https://epilabs.org/approvals "EPI Approvals"
           check https://epilabs.org/pilot "Three weeks to find out"
-          check https://epilabs.org/security "We never receive them"
+          check https://epilabs.org/cloud "Send one link"
+          check https://epilabs.org/t/acme-demo/ "This is what your customer or auditor sees"
+          check https://epilabs.org/security "We have no way in"
           check https://epilabs.org/it-guide "docker"
           check https://epilabs.org/verify/ "Verify a .epi File Offline"
           check https://epilabs.org/plans "Create a free account"
@@ -105,6 +107,17 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' https://pypi.epilabs.org/simple/epi-enterprise/)
           test "$code" = "401"
 
+      # The bar of the website asks EPI Cloud whether somebody is signed in. The page
+      # behind a link asks it what the outside witness heard: "none" is no link, so the
+      # answer must be the one of EPI Cloud, not of the website.
+      - name: The website reaches EPI Cloud
+        run: |
+          set -euo pipefail
+          body=$(curl -fsS --max-time 30 https://cloud.epilabs.org/auth/session)
+          grep -qF '"signed_in":false' <<<"$body"
+          body=$(curl -sS --max-time 30 -X POST -H "content-type: application/json" -d "{}" https://epilabs.org/v1/trust/none/heard)
+          grep -qF "invalid, expired, or revoked" <<<"$body"
+
       - name: Legacy verify host redirects
         run: |
           set -euo pipefail
@@ -132,9 +145,10 @@ jobs:
         run: |
           {
             echo "### Production smoke passed"
-            echo "- epilabs.org, /approvals, /pilot, /security, /it-guide, /verify, /plans, /reviewers, the four pages for buyers and the guides"
+            echo "- epilabs.org, /approvals, /cloud, the example link, /pilot, /security, /it-guide, /verify, /plans, /reviewers, the four pages for buyers and the guides"
             echo "- Google, Bing and ChatGPT search may read the pages"
             echo "- .well-known/did.json and security.txt"
             echo "- cloud.epilabs.org/health, the trial page and the package index"
+            echo "- the website asks EPI Cloud who is signed in and what the witness heard"
             echo "- verify.epilabs.org -> epilabs.org/verify (301), and three old copies -> epilabs.org"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -24,7 +24,6 @@ GAP_FILES = [
     REPO / "website" / "assets" / "demo" / "decision-example.epi",
     REPO / "website" / "assets" / "demo" / "decision-example-approved.epi",
     REPO / "website" / "assets" / "demo" / "decision-example-escalated.epi",
-    REPO / "website" / "assets" / "demo" / "naic-claim-override.epi",
 ]
 
 

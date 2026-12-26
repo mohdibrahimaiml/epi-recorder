@@ -53,7 +53,7 @@
       ', and nobody can say how often the AI is wrong.\n\n' +
       'EPI Approvals gives us that number from our own decisions. If it is good enough, we sign what the AI may do alone, ' +
       'with limits and with a person on 1 in 20. That could save us about ' + hours(r.hours) + ' a month.\n\n' +
-      'It runs on our own server and the maker receives nothing. The trial is free and complete. After that it is $500 a month ' +
+      'It runs on our own server, and the maker receives nothing unless we switch on its cloud. The trial is free and complete. After that it is $500 a month ' +
       'for the whole company, and we can stop any month.\n\n' +
       'I need: one engineer for the connection, the two or three people who check these decisions today, and somebody who may ' +
       'sign the limits.\n\n' +

@@ -11,20 +11,36 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WEBSITE = ROOT / "website"
 
-# What a company needs to buy, then what is free.
-TOP_LINKS = ["/approvals", "/use-cases", "/security", "/plans", "/records/", "/verify/"]
-FREE_TOOLS = [
-    "/records/",
-    "/human-in-the-loop-test",
-    "/guides/",
-    "/decision-record/",
-    "/how-it-works",
-    "/trust",
-    "/integrations",
-    "/reviewers",
-    "/docs/",
-    "/blog/",
-]
+TOP_LINKS = ["/security", "/plans", "/verify/"]
+MENUS = {
+    "nav-products": ["/approvals", "/cloud", "/records/", "/human-in-the-loop-test", "/ai-autonomy-calculator"],
+    "nav-solutions": [
+        "/fintech",
+        "/banks",
+        "/health-insurers",
+        "/insurance/ai-vendor-decision-record/",
+        "/ai-agents",
+        "/use-cases",
+        "/pilot",
+        "/guides/eu-ai-act/",
+        "/guides/rbi-ai-guidance/",
+        "/guides/dora/",
+    ],
+    "nav-resources": [
+        "/how-it-works",
+        "/guides/",
+        "/faq/",
+        "/blog/",
+        "/docs/",
+        "/integrations",
+        "/it-guide",
+        "https://github.com/mohdibrahimaiml/epi-recorder",
+        "/reviewers",
+        "/decision-record/",
+        "/trust",
+        "/proof/",
+    ],
+}
 TRIAL = "https://cloud.epilabs.org/approvals"
 
 
@@ -38,8 +54,7 @@ def _pages() -> list[Path]:
 
 
 def _header(text: str) -> str:
-    start = text.index('<header id="site-navbar"')
-    return text[start : text.index("</div>", text.index('<div id="mmenu"', start))]
+    return text[text.index('<header id="site-navbar"') : text.index("<!--/site-navbar-->")]
 
 
 def _footer(text: str) -> str:
@@ -82,16 +97,33 @@ def test_our_email_address_stays_readable_for_search_engines_and_ai_assistants()
 
 def test_the_nav_has_every_agreed_link_desktop_and_mobile() -> None:
     header = _header((WEBSITE / "index.html").read_text(encoding="utf-8"))
-    desktop, menu = header.split('<div id="mmenu"')
+    desktop, phone = header.split('<div id="mmenu"')
     for href in TOP_LINKS:
         assert f'<a href="{href}" class="z-nav__link"' in desktop, href
-        assert f'<a href="{href}"' in menu, href
-    for href in FREE_TOOLS:
-        assert f'<a href="{href}" role="menuitem"' in desktop, href
-        assert f'<a href="{href}"' in menu, href
-    assert "github.com/mohdibrahimaiml/epi-recorder" in desktop
-    assert 'id="nav-auth"' in desktop and 'id="mob-nav-auth"' in menu
-    assert f'<a href="{TRIAL}"' in desktop and f'<a href="{TRIAL}"' in menu
+        assert f'<a href="{href}"' in phone, href
+    for name, links in MENUS.items():
+        menu = desktop.split(f'id="{name}"')[1].split('class="z-mega__strip"')[0]
+        assert re.findall(r'<a href="([^"]+)"', menu) == links, name
+        for href in links:
+            assert f'<a href="{href}" class="z-mobile-menu__sub"' in phone, href
+    assert 'id="nav-auth"' in desktop and 'id="mob-nav-auth"' in phone
+    assert f'<a href="{TRIAL}"' in desktop and f'<a href="{TRIAL}"' in phone
+
+
+def test_every_link_of_the_nav_leads_to_a_page() -> None:
+    header = _header((WEBSITE / "index.html").read_text(encoding="utf-8"))
+    for href in set(re.findall(r'href="(/[^"#]*)', header)):
+        name = href.strip("/")
+        assert any((WEBSITE / f).is_file() for f in (f"{name}.html", f"{name}/index.html", "index.html" if not name else "-")), href
+
+
+def test_a_menu_button_says_what_it_opens_and_that_it_is_closed() -> None:
+    header = _header((WEBSITE / "index.html").read_text(encoding="utf-8"))
+    buttons = re.findall(r'<button[^>]*aria-controls="([^"]+)"[^>]*>', header)
+    assert sorted(buttons) == sorted([*MENUS, "nav-account-menu", "mmenu"])
+    for name in buttons:
+        assert f'id="{name}"' in header, name
+        assert re.search(rf'<button[^>]*aria-expanded="false"[^>]*aria-controls="{name}"', header), name
 
 
 def test_what_purchasing_and_it_look_for_is_one_click_away() -> None:
@@ -101,22 +133,21 @@ def test_what_purchasing_and_it_look_for_is_one_click_away() -> None:
 
 
 def test_the_current_page_is_marked() -> None:
-    for rel, href, in_menu in [
-        ("approvals.html", "/approvals", False),
-        ("use-cases.html", "/use-cases", False),
-        ("security.html", "/security", False),
-        ("plans.html", "/plans", False),
-        ("verify/index.html", "/verify/", False),
-        ("reviewers.html", "/reviewers", True),
-        ("integrations.html", "/integrations", True),
-        ("blog/index.html", "/blog/", True),
+    for rel, href in [
+        ("security.html", "/security"),
+        ("plans.html", "/plans"),
+        ("verify/index.html", "/verify/"),
+        ("approvals.html", "/approvals"),
+        ("cloud.html", "/cloud"),
+        ("use-cases.html", "/use-cases"),
+        ("reviewers.html", "/reviewers"),
+        ("integrations.html", "/integrations"),
+        ("blog/index.html", "/blog/"),
     ]:
         header = _header((WEBSITE / rel).read_text(encoding="utf-8"))
-        desktop, menu = header.split('<div id="mmenu"')
-        kind = 'role="menuitem"' if in_menu else 'class="z-nav__link"'
-        assert re.search(rf'<a href="{href}" {kind}[^>]* aria-current="page">', desktop), rel
-        assert desktop.count('aria-current="page"') == 1, rel
-        assert menu.count('aria-current="page"') == 1, rel
+        desktop, phone = header.split('<div id="mmenu"')
+        assert re.findall(r'<a href="([^"]+)"[^>]* aria-current="page">', desktop) == [href], rel
+        assert re.findall(r'<a href="([^"]+)"[^>]* aria-current="page">', phone) == [href], rel
     # The logo leads home, so the homepage marks nothing.
     home = _header((WEBSITE / "index.html").read_text(encoding="utf-8"))
     assert 'aria-current="page"' not in home

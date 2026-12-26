@@ -760,39 +760,65 @@ def serve(
     witness_receiver.serve_forever(server)
 
 
-def _fetch_json(url: str, timeout: int) -> dict:
-    """GET JSON over HTTPS (stdlib). Raises CheckError on any failure."""
-    import urllib.request
-
-    from epi_core.useragent import user_agent
-
-    req = urllib.request.Request(
-        url, headers={"Accept": "application/json", "User-Agent": user_agent()}
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return json.loads(res.read().decode("utf-8"))
-    except Exception as exc:
-        raise CheckError(f"GET {url} failed: {exc}") from exc
-
-
-def _fetch_text_lines(url: str, timeout: int) -> list[str]:
-    import urllib.request
-
-    from epi_core.useragent import user_agent
-
-    req = urllib.request.Request(
-        url, headers={"Accept": "application/x-ndjson", "User-Agent": user_agent()}
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return list(iter_jsonl_lines(res.read().decode("utf-8")))
-    except Exception as exc:
-        raise CheckError(f"GET {url} failed: {exc}") from exc
-
-
 class CheckError(Exception):
     """A failed audit step (message is shown to the reviewer)."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _fetch(url: str, timeout: int, accept: str, headers: dict[str, str] | None) -> str:
+    """GET over HTTPS (stdlib). Raises CheckError on any failure."""
+    import urllib.request
+
+    from epi_core.useragent import user_agent
+
+    req = urllib.request.Request(
+        url, headers={"Accept": accept, "User-Agent": user_agent(), **(headers or {})}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            return res.read().decode("utf-8")
+    except Exception as exc:
+        raise CheckError(f"GET {url} failed: {exc}", getattr(exc, "code", None)) from exc
+
+
+def _fetch_json(url: str, timeout: int, headers: dict[str, str] | None = None) -> dict:
+    text = _fetch(url, timeout, "application/json", headers)
+    try:
+        return json.loads(text)
+    except ValueError as exc:
+        raise CheckError(f"GET {url} failed: the answer is not JSON") from exc
+
+
+def _open_link(link: str, timeout: int, allow_http: bool) -> tuple[str, dict, dict[str, str]]:
+    """What a vendor's link shows: (address of EPI Cloud, its content, the header that opens it).
+
+    The secret after ``#k=`` goes to EPI Cloud only, never to the host named in the link.
+    """
+    from urllib.parse import parse_qs, quote, urlsplit
+
+    parts = urlsplit(link.strip())
+    name = parts.path.rstrip("/").rsplit("/", 1)[-1]
+    secret = (parse_qs(parts.fragment).get("k") or [""])[0]
+    if not name or not secret:
+        raise CheckError("this is not the whole link. It ends with #k= and a long code; put it in quotes")
+    cloud = (os.environ.get("EPI_CLOUD_URL") or "https://cloud.epilabs.org").rstrip("/")
+    if not _https(cloud, allow_http):
+        raise CheckError(f"EPI_CLOUD_URL is {cloud}: https:// is needed to send the code of a link")
+    headers = {"X-EPI-Share-Token": secret}
+    try:
+        shown = _fetch_json(f"{cloud}/v1/trust/{quote(name, safe='')}", timeout, headers)
+    except CheckError as exc:
+        if exc.status in (401, 403, 404, 410):
+            raise CheckError("this link has ended, or a part of it is missing. Ask for a new one") from exc
+        raise
+    return cloud, shown, headers
+
+
+def _https(url: str, allow_http: bool) -> bool:
+    return url.startswith("https://") or (allow_http and url.startswith("http://"))
 
 
 def _chain_verify(envelopes: list[dict]) -> dict[str, dict]:
@@ -927,15 +953,132 @@ def _compare_mirror(
     return failures
 
 
+def _known_witness_keys() -> list[str]:
+    """The witness keys this computer knows without asking the server: EPI_WITNESS_PUBKEY, then
+    the ones that came with this package."""
+    from epi_core.witness_keys import pinned_witness_pubkeys
+
+    own = str(os.environ.get("EPI_WITNESS_PUBKEY") or "").strip().lower().removeprefix("0x")
+    return [key for key in (own, *pinned_witness_pubkeys()) if key]
+
+
+def _public_log_time(uuid: str, day: str, message: bytes, anchor_pem: str, timeout: int):
+    """Since when the public log (Sigstore Rekor) has this signed total. Raises CheckError when
+    its entry is about something else, or not signed by the witness."""
+    import base64
+    import hashlib
+    from datetime import datetime, timezone
+    from urllib.parse import quote
+
+    url = f"https://rekor.sigstore.dev/api/v1/log/entries/{quote(uuid, safe='')}"
+    # The log answers {number: entry}. The number may carry the log's own id in front.
+    found = [
+        entry
+        for number, entry in _fetch_json(url, timeout).items()
+        if isinstance(entry, dict) and str(number)[-64:] == uuid[-64:]
+    ]
+    if len(found) != 1:
+        raise CheckError(f"checkpoint {day}: the public log does not know entry {uuid[:12]}")
+    try:
+        spec = json.loads(base64.b64decode(found[0]["body"]))["spec"]
+        digest = spec["data"]["hash"]["value"]
+        signature = base64.b64decode(spec["signature"]["content"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise CheckError(f"checkpoint {day}: Rekor entry is not readable") from exc
+    if digest != hashlib.sha256(message).hexdigest():
+        raise CheckError(f"checkpoint {day}: Rekor entry hash does not match")
+    if not _verify_anchor(anchor_pem, message, signature):
+        raise CheckError(f"checkpoint {day}: Rekor anchor signature INVALID")
+    since = found[0].get("integratedTime")
+    return datetime.fromtimestamp(since, timezone.utc) if isinstance(since, int) else None
+
+
+def _entries(count: int) -> str:
+    return f"{count} entry" if count == 1 else f"{count} entries"
+
+
+def _audit_log(
+    inbox_id: str, cp_doc: dict, envelopes: list[dict], keys: dict, *, offline: bool, timeout: int
+) -> list[str]:
+    """Check one log and print what holds. Returns what is still open; raises CheckError for what
+    is wrong."""
+    from datetime import date, datetime, timedelta, timezone
+
+    notes: list[str] = []
+    if cp_doc.get("inbox", inbox_id) != inbox_id:
+        raise CheckError("checkpoints are for a different inbox")
+    cps = cp_doc.get("checkpoints", [])
+    by_day = _chain_verify(envelopes)
+    _plain(f"Chain: {_entries(len(envelopes))} recomputed, links intact.")
+
+    known = _known_witness_keys()
+    published = str(keys.get("witness_ed25519_pub_hex") or "").lower()
+    if not known and not published:
+        raise CheckError("witness public key is not published yet")
+    if published and published not in known:
+        notes.append(
+            f"The server signs with the key {published[:16]}…, which this package does not know. "
+            "Ask EPI Labs about it in another way, for example with the one in your contract."
+        )
+    in_log = 0
+    for cp in cps:
+        day = str(cp["day"])
+        canonical = _canonical_checkpoint(inbox_id, day, cp["count"], cp["head_hash"])
+        if not any(_verify_ed25519(key, canonical, cp["signature"]) for key in {published, *known} if key):
+            raise CheckError(f"checkpoint {day}: Ed25519 signature INVALID")
+        have = by_day.get(day) or {"count": 0, "head": ""}
+        if (have["count"], have["head"]) != (cp["count"], cp["head_hash"]):
+            raise CheckError(
+                f"checkpoint {day}: chain has {_entries(have['count'])}, checkpoint says {cp['count']}"
+                if have["count"] != cp["count"]
+                else f"checkpoint {day}: the last entry of the day is another one"
+            )
+        text = f"Checkpoint {day}: signature valid, {_entries(cp['count'])}, head matches."
+        uuid = str(cp.get("rekor_uuid") or "")
+        if not uuid:
+            notes.append(f"The total of {day} is signed, but not in the public log yet.")
+        elif offline:
+            text += f" Rekor entry {uuid[:12]}… not asked (offline)."
+        else:
+            since = _public_log_time(uuid, day, canonical, str(keys.get("anchor_p256_pem") or ""), timeout)
+            in_log += 1
+            text += " In the public log" + (f" since {since:%Y-%m-%d %H:%M} UTC." if since else ".")
+            late = (since.date() - date.fromisoformat(day)).days if since else 0
+            if late > 2:
+                notes.append(f"The total of {day} came into the public log {late} days later.")
+        _plain(text)
+
+    # The day of the last line can still go on: online that is today, in files it is their last day.
+    today = datetime.now(timezone.utc).date()
+    if offline and by_day:
+        today = date.fromisoformat(max(by_day))
+    for day in sorted(set(by_day) - {str(cp["day"]) for cp in cps}):
+        lines = _entries(by_day[day]["count"])
+        if day < str(today - timedelta(days=1)):
+            raise CheckError(f"{day} has {lines} and no signed total")
+        notes.append(f"{day} has {lines} and no signed total yet: a day is signed when it is over, at 00:05 UTC.")
+
+    if cps and in_log == len(cps):
+        _plain(f"Every signed total ({in_log}) is in the public log.")
+    return notes
+
+
 @app.command(name="check")
 def check(
-    inbox_url: str = typer.Option(
-        ..., "--inbox-url", help="Hosted inbox base URL, e.g. https://cloud.epilabs.org/w/inb_abc."
+    link: str | None = typer.Option(
+        None,
+        "--link",
+        help='The link a vendor sent you, in quotes: "https://epilabs.org/t/acme#k=...". Checks every log it covers.',
+    ),
+    inbox_url: str | None = typer.Option(
+        None,
+        "--inbox-url",
+        help="Instead of --link: one log by its address, e.g. https://cloud.epilabs.org/w/inb_abc, with --chain.",
     ),
     export: Path | None = typer.Option(
-        None, "--export", help="Local export.jsonl to cross-check (default: fetched)."
+        None, "--export", help="Local export.jsonl to cross-check with the chain."
     ),
-    chain: Path | None = typer.Option(None, "--chain", help="Local chain.jsonl (offline mode)."),
+    chain: Path | None = typer.Option(None, "--chain", help="Local chain.jsonl (default: fetched)."),
     checkpoints: Path | None = typer.Option(
         None, "--checkpoints", help="Local checkpoints JSON (offline mode)."
     ),
@@ -949,128 +1092,112 @@ def check(
         ),
     ),
     allow_http: bool = typer.Option(
-        False, "--allow-http", help="Allow http:// inbox URLs (local trials only)."
+        False, "--allow-http", help="Allow http:// addresses (local trials only)."
     ),
     timeout: int = typer.Option(15, "--timeout", help="Per-request timeout in seconds."),
 ) -> None:
-    """Audit EPI Labs itself: verify checkpoint signatures, the hash chain,
-    and the Rekor anchoring of a hosted witness inbox.
+    """Audit EPI Labs itself: does the outside witness still show what it heard?
 
-    Online: `epi witness check --inbox-url https://cloud.epilabs.org/w/inb_abc`
-    Offline: add --offline with --chain/--checkpoints files (--export optional).
+    Recomputes the chain of a hosted log, checks the signed total of each day, and asks the public
+    log (Sigstore Rekor) for the same totals.
+
+    With the link a vendor sent you: epi witness check --link "https://epilabs.org/t/acme#k=..."
+    Without a network: --offline --chain FILE --checkpoints FILE (--export optional). "Download
+    everything" in EPI Cloud gives a company these files.
     """
-    import hashlib
-
-    base = inbox_url.rstrip("/")
-    if not (base.startswith("https://") or (allow_http and base.startswith("http://"))):
+    files = [name for name, path in (("--export", export), ("--chain", chain), ("--checkpoints", checkpoints)) if path]
+    alone = bool(offline and chain and checkpoints and not inbox_url and not link)
+    if bool(link) == bool(inbox_url) and not alone:
+        _plain('Give the link you were sent: epi witness check --link "https://epilabs.org/t/...#k=..."')
+        _plain("(or one log by its address, with --inbox-url)")
+        raise typer.Exit(2)
+    if link and (files or offline):
+        _plain(f"--link asks EPI Cloud. Use --inbox-url together with {files[0] if files else '--offline'}.")
+        raise typer.Exit(2)
+    if inbox_url and not _https(inbox_url, allow_http):
         _plain("Give an https:// inbox URL (or pass --allow-http for a local trial).")
         raise typer.Exit(2)
 
-    failures: list[str] = []
+    notes: list[str] = []
     try:
-        if checkpoints is not None:
-            cp_doc = json.loads(checkpoints.read_text(encoding="utf-8"))
-        elif offline:
-            raise CheckError("offline mode needs --checkpoints FILE")
+        headers: dict[str, str] = {}
+        if link:
+            origin, shown, headers = _open_link(link, timeout, allow_http)
+            logs = [(str(box["id"]), str(box.get("label") or "")) for box in shown.get("inboxes") or []]
+            _plain(f"Vendor: {shown.get('vendor')}. The link covers {len(logs)} log(s) of the outside witness.")
+            if not logs:
+                raise CheckError("there is no log to check: this vendor does not use the outside witness")
+        elif inbox_url:
+            origin, _, inbox_id = inbox_url.rstrip("/").partition("/w/")
+            logs = [(inbox_id, "")]
         else:
-            cp_doc = _fetch_json(f"{base}/checkpoints", timeout)
-        inbox_id = base.rsplit("/", 1)[-1]
-        if cp_doc.get("inbox", inbox_id) != inbox_id:
-            raise CheckError("checkpoints are for a different inbox")
-        cps = cp_doc.get("checkpoints", [])
+            # Files alone name their log themselves, and the signature of each total covers that name.
+            origin, logs = "", [("", "")]
+        keys = {} if offline else _fetch_json(f"{origin}/.well-known/epi-witness-key.json", timeout)
 
-        if chain is not None:
-            lines = list(iter_jsonl_lines(chain.read_text(encoding="utf-8")))
-        elif offline:
-            raise CheckError("offline mode needs --chain FILE")
-        else:
-            lines = _fetch_text_lines(f"{base}/chain.jsonl", timeout)
-        envelopes = [json.loads(line) for line in lines if line.strip()]
-        by_day = _chain_verify(envelopes)
-        _plain(f"Chain: {len(envelopes)} entries recomputed, links intact.")
+        for inbox_id, label in logs:
+            from urllib.parse import quote
 
-        if export is not None:
-            raw_lines = [
-                line for line in iter_jsonl_lines(export.read_text(encoding="utf-8"))
-            ]
-            payloads = [str(e.get("payload_raw")) for e in envelopes]
-            if raw_lines != payloads:
-                raise CheckError("export.jsonl does not match the audited chain payloads")
-            _plain(f"Export: {len(raw_lines)} lines match the chain byte for byte.")
-
-        if offline:
-            keys = {"witness_ed25519_pub_hex": None, "anchor_p256_pem": None}
-        else:
-            origin = base.split("/w/")[0]
-            keys = _fetch_json(f"{origin}/.well-known/epi-witness-key.json", timeout)
-        witness_pub = keys.get("witness_ed25519_pub_hex")
-        if not witness_pub:
-            raise CheckError("witness public key is not published yet")
-        for cp in cps:
-            canonical = _canonical_checkpoint(inbox_id, cp["day"], cp["count"], cp["head_hash"])
-            if not _verify_ed25519(witness_pub, canonical, cp["signature"]):
-                raise CheckError(f"checkpoint {cp['day']}: Ed25519 signature INVALID")
-            day_info = by_day.get(cp["day"])
-            same = (
-                day_info
-                and day_info["count"] == cp["count"]
-                and day_info["head"] == cp["head_hash"]
-            )
-            if not same:
-                have = day_info["count"] if day_info else 0
-                raise CheckError(
-                    f"checkpoint {cp['day']}: chain has {have} entries, "
-                    f"checkpoint says {cp['count']}"
-                )
-            _plain(f"Checkpoint {cp['day']}: signature valid, {cp['count']} entries, head matches.")
-            uuid = cp.get("rekor_uuid")
-            if uuid and not offline:
-                entry = _fetch_json(
-                    f"https://rekor.sigstore.dev/api/v1/log/entries/{uuid}", timeout
-                )
-                body = entry.get("body", {})
-                if isinstance(body, str):
-                    import base64
-
-                    body = json.loads(base64.b64decode(body))
-                want = hashlib.sha256(canonical).hexdigest()
-                got = ((body.get("spec") or {}).get("data") or {}).get("hash", {}).get("value")
-                anchor_pem = keys.get("anchor_p256_pem")
-                sig_b64 = ((body.get("spec") or {}).get("signature") or {}).get("content")
-                if got != want:
-                    raise CheckError(f"checkpoint {cp['day']}: Rekor entry hash does not match")
-                if not anchor_pem or not sig_b64:
-                    raise CheckError(f"checkpoint {cp['day']}: Rekor entry lacks anchor signature")
-                import base64
-
-                if not _verify_anchor(anchor_pem, canonical, base64.b64decode(sig_b64)):
-                    raise CheckError(f"checkpoint {cp['day']}: Rekor anchor signature INVALID")
-                _plain(f"Rekor: entry {uuid[:12]}… present, hash matches, anchor signature valid.")
-            elif uuid:
-                _plain(f"Rekor: {uuid[:12]}… recorded (offline: not re-checked).")
+            base = f"{origin}/w/{quote(inbox_id, safe='')}"
+            if label:
+                _plain(f"Log: {label}")
+            if checkpoints is not None:
+                cp_doc = json.loads(checkpoints.read_text(encoding="utf-8"))
+            elif offline:
+                raise CheckError("offline mode needs --checkpoints FILE")
             else:
-                _plain(f"Checkpoint {cp['day']}: not yet anchored (signed only).")
+                cp_doc = _fetch_json(f"{base}/checkpoints", timeout)
+            if alone:
+                inbox_id = str(cp_doc.get("inbox") or "")
+                _plain(f"Log: {inbox_id or 'no name'} (from the file).")
+            if chain is not None:
+                text = chain.read_text(encoding="utf-8")
+            elif offline:
+                raise CheckError("offline mode needs --chain FILE")
+            else:
+                try:
+                    text = _fetch(f"{base}/chain.jsonl", timeout, "application/x-ndjson", headers)
+                except CheckError as exc:
+                    if exc.status in (401, 403) and not link:
+                        raise CheckError(
+                            "the lines of a log open only for the company and for those it sends a link. "
+                            "Use --link with the link you were sent, or --chain with the file"
+                        ) from exc
+                    raise
+            envelopes = [json.loads(line) for line in iter_jsonl_lines(text) if line.strip()]
+            notes += _audit_log(inbox_id, cp_doc, envelopes, keys, offline=offline, timeout=timeout)
 
-        if mirror:
-            mirror_doc, mirror_keys = _load_mirror(mirror, inbox_id, timeout)
-            mirror_cps = mirror_doc.get("checkpoints", [])
-            if not isinstance(mirror_cps, list):
-                raise CheckError("mirror checkpoints document is malformed")
-            mismatches = _compare_mirror(cps, mirror_cps, keys or {}, mirror_keys)
-            if mismatches:
-                raise CheckError("; ".join(mismatches))
-            _plain(
-                f"Mirror: {len(mirror_cps)} checkpoint(s) match the live witness "
-                "(history not rewritten)."
-            )
+            if export is not None:
+                raw_lines = list(iter_jsonl_lines(export.read_text(encoding="utf-8")))
+                if raw_lines != [str(e.get("payload_raw")) for e in envelopes]:
+                    raise CheckError("export.jsonl does not match the audited chain payloads")
+                _plain(f"Export: {len(raw_lines)} lines match the chain byte for byte.")
+
+            if mirror:
+                mirror_doc, mirror_keys = _load_mirror(mirror, inbox_id, timeout)
+                mirror_cps = mirror_doc.get("checkpoints", [])
+                if not isinstance(mirror_cps, list):
+                    raise CheckError("mirror checkpoints document is malformed")
+                mismatches = _compare_mirror(cp_doc.get("checkpoints", []), mirror_cps, keys, mirror_keys)
+                if mismatches:
+                    raise CheckError("; ".join(mismatches))
+                _plain(
+                    f"Mirror: {len(mirror_cps)} checkpoint(s) match the live witness "
+                    "(history not rewritten)."
+                )
     except CheckError as exc:
-        failures.append(str(exc))
+        _plain(f"FAIL: {exc}")
+        raise typer.Exit(1) from None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        _plain(f"FAIL: a file or an answer cannot be read ({type(exc).__name__}: {exc})")
+        raise typer.Exit(1) from None
 
-    if failures:
-        for failure in failures:
-            _plain(f"FAIL: {failure}")
-        raise typer.Exit(1)
-    _plain("OK: hosted witness audited — signatures, chain and anchoring all check out.")
+    for note in notes:
+        _plain(f"NOTE: {note}")
+    if notes:
+        _plain("OK so far: hosted witness audited, nothing is wrong. The notes above say what is still open.")
+    else:
+        _plain("OK: hosted witness audited — signatures, chain and anchoring all check out.")
 
 
 def _short(value: object, width: int = 8) -> str:

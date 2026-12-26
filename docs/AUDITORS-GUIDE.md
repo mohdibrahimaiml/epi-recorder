@@ -264,6 +264,9 @@ Note the em-dashes — copy-paste accordingly.
 | `Witness:      NOT IN WITNESS LOG — this file was never reported to this witness log when it was sealed (re-run or re-sealed copy?)` | You were never sent a report for this seal. A PASS becomes WARN, and FAIL (exit 1) under `--policy strict`. For a case you know happened, ask the vendor why. |
 | `Witness:      NOT CHECKED — <detail>` | The `--witness-log` path is wrong, unreadable, or not requested. Verification FAILs when the log was requested but cannot be read, so a typo never skips the check. |
 | `Witness:      STAMP NOT CONFIRMED — <detail>` | A witness stamp was present but its signature did not verify as the EPI witness. Never treated as a mismatch — it means the stamp is not from the witness. |
+| `Witness:      WITNESSED — verified witness receipt: every decision in this file was heard when it happened (3 of 3)` | A file with people's decisions. No witness ever heard of the file itself, because the approvals server makes it when somebody asks for it. It heard of every decision: the question, the answer, the values it ran with, and the order. |
+| `Witness:      NOT EVERYTHING WAS REPORTED — <detail>` | The witness never heard of some decisions in this file, or only of a part. The detail names them. A PASS becomes WARN, and FAIL under `--policy strict`. Ask the company why. |
+| `Witness:      HEARD SOMETHING ELSE — <detail>` | The witness heard another question, another answer or other values than this file says, or that it ran before the answer. FAIL in every policy. |
 | `Witness:      DIFFERENT VERSION — <detail>` | You were told about this case (same workflow id), but not about this copy: a re-signed copy or an unreported gateway re-export. Headline `FAIL — NOT THE VERSION REPORTED TO YOU`. Ask for the reported copy. |
 
 A vendor re-running a case produces a new, separately witnessed seal. Look

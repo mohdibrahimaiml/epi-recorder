@@ -33,6 +33,8 @@ from pathlib import Path
 from typing import Any, Iterable
 from uuid import UUID
 
+from epi_core.approval_witness import DIFFERENT, MISSING, SAYS_TOO_LITTLE, heard, reports_about
+
 PRE_ACTION_VERSION = "1.0.0"
 #: A request that also carries what the person was shown: the question, the AI's
 #: own answer and reasons, the documents (by hash) and the review rules.
@@ -71,6 +73,8 @@ UNKNOWN_APPROVAL_TYPE = "unknown_approval_type"
 APPROVALS_MISSING = "approvals_missing"
 #: The company's own review rules (open every document, minimum time) were not met.
 REVIEW_NOT_DONE = "review_rules_not_met"
+#: The outside witness received something else when it happened: another amount, another answer.
+NOT_AS_WITNESSED = "not_as_witnessed"
 #: A test decision with a known mistake, planted to see whether the person catches it.
 PLANTED_CHECK = "planted_check"
 #: A signed permission. Nothing runs from it directly.
@@ -567,16 +571,6 @@ def _step_kind(step: dict[str, Any]) -> str:
     return str(step.get("kind") or "")
 
 
-def _find_witness(entries: Iterable[dict[str, Any]], kind: str, request_id: str) -> list[dict[str, Any]]:
-    found = [
-        entry
-        for entry in entries
-        if str(entry.get("type") or "") == kind
-        and str(entry.get("request_id") or "") == request_id
-    ]
-    return found
-
-
 def _earliest_received(entries: list[dict[str, Any]]) -> str | None:
     times = [str(entry.get("received_at") or "") for entry in entries if entry.get("received_at")]
     return min(times) if times else None
@@ -596,7 +590,7 @@ _NOT_ABOUT_ORDER = (
 
 
 #: Two companies' clocks never agree to the second.
-_CLOCKS_DIFFER = timedelta(minutes=5)
+CLOCKS_DIFFER = timedelta(minutes=5)
 
 
 def _approvals_needed(request: dict[str, Any]) -> int:
@@ -893,25 +887,25 @@ def _witnessed_alone(
 ) -> tuple[str, str, bool, list[str]]:
     """Nobody answered this one, so there is no order to check. The witness still knows, on its
     own clock, whether the action was asked for while the permission was good."""
-    ran = _find_witness(entries, WITNESS_EXECUTED, request_id)
+    ran = reports_about(entries, WITNESS_EXECUTED, request_id)
     if not ran:
         found = EXECUTION_NOT_WITNESSED if status == ALLOWED else status
         return found, basis, False, ["witness has no execution receipt for this request"]
     if len(ran) > 1:
         return APPROVAL_REUSED, basis, False, ["the same action was executed more than once (witness)"]
     # The first report about it: the one about the action itself can be sent late.
-    heard = parse_time(_earliest_received([*_find_witness(entries, WITNESS_REQUEST, request_id), *ran]))
+    heard = parse_time(_earliest_received([*reports_about(entries, WITNESS_REQUEST, request_id), *ran]))
     if heard is None:
         return status, "witness reports without received_at (not independent)", False, [
             "the witness log has no received_at for these reports; when it ran is not independently proven"
         ]
     basis = "witness received_at (independent)"
     ends = parse_time(permission["request"].get("expires_at"))
-    if ends is not None and heard > ends + _CLOCKS_DIFFER:
+    if ends is not None and heard > ends + CLOCKS_DIFFER:
         return ACTION_WITHOUT_APPROVAL, basis, True, [
             f"the witness first heard of it on {heard.date()}, after the permission had ended ({ends.date()})"
         ]
-    if permission["signed_at"] is not None and heard < permission["signed_at"] - _CLOCKS_DIFFER:
+    if permission["signed_at"] is not None and heard < permission["signed_at"] - CLOCKS_DIFFER:
         return ACTION_BEFORE_APPROVAL, basis, True, [
             f"the witness heard of it on {heard.date()}, before the permission was signed ({permission['signed_at'].date()})"
         ]
@@ -930,7 +924,9 @@ def analyze(
     ``witness_entries`` are the customer's received reports; when supplied,
     the order is decided by their ``received_at``, never by the vendor chain.
     """
-    entries = list(witness_entries or [])
+    heard_about: dict[str, list[dict[str, Any]]] = {}
+    for entry in witness_entries or []:
+        heard_about.setdefault(str(entry.get("request_id") or ""), []).append(entry)
     registry = registry if registry is not None else _default_registry()
     indexed = list(enumerate(steps or []))
     repeated: set[str] = set()
@@ -996,6 +992,7 @@ def analyze(
     ):
         request = item["content"]
         request_index = item["index"]
+        entries = heard_about.get(request_id, [])
         findings: list[str] = []
         basis = "hash chain only (vendor-written, not independent)"
         independent = False
@@ -1055,9 +1052,9 @@ def analyze(
 
         # --- independent order from the customer's witness ---------------
         if response_item is not None:
-            witness_request = _find_witness(entries, WITNESS_REQUEST, request_id)
-            witness_response = _find_witness(entries, WITNESS_RESPONSE, request_id)
-            witness_executed = _find_witness(entries, WITNESS_EXECUTED, request_id)
+            witness_request = reports_about(entries, WITNESS_REQUEST, request_id)
+            witness_response = reports_about(entries, WITNESS_RESPONSE, request_id)
+            witness_executed = reports_about(entries, WITNESS_EXECUTED, request_id)
             if status in _NOT_ABOUT_ORDER:
                 # The order of reports cannot repair or explain these.
                 pass
@@ -1114,6 +1111,28 @@ def analyze(
             status, basis, independent, said = _witnessed_alone(entries, request_id, given, status, basis)
             findings.extend(said)
 
+        # --- and whether it is the same decision -------------------------
+        # A planted test comes from the approvals server and so does the signing of a permission.
+        # The witness hears what the AI does, so it is never told about these two.
+        witnessed = None
+        if witness_entries is not None and request_id not in checks and request.get("tool") != PERMISSION_TOOL:
+            given = permissions.get(str(execution_item["content"].get("permission"))) if execution_item else None
+            try:
+                witnessed = heard(
+                    request,
+                    [entry["content"].get("response") or {} for entry in response_items],
+                    execution_item["content"] if execution_item else None,
+                    entries,
+                    needed=_approvals_needed(request),
+                    allowed=(given["signed_at"], parse_time(given["request"].get("expires_at"))) if given else None,
+                )
+            except Exception:
+                # The company writes these values, in the file and to the witness.
+                witnessed = {"state": MISSING, "why": SAYS_TOO_LITTLE, "last_heard": None}
+            if witnessed["state"] == DIFFERENT and status in (APPROVED, BLOCKED, ALLOWED, ALLOWED_BY_UNKNOWN):
+                status = NOT_AS_WITNESSED
+                findings.append(witnessed["why"])
+
         results.append(
             {
                 "request_id": request_id,
@@ -1125,6 +1144,7 @@ def analyze(
                 "approver": names,
                 "answers": answers,
                 **({"permission_signed_by": permission["signed_by"]} if permission else {}),
+                **({"witness": witnessed} if witnessed else {}),
                 "arguments_shown": request.get("args_display"),
                 "approver_public_key": (
                     (response_item["content"].get("response") or {}).get("public_key")

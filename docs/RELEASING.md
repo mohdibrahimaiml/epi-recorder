@@ -365,10 +365,9 @@ identical.
 
 1. Make sure `main` is green and `CHANGELOG.md` has the version section dated.
    If any shipped sample was rebuilt, re-seal it at the current spec, then run
-   these three, in order:
+   these two, in order:
 
    ```bash
-   python scripts/refresh_demo_pinned_hashes.py   # size + SHA-256 on /verify and its mirrors
    python scripts/refresh_verify_pins.py          # the three key fingerprints /verify prints
    python scripts/sync_website.py                 # copy website/ to site/, epi-official/, verify_portal/
    ```
@@ -385,8 +384,15 @@ identical.
    The demo generator mints fresh keys on every run — it needs the private
    halves to sign — so `/verify` shows stale fingerprints unless the pins are
    refreshed from the shipped `.pub` files. Never hand-edit those numbers.
-   `tests/test_demo_trust_page.py` and `tests/test_verify_demo_commands.py`
-   fail on drift, so a missed step is caught before tagging.
+   `tests/test_verify_demo_commands.py` fails on drift, so a missed step is
+   caught before tagging.
+
+   The example of a shared link (`website/t/acme-demo/`) holds files of a real
+   approvals server, so it is never re-sealed here. When the format or the
+   viewer in a file changed, make it again with `scripts/link_example.py` of
+   the private repository, then `python scripts/build_link_example.py`.
+   `tests/test_link_example.py` checks every file with the free checker and in
+   a browser.
 2. **The release PR** bumps the version in `pyproject.toml`,
    `mcp_package/pyproject.toml` (its own version and the `epi-recorder[mcp]`
    floor), `server.json` (both `version` fields) and the Claude Desktop bundle

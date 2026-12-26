@@ -2,9 +2,33 @@
 
 **Product version:** 4.13.1. Overview first: [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
 
-This is the full 1 KB byte-flip sweep that backs the short summary in KNOWN_LIMITATIONS.md ("Byte-level seal scope"). Read the summary first; come here only for the per-region table and the offset-658 evidence.
+The evidence behind "Bytes that the signature does not cover" in KNOWN_LIMITATIONS.md. Read that first.
 
 ---
+
+## Sweep of 26 December 2026, on the code after 4.13.1
+
+Every bit of the wrapping was flipped, one at a time, then all eight of a byte together. After each
+change `epi verify` and the browser checker were asked. The packed contents were tried byte by byte:
+the fingerprints catch every change.
+
+| File | Tried | A change that still passes |
+|---|---|---|
+| `website/assets/demo/demo_refund.epi`, 17,364 bytes, plain archive, 13 parts | all 1,555 bytes outside the packed contents, the last byte of each packed part included | for each part the ZIP format version (two copies), the version of the program that wrote it, the file rights and the "this is text" hint; unused bits in the last byte of ten packed parts |
+| `website/t/acme-demo/denial.epi`, 503,380 bytes, envelope with a page, 9 parts | header, marker and bookkeeping completely, the page at 150 places | bytes 32–34, the fraction of a second in the header's time. The header holds the fingerprint of the whole archive, so nothing in the archive passes |
+
+Both checkers gave the same answer to every change.
+
+Flipping bits does not find what somebody *adds*. That is tried by
+`tests/test_every_byte_has_an_owner.py`: 139 altered files, each with something that nobody signed,
+and 29 honest ones, through `epi verify`, the browser checker, and two pages of the website in a real
+browser. `epi verify` 4.13.1 called 65 of the 139 unchanged, and now none. In the 516 different
+`.epi` files that were ever part of this project, no result changed.
+
+---
+
+*What follows is the older sweep, from August 2026. Since then byte 0 of the header and its copies of
+the id fail as well.*
 
 ## Byte-level seal scope (from 1KB sweep, 4.4.0 demo-banking-aml.epi, 405612 B)
 

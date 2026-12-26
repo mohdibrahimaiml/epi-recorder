@@ -3,7 +3,7 @@
 
 Every page with ``<header id="site-navbar">`` gets the header and the mobile
 menu from ``website/_nav.html``, with ``aria-current="page"`` on the link for
-that page (desktop and mobile, also inside the "Free tools" menu), and the
+that page (desktop and mobile, also inside the menus), and the
 footer from ``website/_footer.html`` with the version from ``pyproject.toml``.
 Blog pages follow when ``scripts/build_blog.py`` runs after this.
 
@@ -25,6 +25,7 @@ PARTIAL = WEBSITE / "_nav.html"
 FOOTER = WEBSITE / "_footer.html"
 START = '  <header id="site-navbar"'
 MENU = '<div id="mmenu"'
+END = "<!--/site-navbar-->"
 FOOTER_START = '  <div class="z-shell" style="margin-top:auto">'
 FOOTER_END = '<div class="z-gutter z-gutter--right" aria-hidden="true"></div>\n  </div>'
 
@@ -32,8 +33,7 @@ FOOTER_END = '<div class="z-gutter z-gutter--right" aria-hidden="true"></div>\n 
 def nav_block() -> str:
     text = PARTIAL.read_text(encoding="utf-8")
     start = text.index(START)
-    end = text.index("</div>", text.index(MENU)) + len("</div>")
-    return text[start:end]
+    return text[start : text.index(END, start) + len(END)]
 
 
 def footer_block() -> str:
@@ -71,14 +71,14 @@ def render(block: str, current: str) -> str:
 
     head, sep, menu = block.partition(MENU)
     # Links that navigate, not the logo and not the buttons.
-    head = re.sub(r'<a href="[^"]*" (?:class="z-nav__link"|role="menuitem")[^>]*>', mark, head)
+    head = re.sub(r'<a href="[^"]*" class="z-(?:nav__link|mega__link|mega__product)[^>]*>', mark, head)
     menu = re.sub(r'<a href="[^"]*"(?: class="z-mobile-menu__sub")?>', mark, menu)
     return head + sep + menu
 
 
 def apply(text: str, rel: str, block: str, footer: str) -> str:
     start = text.index(START)
-    end = text.index("</div>", text.index(MENU, start)) + len("</div>")
+    end = text.index(END, start) + len(END)
     text = text[:start] + render(block, page_path(rel, text)) + text[end:]
     start = text.index(FOOTER_START)
     end = text.index(FOOTER_END, start) + len(FOOTER_END)

@@ -12,17 +12,15 @@
   <meta property="og:type" content="article">
   <meta name="theme-color" content="#0D1117">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/zenjin-epi.css">
+  <link rel="stylesheet" href="/css/zenjin-epi.css?v=5">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"A worked claim record","url":"https://epilabs.org/insurance/sample-claim-record/","description":"Worked homeowners claim AI decision record with adjuster override, policy citation, and cryptographic seal.","publisher":{"@type":"Organization","name":"EPI Labs","url":"https://epilabs.org"}}</script>
   <style>
     .sc-block { padding-left: 1.5rem; padding-right: 1.5rem; }
     @media (min-width: 40rem) { .sc-block { padding-left: 2.5rem; padding-right: 2.5rem; } }
     @media (min-width: 64rem) { .sc-block { padding-left: 3rem; padding-right: 3rem; } }
-    .sc-paper { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #f5f1ea; }
-    .sc-paper img { display: block; width: 100%; height: auto; }
-    .sc-paper__fade { position: absolute; inset: auto 0 0 0; height: 9rem;
-      background: linear-gradient(to bottom, rgba(245,241,234,0) 0%, rgba(245,241,234,0.92) 55%, #f5f1ea 100%); }
-    .sc-paper__cta { position: absolute; inset: auto 0 1.5rem 0; display: flex; justify-content: center; }
+    .k { font-family: var(--font-mono); color: var(--text-secondary); }
+    .sc-shot { display: block; border: 1px solid var(--line); overflow: hidden; background: #000; }
+    .sc-shot img { display: block; width: 100%; height: auto; }
   </style>
   <meta property="og:image" content="https://epilabs.org/assets/og/records.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -41,157 +39,167 @@
         </span>
       </a>
 
-      <nav aria-label="Primary" class="z-nav">
-        <a href="/approvals" class="z-nav__link">EPI Approvals</a>
-        <a href="/use-cases" class="z-nav__link">Use cases</a>
-        <a href="/security" class="z-nav__link">Security</a>
-        <a href="/plans" class="z-nav__link">Pricing</a>
-
-        <div class="z-nav__dropdown-wrap" data-open="false">
-          <a href="/records/" class="z-nav__link" data-dropdown-trigger aria-expanded="false" aria-haspopup="menu" aria-controls="arch-menu">
-            Free tools
-            <svg class="z-nav__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="m6 9 6 6 6-6"/>
-            </svg>
-          </a>
-          <div class="z-popover" id="arch-menu" role="menu">
-            <div class="z-popover__panel">
-              <a href="/records/" role="menuitem" class="z-popover__top">
-                <span>Decision records: what your AI did</span>
-                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Open source &rarr;</span>
+      <nav aria-label="Main" class="z-nav">
+        <div class="z-nav__group">
+          <button type="button" class="z-nav__link" aria-expanded="false" aria-controls="nav-products">Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="z-mega" id="nav-products">
+            <div class="z-mega__in z-mega__in--products">
+              <a href="/approvals" class="z-mega__product">
+                <svg class="z-mega__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="m9.5 12 1.8 1.8 3.4-3.6"/></svg>
+                <span class="z-mega__name">EPI Approvals</span>
+                <span class="z-mega__text">Your AI asks, a person signs. You see how often the AI is wrong, and sign what it may do alone.</span>
+                <span class="z-mega__where">Runs on your own server</span>
               </a>
-              <ul class="z-popover__grid">
-                <li>
-                  <a href="/human-in-the-loop-test" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Two-minute test</span>
-                      <span class="z-popover__hint">Would you catch the AI&rsquo;s mistakes?</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/guides/" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Guides</span>
-                      <span class="z-popover__hint">Calculator, policy, EU AI Act, RBI</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/decision-record/" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Decision Record</span>
-                      <span class="z-popover__hint">What a reviewer reads, field by field</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/how-it-works" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#10b981" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">How it works</span>
-                      <span class="z-popover__hint">One file: a readable page and the signed data</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/trust" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#f59e0b" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Trust model</span>
-                      <span class="z-popover__hint">Unchanged, who signed, which rules</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/integrations" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#8b5cf6" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Integrations</span>
-                      <span class="z-popover__hint">OpenAI, Anthropic, LangChain and more</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/reviewers" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#06b6d4" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">You received a file?</span>
-                      <span class="z-popover__hint">How a reviewer checks it</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/docs/" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#6366f1" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Docs</span>
-                      <span class="z-popover__hint">Install it, record, check</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="/blog/" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#f43f5e" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">Blog</span>
-                      <span class="z-popover__hint">What we changed, and why</span>
-                    </span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" role="menuitem" class="z-popover__item">
-                    <span class="z-popover__dot" style="background-color:#a1a1aa" aria-hidden="true"></span>
-                    <span>
-                      <span class="z-popover__title">GitHub</span>
-                      <span class="z-popover__hint">The source code, Apache-2.0</span>
-                    </span>
-                  </a>
-                </li>
-              </ul>
+              <a href="/cloud" class="z-mega__product z-mega__product--cloud">
+                <svg class="z-mega__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.3 18.5a4.2 4.2 0 0 0 .5-8.4 6.1 6.1 0 0 0-11.7 1.3 3.7 3.7 0 0 0 .7 7.1Z"/><path d="m9.7 13.8 1.7 1.7 3.2-3.4"/></svg>
+                <span class="z-mega__name">EPI Cloud</span>
+                <span class="z-mega__text">Your customer or auditor opens one link and checks your records. An outside witness numbers each one.</span>
+                <span class="z-mega__where">Hosted by us, starts free</span>
+              </a>
+              <div class="z-mega__col">
+                <p class="z-mega__head">Free and open source</p>
+                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
+                <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
+              </div>
             </div>
+            <div class="z-mega__strip"><div><span>Which one do you need?</span> <a href="/#products">See how they work together</a></div><div><span>Need a contract or a demo?</span> <a href="/plans#contact">Talk to us</a></div></div>
           </div>
         </div>
 
+        <div class="z-nav__group">
+          <button type="button" class="z-nav__link" aria-expanded="false" aria-controls="nav-solutions">Solutions<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="z-mega" id="nav-solutions">
+            <div class="z-mega__in">
+              <div class="z-mega__col">
+                <p class="z-mega__head">By industry</p>
+                <a href="/fintech" class="z-mega__link"><strong>Fintech and payments</strong><span>Refunds and payouts, inside signed limits</span></a>
+                <a href="/banks" class="z-mega__link"><strong>Banks</strong><span>Approval limits for your AI, as for your people</span></a>
+                <a href="/health-insurers" class="z-mega__link"><strong>Health insurers</strong><span>Show that a person decided a denial</span></a>
+                <a href="/insurance/ai-vendor-decision-record/" class="z-mega__link"><strong>AI vendors</strong><span>What an insurer asks you about each decision</span></a>
+              </div>
+              <div class="z-mega__col">
+                <p class="z-mega__head">By question</p>
+                <a href="/ai-agents" class="z-mega__link"><strong>AI agents that pay</strong><span>Who allowed your agent to do that?</span></a>
+                <a href="/use-cases" class="z-mega__link"><strong>All use cases</strong><span>What may your AI decide alone?</span></a>
+                <a href="/pilot" class="z-mega__link"><strong>Three-week plan</strong><span>Find out how far you can trust your AI</span></a>
+              </div>
+              <div class="z-mega__col">
+                <p class="z-mega__head">By rule</p>
+                <a href="/guides/eu-ai-act/" class="z-mega__link"><strong>EU AI Act</strong><span>Articles 14 and 26 in plain words</span></a>
+                <a href="/guides/rbi-ai-guidance/" class="z-mega__link"><strong>RBI guidance on AI</strong><span>December 2026, point by point</span></a>
+                <a href="/guides/dora/" class="z-mega__link"><strong>DORA</strong><span>For AI vendors that serve EU banks</span></a>
+              </div>
+            </div>
+            <div class="z-mega__strip"><div><span>Sample records:</span> <a href="/health/sample-prior-authorization-record/">A denial that waits for a doctor</a> <a href="/insurance/sample-claim-record/">A claim the adjuster corrected</a></div><div><span>Another case?</span> <a href="/plans#contact">Ask us</a></div></div>
+          </div>
+        </div>
+
+        <div class="z-nav__group">
+          <button type="button" class="z-nav__link" aria-expanded="false" aria-controls="nav-resources">Resources<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="z-mega" id="nav-resources">
+            <div class="z-mega__in">
+              <div class="z-mega__col">
+                <p class="z-mega__head">Understand</p>
+                <a href="/how-it-works" class="z-mega__link"><strong>How it works</strong><span>One file: a readable page and the signed data</span></a>
+                <a href="/guides/" class="z-mega__link"><strong>Guides</strong><span>Policy template, tools compared, laws</span></a>
+                <a href="/faq/" class="z-mega__link"><strong>Questions and answers</strong><span>What buyers ask, answered straight</span></a>
+                <a href="/blog/" class="z-mega__link"><strong>Blog</strong><span>What we changed, and why</span></a>
+              </div>
+              <div class="z-mega__col">
+                <p class="z-mega__head">Build and run</p>
+                <a href="/docs/" class="z-mega__link"><strong>Docs</strong><span>Install it, record, check</span></a>
+                <a href="/integrations" class="z-mega__link"><strong>Integrations</strong><span>OpenAI, Anthropic, LangChain and more</span></a>
+                <a href="/it-guide" class="z-mega__link"><strong>IT guide</strong><span>Container, company sign-in, backup</span></a>
+                <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-mega__link" target="_blank" rel="noopener noreferrer"><strong>GitHub</strong><span>The source code, Apache-2.0</span></a>
+              </div>
+              <div class="z-mega__col">
+                <p class="z-mega__head">Check a record</p>
+                <a href="/reviewers" class="z-mega__link"><strong>You received a file?</strong><span>How to check it yourself</span></a>
+                <a href="/decision-record/" class="z-mega__link"><strong>What a record contains</strong><span>Field by field, as a reviewer reads it</span></a>
+                <a href="/trust" class="z-mega__link"><strong>Trust model</strong><span>Unchanged, who signed, which rules</span></a>
+                <a href="/proof/" class="z-mega__link"><strong>Try to break one</strong><span>Change a byte and watch the check fail</span></a>
+              </div>
+            </div>
+            <div class="z-mega__strip"><div><a href="/about">About EPI Labs</a></div><div><a href="/status">Service status</a></div></div>
+          </div>
+        </div>
+
+        <a href="/security" class="z-nav__link">Security</a>
+        <a href="/plans" class="z-nav__link">Pricing</a>
         <a href="/verify/" class="z-nav__link">Check a file</a>
       </nav>
 
-      <div style="display:flex;align-items:center;gap:0.75rem">
-        <span id="nav-auth-slot" class="z-nav__auth-desktop">
-          <a href="https://cloud.epilabs.org/" id="nav-auth" data-auth-link="1" class="nav-cta">Sign In</a>
-        </span>
-        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta z-nav__auth-desktop">Start free trial</a>
-        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">&#9788;</button>
-        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu">Menu</button>
+      <div class="z-nav__side">
+        <span class="z-nav__said" id="nav-said" role="status"></span>
+        <button type="button" class="z-theme-btn" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></button>
+        <a href="https://cloud.epilabs.org/account" id="nav-auth" class="z-nav__link z-nav__signin" data-when="out">Sign in</a>
+        <a href="https://cloud.epilabs.org/approvals" class="z-nav__cta" data-when="out">Start free trial</a>
+        <div class="z-nav__group z-nav__account" data-when="in" hidden>
+          <button type="button" class="z-nav__me" id="nav-account" aria-expanded="false" aria-controls="nav-account-menu">Your account<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="z-drop" id="nav-account-menu">
+            <a href="https://cloud.epilabs.org/account">Overview</a>
+            <a href="https://cloud.epilabs.org/approvals">EPI Approvals</a>
+            <a href="https://cloud.epilabs.org/workspace">EPI Cloud</a>
+            <a href="https://cloud.epilabs.org/account/billing">Billing</a>
+            <a href="https://cloud.epilabs.org/account/security">Security</a>
+            <button type="button" data-sign-out>Sign out</button>
+          </div>
+        </div>
+        <button type="button" id="burger" class="z-burger" aria-expanded="false" aria-controls="mmenu" aria-label="Menu"><span></span><span></span></button>
       </div>
     </div>
     <div class="z-header__gutter-right" aria-hidden="true"></div>
   </header>
 
-  <!-- Zenjin-Style Floating Mobile Navigation Card -->
-  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Mobile navigation">
-    <a href="/approvals">EPI Approvals</a>
-    <a href="/use-cases">Use cases</a>
-    <a href="/security">Security</a>
-    <a href="/plans">Pricing</a>
-    <a href="/verify/">Check a file</a>
-    <a href="/records/">Free tools</a>
-    <a href="/human-in-the-loop-test" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Two-minute test</a>
-    <a href="/guides/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Guides</a>
-    <a href="/decision-record/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>Decision Record</a>
-    <a href="/how-it-works" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#10b981;margin:0"></span>How it works</a>
-    <a href="/trust" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f59e0b;margin:0"></span>Trust model</a>
-    <a href="/integrations" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#8b5cf6;margin:0"></span>Integrations</a>
-    <a href="/reviewers" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#06b6d4;margin:0"></span>You received a file?</a>
-    <a href="/docs/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#6366f1;margin:0"></span>Docs</a>
-    <a href="/blog/" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#f43f5e;margin:0"></span>Blog</a>
-    <a href="https://github.com/mohdibrahimaiml/epi-recorder" target="_blank" rel="noopener noreferrer" class="z-mobile-menu__sub"><span class="z-popover__dot" style="background:#a1a1aa;margin:0"></span>GitHub</a>
-    <a href="https://cloud.epilabs.org/" id="mob-nav-auth" data-auth-link="1">Sign In</a>
-    <a href="https://cloud.epilabs.org/approvals" style="margin-top:0.25rem;background:var(--cta-bg);color:var(--cta-fg);justify-content:center">Start free trial</a>
-  </div>
+  <!-- The same links on a phone: the groups open one at a time, the two buttons stay in sight. -->
+  <div id="mmenu" class="z-mobile-menu" role="navigation" aria-label="Menu">
+    <div class="z-mobile-menu__list">
+      <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
+        <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
+        <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
+      </details>
+      <details name="mmenu"><summary>Solutions<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <a href="/fintech" class="z-mobile-menu__sub">Fintech and payments</a>
+        <a href="/banks" class="z-mobile-menu__sub">Banks</a>
+        <a href="/health-insurers" class="z-mobile-menu__sub">Health insurers</a>
+        <a href="/insurance/ai-vendor-decision-record/" class="z-mobile-menu__sub">AI vendors</a>
+        <a href="/ai-agents" class="z-mobile-menu__sub">AI agents that pay</a>
+        <a href="/use-cases" class="z-mobile-menu__sub">All use cases</a>
+        <a href="/pilot" class="z-mobile-menu__sub">Three-week plan</a>
+        <a href="/guides/eu-ai-act/" class="z-mobile-menu__sub">EU AI Act</a>
+        <a href="/guides/rbi-ai-guidance/" class="z-mobile-menu__sub">RBI guidance on AI</a>
+        <a href="/guides/dora/" class="z-mobile-menu__sub">DORA</a>
+      </details>
+      <details name="mmenu"><summary>Resources<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <a href="/how-it-works" class="z-mobile-menu__sub">How it works</a>
+        <a href="/guides/" class="z-mobile-menu__sub">Guides</a>
+        <a href="/faq/" class="z-mobile-menu__sub">Questions and answers</a>
+        <a href="/blog/" class="z-mobile-menu__sub">Blog</a>
+        <a href="/docs/" class="z-mobile-menu__sub">Docs</a>
+        <a href="/integrations" class="z-mobile-menu__sub">Integrations</a>
+        <a href="/it-guide" class="z-mobile-menu__sub">IT guide</a>
+        <a href="https://github.com/mohdibrahimaiml/epi-recorder" class="z-mobile-menu__sub" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="/reviewers" class="z-mobile-menu__sub">You received a file?</a>
+        <a href="/decision-record/" class="z-mobile-menu__sub">What a record contains</a>
+        <a href="/trust" class="z-mobile-menu__sub">Trust model</a>
+        <a href="/proof/" class="z-mobile-menu__sub">Try to break one</a>
+      </details>
+      <a href="/security">Security</a>
+      <a href="/plans">Pricing</a>
+      <a href="/verify/">Check a file</a>
+      <button type="button" class="z-mobile-menu__theme" data-theme-toggle><span data-theme-name>Light mode</span></button>
+    </div>
+    <div class="z-mobile-menu__foot">
+      <a href="https://cloud.epilabs.org/approvals" class="z-mobile-menu__main" data-when="out">Start free trial</a>
+      <a href="https://cloud.epilabs.org/account" id="mob-nav-auth" class="z-mobile-menu__other" data-when="out">Sign in</a>
+      <a href="https://cloud.epilabs.org/account" class="z-mobile-menu__main" data-when="in" hidden>Your account</a>
+      <button type="button" class="z-mobile-menu__other" data-sign-out data-when="in" hidden>Sign out</button>
+    </div>
+  </div><!--/site-navbar-->
 
   <main id="main-content" style="padding-top:3.5rem">
     <div class="z-shell">
@@ -219,44 +227,63 @@
               This is the document your customer, auditor or examiner actually receives. It is not a dashboard and not a log export: it is one readable page per decision.
             </p>
             <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
-              Why it looks like paper: <a href="#why-paper" style="color:var(--acc)">the record is a document, not a web page</a>.
+              It prints as one, too: <a href="#print" style="color:var(--acc)">black on white, for the claim file</a>.
             </p>
           </div>
         </div>
 
         <div class="sc-block" style="margin-top:3rem;max-width:64rem">
-          <div class="sc-paper">
-            <img src="/assets/demo/naic-claim-override-preview.jpg" width="1200" height="860" loading="lazy"
-                 alt="Top of the decision record for claim CLM-2026-04417: the heading reads Partial payment, $8,400, followed by case overview and the decision and reasons.">
-            <div class="sc-paper__fade" aria-hidden="true"></div>
-            <div class="sc-paper__cta">
-              <a href="/assets/demo/naic-claim-override" target="_blank" rel="noopener" class="z-btn-primary">Read the whole record</a>
-            </div>
-          </div>
+          <span class="z-eyebrow">In EPI Approvals</span>
+          <h2 class="z-h2" style="margin-top:1rem">This is what the adjuster sees.</h2>
+          <p class="z-body" style="margin-top:1rem;max-width:44rem">A link on their own phone. They can correct the AI before they sign.</p>
+          <ol class="ap-steps" tabindex="0" aria-label="The adjuster&rsquo;s phone, in three steps">
+            <li>
+              <div><h3 class="z-h3-card">1. The AI wants to deny</h3><p class="z-body">The adjuster reads the plumber&rsquo;s report and corrects the answer.</p></div>
+              <img src="/assets/approvals/adjuster-ask.webp?v=2" width="780" height="1688" loading="lazy" alt="A phone, Example Mutual: claims-agent asks about claim CLM-2026-04417. Deny the water damage claim? The AI says deny: moisture for at least three weeks, exclusion E.2(c). Estimate $9,400. The adjuster, Dana Whitfield, changed the decision to partial payment and the payable amount to $8,400. Button: Approve with changes.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">2. The change is signed</h3><p class="z-body">The AI&rsquo;s answer stays visible, crossed out, next to the reason.</p></div>
+              <img src="/assets/approvals/adjuster-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approve with these changes? Decision: deny crossed out, partial payment. Payable: $0 crossed out, $8,400. Why: plumber report PLB-7731, the supply line ruptured suddenly, the seepage exclusion does not cover this loss. Button: Sign with Face ID, fingerprint or PIN.">
+            </li>
+            <li>
+              <div><h3 class="z-h3-card">3. The AI does that, and nothing else</h3><p class="z-body">It gets the corrected values back, with the signature.</p></div>
+              <img src="/assets/approvals/adjuster-done.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approved with changes and signed. claims-agent can go on now. Changed decision to partial payment, changed payable to $8,400, with the reason and the time of the signature.">
+            </li>
+          </ol>
+          <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">Real screens of <a href="/approvals" style="color:var(--acc)">EPI Approvals</a> with this invented claim, taken on 25 December 2026. The record below is the same case, sealed by a script.</p>
+        </div>
+
+        <div class="sc-block" style="margin-top:4rem;max-width:64rem">
+          <span class="z-eyebrow">After the decision</span>
+          <h2 class="z-h2" style="margin-top:1rem;margin-bottom:2rem">What your auditor opens.</h2>
+          <a class="sc-shot" href="/assets/demo/naic-claim-override" target="_blank" rel="noopener">
+            <img src="/assets/demo/naic-claim-override-preview.jpg?v=2" width="1600" height="1150" loading="lazy"
+                 alt="Top of the decision record for claim CLM-2026-04417: the heading reads Partial payment, $8,400. Below it, who signed it: Dana Whitfield, Claims Adjuster, with their reason, the time and an independent time stamp.">
+          </a>
           <p class="z-body" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);max-width:44rem">
-            A screenshot of the recorder's own output, not a mock-up. The full record opens on its own page and prints cleanly.
+            The page <code class="k">epi export-summary</code> wrote for this file, not a mock-up. Open it to read the rest.
           </p>
         </div>
 
-        <div class="sc-block" style="margin-top:4rem;max-width:50rem">
+        <div class="sc-block" style="margin-top:4rem;max-width:64rem">
           <span class="z-eyebrow">What to look at</span>
           <h2 class="z-h2" style="margin-top:1rem">Four things a carrier checks.</h2>
-          <div class="z-tri-grid" style="margin-top:2rem">
+          <div class="z-quad-grid" style="margin-top:2rem">
             <div class="z-tri-card"><div class="z-tri-card__step">01 &middot; Inputs</div><h3 class="z-h3-card" style="margin-top:0.5rem">What the model saw</h3><p class="z-body" style="margin-top:0.75rem">The claim lookup, clause E.2(c), form revision rev-2024-07, and the adjuster's report — each with a timestamp.</p></div>
             <div class="z-tri-card"><div class="z-tri-card__step">02 &middot; Decision</div><h3 class="z-h3-card" style="margin-top:0.5rem">The denial, and why</h3><p class="z-body" style="margin-top:0.75rem">Model gpt-4o-2024-08-06 recommends denial, records its reason, and cites the clause it relied on.</p></div>
-            <div class="z-tri-card"><div class="z-tri-card__step">03 &middot; Override</div><h3 class="z-h3-card" style="margin-top:0.5rem">The person who disagreed</h3><p class="z-body" style="margin-top:0.75rem">The adjuster signs an override at 16:04:59, with the reason: the supply line ruptured suddenly, so the 14-day seepage exclusion does not cover the whole loss.</p></div>
+            <div class="z-tri-card"><div class="z-tri-card__step">03 &middot; Override</div><h3 class="z-h3-card" style="margin-top:0.5rem">The person who disagreed</h3><p class="z-body" style="margin-top:0.75rem">The adjuster signs an override, with the time and the reason: the supply line ruptured suddenly, so the 14-day seepage exclusion does not cover the whole loss.</p></div>
             <div class="z-tri-card"><div class="z-tri-card__step">04 &middot; Outcome</div><h3 class="z-h3-card" style="margin-top:0.5rem">What was actually paid</h3><p class="z-body" style="margin-top:0.75rem">The headline reads <strong style="color:var(--text)">Partial payment, $8,400</strong> — the recorded decision, not a category inferred from the word "pay".</p></div>
           </div>
         </div>
 
-        <div class="sc-block" style="margin-top:4rem;max-width:46rem" id="why-paper">
-          <span class="z-eyebrow">Why it looks like that</span>
-          <h2 class="z-h2" style="margin-top:1rem">The record is a document, not a web page.</h2>
+        <div class="sc-block" style="margin-top:4rem;max-width:46rem" id="print">
+          <span class="z-eyebrow">Page and file</span>
+          <h2 class="z-h2" style="margin-top:1rem">The page is for reading. The file is the proof.</h2>
           <p class="z-body" style="margin-top:1rem">
-            The record keeps its own paper style on purpose. It is the thing a carrier attaches to a claim file or hands to an examiner, and it has to read the same whether it is opened today, printed, or read five years from now. Dressing it in the marketing site's theme would tie the evidence to a brand that can change.
+            The page needs nothing but a browser. It loads nothing from us, so it opens the same in five years, and it prints black on white for a claim file or an examiner.
           </p>
           <p class="z-body" style="margin-top:1rem">
-            This page is the wrapper: site navigation, context and the downloads. What sits inside the frame is the artifact itself. The same applies to the <a href="/decision-record/" style="color:var(--acc)">Decision Record</a> and its sample.
+            A page can be edited, so nobody has to trust it. The signed <code class="k">.epi</code> file next to it is what your auditor checks: change one letter and the check fails. <a href="/verify/?demo=claim" style="color:var(--acc)">Check this one now</a>.
           </p>
         </div>
 
@@ -299,12 +326,14 @@
               <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
-          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">Know how far you can trust your AI, and prove it. One signed file per decision, which anyone can check without us.</p>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Products</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -339,7 +368,6 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
             <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>
@@ -397,7 +425,7 @@
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
   </div>
 
-  <script src="/js/auth-ui.js"></script>
-  <script src="/js/zenjin-epi.js"></script>
+  <script src="/js/auth-ui.js?v=5"></script>
+  <script src="/js/zenjin-epi.js?v=5"></script>
 </body>
 </html>

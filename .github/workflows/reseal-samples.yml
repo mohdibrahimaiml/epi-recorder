@@ -49,7 +49,6 @@ jobs:
         # run has work: the next step looks at what actually changed.
         run: |
           python scripts/reseal_demo_epis.py
-          python scripts/refresh_demo_pinned_hashes.py
           python scripts/refresh_verify_pins.py
           python scripts/build_csp_hashes.py
           python scripts/sync_website.py

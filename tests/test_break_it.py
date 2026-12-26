@@ -36,7 +36,7 @@ def test_the_sample_is_a_payment_nobody_saw_under_a_permission_somebody_signed()
 
 def test_the_website_opens_it():
     script = (REPO / "website" / "js" / "zenjin-epi.js").read_text(encoding="utf-8")
-    assert 'permission: "demo-permission-payment.epi"' in script and "demo=(approval|permission)" in script
+    assert 'permission: "demo-permission-payment.epi"' in script and "demo=(approval|permission|" in script
     for mirror in ("site", "epi-official", "verify_portal/static"):
         for name in (SAMPLE.name, SCRIPT.name):
             assert (REPO / mirror / "assets" / "demo" / name).is_file(), f"{mirror} would 404 on {name}"

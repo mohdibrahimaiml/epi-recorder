@@ -22,6 +22,7 @@ import tempfile
 import threading
 import uuid
 import zipfile
+import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -82,6 +83,8 @@ EPI_MAX_EXPANSION_RATIO_DEFAULT = 250.0                   # 250x
 _EPI1_LEGACY_MAGIC = b"EPI1"
 _EPI1_LEGACY_PROBE_BYTES = 64
 _ZIP_LOCAL_FILE_HEADER = b"PK\x03\x04"
+# The start of a tag, or the end of the comment that every envelope begins with, and what follows it.
+_SHOWN_AS_A_PAGE = re.compile(rb"(?:<[A-Za-z!/]|--!?>)[\t\n\f\r\x20-\x7e]{10}")
 
 # The "Polyglot" Magic: Starts with <!-- to be a valid HTML comment
 EPI_ENVELOPE_MAGIC = b"<!--" 
@@ -121,6 +124,11 @@ _MUTABLE_REVIEW_ARCHIVE_NAMES = {"review.json", "review_index.json"}
 # independent RFC 3161 timestamp of each approval. Neither is evidence the seal
 # covers, so neither may count as an unexpected file.
 _MUTABLE_APPROVAL_PREFIXES = ("reviews/", "review_timestamps/")
+# What may be added to a sealed file: exactly these names. The seal does not cover them; a review and
+# a receipt carry signatures of their own. The same list is ADDED_LATER in epi-verify-core.js.
+_ADDED_LATER = re.compile(
+    r"review(_index)?\.json|reviews/[^/]+\.json|review_timestamps/[^/]+\.json|artifacts/scitt/(statement|receipt)\.cbor"
+)
 
 _zip_pack_lock = threading.Lock()
 
@@ -168,6 +176,23 @@ def _is_mutable_review_archive_name(arc_name: str) -> bool:
     return arc_name in _MUTABLE_REVIEW_ARCHIVE_NAMES or arc_name.startswith(
         _MUTABLE_APPROVAL_PREFIXES
     )
+
+
+class ContainerError(ValueError):
+    """A sealed file breaks a rule. ``reason`` is a sentence of this module, written for the reader."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _for_the_reader(exc: Exception) -> str:
+    """Our own sentence, or only the kind of an unexpected error.
+
+    The reasons of a failed check are also shown by servers to people who sent them a file. The text
+    of an unexpected error can name folders of the computer that ran the check.
+    """
+    return exc.reason if isinstance(exc, ContainerError) else f"it could not be read ({type(exc).__name__})"
 
 
 @dataclass(frozen=True)
@@ -581,7 +606,7 @@ class EPIContainer:
             # offset 4, but other cited layouts strip to the same result.
             if EPIContainer.legacy_zip_offset(epi_path) is not None:
                 return EPI_CONTAINER_FORMAT_LEGACY
-            raise ValueError("Legacy EPI1 artifact detected — no ZIP payload found after header; use epi convert or legacy reader")
+            raise ContainerError("Legacy EPI1 artifact detected — no ZIP payload found after header; use epi convert or legacy reader")
         if prefix == EPI_ENVELOPE_MAGIC:
             EPIContainer._read_envelope_header(epi_path)
             return EPI_CONTAINER_FORMAT_ENVELOPE
@@ -592,11 +617,11 @@ class EPIContainer:
             EPIContainer._validate_zip_payload(epi_path)
             return EPI_CONTAINER_FORMAT_LEGACY
         if zipfile.is_zipfile(epi_path):
-            raise ValueError(
+            raise ContainerError(
                 "Not an EPI file (unexpected bytes before the archive): "
                 "a plain legacy .epi ZIP must start at offset 0"
             )
-        raise ValueError("Not a valid .epi file: expected an EPI envelope or legacy ZIP payload")
+        raise ContainerError("Not a valid .epi file: expected an EPI envelope or legacy ZIP payload")
 
     @staticmethod
     def container_mimetype(epi_path: Path | str) -> str:
@@ -609,7 +634,7 @@ class EPIContainer:
     def _read_envelope_header(epi_path: Path) -> EPIEnvelopeHeader:
         file_size = epi_path.stat().st_size
         if file_size < EPI_ENVELOPE_HEADER_SIZE:
-            raise ValueError("EPI envelope is too small to contain a valid header")
+            raise ContainerError("EPI envelope is too small to contain a valid header")
 
         with open(epi_path, "rb") as handle:
             raw = handle.read(EPI_ENVELOPE_HEADER_SIZE)
@@ -617,34 +642,34 @@ class EPIContainer:
         try:
             unpacked = _EPI_ENVELOPE_HEADER_STRUCT.unpack(raw)
         except struct.error as exc:
-            raise ValueError("Invalid EPI envelope header") from exc
+            raise ContainerError("Invalid EPI envelope header") from exc
 
         header = EPIEnvelopeHeader(*unpacked)
         if header.magic != EPI_ENVELOPE_MAGIC:
-            raise ValueError("Invalid EPI envelope magic bytes")
+            raise ContainerError("Invalid EPI envelope magic bytes")
         if header.version != EPI_ENVELOPE_VERSION:
             # We support version 2 currently, but might allow backward compatibility later
             if header.version != 1:
-                raise ValueError(f"Unsupported EPI envelope version: {header.version}")
+                raise ContainerError(f"Unsupported EPI envelope version: {header.version}")
         if header.payload_format != EPI_PAYLOAD_FORMAT_ZIP_V1:
-            raise ValueError(f"Unsupported EPI payload format: {header.payload_format}")
+            raise ContainerError(f"Unsupported EPI payload format: {header.payload_format}")
         if header.reserved_flags != 0:
-            raise ValueError("Invalid EPI envelope header: reserved flags must be zero")
+            raise ContainerError("Invalid EPI envelope header: reserved flags must be zero")
         EPIContainer._validate_reserved_tail(header.reserved_tail)
         if header.payload_length <= 0 or file_size < (EPI_ENVELOPE_HEADER_SIZE + header.payload_length):
-            raise ValueError("Invalid EPI envelope payload length or truncated file")
+            raise ContainerError("Invalid EPI envelope payload length or truncated file")
         return header
 
     @staticmethod
     def _validate_reserved_tail(reserved_tail: bytes) -> None:
         """Validate reserved_tail layout. Viewer hash (first 32) may be non-zero; padding must be zero."""
         if len(reserved_tail) != EPI_RESERVED_TAIL_SIZE:
-            raise ValueError(
+            raise ContainerError(
                 f"Invalid EPI envelope header: reserved_tail must be {EPI_RESERVED_TAIL_SIZE} bytes"
             )
         padding = reserved_tail[EPI_VIEWER_HASH_SIZE:]
         if padding != b"\x00" * EPI_RESERVED_TAIL_PADDING_SIZE:
-            raise ValueError(
+            raise ContainerError(
                 "Invalid EPI envelope header: reserved_tail padding bytes must be zero"
             )
 
@@ -810,8 +835,8 @@ class EPIContainer:
         classic EOCD fields carry the 0xFFFF/0xFFFFFFFF sentinels.
         """
 
-        def fail(reason: str) -> ValueError:
-            return ValueError(f"Forensic Violation: {reason}")
+        def fail(reason: str) -> ContainerError:
+            return ContainerError(f"Forensic Violation: {reason}")
 
         size = zip_path.stat().st_size
         if size < 22:
@@ -872,15 +897,140 @@ class EPIContainer:
                 )
 
     @staticmethod
+    def _check_every_byte_has_an_owner(zip_path: Path, archive: zipfile.ZipFile) -> None:
+        """Every byte of the archive belongs to a part, or to bookkeeping that says nothing.
+
+        A reader that follows the directory never looks at the rest. A browser does: it shows a
+        file from its first byte, so a page could stand there that nobody signed. Free are only
+        the dates, rights and version numbers of the parts, a few bytes in a row.
+        epiForeignBytes in website/js/epi-verify-core.js applies the same rules.
+        """
+
+        def fail(reason: str) -> ContainerError:
+            return ContainerError(f"Forensic Violation: {reason} — possible injection")
+
+        start, fronts = archive.start_dir, []
+        with open(zip_path, "rb") as handle:
+            handle.seek(start)
+            for info in archive.infolist():
+                try:
+                    (mark, made_by, needed, *repeated, _crc, packed, size, name_len, extra_len, note_len, disk, kind,
+                     rights, offset) = struct.unpack("<4sHHHHHHIIIHHHHHII", handle.read(46))
+                except struct.error as exc:
+                    raise fail("the archive's directory is cut off") from exc
+                name, extra = handle.read(name_len), handle.read(extra_len)
+                folder = name.endswith(b"/")
+                # Numbers that do not fit in 32 bits stand in an extra field, in this order.
+                large = [
+                    real
+                    for real, short in ((info.file_size, size), (info.compress_size, packed), (info.header_offset, offset))
+                    if short == 0xFFFFFFFF
+                ]
+                if (
+                    mark != b"PK\x01\x02"
+                    or made_by & 0xFF > 63
+                    or made_by >> 8 not in (0, 3)
+                    or needed > 63
+                    or repeated[0] & ~0x080E
+                    or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    or (info.compress_type == zipfile.ZIP_STORED and info.compress_size != info.file_size)
+                    or extra != (struct.pack(f"<HH{len(large)}Q", 1, 8 * len(large), *large) if large else b"")
+                    or note_len
+                    or disk
+                    or kind > 1
+                    or rights & 0xFFFF not in ((0, 0x10) if folder else (0,))
+                    or rights >> 28 not in ((0, 4) if folder else (0, 8))
+                    or (folder and (info.file_size or info.compress_size))
+                    or b"\\" in name
+                    or b"\0" in name
+                ):
+                    raise fail(f"the archive's directory says more about {info.filename!r} than any .epi does")
+                fronts.append((info.header_offset, info, name, repeated))
+            # A browser that adds a review writes the folders as well. One with nothing in it says something.
+            names = sorted(info.filename for info in archive.infolist())
+            for name, following in zip(names, [*names[1:], ""], strict=True):
+                if name.endswith("/") and not following.startswith(name):
+                    raise fail(f"the folder {name!r} holds no part of the archive")
+            end, rest = handle.tell(), handle.read()
+            counts, places = [len(fronts)] * 2, (end - start, start)
+            last = struct.pack("<4sHHHHIIH", b"PK\x05\x06", 0, 0, *(min(n, 0xFFFF) for n in counts),
+                               *(min(n, 0xFFFFFFFF) for n in places), 0)
+            above_2_gb = (struct.pack("<4sQ4sIIQQQQ", b"PK\x06\x06", 44, rest[12:16], 0, 0, *counts, *places)
+                          + struct.pack("<4sIQI", b"PK\x06\x07", 0, end, 1))
+            only_there = struct.pack("<4sHHHHIIH", b"PK\x05\x06", *[0xFFFF] * 4, *[0xFFFFFFFF] * 2, 0)
+            if rest not in (last, above_2_gb + last, above_2_gb + only_there):
+                raise fail("the end of the archive does not fit its directory")
+
+            at = 0
+            for offset, info, name, repeated in sorted(fronts, key=lambda front: front[0]):
+                if offset != at:
+                    raise fail(f"the bytes before {info.filename!r} belong to no part of the archive")
+                handle.seek(at)
+                try:
+                    mark, needed, *again, crc, packed, size, name_len, extra_len = struct.unpack(
+                        "<4sHHHHHIIIHH", handle.read(30)
+                    )
+                except struct.error as exc:
+                    raise fail(f"{info.filename!r} is cut off") from exc
+                own_name, extra = handle.read(name_len), handle.read(extra_len)
+                follows = bool(repeated[0] & 0x08)  # written to a stream: these numbers stand behind the data
+                numbers = [(info.CRC, info.compress_size, info.file_size)] + [(0, 0, 0)] * follows
+                if extra:
+                    fits = packed == size == 0xFFFFFFFF and any(
+                        (crc, extra) == (known, struct.pack("<HHQQ", 1, 16, unpacked, stored))
+                        for known, stored, unpacked in numbers
+                    )
+                else:
+                    fits = (crc, packed, size) in numbers
+                if mark != _ZIP_LOCAL_FILE_HEADER or needed > 63 or again != repeated or own_name != name or not fits:
+                    raise fail(f"what stands in front of {info.filename!r} is not what the archive's directory says")
+                at += 30 + name_len + extra_len + info.compress_size
+                if follows:
+                    form = "<4sIQQ" if extra else "<4sIII"
+                    behind = struct.pack(form, b"PK\x07\x08", info.CRC, info.compress_size, info.file_size)
+                    handle.seek(at)
+                    if handle.read(len(behind)) != behind:
+                        raise fail(f"what follows {info.filename!r} is not what the archive's directory says")
+                    at += len(behind)
+        if at != start:
+            raise fail("the bytes before the archive's directory belong to no part")
+
+    @staticmethod
+    def _text_nobody_signed(payload_zip: Path, signed: dict[str, str], *, shown_by_a_browser: bool) -> dict[str, str]:
+        """Bytes inside a part's place that reading the part does not bring up, or that a browser would show."""
+        found: dict[str, str] = {}
+        with zipfile.ZipFile(payload_zip) as archive, open(payload_zip, "rb") as handle:
+            for info in archive.infolist():
+                handle.seek(info.header_offset + 26)
+                handle.seek(sum(struct.unpack("<HH", handle.read(4))), os.SEEK_CUR)
+                if info.compress_type == zipfile.ZIP_DEFLATED:
+                    unpacker, left = zlib.decompressobj(-zlib.MAX_WBITS), info.compress_size
+                    while left and not unpacker.eof:
+                        chunk = handle.read(min(65536, left))
+                        left -= len(chunk)
+                        unpacker.decompress(chunk)
+                    if left or unpacker.unused_data or not unpacker.eof:
+                        found[info.filename] = "Bytes after the end of the packed part"
+                    handle.seek(-(info.compress_size - left), os.SEEK_CUR)
+                # A browser reads on into the archive, unless the page in front ends with the guard. What is
+                # added after the seal (a review, a receipt) is packed, so nothing of it can be read there.
+                if shown_by_a_browser and info.filename not in {*signed, "mimetype", "manifest.json"}:
+                    name = info.orig_filename.encode("utf-8")
+                    raw = name + handle.read(info.compress_size)
+                    if any(text in raw for text in _SHOWN_AS_A_PAGE.findall(name + archive.read(info))):
+                        found[info.filename] = "Added after the seal, and a browser would show it as a page"
+        return found
+
+    @staticmethod
     def _validate_zip_payload(zip_path: Path) -> None:
         if not zipfile.is_zipfile(zip_path):
-            raise ValueError(f"Not a valid ZIP payload: {zip_path}")
+            raise ContainerError(f"Not a valid ZIP payload: {zip_path}")
         EPIContainer._check_exact_zip_bounds(zip_path)
 
         with zipfile.ZipFile(zip_path, "r") as zf:
             infolist = zf.infolist()
             if not infolist or infolist[0].filename != "mimetype":
-                raise ValueError(
+                raise ContainerError(
                     "Forensic Violation: 'mimetype' MUST be the first file in the .epi ZIP payload. "
                     "The file was re-packed by a zip tool, so it is not the file that was sealed "
                     "(its contents may still be unchanged). Ask the sender for the original .epi; "
@@ -889,17 +1039,17 @@ class EPIContainer:
 
             mimetype_info = infolist[0]
             if mimetype_info.compress_type != zipfile.ZIP_STORED:
-                raise ValueError("Forensic Violation: 'mimetype' MUST be stored without compression (ZIP_STORED).")
+                raise ContainerError("Forensic Violation: 'mimetype' MUST be stored without compression (ZIP_STORED).")
             if mimetype_info.extra:
-                raise ValueError("Forensic Violation: 'mimetype' MUST have no extra field")
+                raise ContainerError("Forensic Violation: 'mimetype' MUST have no extra field")
             if mimetype_info.flag_bits & 0x08:
-                raise ValueError("Forensic Violation: 'mimetype' MUST not use data descriptor")
+                raise ContainerError("Forensic Violation: 'mimetype' MUST not use data descriptor")
             if mimetype_info.comment:
-                raise ValueError("Forensic Violation: 'mimetype' MUST have no comment")
+                raise ContainerError("Forensic Violation: 'mimetype' MUST have no comment")
             if any(info.filename == "mimetype" for info in infolist[1:]):
-                raise ValueError("Forensic Violation: duplicate 'mimetype' entry")
+                raise ContainerError("Forensic Violation: duplicate 'mimetype' entry")
             if zf.comment:
-                raise ValueError("Forensic Violation: archive comment present — possible injection")
+                raise ContainerError("Forensic Violation: archive comment present — possible injection")
 
             # No member may repeat under exact or normalised comparison, and
             # none may use an absolute/traversing path or carry free-form
@@ -911,15 +1061,15 @@ class EPIContainer:
             for info in infolist:
                 name = info.filename
                 if not name or "\x00" in name:
-                    raise ValueError("Forensic Violation: archive member with an empty or NUL name")
+                    raise ContainerError("Forensic Violation: archive member with an empty or NUL name")
                 unified = name.replace("\\", "/")
                 parts = unified.split("/")
                 if unified.startswith("/") or (len(unified) >= 2 and unified[1] == ":"):
-                    raise ValueError(
+                    raise ContainerError(
                         f"Forensic Violation: archive member {name!r} has an absolute path"
                     )
                 if ".." in parts:
-                    raise ValueError(
+                    raise ContainerError(
                         f"Path traversal detected in .epi archive: {name}"
                     )
                 if info.extra:
@@ -927,7 +1077,7 @@ class EPIContainer:
                     # A lone ZIP64 size extra (tag 0x0001) is structural, not
                     # free-form metadata; anything else is rejected.
                     if tags == [-1] or any(tag != 0x0001 for tag in tags):
-                        raise ValueError(
+                        raise ContainerError(
                             f"Forensic Violation: '{name}' MUST have no extra field"
                         )
                 key = EPIContainer._normalized_member_key(name)
@@ -935,18 +1085,19 @@ class EPIContainer:
                 seen.setdefault(key, name)
             for key, count in counts.items():
                 if count > 1:
-                    raise ValueError(
+                    raise ContainerError(
                         f"Forensic Violation: Archive contains {count} entries named "
                         f"{seen[key]!r} — possible injection"
                     )
+            EPIContainer._check_every_byte_has_an_owner(zip_path, zf)
 
             try:
                 mimetype_data = zf.read("mimetype").decode("utf-8").strip()
             except Exception as exc:
-                raise ValueError("Corrupt mimetype file in .epi archive") from exc
+                raise ContainerError("Corrupt mimetype file in .epi archive") from exc
 
             if mimetype_data != EPI_LEGACY_MIMETYPE:
-                raise ValueError(
+                raise ContainerError(
                     f"Invalid mimetype: expected '{EPI_LEGACY_MIMETYPE}', got '{mimetype_data}'"
                 )
 
@@ -1022,21 +1173,21 @@ class EPIContainer:
             while remaining > 0:
                 chunk = src.read(min(65536, remaining))
                 if not chunk:
-                    raise ValueError("Unexpected end of EPI envelope payload")
+                    raise ContainerError("Unexpected end of EPI envelope payload")
                 dst.write(chunk)
                 sha256.update(chunk)
                 written += len(chunk)
                 remaining -= len(chunk)
 
             if written != header.payload_length:
-                raise ValueError("Unexpected payload length while extracting EPI envelope")
+                raise ContainerError("Unexpected payload length while extracting EPI envelope")
             if sha256.digest() != header.payload_sha256:
-                raise ValueError("EPI envelope payload hash mismatch")
+                raise ContainerError("EPI envelope payload hash mismatch")
             # Trailing bytes detection: after payload there must be no extra data
             trailing = src.read(1)
             if trailing != b"":
                 extra_remaining = 1 + len(src.read())
-                raise ValueError(f"EPI envelope has {extra_remaining} trailing bytes after payload — possible injection")
+                raise ContainerError(f"EPI envelope has {extra_remaining} trailing bytes after payload — possible injection")
 
         EPIContainer._validate_zip_payload(dest_zip_path)
         return dest_zip_path
@@ -1206,7 +1357,7 @@ class EPIContainer:
             viewer_html = kwargs.get("viewer_html")
             EPIContainer._write_envelope_from_payload(payload_path, output_path, manifest=manifest, viewer_html=viewer_html)
             return
-        raise ValueError(f"Unsupported container format: {container_format}")
+        raise ContainerError(f"Unsupported container format: {container_format}")
 
     @staticmethod
     def write_from_payload(
@@ -1237,7 +1388,7 @@ class EPIContainer:
             raise FileNotFoundError(f"Source directory not found: {source_dir}")
 
         if not source_dir.is_dir():
-            raise ValueError(f"Source must be a directory: {source_dir}")
+            raise ContainerError(f"Source must be a directory: {source_dir}")
 
         payload_path.parent.mkdir(parents=True, exist_ok=True)
         manifest.analysis_status = "skipped"
@@ -2307,14 +2458,14 @@ class EPIContainer:
                         try:
                             member_path.relative_to(resolved_unpack)
                         except ValueError:
-                            raise ValueError(
+                            raise ContainerError(
                                 f"Path traversal detected in .epi archive: {member.filename}"
                             )
                         zf.extract(member, unpack_dir)
 
             has_viewer = "viewer.html" in payload_members
             if not has_viewer and not with_viewer:
-                raise ValueError(
+                raise ContainerError(
                     "This .epi is data-only (no embedded viewer.html). Pass "
                     "--with-viewer to add a self-opening viewer, or re-seal the "
                     "run with --with-viewer to produce one."
@@ -2388,7 +2539,7 @@ class EPIContainer:
         total_compressed = 0
         for info in zf.infolist():
             if info.file_size > member_cap:
-                raise ValueError(
+                raise ContainerError(
                     f"Refusing to expand {info.filename!r}: declared uncompressed size "
                     f"{info.file_size:,} exceeds the {member_cap:,}-byte per-member limit "
                     "(decompression-bomb guard)"
@@ -2396,13 +2547,13 @@ class EPIContainer:
             total_size += info.file_size
             total_compressed += info.compress_size
         if total_size > total_cap:
-            raise ValueError(
+            raise ContainerError(
                 f"Refusing to expand .epi archive: declared uncompressed size "
                 f"{total_size:,} exceeds the {total_cap:,}-byte total limit "
                 "(decompression-bomb guard)"
             )
         if total_compressed > 0 and (total_size / total_compressed) > ratio_cap:
-            raise ValueError(
+            raise ContainerError(
                 f"Refusing to expand .epi archive: expansion ratio "
                 f"{total_size / total_compressed:.0f}x exceeds the {ratio_cap:.0f}x limit "
                 "(decompression-bomb guard)"
@@ -2428,7 +2579,7 @@ class EPIContainer:
                     try:
                         member_path.relative_to(resolved_dest)
                     except ValueError:
-                        raise ValueError(f"Path traversal detected in .epi archive: {member.filename}")
+                        raise ContainerError(f"Path traversal detected in .epi archive: {member.filename}")
                     zf.extract(member, dest_dir)
 
         return dest_dir
@@ -2448,21 +2599,21 @@ class EPIContainer:
                 try:
                     return zf.read(member_name)
                 except KeyError as exc:
-                    raise ValueError(f"Missing {member_name} in .epi archive") from exc
+                    raise ContainerError(f"Missing {member_name} in .epi archive") from exc
 
     @staticmethod
     def read_member_text(epi_path: Path, member_name: str) -> str:
         try:
             return EPIContainer.read_member_bytes(epi_path, member_name).decode("utf-8")
         except UnicodeDecodeError as exc:
-            raise ValueError(f"{member_name} is not valid UTF-8") from exc
+            raise ContainerError(f"{member_name} is not valid UTF-8") from exc
 
     @staticmethod
     def read_member_json(epi_path: Path, member_name: str) -> Any:
         try:
             return json.loads(EPIContainer.read_member_text(epi_path, member_name))
         except json.JSONDecodeError as exc:
-            raise ValueError(f"Invalid JSON in {member_name}: {exc}") from exc
+            raise ContainerError(f"Invalid JSON in {member_name}: {exc}") from exc
 
     @staticmethod
     def read_members_json(epi_path: Path, member_names: list[str]) -> dict[str, Any]:
@@ -2530,7 +2681,7 @@ class EPIContainer:
             obj: dict[str, Any] = {}
             for key, value in pairs:
                 if key in obj:
-                    raise ValueError(
+                    raise ContainerError(
                         f"manifest.json contains a duplicate JSON key {key!r}; "
                         "EPI never writes one, so the file was edited after sealing"
                     )
@@ -2540,7 +2691,7 @@ class EPIContainer:
         try:
             return json.loads(text, object_pairs_hook=_no_duplicates)
         except json.JSONDecodeError as exc:
-            raise ValueError(f"Invalid JSON in manifest.json: {exc}") from exc
+            raise ContainerError(f"Invalid JSON in manifest.json: {exc}") from exc
 
     @staticmethod
     def read_manifest(epi_path: Path | str) -> ManifestModel:
@@ -2552,7 +2703,7 @@ class EPIContainer:
             EPIContainer.read_member_text(epi_path, "manifest.json")
         )
         if not isinstance(manifest_dict, dict):
-            raise ValueError("manifest.json must be a JSON object")
+            raise ContainerError("manifest.json must be a JSON object")
         # Backward compatibility: old browser viewer wrote 'legacy' before 'legacy-zip'
         if manifest_dict.get("container_format") == "legacy":
             manifest_dict["container_format"] = "legacy-zip"
@@ -2604,7 +2755,7 @@ class EPIContainer:
             # comments/extras) are integrity failures, not exceptions:
             # callers keying on the (ok, mismatches) contract must see
             # (False, {"__container__": reason}), never a raise.
-            return False, {"__container__": str(exc)}
+            return False, {"__container__": _for_the_reader(exc)}
         mismatches: dict[str, str] = EPIContainer._unsigned_manifest_entries(epi_path, manifest)
         strict_names = _LISTED_SINCE_4_2 if _written_since_4_2(manifest.spec_version) else ()
         # Envelope header vs manifest cross-check (UUID/timestamp transplant detection)
@@ -2623,13 +2774,15 @@ class EPIContainer:
             # An unreadable header skips the transplant check above — record
             # that explicitly instead of passing silently. A corrupt header
             # is itself evidence of tampering, not absence of evidence.
-            mismatches["__envelope_header__"] = f"envelope header unreadable, transplant check skipped: {exc}"
+            mismatches["__envelope_header__"] = (
+                f"envelope header unreadable, transplant check skipped: {_for_the_reader(exc)}"
+            )
         temp_path = EPIContainer._make_temp_dir("epi_verify_")
         try:
             try:
                 EPIContainer.unpack(epi_path, temp_path)
             except ValueError as exc:
-                mismatches["__container__"] = str(exc)
+                mismatches["__container__"] = _for_the_reader(exc)
                 return False, mismatches
             for filename, expected_hash in manifest.file_manifest.items():
                 file_path = temp_path / filename
@@ -2647,21 +2800,30 @@ class EPIContainer:
             # Check for extra files not listed in file_manifest (injection detection).
             # viewer.html and VERIFY.txt are exempt when missing from file_manifest
             # only in artifacts from before 4.2.0, which did not list them.
-            # Mutable review files are also exempt (they are added after signing).
+            # What is added after signing is exempt under its exact names.
             for file_path in temp_path.rglob("*"):
                 if file_path.is_file():
                     rel_path = str(file_path.relative_to(temp_path)).replace("\\", "/")
                     if rel_path in _RESERVED_ROOT_ARCHIVE_NAMES and rel_path not in strict_names:
                         continue
-                    if _is_mutable_review_archive_name(rel_path):
-                        continue
-                    # SCITT artifacts are verified cryptographically via receipt
-                    if rel_path.startswith("artifacts/scitt/"):
+                    if _ADDED_LATER.fullmatch(rel_path):
                         continue
                     if rel_path not in manifest.file_manifest:
                         mismatches[rel_path] = "Extra file not in manifest"
         finally:
             shutil.rmtree(temp_path, ignore_errors=True)
+
+        # What reading the parts does not show.
+        page_in_front = EPIContainer._extract_polyglot_viewer_bytes(epi_path)
+        guarded = (page_in_front or b"").rstrip().endswith(VIEWER_PAYLOAD_GUARD.strip().encode("ascii"))
+        with EPIContainer._payload_zip_path(epi_path) as payload_zip, open(epi_path, "rb") as handle:
+            unseen = EPIContainer._text_nobody_signed(
+                payload_zip,
+                manifest.file_manifest,
+                shown_by_a_browser=handle.read(4) == EPI_ENVELOPE_MAGIC and not guarded,
+            )
+        for name, why in unseen.items():
+            mismatches.setdefault(name, why)
 
         # Outer polyglot viewer HTML integrity.
         # The authoritative binding is the SIGNED manifest's file_manifest hash
@@ -2687,7 +2849,11 @@ class EPIContainer:
                 mismatches["__polyglot_viewer__"] = poly_detail or (
                     "polyglot viewer HTML integrity check failed"
                 )
+            # Every packer since 4.2.0 lists the page it writes. Most files are sealed without one:
+            # a page in front of such a file is somebody else's.
+            elif strict_names and not expected_hex and page_in_front is not None:
+                mismatches["__polyglot_viewer__"] = "the page in front was added after sealing: this file was sealed without one"
         except Exception as exc:
-            mismatches["__polyglot_viewer__"] = f"polyglot viewer check error: {exc}"
+            mismatches["__polyglot_viewer__"] = f"polyglot viewer check error: {_for_the_reader(exc)}"
 
         return (len(mismatches) == 0, mismatches)

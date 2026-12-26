@@ -8,21 +8,23 @@ the signed agreement wins.
 
 ## 1. Subject matter and duration
 
-EPI Labs processes customer data to provide EPI Cloud (witness receipts,
-trust links, Evidence Room storage, login) for the duration of the
+EPI Labs processes customer data to provide EPI Cloud (the outside witness,
+share links, stored files, sign-in) for the duration of the
 subscription, plus the retention windows in [DATA-RETENTION](./DATA-RETENTION.md).
 
 ## 2. Nature, purpose, and types of data
 
 | Category | Examples | Notes |
 |---|---|---|
-| Witness receipts | Workflow IDs, file/manifest hashes, timestamps | Hash-only by design. Not reversible into content. |
-| Evidence Room files | `.epi` files the vendor selects and uploads | Full bytes, max 25 MB each. Only what you upload. |
-| Trust-link metadata | Link scope, expiry, view events | Metadata, not content. |
-| Account data | OAuth identifiers (GitHub/Google), workspace name | Login only. |
+| Witness lines about sealed files | Workflow IDs, file/manifest hashes, counts, timestamps | Hash-only by design. Not reversible into content. |
+| Witness lines about decisions and releases | Name of the action, **name of the person who decided**, the decision, timestamps, hashes of the question, the values and the signature; for a release its name, version and approver | Personal data. Never the question, the values, the reasons or the documents ([every field](./trust/ZERO-DATA-DEPLOYMENT.md#exactly-what-leaves)). Only if you switch the witness on. |
+| Stored files | `.epi` files you select and upload | Full bytes, max 25 MB each. Only what you upload. |
+| Share-link metadata | Link name, scope, expiry, events (when a link was opened, files checked or downloaded, not by whom) | Metadata, not content. |
+| Account data | Name, email address, OAuth identifiers (GitHub/Google), company name, the browsers that are signed in and when each was last used | For signing in and running the account. |
 | Bucket metadata | Endpoint/region/bucket names for customer-owned storage | Credentials and objects never reach EPI Labs. |
 
-No special-category data is solicited. Do not upload secrets into evidence
+No special-category data is solicited, and EPI Labs does not offer a business
+associate agreement today: keep patient data out of EPI Cloud. Do not upload secrets into evidence
 files; the recorder redacts known patterns by default, but redaction is
 regex-based and not exhaustive ([KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md)).
 
@@ -31,8 +33,9 @@ regex-based and not exhaustive ([KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md)).
 - Process only to provide EPI Cloud and only on documented instructions
   (your uploads, your witness configuration, your deletion requests).
 - Confidentiality: personnel access is limited to operating the service.
-- Security measures: encryption in transit (Cloudflare TLS), hash-only
-  witness default, Ed25519-signed checkpoints, no customer credentials held
+- Security measures: encryption in transit (Cloudflare TLS) and at rest
+  (Cloudflare), a witness that receives no content, Ed25519-signed checkpoints,
+  no credentials of customer-owned buckets held
   (see §5 and [THREAT_MODEL](./THREAT_MODEL.md)).
 - Breach notification: without undue delay and within 72 hours of becoming
   aware, with nature, likely consequences, and mitigation.
@@ -91,13 +94,13 @@ choices and completions below. The full SCC text prevails over this summary.
 - **Annex I.A (parties):** controller = you (details in the agreement);
   processor = EPI Labs (contact `mohdibrahim@epilabs.org`).
 - **Annex I.B (transfer details):** categories and purposes per §2 above;
-  hash-only witness receipts, vendor-selected evidence files (max 25 MB),
-  trust-link metadata, account identifiers, bucket metadata.
+  witness lines (with the names of the people who decided), selected evidence
+  files (max 25 MB), share-link metadata, account data, bucket metadata.
   Retention per [DATA-RETENTION](./DATA-RETENTION.md). No sensitive data
   solicited.
 - **Annex I.C:** competent authority per Clause 13 above.
 - **Annex II (security measures):** §3 above plus, by reference, the controls
   in [THREAT_MODEL](./THREAT_MODEL.md) (Ed25519 seals, hash-chained steps,
-  offline TSA validation, hash-only witness) and the limits in
+  offline TSA validation, a witness that receives no content) and the limits in
   [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md).
 - **Annex III (sub-processors):** [SUBPROCESSORS](./SUBPROCESSORS.md).

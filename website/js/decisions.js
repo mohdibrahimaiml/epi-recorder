@@ -104,13 +104,18 @@
     return global.crypto.subtle.verify(how, key, jwk.kty === 'EC' ? sideBySide(signature) : signature, message);
   }
 
+  /** The fingerprint of what a request asks. The request also names one itself, and that may be wrong. */
+  async function questionDigest(request) {
+    return digest(pick(request, request.version === '1.1.0' ? REQUEST_FIELDS.concat('review') : REQUEST_FIELDS));
+  }
+
   /** Is this still the request the person was asked about? */
   async function requestProblem(request) {
     if (!filled(request)) return 'the request itself is not in the file';
-    var shown = request.review, fields = request.version === '1.1.0' ? REQUEST_FIELDS.concat('review') : REQUEST_FIELDS;
+    var shown = request.review;
     if (request.version !== '1.0.0' && request.version !== '1.1.0') return 'the request has an unknown version';
     if ((request.version === '1.1.0') !== filled(shown)) return 'the request was changed after it was signed';
-    if (await digest(pick(request, fields)) !== request.request_digest) return 'the request was changed after it was signed';
+    if (await questionDigest(request) !== request.request_digest) return 'the request was changed after it was signed';
     if (!list(request.redacted_fields).length &&
         await digest({ tool: request.tool, args: request.args_display || {} }) !== request.args_digest) return 'the values shown are not the values signed';
     return null;
@@ -280,7 +285,7 @@
       if ((s.kind === 'approval.response' || s.kind === 'approval.executed') && id && !found.has(id)) add(id, -1, null);
       var item = found.get(id);
       if (!item) return;
-      var run = { at: s.at, args_digest: s.c.args_digest, permission: String(s.c.permission || '') };
+      var run = { at: s.at, args_digest: s.c.args_digest, permission: String(s.c.permission || ''), when: s.c.executed_at || null };
       if (s.kind === 'approval.response' && s.c.response) {
         if (!item.answers.some(function (a) { return again(item, a.body, s.c.response); })) item.answers.push({ at: s.at, body: s.c.response });
       } else if (s.kind === 'approval.executed') item.runs.push(run);
@@ -323,10 +328,29 @@
 
   function saidNo(item) { return item.answers.some(function (a) { return a.body.decision === 'deny'; }); }
 
+  function saidAt(answer) { return (answer.review || {}).decided_at || answer.signed_at || null; }
+
   async function judged(item, permissions) {
     var request = item.request || {}, shown = request.review || {}, bodies = item.answers.map(function (a) { return a.body; });
     var counts = !item.test && !saidNo(item), run = item.runs[0], permission = run && permissions.get(run.permission);
+    var ran = run || item.call;
     return {
+      // What it says, for a page that shows it or compares it with a witness.
+      id: item.id,
+      digest: await questionDigest(request).catch(function () { return null; }),
+      args_digest: request.args_digest || null,
+      action: String(request.tool || '').replace(/_/g, ' '),
+      values: request.args_display || {},
+      hidden: list(request.redacted_fields),
+      changes: Object.assign.apply(null, [{}].concat(bodies.map(function (a) { return a.changes || {}; }))),
+      says: String(shown.ai_says || ''),
+      because: list(shown.because).map(String),
+      asked: request.requested_at || null,
+      needed: shown.approvals_needed || 1,
+      stopped: item.stopped,
+      done: ran ? { when: ran.when || null, args_digest: ran.args_digest || null } : null,
+      allowed: !bodies.length && permission
+        ? { from: permission.answers.map(function (a) { return saidAt(a.body); }).sort().pop() || null, until: permission.request.expires_at || null } : null,
       question: String(shown.question || (request.tool ? 'Allow ' + String(request.tool).replace(/_/g, ' ') + '?' : 'Unknown request')),
       ran: item.runs.length > 0 || !!item.call,
       test: item.test ? (!bodies.length ? 'nobody answered' : bodies[0].decision === 'approve' ? 'missed' : 'caught') : null,
@@ -335,7 +359,18 @@
       permission: request.tool === PERMISSION_TOOL ? permissionLines(item) : null,
       problem: await checked(async function () { return await requestProblem(request) || useProblem(item, permissions); }),
       answers: await Promise.all(bodies.map(async function (answer) {
+        var facts = answer.review || {};
         return {
+          who: String(answer.approver || 'Someone'),
+          role: String(facts.role || ''),
+          decision: answer.decision,
+          reason: String(answer.reason || ''),
+          when: saidAt(answer),
+          took: has(facts, 'seconds') ? time(facts.seconds) : '',
+          opened: list(facts.opened).length,
+          documents: facts.documents_total || 0,
+          device: has(answer, 'approval_type'),
+          signature: await hashText(String(answer.signature || '')),
           line: sentence(answer),
           problem: await checked(async function () {
             return await signatureProblem(request, answer) || (counts ? rulesProblem(request, answer) : null);
@@ -365,5 +400,66 @@
     return items.map(function (item) { return results.get(item); });
   }
 
-  global.epiDecisions = { read: read };
+  // Two companies' clocks never agree to the second.
+  var CLOCKS_DIFFER = 5 * 60 * 1000;
+
+  /** One decision from read(), next to what an outside witness heard about it. The rules of
+   *  epi_core/pre_action.py. `lines` are the witness's reports, each with its received_at.
+   *
+   *  state: 'same'; 'different' (do not rely on it) or 'missing' (never reported, or in part), with
+   *  the reason in `why`; or null: the witness is never told about this kind. A planted test comes
+   *  from the approvals server, and so does the signing of a permission; neither is an action of the AI. */
+  function heard(decision, lines) {
+    function told(type) {
+      var known = new Set();
+      return lines.filter(function (l) {
+        if (l.type !== type || l.request_id !== decision.id) return false;
+        // The same report can arrive twice when the network drops. That is one report.
+        var report = JSON.stringify(Object.keys(l).filter(function (k) { return k !== 'received_at'; }).sort().map(function (k) { return [k, l[k]]; }));
+        return !known.has(report) && known.add(report);
+      }).sort(function (a, b) { return Date.parse(a.received_at) - Date.parse(b.received_at); });
+    }
+    var asked = told('epi.approval_request'), said = told('epi.approval_response'), ran = told('epi.approval_executed');
+    var enough = said[Math.min(decision.needed, said.length) - 1], done = decision.done;
+    var at = { asked: asked.length ? asked[0].received_at : null, ran: ran.length ? ran[0].received_at : null };
+    at.said = decision.answers.map(function (a) {
+      var line = said.find(function (l) { return l.signature_hash === a.signature; });
+      return line ? line.received_at : null;
+    });
+    var signed = decision.answers.map(function (a) { return a.signature; });
+    function result(state, why) { return { state: state, why: why || null, at: at }; }
+    function before(a, b) { return Date.parse(a.received_at) < Date.parse(b.received_at); }
+    function says(l, field) { return l[field] !== undefined && l[field] !== null && l[field] !== ''; }
+    function other(l, field, known) { return says(l, field) && known.indexOf(l[field]) < 0; }
+
+    if (decision.test || decision.permission) return result(null);
+    if (!asked.length && !said.length && !ran.length) return result('missing', 'the witness never heard of this decision');
+    if (!decision.digest) return result('missing', 'what the witness heard does not say enough to compare it');
+    if (asked.concat(said, ran).some(function (l) { return other(l, 'request_digest', [decision.digest]); })) return result('different', 'the witness heard another question');
+    if (said.some(function (l) { return other(l, 'signature_hash', signed); })) return result('different', 'the witness heard an answer that is not in this file');
+    if (ran.length > 1) return result('different', 'the witness heard that it ran more than once');
+    if (ran.length && !done) return result('different', 'the witness heard that it ran, and the file does not say so');
+    // Older software reports the values that were asked for, also when the person changed one. The
+    // answer it names is what fixes the values: it signs every change.
+    if (ran.length && other(ran[0], 'args_digest', [done.args_digest, decision.args_digest])) return result('different', 'the witness heard that it ran with other values');
+    if (ran.length && signed.length && other(ran[0], 'response_signature_hash', signed)) return result('different', 'the witness heard that it ran under another answer');
+    if (ran.length && signed.length && !said.length) return result('different', 'the witness heard that it ran, but never heard an answer');
+    if (ran.length && enough && before(ran[0], enough)) return result('different', 'the witness heard that it ran before it heard the answer');
+    if (said.length && asked.length && before(said[0], asked[0])) return result('different', 'the witness heard the answer before the question');
+    if (ran.length && decision.allowed) {
+      var first = Date.parse(asked.concat(ran).map(function (l) { return l.received_at; }).sort()[0]);
+      if (first > Date.parse(decision.allowed.until) + CLOCKS_DIFFER) return result('different', 'the witness first heard of it after the permission had ended');
+      if (first < Date.parse(decision.allowed.from) - CLOCKS_DIFFER) return result('different', 'the witness heard of it before the permission was signed');
+    }
+    if (!asked.length) return result('missing', 'the witness never heard the question');
+    if (said.length < signed.length) return result('missing', 'the witness never heard the answer');
+    if (done && !ran.length) return result('missing', 'the witness never heard that it ran');
+    // A report that does not say what it is about, or a log without times, proves nothing.
+    var names = [[asked.concat(said, ran), 'request_digest'], [said, 'signature_hash'], [ran, 'args_digest'], [asked.concat(said, ran), 'received_at']];
+    if (signed.length) names.push([ran, 'response_signature_hash']);
+    if (names.some(function (n) { return n[0].some(function (l) { return !says(l, n[1]); }); })) return result('missing', 'what the witness heard does not say enough to compare it');
+    return result('same');
+  }
+
+  global.epiDecisions = { read: read, heard: heard };
 })(typeof window !== 'undefined' ? window : globalThis);

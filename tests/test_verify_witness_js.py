@@ -17,6 +17,9 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.approval_writer import Device, Server
+from tests.helpers.witness import decision, told
+
 REPO = Path(__file__).resolve().parents[1]
 SAMPLE = REPO / "docs" / "assets" / "demo-insurance-claim-adjudication.epi"
 
@@ -43,9 +46,20 @@ const ctx = { document, window, console, navigator:{clipboard:{writeText(){}},us
 ctx.globalThis = ctx; ctx.self = ctx; ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('website/js/epi-manifest-preimage.js','utf8'), ctx, {filename:'preimage.js'});
+vm.runInContext(fs.readFileSync('website/js/decisions.js','utf8'), ctx, {filename:'decisions.js'});
 vm.runInContext(fs.readFileSync('website/js/home-verify.js','utf8'), ctx, {filename:'home-verify.js'});
 
 (async () => {
+  if (process.argv[3]) {
+    // Files with people's decisions: { name: { steps, log, intact } }
+    const asked = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), out = {};
+    for (const [name, one] of Object.entries(asked)) {
+      const found = await ctx.epiDecisions.read(one.steps), log = ctx.epiParseWitnessLog(one.log);
+      out[name] = ctx.epiWitnessVerdict({ goal: 'Refund a lost parcel?', workflow_id: 'w1' }, 'b', 'a', null, log, one.intact, found);
+      out[name].line = ctx.epiWitnessLine({ witness: out[name] });
+    }
+    return console.log(JSON.stringify(out));
+  }
   const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const digest = await ctx.epiWitnessContentDigest(manifest);
   const verdict = ctx.epiWitnessVerdict;
@@ -107,3 +121,40 @@ def test_browser_verdicts_match_the_cli(result):
     assert "a different version of" in result["otherRunDetail"]
     assert result["unrelated"] == "NOT IN WITNESS LOG"
     assert result["signed"] == "NOT CONFIRMED"
+
+
+def test_a_file_with_decisions_is_compared_decision_by_decision(tmp_path):
+    """The witness never heard of the file, only of every decision. `epi verify` says the same."""
+    server, tom = Server(), Device("Tom Becker")
+    one, two = decision(server, tom, "1", 480, new=160, reason="1 item"), decision(server, tom, "2", 95)
+    again = decision(server, tom, "2", 9)
+    text = lambda *some: "\n".join(json.dumps(step) for item in some for step in item.record)  # noqa: E731
+    asked = {
+        "heard": {"steps": text(one, two), "log": told(one, two).own_log()},
+        "in part": {"steps": text(one, two), "log": told(one).own_log()},
+        "something else": {"steps": text(again), "log": told(two).own_log()},
+        "only others": {"steps": text(one), "log": told(two).own_log()},
+        "with stamps": {"steps": text(one), "log": json.dumps(told(one).document())},
+        "changed file": {"steps": text(one), "log": told(one).own_log(), "intact": False},
+    }
+    (tmp_path / "asked.json").write_text(json.dumps(asked), encoding="utf-8")
+    (tmp_path / "none.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
+    done = subprocess.run(
+        ["node", str(tmp_path / "harness.js"), str(tmp_path / "none.json"), str(tmp_path / "asked.json")],
+        cwd=REPO, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False,
+    )
+    assert done.returncode == 0, done.stderr[:800]
+    found = json.loads(done.stdout)
+    assert {name: (item["status"], item.get("decisions")) for name, item in found.items()} == {
+        "heard": ("WITNESSED", {"heard": 2, "of": 2}),
+        "in part": ("NOT IN WITNESS LOG", {"heard": 1, "of": 2}),
+        "something else": ("MISMATCH", {"heard": 0, "of": 1}),
+        "only others": ("NOT IN WITNESS LOG", None),
+        "with stamps": ("NOT CONFIRMED", None),
+        "changed file": ("NOT CHECKED", None),
+    }
+    assert "heard of 2 of 2 decisions" in found["heard"]["line"] and found["changed file"]["line"] == ""
+    assert "the witness never heard of this decision" in found["in part"]["line"]
+    assert "heard something else" in found["something else"]["line"]
+    assert "the witness heard another question" in found["something else"]["line"]

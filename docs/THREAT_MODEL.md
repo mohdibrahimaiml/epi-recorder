@@ -398,6 +398,13 @@ also recomputes the unsigned `reserved_tail[0:32]` copy in the envelope header.
 That header copy is self-referential and, on its own, only detects naive
 corruption.
 
+The same goes for a page or a text that is put *around* the signed parts: in front of a file that was
+sealed without a page, between two parts of the archive, in a folder entry or in a comment. A browser
+shows a file from its first byte, so it could show such a page. `epi verify` and the checker on
+epilabs.org refuse a file with any byte that belongs to nothing signed. Up to 4.13.1 they missed most
+of these places. What is left: [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md), "Bytes that the
+signature does not cover".
+
 The viewer itself also refuses to paint a verdict it cannot support: when it
 does not hold the signed manifest bytes (the double-click polyglot case), it
 shows a neutral **"INTEGRITY NOT VERIFIED HERE"** rather than green. Only

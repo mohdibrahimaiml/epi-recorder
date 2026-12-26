@@ -4,6 +4,56 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **Bytes that belong to nothing signed no longer pass.** A page or a text could be put around the
+  signed parts of a file: in front of a file that was sealed without a page, between two parts of the
+  archive, in a folder entry, behind the end of a name, or as a note next to the reviews. `epi verify`
+  and [epilabs.org/verify](https://epilabs.org/verify/) still called the file unchanged. Nothing signed
+  could be changed that way: a changed step, decision or approval failed before, too. Now every byte of
+  a file must belong to something signed, or to plain bookkeeping that agrees with it. **Affected:
+  4.13.1 and older**, tried on eight versions from 3.0.0 on. No file that EPI itself wrote changes its
+  result: tried with all 516 different `.epi` files in this project's history and with files made by
+  seven older versions. What is still not covered: `docs/KNOWN_LIMITATIONS.md`, "Bytes that the signature does not cover".
+- After the seal only these names may be added: `review.json`, `review_index.json`, `reviews/*.json`,
+  `review_timestamps/*.json`, and the two files of a public log's receipt in `artifacts/scitt/`. Before,
+  any name in these folders passed.
+- The reasons of a failed check are only sentences we wrote. An unexpected error could name a folder of
+  the computer that ran the check, also on a server that shows the reason to somebody else.
+- `epi cloud storage set` looks at the host of the address to tell which provider it is, not at a piece
+  of text anywhere in it.
+
+### Changed
+
+- **The exported record and the viewer have the design of the website.** `epi export-summary`
+  writes one page a person outside the team can read: what was decided, who signed it and before
+  or after the action, the reasons, what happened, and how to check it. `epi view` uses the same
+  look and plain section names, and no longer shows a made-up loading message. Both still load
+  nothing from the network, fit a phone, and print black on white.
+
+### Added
+
+- `epi export-summary --witness-log received.jsonl`: the page says "signed before the action" when
+  your own witness log confirms it.
+- `epi verify --witness-log` understands files with people's decisions. An approvals server makes
+  such a file when somebody asks for it, so the witness never heard of the file, only of every
+  decision when it happened. The check now compares each of them: the question, the answer, the
+  values it ran with and the order. It says "heard of all 58 decisions when they happened", names
+  the ones it never heard of, and fails a file that says something else than the witness heard.
+
+### Fixed
+
+- `epi verify` could show "Witness: WITNESSED" next to a file that was changed after sealing. It now
+  says that the witness is not counted, because the seal is broken. The result was FAIL before, too.
+- A report that was sent to the witness twice, because the network dropped, was read as an approval
+  used twice.
+- The viewer said "GAPS (1)" when a person had answered an approval request after the file was
+  sealed, on files that `epi verify` passes. It now says OK, and names a request that still waits
+  for a person as waiting.
+- The insurance samples on the website were sealed with a rule from another example and carried a
+  computer name. They are sealed again from an empty folder. New demo keys: see
+  `website/assets/demo/demo-keys.txt`.
+
 ## [4.13.1] - 2026-12-25
 
 A security release. `epi verify` now fails a signed file that got a field or a viewer page that nobody signed. It also revokes an old EPI Labs key. Everyone who checks files from other people should update.
