@@ -50,6 +50,16 @@ People approve what the AI does on their own phone or computer, with Face ID, a 
 - [Free trial](https://cloud.epilabs.org/approvals)
 - Contact: mohdibrahim@epilabs.org for a demo, a question, a contract or an invoice; security@epilabs.org for security reports
 
+## EPI Cloud (included in EPI Approvals, optional)
+
+For whoever checks the company from outside: a customer, an auditor, a partner bank. They get one link, open it in the browser without an account, and their own browser checks every signature. An outside witness, run by EPI Labs, hears of each decision when it happens, numbers it and notes the time by its own clock. So the reader also sees when something was changed later or when a decision is missing, which a signature alone cannot show. Neither can show a decision that was never recorded.
+
+- [What it does](https://epilabs.org/cloud)
+- [Example of a shared link](https://epilabs.org/t/acme-demo/): a made-up company, real signatures, real checks
+- What the witness gets: the name of the action, who decided, the decision, the times and fingerprints. Not the question, the values, the reasons or the documents
+- What it costs: included in EPI Approvals for three outside parties, 1,000 files a year. A free account has one party, one link of up to 7 days, 10 files a year and no witness
+- What it is not for: patient data (no business associate agreement today). Send the signed file instead: it never reaches EPI Labs
+
 ## Guides (free, no email address needed)
 
 - [Human-in-the-loop test](https://epilabs.org/human-in-the-loop-test): approve or stop 12 decisions of an AI, 3 to 5 of them wrong, and see how many you catch. In a published test, 143 of 1,053 paid testers (13.6%) stopped one swapped, dangerous command

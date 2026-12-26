@@ -259,6 +259,48 @@
           </div>
         </div>
 
+        <section class="ap-part" id="products" aria-labelledby="products-heading">
+          <h2 id="products-heading" class="z-h2">One product for your people. One for whoever checks you.</h2>
+          <p class="z-body ap-lead">Between them is one signed file per decision. It is yours, its format is open, and anyone can check it without us.</p>
+          <div class="ap-two">
+            <a class="ap-card ap-card--link ap-product" href="/approvals">
+              <div class="ap-product__pic">
+                <img src="/assets/approvals/adjuster-ask.webp?v=2" width="780" height="1688" loading="lazy" alt="An adjuster&rsquo;s phone: claims-agent asks, Deny the water damage claim? With the AI&rsquo;s reasons, the values and the documents.">
+                <img src="/assets/approvals/adjuster-sign.webp?v=2" width="780" height="1688" loading="lazy" alt="The same phone: Approve with these changes? Deny becomes a partial payment of $8,400, with the reason, signed with Face ID, a fingerprint or a PIN.">
+              </div>
+              <div class="ap-product__text">
+                <div class="ap-card__who ap-product__name">EPI Approvals</div>
+                <h3 class="z-h3-card">Your AI asks the right person first</h3>
+                <p class="z-body">On your own server. They see the question, the reasons and the documents on their phone, correct what is wrong, and sign. You learn how often your AI is wrong, and sign what it may do alone.</p>
+                <span class="ap-product__more">See EPI Approvals &rarr;</span>
+              </div>
+            </a>
+            <a class="ap-card ap-card--link ap-product ap-product--cloud" href="/cloud">
+              <div class="ap-product__pic">
+                <div class="ap-window">
+                  <div class="ap-window__bar" aria-hidden="true">epilabs.org/t/acme-demo</div>
+                  <picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/link-phone.webp" width="780" height="1780"><img src="/assets/cloud/link.webp" width="1200" height="1408" loading="lazy" alt="What a customer sees: Acme Claims Demo shares 4 records with you. All 4 files check out. One thing is left for you. Nothing was changed. People decided, and signed it themselves."></picture>
+                </div>
+              </div>
+              <div class="ap-product__text">
+                <div class="ap-card__who ap-product__name">EPI Cloud</div>
+                <h3 class="z-h3-card">Whoever checks you opens one link</h3>
+                <p class="z-body">Their own browser checks every signature. An outside witness shows them when each decision happened, and whether one is missing. It is included, and you can leave it off.</p>
+                <span class="ap-product__more">See EPI Cloud &rarr;</span>
+              </div>
+            </a>
+          </div>
+          <h3 class="z-h3-card" style="margin-top:2.5rem">How they work together</h3>
+          <ol class="ap-chain">
+            <li><strong>Your AI</strong>asks before it acts</li>
+            <li class="ap-chain__approvals"><strong>EPI Approvals</strong>a person decides and signs, on your server</li>
+            <li><strong>One signed file</strong>for each decision. You keep it</li>
+            <li class="ap-chain__cloud"><strong>EPI Cloud, if you want</strong>a link to it, and a witness outside</li>
+            <li><strong>Whoever checks you</strong>opens it, without an account</li>
+          </ol>
+          <p class="ap-note">Real screens, made-up companies. A file alone is enough for many: they check it for free, also offline.</p>
+        </section>
+
         <section class="ap-part" aria-labelledby="which-heading">
           <h2 id="which-heading" class="z-h2">Which one are you?</h2>
           <div class="ap-two">
@@ -379,6 +421,7 @@
               <ul class="z-body ap-list">
                 <li>One price for your company: any number of people, AIs and decisions</li>
                 <li>On your own server, with your company sign-in</li>
+                <li><a href="/cloud">EPI Cloud</a> for three outside parties: a link for them, and a witness</li>
                 <li>Help to connect the first workflow</li>
                 <li>No setup fee. Stop any month. The first payment back within 14 days if it does not fit</li>
               </ul>
@@ -402,7 +445,7 @@ epi demo</pre>
         <section class="ap-part" aria-labelledby="small-heading">
           <h2 id="small-heading" class="z-h2">We are a small company. This is what protects you.</h2>
           <div class="ap-grid">
-            <div class="ap-card"><h3 class="z-h3-card">Nothing of yours is with us</h3><p class="z-body">The program runs on your server. We have no access, and we receive no decisions, documents or names.</p></div>
+            <div class="ap-card"><h3 class="z-h3-card">It runs on your server</h3><p class="z-body">We have no access to it. No decisions, documents or names reach us, unless you switch on EPI Cloud.</p></div>
             <div class="ap-card"><h3 class="z-h3-card">Your records do not need us</h3><p class="z-body">Every decision is a file that you keep. The program that checks it is open source and works offline, with or without us.</p></div>
             <div class="ap-card"><h3 class="z-h3-card">You can stop any month</h3><p class="z-body">When a licence ends, no new requests go through after 14 days. Everything you have stays readable and can be downloaded.</p></div>
             <div class="ap-card"><h3 class="z-h3-card">We say what is missing</h3><p class="z-body">No SOC 2, no ISO 27001, no automatic failover. The full list is on the <a href="/security#missing">security page</a>, before you ask.</p></div>
@@ -426,6 +469,7 @@ epi demo</pre>
             <details><summary>Who is it for?</summary><p class="z-body">For any company whose AI makes or prepares decisions: refunds, claims, applications, prices, messages to customers, changes in a system. It does not matter whether you built the AI, bought it, or run somebody else&rsquo;s model.</p></details>
             <details><summary>We already have an approve button. Why this?</summary><p class="z-body">A button shows that somebody clicked. It does not show whether they looked, how often the AI is wrong, or who allowed it to act alone. And only you can vouch for your own database. A signed file can be checked by the person who doubts you.</p></details>
             <details><summary>Does a fingerprint prove that somebody thought about it?</summary><p class="z-body">No. It proves which person&rsquo;s device signed exactly this decision. Whether people really look is what the planted mistakes measure. What EPI does not prove is listed on the <a href="/approvals#ap-limits">product page</a>.</p></details>
+            <details><summary>Do we need EPI Cloud too?</summary><p class="z-body">Not to start, and maybe never. EPI Approvals works without it, and a signed file is enough for many who check you. <a href="/cloud">EPI Cloud</a> is for those who want to see for themselves that nothing is missing. It is included in the price.</p></details>
             <details><summary>What does it work with?</summary><p class="z-body">Anything that can make a web request. In Python it is one line on one function. People need a phone or computer with Face ID, a fingerprint reader or a PIN, and a browser.</p></details>
             <details><summary>Can we try it without talking to anyone?</summary><p class="z-body">Yes. Start the trial, copy the install line, and sign a sample decision on your own device. It works in full for 14 days.</p></details>
             <details><summary>Who uses it already?</summary><p class="z-body">It is new. You would be one of the first companies. So you talk directly to the person who built it, and your questions decide what we build next. The trial is complete, so you can judge the product itself.</p></details>
@@ -459,12 +503,14 @@ epi demo</pre>
               <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
-          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">Know how far you can trust your AI, and prove it. One signed file per decision, which anyone can check without us.</p>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Products</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -499,7 +545,6 @@ epi demo</pre>
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
             <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>

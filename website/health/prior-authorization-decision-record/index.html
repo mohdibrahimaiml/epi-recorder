@@ -355,7 +355,7 @@
           <h2 class="z-h2" style="margin-top:1rem">Keep the records where the patient data already lives.</h2>
           <ul class="z-body" style="margin-top:1.25rem;padding-left:1.4rem;display:grid;gap:0.6rem;list-style:disc">
             <li>Records hold clinical inputs, so they are protected health information. Run EPI inside your own environment; the recorder and verifier are open source and need no EPI service to run.</li>
-            <li>The independent witness receives hashes, not record contents. One field, the workflow name, is free text: do not put a member ID or a patient’s name in it.</li>
+            <li>The outside witness receives fingerprints, not what is in the record. When a person decides, it also gets the name of the action and who decided: do not put a member ID or a patient’s name into the name of an action.</li>
             <li>We do not offer a business associate agreement today. Until we do, do not upload records that contain protected health information to EPI Cloud.</li>
           </ul>
         </div>
@@ -392,12 +392,14 @@
               <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
-          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">Know how far you can trust your AI, and prove it. One signed file per decision, which anyone can check without us.</p>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Products</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -432,7 +434,6 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
             <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>

@@ -73,7 +73,8 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
         ("Where is our data?",
          "In one folder on your server. We have no access to it and no copy of it."),
         ("What does EPI Labs receive?",
-         "Nothing from the program. For the trial we store your name, your email address and your company, when you "
+         "Nothing from the program, unless you switch on EPI Cloud. Then we receive the files you add, and for each "
+         "decision the name of the action, who decided, the decision, the times and fingerprints. For the trial we store your name, your email address and your company, when you "
          f"asked for the install line and when the package was downloaded. Paddle.com handles payments. "
          f"[Privacy policy]({SITE}/privacy)."),
         ("Which personal data does it store?",
@@ -85,7 +86,7 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
         ("Does it process biometric data?",
          "No. The person's own phone or computer checks the face, finger or PIN. Only a signature leaves the device."),
         ("Is our data used to train AI?",
-         "No. We never receive it."),
+         "No. It does not reach us, and we do not train AI on what you add to EPI Cloud."),
         ("How long is data kept?",
          "As long as you decide. One command deletes everything that ended before a day you choose. Requests that are "
          "waiting and permissions in force stay. Older backups still contain what was deleted."),
@@ -96,7 +97,7 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          "Not for EPI Approvals: there is no data of yours that we process. If you also store files in EPI Cloud, "
          f"there is one ready: [data processing addendum]({GITHUB}/blob/main/docs/DPA.md)."),
         ("In which country is the data?",
-         "Where your server is. EPI Approvals sends it nowhere."),
+         "Where your server is. EPI Approvals sends it nowhere. What you add to EPI Cloud is in the United States."),
     ]),
     ("Who can do what", [
         ("How do people sign in?",
@@ -124,7 +125,8 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          "open-source software."),
         ("Whom do we have to trust?",
          "Whoever controls the server: for the list of people who may approve, for the times, and that no record is "
-         "left out. They cannot sign for a person who is already on that list."),
+         "left out. They cannot sign for a person who is already on that list. If you switch on the outside witness of "
+         "EPI Cloud, somebody else has the times and the count too."),
         ("Is there an audit log?",
          "Yes: sign-ins, people, devices, keys, permissions, tests, exports, deletions and backups. One JSON line for "
          "each event, for Splunk, Sentinel, Datadog or any other collector."),
@@ -137,7 +139,8 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          f"The [IT guide]({SITE}/it-guide) has the Dockerfile and the exact commands."),
         ("Which connections does it need?",
          "In: https from your people's browsers and from your AI. Out: none, unless you switch on company sign-in, "
-         "email, Slack or Teams. The installation needs pypi.org and pypi.epilabs.org."),
+         "email, Slack or Teams. With the outside witness, the machine where your AI runs also connects to "
+         "cloud.epilabs.org. The installation needs pypi.org and pypi.epilabs.org."),
         ("Is data encrypted?",
          "On the way: by the https proxy you already use. On the disk: by the disk encryption you already use. The "
          "program does not encrypt its folder itself."),
@@ -181,7 +184,7 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
          "found ourselves and fixed on 24 December 2026: one in how approvals were checked, one in "
          "the viewer page."),
         ("SOC 2 or ISO 27001?",
-         "Neither yet. Nothing of yours is on our systems, so most vendor questions become questions about your own "
+         "Neither yet. Without EPI Cloud nothing of yours is on our systems, so most vendor questions become questions about your own "
          "server."),
     ]),
     ("People and works councils", [

@@ -2849,6 +2849,34 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
   .ap-steps { grid-auto-columns: min(76%, 19rem); overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 0.75rem; }
   .ap-steps > li { scroll-snap-align: start; }
 }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .ap-steps--four { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 2rem 1.25rem; } }
+/* A picture of a page in the browser: the frame says at which address. Dark in both themes, like the page in it. */
+.ap-window { overflow: hidden; border: 1px solid #2e2e33; border-radius: 0.75rem; background: #000; }
+.ap-window__bar { padding: 0.55rem 1rem; border-bottom: 1px solid #26262b; background: #0e0e11; font-family: var(--font-mono); font-size: 0.72rem; color: #a1a1aa; }
+.ap-window img { display: block; width: 100%; height: auto; }
+/* The two products next to each other, and how one record gets from one to the other. */
+.ap-card.ap-product { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.ap-product__pic { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; align-items: start; height: 21rem; overflow: hidden; padding: 1.5rem 1.5rem 0; background: #050506; border-bottom: 1px solid var(--border-grid); }
+.ap-product__pic > img { display: block; width: 100%; height: auto; border: 1px solid #2e2e33; border-radius: 0.9rem; }
+.ap-product__text { display: flex; flex-direction: column; flex: 1; padding: 1.5rem; }
+.ap-product__name { display: flex; align-items: center; gap: 0.55rem; }
+.ap-product__name::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--acc-envelope); }
+.ap-product--cloud .ap-product__name::before { background: var(--acc-witness); }
+.ap-product__more { margin-top: auto; padding-top: 1.1rem; font-size: 0.9rem; color: var(--acc-envelope); }
+.ap-product--cloud .ap-product__more { color: var(--acc-witness); }
+.ap-chain { display: grid; gap: 1.75rem; list-style: none; margin: 1.75rem 0 0; padding: 0; }
+.ap-chain > li { position: relative; border: 1px solid var(--border-grid); padding: 1rem; font-size: 0.875rem; line-height: 1.5; color: var(--text-body); }
+.ap-chain strong { display: block; margin-bottom: 0.2rem; font-weight: 500; color: var(--foreground); }
+.ap-chain > li + li::before { content: "\2193"; position: absolute; left: 50%; bottom: 100%; width: 1.75rem; margin-left: -0.875rem; line-height: 1.75rem; text-align: center; color: var(--text-muted); }
+.ap-chain > .ap-chain__approvals { border-color: var(--acc-envelope); }
+.ap-chain > .ap-chain__cloud { border: 1px dashed var(--acc-witness); }
+@media (max-width: 39.99rem) { .ap-product__pic > img + img { display: none; } }
+@media (min-width: 64rem) {
+  .ap-chain { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ap-chain > li + li::before { content: "\2192"; left: auto; right: 100%; bottom: auto; top: 50%; margin: -0.875rem 0 0; }
+}
+/* EPI Cloud has the colour of the witness. */
+.ap--cloud { --acc-envelope: var(--acc-witness); }
 .ap-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
 .ap-note { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); margin-top: 0.75rem; }
 .ap-note strong, .ap-lead strong, .ap-list strong, .ap-card strong { color: var(--foreground); font-weight: 500; }
@@ -2871,7 +2899,7 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
 .ap-more a, .ap-text a { color: var(--acc-envelope); text-decoration: underline; text-underline-offset: 3px; }
 .ap-part > .z-h2 { max-width: 46rem; }
 .ap-price { font-size: 2.25rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; margin-top: 0.6rem; }
-.ap-price span { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--text-body); }
+.ap-price span { display: inline-block; font-size: 1rem; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: var(--text-body); }
 
 .ap-faq { margin-top: 1.25rem; border-bottom: 1px solid var(--border-grid); }
 .ap-faq details { border-top: 1px solid var(--border-grid); padding: 1rem 0; }
@@ -2978,6 +3006,7 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
 /* A card that is one link, on /guides/ and the home page. */
 .ap-card--link { color: inherit; text-decoration: none; transition: border-color 0.15s ease; }
 .ap-card--link:hover, .ap-card--link:focus-visible { border-color: var(--acc-envelope); }
+.ap-product--cloud:hover, .ap-product--cloud:focus-visible { border-color: var(--acc-witness); }
 .ap-card--link .z-h3-card { color: var(--foreground); }
 
 /* The comparison on /human-in-the-loop-tools: name and price in the first column. */

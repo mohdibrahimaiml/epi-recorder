@@ -287,30 +287,32 @@
         <section class="ap-part" aria-labelledby="cloud-plans">
           <h2 id="cloud-plans" class="z-h2">When somebody outside checks your AI</h2>
           <p class="z-body ap-lead">
-            An auditor, a partner bank or a customer wants to see for themselves? Send them a file: they check it for free and without an account. If a file is not enough, use <strong>EPI Cloud</strong>. It is included, and you can leave it off.
+            An auditor, a partner bank or a customer wants to see for themselves? Send them a file: they check it for free and without an account. If a file is not enough, use <a href="/cloud" style="text-decoration:underline;text-underline-offset:3px">EPI Cloud</a>. It is included, and you can leave it off.
           </p>
           <div class="ap-two">
             <div class="ap-card">
               <div class="ap-card__who">A link for them</div>
-              <p class="z-body">They open your signed records in the browser. Each of your customers gets a separate room. Whoever only reads never pays.</p>
+              <p class="z-body">They open your signed records in the browser, and it checks every signature. Each of your customers sees only what is theirs. Whoever only reads never pays.</p>
+              <p class="ap-more"><a href="/t/acme-demo/">Open an example link &rarr;</a></p>
             </div>
             <div class="ap-card">
-              <div class="ap-card__who">An independent witness</div>
-              <p class="z-body">Somebody other than you receives and numbers each record, with a clock of their own. A changed record no longer matches, and a missing number shows. It cannot see a decision that was never recorded.</p>
+              <div class="ap-card__who">An outside witness</div>
+              <p class="z-body">We hear of each decision when it happens, give it a number and note the time by our own clock. What is changed later no longer fits, and what is left out shows. It cannot see a decision that was never recorded.</p>
+              <p class="ap-more"><a href="/cloud#cl-witness">What the witness gets &rarr;</a></p>
             </div>
           </div>
           <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cloud-plans">
             <table class="z-table">
-              <thead><tr><th scope="col">Your plan</th><th scope="col">Outside parties who check you</th><th scope="col">Independent witness</th><th scope="col">Files stored and shared</th><th scope="col">Kept for</th></tr></thead>
+              <thead><tr><th scope="col">Your plan</th><th scope="col">Outside parties who check you</th><th scope="col">Outside witness</th><th scope="col">Files stored and shared</th><th scope="col">Kept for</th></tr></thead>
               <tbody>
-                <tr><td>Free account</td><td data-label="Outside parties who check you">1</td><td data-label="Independent witness">&mdash;</td><td data-label="Files stored and shared">10 a year</td><td data-label="Kept for">30 days</td></tr>
-                <tr><td>EPI Approvals</td><td data-label="Outside parties who check you">3</td><td data-label="Independent witness">Every decision</td><td data-label="Files stored and shared">1,000 a year</td><td data-label="Kept for">Kept while subscribed</td></tr>
-                <tr><td>Enterprise</td><td data-label="Outside parties who check you">As many as you need</td><td data-label="Independent witness">Every decision</td><td data-label="Files stored and shared">As agreed</td><td data-label="Kept for">Kept while subscribed</td></tr>
+                <tr><td>Free account</td><td data-label="Outside parties who check you">1</td><td data-label="Outside witness">&mdash;</td><td data-label="Files stored and shared">10 a year</td><td data-label="Kept for">30 days</td></tr>
+                <tr><td>EPI Approvals</td><td data-label="Outside parties who check you">3</td><td data-label="Outside witness">Every decision</td><td data-label="Files stored and shared">1,000 a year</td><td data-label="Kept for">Kept while subscribed</td></tr>
+                <tr><td>Enterprise</td><td data-label="Outside parties who check you">As many as you need</td><td data-label="Outside witness">Every decision</td><td data-label="Files stored and shared">As agreed</td><td data-label="Kept for">Kept while subscribed</td></tr>
               </tbody>
             </table>
           </div>
           <p class="ap-note">
-            Not required to record or verify. The limits count only files you store in EPI Cloud, not what stays on your server. After cancelling you have 90 days to export everything. Upgrading extends the files you already have, so a payment never shortens their life. More than three parties check you? Write to us, and we add them by agreement.
+            Not required to record or verify. During the trial of EPI Approvals, EPI Cloud has the limits of the free account. The limits count only files you store in EPI Cloud, not what stays on your server. After cancelling you have 90 days to export everything. Upgrading extends the files you already have, so a payment never shortens their life. More than three parties check you? Write to us, and we add them by agreement.
           </p>
           <div class="ap-actions">
             <a href="https://cloud.epilabs.org/" class="z-btn-ghost">Create a free account</a>
@@ -412,12 +414,14 @@ epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
               <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
-          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">Know how far you can trust your AI, and prove it. One signed file per decision, which anyone can check without us.</p>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Products</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -452,7 +456,6 @@ epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
             <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>

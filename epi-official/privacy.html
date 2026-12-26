@@ -233,7 +233,7 @@
               <li>Recording, sealing and checking happen on your machine. Your <code style="font-family:var(--font-mono);font-size:0.9em">.epi</code> files are not sent to us.</li>
               <li>Usage telemetry is <strong>off by default</strong>. Nothing is sent unless you turn it on yourself (<code style="font-family:var(--font-mono);font-size:0.9em">EPI_TELEMETRY_OPT_IN</code>). If you do, EPI Cloud keeps only coarse fields (command, success, EPI and Python version, operating system, a random install ID) for 12 months, then deletes them. <code style="font-family:var(--font-mono);font-size:0.9em">epi join-pilot</code> sends the email and details you type, with your consent, to our contact inbox (kept 12 months, and emailed to the founder through Resend).</li>
               <li>When sealing, the tool asks a public timestamp service (by default freetsa.org, then DigiCert) to timestamp the file. Only a hash of the record is sent, never its contents. Turn this off with <code style="font-family:var(--font-mono);font-size:0.9em">EPI_NOTARIZE=0</code>.</li>
-              <li>If you set up a witness or EPI Cloud, a hash-only fingerprint of each sealed record goes to the log you configured.</li>
+              <li>If you set up a witness, a fingerprint of each sealed record goes to the log you configured, never the record. When people decide with EPI Approvals, the name of the action, who decided, the decision and the times go there too.</li>
             </ul>
           </section>
 
@@ -264,7 +264,7 @@
           <section id="cloud" style="margin-top:2.5rem">
             <h2 class="z-h2">EPI Cloud</h2>
             <p class="z-body" style="margin-top:0.75rem">
-              If you sign in to <a href="https://cloud.epilabs.org/" style="color:var(--acc)">cloud.epilabs.org</a>, we store your account details from your sign-in provider (your name, email and account ID), or only your email address if you sign in with a code that we email you through Resend (we delete the code within a day), your workspace, the records you choose to upload or witness, and the share links you create. We use them only to run the service for you. Hosting is on Cloudflare.
+              If you sign in to <a href="https://cloud.epilabs.org/" style="color:var(--acc)">cloud.epilabs.org</a>, we store your account details from your sign-in provider (your name, email and account ID), or only your email address if you sign in with a code that we email you through Resend (we delete the code within a day), your workspace, the records you choose to upload, the share links you create, and when a link was opened. So that you can see and end them, we also keep for each browser that is signed in its name (for example &ldquo;Chrome on Windows&rdquo;), how it signed in and when it was last used. If you switch on the witness, we store for each decision the name of the action, who decided, the decision, the times and fingerprints, not the record itself. We use all of this only to run the service for you. Hosting is on Cloudflare.
             </p>
             <p class="z-body" style="margin-top:0.75rem">
               If you try or buy <a href="/approvals" style="color:var(--acc)">EPI Approvals</a>, we also store when you asked for the install line, when the package was downloaded and when you opened the payment form, so that we can ask whether something went wrong. EPI Approvals itself runs on your own computer or server and reports nothing to us: your decisions, documents and the names of your people stay with you.
@@ -317,12 +317,14 @@
               <img src="/assets/logo-trimmed.webp" alt="" width="145" height="60" class="z-brand__img--light">
             </span>
           </a>
-          <p class="z-body" style="font-size:0.85rem;max-width:28rem">One signed file per AI decision. Anyone can check it offline, without an account.</p>
+          <p class="z-body" style="font-size:0.85rem;max-width:28rem">Know how far you can trust your AI, and prove it. One signed file per decision, which anyone can check without us.</p>
         </div>
         <div>
-          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Product</div>
+          <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Products</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
+            <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -357,7 +359,6 @@
         <div>
           <div style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted)">Free tools</div>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Decision records</a>
             <a href="/verify/" class="z-footer-col__link" style="font-size:0.8rem">Check a file</a>
             <a href="/decision-record/" class="z-footer-col__link" style="font-size:0.8rem">Decision Record</a>
             <a href="/how-it-works" class="z-footer-col__link" style="font-size:0.8rem">How it works</a>

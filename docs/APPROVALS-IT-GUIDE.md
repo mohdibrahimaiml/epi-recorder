@@ -181,6 +181,7 @@ None, unless you switch one on:
 | Your sign-in provider | People sign in | `EPI_OIDC_ISSUER` |
 | Your mail server | A decision is waiting | `EPI_SMTP_HOST` |
 | Slack or Teams | A decision is waiting | `EPI_APPROVALS_SLACK_URL`, `EPI_APPROVALS_TEAMS_URL` |
+| An outside witness | Somebody decided, or an approved action ran | `epi cloud login` where your AI runs, or `EPI_WITNESS_URL` |
 | EPI Labs | Usage numbers of the `epi` command, no content | `epi telemetry enable` |
 
 Messages say that something is waiting, not what. `epi approvals notify` lists all settings.
@@ -188,18 +189,25 @@ Messages say that something is waiting, not what. `epi approvals notify` lists a
 ### An outside witness, for people who do not trust your server
 
 The times in a record come from your own server. When an auditor, a partner bank or a customer needs
-them from somebody else, let an outside witness write along. Set these two where your AI runs:
+them from somebody else, let an outside witness write along. EPI Labs can be that witness once you
+have bought EPI Approvals. Run this where your AI runs:
+
+```
+epi cloud login
+```
+
+It shows a short code to type in your account at [cloud.epilabs.org](https://cloud.epilabs.org).
+From then on we sign a receipt for every line, and whoever opens a link that you share sees both
+next to each other. Or they run a witness themselves (`epi witness serve`, free). Then set these two
+instead:
 
 ```
 EPI_WITNESS_URL=...
 EPI_WITNESS_SECRET=...
 ```
 
-The witness is a free program that they run themselves (`epi witness serve`), or an inbox in your
-account at [cloud.epilabs.org](https://cloud.epilabs.org), which signs a receipt for every line.
-Whoever opens your records through a link of your account sees both side by side: what the file says,
-and what the witness heard when it happened. On the command line `epi verify --witness-log` compares
-the two (for single decisions with an `epi-recorder` newer than 4.13.1).
+On the command line `epi verify --witness-log` compares the two (for single decisions with an
+`epi-recorder` newer than 4.13.1).
 
 | It gets | It does not get |
 |---|---|
@@ -256,7 +264,7 @@ and the server is away for a few seconds. To go back, restore the backup into a 
 
 | Question | Answer |
 |---|---|
-| Can EPI Labs see our data? | No. We have no access and receive nothing. |
+| Can EPI Labs see our data? | No. We have no access and receive nothing, unless you switch on [the outside witness](#an-outside-witness-for-people-who-do-not-trust-your-server) (fingerprints, names and times) or add a file to EPI Cloud yourself. |
 | Can the AI approve itself? | No. An approval needs a signature from a person's device, and your AI's side checks it before the action runs. |
 | Can we stop the AI at once? | Yes. Everyone who decides can, with one press. [Stop an AI](#stop-an-ai) says what that covers, and what not. |
 | Can we require two people? | Yes, `people=2` at the action. Two different people sign, each on their own device. |
