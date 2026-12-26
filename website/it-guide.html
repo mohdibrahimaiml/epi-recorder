@@ -268,7 +268,7 @@ EPI_OIDC_CLIENT_SECRET=...</code></pre>
 <p>It shows a short code to type in your account at <a href="https://cloud.epilabs.org">cloud.epilabs.org</a>. From then on we sign a receipt for every line, and whoever opens a link that you share sees both next to each other. Or they run a witness themselves (<code class="k">epi witness serve</code>, free). Then set these two instead:</p>
 <pre tabindex="0"><code>EPI_WITNESS_URL=...
 EPI_WITNESS_SECRET=...</code></pre>
-<p>On the command line <code class="k">epi verify --witness-log</code> compares the two (for single decisions with an <code class="k">epi-recorder</code> newer than 4.13.1).</p>
+<p>On the command line <code class="k">epi verify --witness-log</code> compares the two (for single decisions with an <code class="k">epi-recorder</code> 4.13.2 or newer).</p>
 <div class="z-table-wrap" tabindex="0"><table class="z-table"><thead><tr><th scope="col">It gets</th><th scope="col">It does not get</th></tr></thead><tbody><tr><td>Name of the action, who decided, the decision, the times, and fingerprints of the request, the values and the signature</td><td>The question, the values, the reasons, the documents</td></tr></tbody></table></div>
 <p>It is switched off until you set it. It works with the Python call, not with plain web requests yet. When the witness cannot be reached, the action still runs, and the report waits on that computer until <code class="k">epi witness flush</code> sends it.</p>
 <h2 id="events-for-your-log-system">Events for your log system</h2>
