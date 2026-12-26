@@ -35,7 +35,7 @@ Secrets and common identifiers (API keys, tokens, emails, phone numbers, card nu
 
 ## EPI Approvals (the paid product)
 
-People approve what the AI does on their own phone or computer, with Face ID, a fingerprint or a PIN. What they correct, and the planted mistakes they catch, give one number: how often the AI is wrong at most. When it is good enough, the people responsible sign what it may do alone, inside limits; 1 in 20 still goes to a person, and one mistake found there stops it. Everybody who decides can stop an AI with one press; only an admin lets it go on. Every decision and every permission is one signed file. It runs on the customer's own server and EPI Labs receives nothing. The trial works in full for 14 days. Checking an approval is free (`epi verify`).
+People approve what the AI does on their own phone or computer, with Face ID, a fingerprint or a PIN. What they correct, and the planted mistakes they catch, give one number: how often the AI is wrong at most. When it is good enough, the people responsible sign what it may do alone, inside limits; 1 in 20 still goes to a person, and one mistake found there stops it. Everybody who decides can stop an AI with one press; only an admin lets it go on. Every decision and every permission is one signed file. It runs on the customer's own server, and EPI Labs receives nothing unless the customer switches on EPI Cloud. The trial works in full for 14 days. Checking an approval is free (`epi verify`).
 
 - [What it does](https://epilabs.org/approvals)
 - [Use cases](https://epilabs.org/use-cases): which decisions an AI may take alone later, and which always need a person

@@ -69,7 +69,7 @@ def test_a_sample_leads_to_the_product_and_not_only_to_a_call():
 
 def test_there_are_three_plans_and_no_fourth():
     plans = _html("plans.html")
-    table = plans[plans.index("Three plans, one product"):]
+    table = plans[plans.index('id="offers"'):]
     table = table[: table.index("</table>")]
     names = [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r'<th scope="row"[^>]*>(.*?)</th>', table, re.S)]
     names = names or [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<tr[^>]*>\s*<td[^>]*>(.*?)</td>", table, re.S)]
