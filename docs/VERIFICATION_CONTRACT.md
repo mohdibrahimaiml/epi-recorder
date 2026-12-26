@@ -330,7 +330,10 @@ Identity pinning (`KNOWN`) requires CLI key pin / trust bundle.
    `file_manifest`; member order (beyond `mimetype` first) and entry
    timestamps are not covered and do not affect the verdict; duplicate
    or colliding member names, archive comments, extra fields, and bytes
-   before or after the ZIP payload are rejected outright.
+   before or after the ZIP payload are rejected outright. After 4.13.1
+   the same goes for every byte between two members, for a folder entry
+   that holds data or no member, for a local header that differs from the
+   central directory, and for a page in front of a file sealed without one.
 1. **Integrity:** If `integrity_ok=true`, no file inside the `.epi` archive has been modified.
 2. **Authenticity:** If `signature_valid=true`, the manifest was signed by the holder of the corresponding private key.
 3. **Offline verification:** Tier 1 works without network, without trust registries, and without the original signing machine.

@@ -4,6 +4,21 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **Bytes that belong to nothing signed no longer pass.** A page or a text could be put around the
+  signed parts of a file: in front of a file that was sealed without a page, between two parts of the
+  archive, in a folder entry, behind the end of a name, or as a note next to the reviews. `epi verify`
+  and [epilabs.org/verify](https://epilabs.org/verify/) still called the file unchanged. Nothing signed
+  could be changed that way: a changed step, decision or approval failed before, too. Now every byte of
+  a file must belong to something signed, or to plain bookkeeping that agrees with it. **Affected:
+  4.13.1 and older**, tried on eight versions from 3.0.0 on. No file that EPI itself wrote changes its
+  result: tried with all 516 different `.epi` files in this project's history and with files made by
+  seven older versions. What is still not covered: `docs/KNOWN_LIMITATIONS.md`, "Bytes that the signature does not cover".
+- After the seal only these names may be added: `review.json`, `review_index.json`, `reviews/*.json`,
+  `review_timestamps/*.json`, and the two files of a public log's receipt in `artifacts/scitt/`. Before,
+  any name in these folders passed.
+
 ### Changed
 
 - **The exported record and the viewer have the design of the website.** `epi export-summary`

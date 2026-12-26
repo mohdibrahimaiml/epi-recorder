@@ -22,6 +22,7 @@ import tempfile
 import threading
 import uuid
 import zipfile
+import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -82,6 +83,8 @@ EPI_MAX_EXPANSION_RATIO_DEFAULT = 250.0                   # 250x
 _EPI1_LEGACY_MAGIC = b"EPI1"
 _EPI1_LEGACY_PROBE_BYTES = 64
 _ZIP_LOCAL_FILE_HEADER = b"PK\x03\x04"
+# The start of a tag, or the end of the comment that every envelope begins with, and what follows it.
+_SHOWN_AS_A_PAGE = re.compile(rb"(?:<[A-Za-z!/]|--!?>)[\t\n\f\r\x20-\x7e]{10}")
 
 # The "Polyglot" Magic: Starts with <!-- to be a valid HTML comment
 EPI_ENVELOPE_MAGIC = b"<!--" 
@@ -121,6 +124,11 @@ _MUTABLE_REVIEW_ARCHIVE_NAMES = {"review.json", "review_index.json"}
 # independent RFC 3161 timestamp of each approval. Neither is evidence the seal
 # covers, so neither may count as an unexpected file.
 _MUTABLE_APPROVAL_PREFIXES = ("reviews/", "review_timestamps/")
+# What may be added to a sealed file: exactly these names. The seal does not cover them; a review and
+# a receipt carry signatures of their own. The same list is ADDED_LATER in epi-verify-core.js.
+_ADDED_LATER = re.compile(
+    r"review(_index)?\.json|reviews/[^/]+\.json|review_timestamps/[^/]+\.json|artifacts/scitt/(statement|receipt)\.cbor"
+)
 
 _zip_pack_lock = threading.Lock()
 
@@ -872,6 +880,131 @@ class EPIContainer:
                 )
 
     @staticmethod
+    def _check_every_byte_has_an_owner(zip_path: Path, archive: zipfile.ZipFile) -> None:
+        """Every byte of the archive belongs to a part, or to bookkeeping that says nothing.
+
+        A reader that follows the directory never looks at the rest. A browser does: it shows a
+        file from its first byte, so a page could stand there that nobody signed. Free are only
+        the dates, rights and version numbers of the parts, a few bytes in a row.
+        epiForeignBytes in website/js/epi-verify-core.js applies the same rules.
+        """
+
+        def fail(reason: str) -> ValueError:
+            return ValueError(f"Forensic Violation: {reason} — possible injection")
+
+        start, fronts = archive.start_dir, []
+        with open(zip_path, "rb") as handle:
+            handle.seek(start)
+            for info in archive.infolist():
+                try:
+                    (mark, made_by, needed, *repeated, _crc, packed, size, name_len, extra_len, note_len, disk, kind,
+                     rights, offset) = struct.unpack("<4sHHHHHHIIIHHHHHII", handle.read(46))
+                except struct.error as exc:
+                    raise fail("the archive's directory is cut off") from exc
+                name, extra = handle.read(name_len), handle.read(extra_len)
+                folder = name.endswith(b"/")
+                # Numbers that do not fit in 32 bits stand in an extra field, in this order.
+                large = [
+                    real
+                    for real, short in ((info.file_size, size), (info.compress_size, packed), (info.header_offset, offset))
+                    if short == 0xFFFFFFFF
+                ]
+                if (
+                    mark != b"PK\x01\x02"
+                    or made_by & 0xFF > 63
+                    or made_by >> 8 not in (0, 3)
+                    or needed > 63
+                    or repeated[0] & ~0x080E
+                    or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    or (info.compress_type == zipfile.ZIP_STORED and info.compress_size != info.file_size)
+                    or extra != (struct.pack(f"<HH{len(large)}Q", 1, 8 * len(large), *large) if large else b"")
+                    or note_len
+                    or disk
+                    or kind > 1
+                    or rights & 0xFFFF not in ((0, 0x10) if folder else (0,))
+                    or rights >> 28 not in ((0, 4) if folder else (0, 8))
+                    or (folder and (info.file_size or info.compress_size))
+                    or b"\\" in name
+                    or b"\0" in name
+                ):
+                    raise fail(f"the archive's directory says more about {info.filename!r} than any .epi does")
+                fronts.append((info.header_offset, info, name, repeated))
+            # A browser that adds a review writes the folders as well. One with nothing in it says something.
+            names = sorted(info.filename for info in archive.infolist())
+            for name, following in zip(names, [*names[1:], ""], strict=True):
+                if name.endswith("/") and not following.startswith(name):
+                    raise fail(f"the folder {name!r} holds no part of the archive")
+            end, rest = handle.tell(), handle.read()
+            counts, places = [len(fronts)] * 2, (end - start, start)
+            last = struct.pack("<4sHHHHIIH", b"PK\x05\x06", 0, 0, *(min(n, 0xFFFF) for n in counts),
+                               *(min(n, 0xFFFFFFFF) for n in places), 0)
+            above_2_gb = (struct.pack("<4sQ4sIIQQQQ", b"PK\x06\x06", 44, rest[12:16], 0, 0, *counts, *places)
+                          + struct.pack("<4sIQI", b"PK\x06\x07", 0, end, 1))
+            only_there = struct.pack("<4sHHHHIIH", b"PK\x05\x06", *[0xFFFF] * 4, *[0xFFFFFFFF] * 2, 0)
+            if rest not in (last, above_2_gb + last, above_2_gb + only_there):
+                raise fail("the end of the archive does not fit its directory")
+
+            at = 0
+            for offset, info, name, repeated in sorted(fronts, key=lambda front: front[0]):
+                if offset != at:
+                    raise fail(f"the bytes before {info.filename!r} belong to no part of the archive")
+                handle.seek(at)
+                try:
+                    mark, needed, *again, crc, packed, size, name_len, extra_len = struct.unpack(
+                        "<4sHHHHHIIIHH", handle.read(30)
+                    )
+                except struct.error as exc:
+                    raise fail(f"{info.filename!r} is cut off") from exc
+                own_name, extra = handle.read(name_len), handle.read(extra_len)
+                follows = bool(repeated[0] & 0x08)  # written to a stream: these numbers stand behind the data
+                numbers = [(info.CRC, info.compress_size, info.file_size)] + [(0, 0, 0)] * follows
+                if extra:
+                    fits = packed == size == 0xFFFFFFFF and any(
+                        (crc, extra) == (known, struct.pack("<HHQQ", 1, 16, unpacked, stored))
+                        for known, stored, unpacked in numbers
+                    )
+                else:
+                    fits = (crc, packed, size) in numbers
+                if mark != _ZIP_LOCAL_FILE_HEADER or needed > 63 or again != repeated or own_name != name or not fits:
+                    raise fail(f"what stands in front of {info.filename!r} is not what the archive's directory says")
+                at += 30 + name_len + extra_len + info.compress_size
+                if follows:
+                    form = "<4sIQQ" if extra else "<4sIII"
+                    behind = struct.pack(form, b"PK\x07\x08", info.CRC, info.compress_size, info.file_size)
+                    handle.seek(at)
+                    if handle.read(len(behind)) != behind:
+                        raise fail(f"what follows {info.filename!r} is not what the archive's directory says")
+                    at += len(behind)
+        if at != start:
+            raise fail("the bytes before the archive's directory belong to no part")
+
+    @staticmethod
+    def _text_nobody_signed(payload_zip: Path, signed: dict[str, str], *, shown_by_a_browser: bool) -> dict[str, str]:
+        """Bytes inside a part's place that reading the part does not bring up, or that a browser would show."""
+        found: dict[str, str] = {}
+        with zipfile.ZipFile(payload_zip) as archive, open(payload_zip, "rb") as handle:
+            for info in archive.infolist():
+                handle.seek(info.header_offset + 26)
+                handle.seek(sum(struct.unpack("<HH", handle.read(4))), os.SEEK_CUR)
+                if info.compress_type == zipfile.ZIP_DEFLATED:
+                    unpacker, left = zlib.decompressobj(-zlib.MAX_WBITS), info.compress_size
+                    while left and not unpacker.eof:
+                        chunk = handle.read(min(65536, left))
+                        left -= len(chunk)
+                        unpacker.decompress(chunk)
+                    if left or unpacker.unused_data or not unpacker.eof:
+                        found[info.filename] = "Bytes after the end of the packed part"
+                    handle.seek(-(info.compress_size - left), os.SEEK_CUR)
+                # A browser reads on into the archive, unless the page in front ends with the guard. What is
+                # added after the seal (a review, a receipt) is packed, so nothing of it can be read there.
+                if shown_by_a_browser and info.filename not in {*signed, "mimetype", "manifest.json"}:
+                    name = info.orig_filename.encode("utf-8")
+                    raw = name + handle.read(info.compress_size)
+                    if any(text in raw for text in _SHOWN_AS_A_PAGE.findall(name + archive.read(info))):
+                        found[info.filename] = "Added after the seal, and a browser would show it as a page"
+        return found
+
+    @staticmethod
     def _validate_zip_payload(zip_path: Path) -> None:
         if not zipfile.is_zipfile(zip_path):
             raise ValueError(f"Not a valid ZIP payload: {zip_path}")
@@ -939,6 +1072,7 @@ class EPIContainer:
                         f"Forensic Violation: Archive contains {count} entries named "
                         f"{seen[key]!r} — possible injection"
                     )
+            EPIContainer._check_every_byte_has_an_owner(zip_path, zf)
 
             try:
                 mimetype_data = zf.read("mimetype").decode("utf-8").strip()
@@ -2647,21 +2781,30 @@ class EPIContainer:
             # Check for extra files not listed in file_manifest (injection detection).
             # viewer.html and VERIFY.txt are exempt when missing from file_manifest
             # only in artifacts from before 4.2.0, which did not list them.
-            # Mutable review files are also exempt (they are added after signing).
+            # What is added after signing is exempt under its exact names.
             for file_path in temp_path.rglob("*"):
                 if file_path.is_file():
                     rel_path = str(file_path.relative_to(temp_path)).replace("\\", "/")
                     if rel_path in _RESERVED_ROOT_ARCHIVE_NAMES and rel_path not in strict_names:
                         continue
-                    if _is_mutable_review_archive_name(rel_path):
-                        continue
-                    # SCITT artifacts are verified cryptographically via receipt
-                    if rel_path.startswith("artifacts/scitt/"):
+                    if _ADDED_LATER.fullmatch(rel_path):
                         continue
                     if rel_path not in manifest.file_manifest:
                         mismatches[rel_path] = "Extra file not in manifest"
         finally:
             shutil.rmtree(temp_path, ignore_errors=True)
+
+        # What reading the parts does not show.
+        page_in_front = EPIContainer._extract_polyglot_viewer_bytes(epi_path)
+        guarded = (page_in_front or b"").rstrip().endswith(VIEWER_PAYLOAD_GUARD.strip().encode("ascii"))
+        with EPIContainer._payload_zip_path(epi_path) as payload_zip, open(epi_path, "rb") as handle:
+            unseen = EPIContainer._text_nobody_signed(
+                payload_zip,
+                manifest.file_manifest,
+                shown_by_a_browser=handle.read(4) == EPI_ENVELOPE_MAGIC and not guarded,
+            )
+        for name, why in unseen.items():
+            mismatches.setdefault(name, why)
 
         # Outer polyglot viewer HTML integrity.
         # The authoritative binding is the SIGNED manifest's file_manifest hash
@@ -2687,6 +2830,10 @@ class EPIContainer:
                 mismatches["__polyglot_viewer__"] = poly_detail or (
                     "polyglot viewer HTML integrity check failed"
                 )
+            # Every packer since 4.2.0 lists the page it writes. Most files are sealed without one:
+            # a page in front of such a file is somebody else's.
+            elif strict_names and not expected_hex and page_in_front is not None:
+                mismatches["__polyglot_viewer__"] = "the page in front was added after sealing: this file was sealed without one"
         except Exception as exc:
             mismatches["__polyglot_viewer__"] = f"polyglot viewer check error: {exc}"
 

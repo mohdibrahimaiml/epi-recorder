@@ -39,6 +39,7 @@ npm install jszip
 | Signature verification | No (needs the manifest) — standalone `verifyManifestSignature(manifestObj)` works on a manifest you supply | Yes — verified against real 4.6.3 and legacy-zip seals |
 | File integrity | No | Yes |
 | Step-chain verification | No | Planned |
+| Header, page in front, bytes between the parts of the archive | No | No — use `epi verify` or [epilabs.org/verify](https://epilabs.org/verify/) |
 
 Notes: v1.x CBOR-sealed manifests are refused with directions, not a tamper
 verdict (no CBOR canonicalizer here — use `epi verify`). Step-chain checking

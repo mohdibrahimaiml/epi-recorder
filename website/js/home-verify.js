@@ -735,7 +735,7 @@ async function processFile(f){
     var mt=await zip.file('mimetype').async('string');
     var mtNorm=mt.trim().replace(/\r/g,'');
     if(mtNorm!==EPI_MIMETYPE&&mtNorm!=='application/vnd.epi'&&mtNorm!=='application/vnd.epi+zip'){
-      report.facts.structure_ok=false;showReport(report,'Invalid mimetype: '+esc(mtNorm));return
+      report.facts.structure_ok=false;showReport(report,'<strong>This isn\'t an EPI evidence file</strong><br><span style="font-size:0.68rem;opacity:.85">It says that it is “'+esc(mtNorm.slice(0,60))+'”.</span>');return
     }
     report.facts.structure_ok=true;
 
@@ -783,8 +783,13 @@ async function processFile(f){
       checked++;
       if(actualHash!==expected){mismatches[fname]='Hash mismatch: expected '+expected.substring(0,12)+'... got '+actualHash.substring(0,12)+'...'}
     }
-    // Files and fields nobody signed (epi-verify-core.js holds the rule for every page).
-    Object.assign(mismatches,await window.epiUnsignedEntries(zip,JSON.parse(rawManifest)));
+    // Files, fields and bytes nobody signed (epi-verify-core.js holds the rules for every page).
+    var signedList=JSON.parse(rawManifest);
+    Object.assign(mismatches,await window.epiUnsignedEntries(zip,signedList));
+    var foreign=await window.epiForeignBytes(u8,signedList);
+    if(foreign['page in front']&&!viewerFail){viewerFail=true;viewerDetail=foreign['page in front']}
+    delete foreign['page in front'];
+    Object.assign(mismatches,foreign);
     report.metadata.files_checked=checked;
     report.facts.mismatches=mismatches;
     if(viewerNote)report.facts.viewer_note=viewerNote;

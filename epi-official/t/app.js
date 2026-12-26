@@ -165,8 +165,13 @@
     }
     var seal;
     try { seal = await window.verifyEPI(new Blob([buffer])); } catch (e) { seal = { structure: false, message: e && e.message }; }
-    if (!seal.structure || !seal.manifest) problem('bad', 'This is not a readable EPI file.');
-    else if (!seal.integrity || seal.signature === false) problem('bad', 'It was changed after it was signed. ' + sentence(String(seal.message || '')).replace(/\.?$/, '.'));
+    if (!seal.structure || !seal.manifest) {
+      var other = !window.epiDetectContainer(new Uint8Array(buffer)) || seal.message === 'manifest.json missing';
+      problem('bad', other ? 'This is not an EPI file.' : 'This file is damaged or was changed after it was signed. Ask the sender for the original.');
+    }
+    else if (!seal.integrity || seal.signature === false) {
+      problem('bad', 'It was changed after it was signed. ' + (seal.viewer === false ? 'The page that opens with it is not the one that was signed. ' : '') + 'Ask the sender for the original.');
+    }
     if (found.problems.length) return found;
 
     var zip = await window.JSZip.loadAsync(window.epiExtractZipBytes(new Uint8Array(buffer)));

@@ -345,8 +345,8 @@
     runtime_components: 'artifacts/release_ref.json',
     seal_chains: 'artifacts/seal_chains.json'
   };
-  // Written after the seal on purpose: approvals, their timestamps, the witness receipt.
-  var ADDED_LATER = ['reviews/', 'review_timestamps/', 'artifacts/scitt/'];
+  // Written after the seal on purpose, under exactly these names: reviews, their timestamps, the receipt.
+  var ADDED_LATER = /^(review(_index)?\.json|reviews\/[^\/]+\.json|review_timestamps\/[^\/]+\.json|artifacts\/scitt\/(statement|receipt)\.cbor)$/;
 
   function sortedJson(value) {
     if (Array.isArray(value)) return '[' + value.map(sortedJson).join(',') + ']';
@@ -358,18 +358,20 @@
     return JSON.stringify(value);
   }
 
+  // Since 4.2.0 every packer lists the viewer and VERIFY.txt too. The version is inside the signature.
+  function listsEveryPart(manifest) {
+    var spec = (String(manifest.spec_version || '').match(/\d+/g) || []).map(Number);
+    return spec[0] > 4 || (spec[0] === 4 && spec[1] >= 2);
+  }
+
   async function epiUnsignedEntries(zip, manifest) {
     var found = {};
     var listed = manifest.file_manifest || {};
     var has = function (name) { return Object.prototype.hasOwnProperty.call(listed, name); };
-    var spec = (String(manifest.spec_version || '').match(/\d+/g) || []).map(Number);
-    // Since 4.2.0 every packer lists these two. The version is inside the signature.
-    var listsAll = spec[0] > 4 || (spec[0] === 4 && spec[1] >= 2);
-    var allowed = ['mimetype', 'manifest.json', 'review.json', 'review_index.json'];
-    if (!listsAll) allowed = allowed.concat(['viewer.html', 'VERIFY.txt']);
+    var allowed = ['mimetype', 'manifest.json'];
+    if (!listsEveryPart(manifest)) allowed = allowed.concat(['viewer.html', 'VERIFY.txt']);
     Object.keys(zip.files).forEach(function (name) {
-      if (has(name) || zip.files[name].dir || allowed.indexOf(name) >= 0) return;
-      if (ADDED_LATER.some(function (folder) { return name.indexOf(folder) === 0; })) return;
+      if (has(name) || zip.files[name].dir || allowed.indexOf(name) >= 0 || ADDED_LATER.test(name)) return;
       found[name] = 'Extra file not in manifest';
     });
     for (var field in MEMBER_FIELDS) {
@@ -384,6 +386,158 @@
       }
       if (signed === undefined || sortedJson(signed) !== sortedJson(manifest[field])) {
         found['manifest.json: ' + field] = 'Not covered by the signature';
+      }
+    }
+    return found;
+  }
+
+  function toHex(bytes) {
+    return Array.from(bytes).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  var CRC = null;
+  function crc32(bytes) {
+    var i, k, c;
+    if (!CRC) {
+      CRC = [];
+      for (i = 0; i < 256; i++) { for (c = i, k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC.push(c); }
+    }
+    for (c = -1, i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+    return ~c >>> 0;
+  }
+
+  // The unpacked bytes, or null where the browser cannot unpack by itself. Unlike JSZip, it
+  // refuses a packed part that is followed by something else.
+  async function unpacked(part) {
+    if (part.method === 0) return part.data;
+    if (typeof DecompressionStream === 'undefined') return null;
+    var stream;
+    try { stream = new DecompressionStream('deflate-raw'); } catch (_e) { return null; }
+    return new Uint8Array(await new Response(new Blob([part.data]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+
+  /* Every byte of a file has an owner.
+   * The header, the page in front and the archive's own bookkeeping are not signed, so each must say
+   * what the signed part says, and nothing may stand between them. These are the rules of EPIContainer
+   * in epi_core/container.py: no page may call a file unchanged that `epi verify` refuses.
+   * Returns { what: why }, like epiUnsignedEntries. */
+  async function epiForeignBytes(input, manifest) {
+    var all = toU8(input), archive = all, page = null, found = {}, listed = manifest.file_manifest || {};
+    var signed = function (name) { return Object.prototype.hasOwnProperty.call(listed, name); };
+    var say = function (what, why) { if (!found[what]) found[what] = why; return found; };
+    var envelope = isEnvelopeMagicAt(all, 0);
+
+    if (envelope) {
+      if (all.length < HEADER_SIZE) return say('header', 'Cut off');
+      var head = all.subarray(0, HEADER_SIZE), h = new DataView(all.buffer, all.byteOffset, HEADER_SIZE);
+      var marker = findBytes(all, EPI_ZIP_MARKER, HEADER_SIZE);
+      archive = all.subarray(marker < 0 ? HEADER_SIZE : marker + EPI_ZIP_MARKER.length);
+      var made = String(manifest.created_at || '');
+      if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(made)) made += 'Z';
+      var seconds = (h.getUint32(32, true) + h.getUint32(36, true) * 4294967296) / 1e6;
+      if ((head[4] !== 1 && head[4] !== 2) || head[5] !== 1 || head[6] || head[7] || /[^0]/.test(toHex(head.subarray(104))) ||
+          toHex(head.subarray(16, 32)) !== String(manifest.workflow_id || '').replace(/-/g, '').toLowerCase() ||
+          !(Math.abs(seconds - Date.parse(made) / 1000) <= 1.001)) {
+        say('header', 'Not the header of this record');
+      }
+      if (readPayloadLength(all, 0) !== archive.length || toHex(head.subarray(40, 72)) !== await sha256Hex(archive)) {
+        say('header', 'Names another archive');
+      }
+      var copy = toHex(head.subarray(72, 104)), noCopy = !/[^0]/.test(copy);
+      if (marker >= 0) {
+        page = all.subarray(HEADER_SIZE + (toHex(all.subarray(HEADER_SIZE, HEADER_SIZE + 5)) === '202d2d3e0a' ? 5 : 0), marker);
+        var is = await sha256Hex(page);
+        if (signed('viewer.html') ? is !== listed['viewer.html'] : listsEveryPart(manifest)) {
+          say('page in front', 'Not the page that was signed');
+        }
+        if (!noCopy && is !== copy) say('page in front', 'Changed after the seal');
+      } else if (!noCopy) {
+        say('page in front', 'Taken out after the seal');
+      }
+    } else {
+      // The oldest files start with EPI1 and a short header.
+      var from = toHex(all.subarray(0, 4)) === '45504931' ? findBytes(all, 'PK\x03\x04', 0, 68) : 0;
+      archive = all.subarray(Math.max(from, 0));
+    }
+
+    var size = archive.length, end = size - 22, v = new DataView(archive.buffer, archive.byteOffset, size);
+    if (size < 22 || v.getUint32(0, true) !== 0x04034b50) return say('archive', 'Bytes in front of it');
+    if (v.getUint32(end, true) !== 0x06054b50 || v.getUint16(end + 20, true)) return say('archive', 'Bytes after it');
+    var u16 = function (i) { return v.getUint16(i, true); }, u32 = function (i) { return v.getUint32(i, true); };
+    var count = u16(end + 10), directory = u32(end + 16);
+    if (count === 0xffff || directory === 0xffffffff) return say('archive', 'Too large to be checked in a browser');
+    if (u32(end + 4) || u16(end + 8) !== count || directory + u32(end + 12) !== end) return say('archive', 'Its end does not fit its directory');
+
+    var parts = [], seen = {}, at = directory, i, part, words = new TextDecoder();
+    for (i = 0; i < count; i++) {
+      if (at + 46 > end || u32(at) !== 0x02014b50) return say('archive', 'Its directory is broken');
+      var made = u16(at + 4), rights = u32(at + 38), next = at + 46 + u16(at + 28);
+      part = {
+        // What is said again in front of the part: flags, method and date, then check sum and sizes.
+        again: toHex(archive.subarray(at + 8, at + 16)), numbers: toHex(archive.subarray(at + 16, at + 28)),
+        flags: u16(at + 8), method: u16(at + 10), crc: u32(at + 16), packed: u32(at + 20), size: u32(at + 24), head: u32(at + 42),
+        rawName: archive.subarray(at + 46, next)
+      };
+      part.name = words.decode(part.rawName);
+      var path = part.name.replace(/\\/g, '/').normalize('NFC').toLowerCase().split('/').filter(function (x) { return x && x !== '.'; });
+      var key = path.join('/');
+      if (!part.name || /[\0\\]/.test(part.name) || /^([\/\\]|.:)/.test(part.name) || path.indexOf('..') >= 0) return say(part.name || 'archive', 'A name no .epi uses');
+      if (seen[' ' + key]) return say(part.name, 'Twice in the archive');
+      seen[' ' + key] = true;
+      if ((made & 255) > 63 || (made >> 8 !== 0 && made >> 8 !== 3) || u16(at + 6) > 63 || part.flags & ~0x080e ||
+          (part.method !== 0 && part.method !== 8) || (part.method === 0 && part.packed !== part.size) ||
+          u16(at + 30) || u16(at + 32) || u16(at + 34) || u16(at + 36) > 1 ||
+          (/\/$/.test(part.name) ? part.packed || part.size || rights & 0xffef || (rights >>> 28 && rights >>> 28 !== 4)
+            : rights & 0xffff || (rights >>> 28 && rights >>> 28 !== 8))) {
+        return say(part.name, 'The archive says more about it than any .epi does');
+      }
+      parts.push(part);
+      at = next;
+    }
+    if (at !== end) return say('archive', 'Its directory is broken');
+    // A browser that adds a review writes the folders as well. One with nothing in it says something.
+    var names = parts.map(function (p) { return p.name; }).sort();
+    for (i = 0; i < names.length; i++) {
+      if (/\/$/.test(names[i]) && (names[i + 1] || '').indexOf(names[i]) !== 0) return say(names[i], 'A folder that holds no part of the archive');
+    }
+    part = parts[0];
+    if (!part || part.name !== 'mimetype' || part.method !== 0 || part.flags & 8) return say('archive', 'Packed again after the seal');
+
+    parts.sort(function (a, b) { return a.head - b.head; });
+    at = 0;
+    for (i = 0; i < parts.length; i++) {
+      part = parts[i];
+      if (part.head !== at) return say(part.name, 'Bytes in front of it that belong to nothing');
+      var start = at + 30 + part.rawName.length, follows = part.flags & 8, numbers = toHex(archive.subarray(at + 14, at + 26));
+      if (start > directory || u32(at) !== 0x04034b50 || u16(at + 4) > 63 || toHex(archive.subarray(at + 6, at + 14)) !== part.again ||
+          !(numbers === part.numbers || (follows && !/[^0]/.test(numbers))) || u16(at + 28) ||
+          u16(at + 26) !== part.rawName.length || toHex(archive.subarray(at + 30, start)) !== toHex(part.rawName)) {
+        return say(part.name, 'Not what the directory says');
+      }
+      at = start + part.packed;
+      part.data = archive.subarray(start, at);
+      if (follows) { // written to a stream: these numbers stand behind the data
+        if (toHex(archive.subarray(at, at + 16)) !== '504b0708' + part.numbers) return say(part.name, 'Not what the directory says');
+        at += 16;
+      }
+    }
+    if (at !== directory) return say('archive', 'Bytes in front of its directory that belong to nothing');
+    if (words.decode(parts[0].data).trim() !== 'application/vnd.epi+zip') say('mimetype', 'Not an EPI record');
+
+    // A browser reads on into the archive, unless the page in front ends with the guard. What is added
+    // after the seal (a review, a receipt) is packed, so nothing of it can be read there.
+    var text = new TextDecoder('latin1');
+    var shown = envelope && !(page && /<plaintext hidden>\s*$/.test(text.decode(page.subarray(-64))));
+    for (i = 0; i < parts.length; i++) {
+      part = parts[i];
+      var inside;
+      try { inside = await unpacked(part); } catch (_e) { say(part.name, 'Bytes after the end of the packed part'); continue; }
+      if (inside && (inside.length !== part.size || crc32(inside) !== part.crc)) say(part.name, 'Not the size and check sum it is listed with');
+      if (shown && !signed(part.name) && part.name !== 'mimetype' && part.name !== 'manifest.json') {
+        var name = text.decode(part.rawName), raw = name + text.decode(part.data);
+        // The start of a tag, or the end of the comment that every envelope begins with.
+        var asPage = (inside ? name + text.decode(inside) : raw).match(/(?:<[A-Za-z!\/]|--!?>)[\t\n\f\r\x20-\x7e]{10}/g) || [];
+        if (asPage.some(function (words) { return raw.indexOf(words) >= 0; })) say(part.name, 'Added after the seal, and a browser would show it as a page');
       }
     }
     return found;
@@ -499,7 +653,7 @@
 
     var zip;
     try {
-      zip = await JSZip.loadAsync(zipBytes);
+      zip = await JSZip.loadAsync(zipBytes, { checkCRC32: true });
     } catch (e) {
       return {
         structure: false, manifest: false, integrity: false, hashChain: false,
@@ -551,7 +705,10 @@
     // Zero files checked is not a pass: an empty file_manifest proves nothing.
     var listedFiles = (manifest.file_manifest && typeof manifest.file_manifest === 'object')
       ? Object.keys(manifest.file_manifest).length : 0;
+    var foreign = await epiForeignBytes(u8, manifest);
+    if (foreign['page in front'] && !viewer.fail) viewer = { fail: true, detail: foreign['page in front'], note: null };
     if (viewer.fail) mismatches.push('viewer (outer polyglot HTML): ' + viewer.detail);
+    Object.keys(foreign).forEach(function (what) { if (what !== 'page in front') mismatches.push(what + ': ' + foreign[what]); });
     var integrity = mismatches.length === 0 && listedFiles > 0;
     var sigResult = await verifyManifestSignature(manifest, rawManifest);
     var fileHash = await sha256Hex(ab);
@@ -607,6 +764,7 @@
   global.epiDetectContainer = detectContainer;
   global.epiIsPreJcsSpec = isPreJcsSpec;
   global.epiUnsignedEntries = epiUnsignedEntries;
+  global.epiForeignBytes = epiForeignBytes;
   global.epiVerifyPolyglotViewer = verifyPolyglotViewer;
   if (typeof window !== 'undefined') {
     window.verifyEPI = verifyEPI;

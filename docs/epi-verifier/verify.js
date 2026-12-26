@@ -564,8 +564,8 @@ var MEMBER_FIELDS = {
   runtime_components: 'artifacts/release_ref.json',
   seal_chains: 'artifacts/seal_chains.json'
 };
-// Written after the seal on purpose: approvals, their timestamps, the witness receipt.
-var ADDED_LATER = ['reviews/', 'review_timestamps/', 'artifacts/scitt/'];
+// Written after the seal on purpose, under exactly these names: reviews, their timestamps, the receipt.
+var ADDED_LATER = /^(review(_index)?\.json|reviews\/[^\/]+\.json|review_timestamps\/[^\/]+\.json|artifacts\/scitt\/(statement|receipt)\.cbor)$/;
 
 function sortedJson(value) {
   if (Array.isArray(value)) return '[' + value.map(sortedJson).join(',') + ']';
@@ -584,11 +584,10 @@ async function epiUnsignedEntries(zip, manifest) {
   var spec = (String(manifest.spec_version || '').match(/\d+/g) || []).map(Number);
   // Since 4.2.0 every packer lists these two. The version is inside the signature.
   var listsAll = spec[0] > 4 || (spec[0] === 4 && spec[1] >= 2);
-  var allowed = ['mimetype', 'manifest.json', 'review.json', 'review_index.json'];
+  var allowed = ['mimetype', 'manifest.json'];
   if (!listsAll) allowed = allowed.concat(['viewer.html', 'VERIFY.txt']);
   Object.keys(zip.files).forEach(function (name) {
-    if (has(name) || zip.files[name].dir || allowed.indexOf(name) >= 0) return;
-    if (ADDED_LATER.some(function (folder) { return name.indexOf(folder) === 0; })) return;
+    if (has(name) || zip.files[name].dir || allowed.indexOf(name) >= 0 || ADDED_LATER.test(name)) return;
     found[name] = 'Extra file not in manifest';
   });
   for (var field in MEMBER_FIELDS) {

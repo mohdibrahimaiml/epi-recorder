@@ -388,32 +388,42 @@ when `true`, WARNs when absent).
 
 ---
 
-## Byte-level seal scope (summary; full sweep in appendix)
+## Bytes that the signature does not cover
 
-A 1 KB byte-flip sweep of a 4.4.0 artifact (405 offsets + 26 member edges
-+ 2 file edges = 433) found every modified byte detected by `epi verify`
-— except 28 unsealed envelope-header bytes (offsets 0–3, 16–39; see next
-section), which are redundant copies whose authoritative values live in
-the signed manifest. The outer viewer HTML is sealed via the signed
-`file_manifest` entry, so a consistent forgery that also recomputes the
-unsigned header copy still fails. Full per-region table, the red-team
-caveat, and the offset-658 evidence: [BYTE-SWEEP-APPENDIX.md](./BYTE-SWEEP-APPENDIX.md).
+The signature covers `manifest.json`, and through its list of fingerprints every part that was in
+the file when it was sealed. It cannot cover the wrapping: the header of the envelope, the page in
+front, the bookkeeping of the ZIP archive, and what people add afterwards. So `epi verify` and the
+checker on [epilabs.org/verify](https://epilabs.org/verify/) compare the wrapping with the signed
+part. A file fails when the wrapping says something else, or anything more.
 
-## Unsealed envelope header bytes (0–3, 16–39)
+**Up to 4.13.1 they did not look at all of it.** A page or a text could stand between two parts of
+the archive, in a folder entry, behind the end of a name, or in front of a file that was sealed
+without a page, and the file was still called unchanged. No signed content could be changed that
+way: a changed step, decision or approval failed before, too. With a later version, or on the
+website, such a file fails.
 
-The 128-byte envelope-v2 header is **not** signed. `payload_sha256` (bytes 40–71) covers the ZIP payload only. The Ed25519 signature covers canonical `manifest.json` (minus `signature`). XOR of these 28 header bytes still yields `epi verify` PASS.
+What still is not covered:
 
-| Bytes | Field | What it is | Authoritative sealed copy |
-|-------|--------|------------|---------------------------|
-| 0–3 | magic `<!--` | Polyglot HTML-comment opener | None. Cosmetic for “opens in a browser.” Tampering can still locate the ZIP via `EPI_ZIP_PAYLOAD_START` / EOCD. |
-| 16–31 | `artifact_uuid` | 16 raw bytes copied from `manifest.workflow_id` at pack | **`manifest.json` `workflow_id`** (also `manifest.trust.artifact_uuid`). Signed + hashed. There is no top-level `artifact_uuid` key in the manifest schema. |
-| 32–39 | `created_at_micros` | `int(manifest.created_at.timestamp() * 1e6)` at pack | **`manifest.json` `created_at`**. Signed + hashed. The RFC 3161 TSA token binds the seal imprint (`epi-tsa-imprint/v1`: workflow id, `created_at`, sealing key, payload file hashes — see `docs/VERIFICATION_CONTRACT.md`), not these header bytes. |
+- **A few numbers of the archive.** For each part the version of the ZIP format, the file rights and
+  a "this is text" hint may differ, a few bits each, and up to seven unused bits at the end of a
+  packed part. In the header of an envelope it is the fraction of a second of the time. No text fits
+  in any of them, and no EPI tool shows them. The signed `workflow_id` and `created_at` stand in
+  `manifest.json`; the header's copies must agree with them. An independent time comes from the
+  RFC 3161 time stamp, never from the header.
+- **What is added after the seal.** Anyone can add or remove a review (`review.json`,
+  `review_index.json`, `reviews/*.json`), its time stamp (`review_timestamps/*.json`) and the receipt
+  of a public log (`artifacts/scitt/statement.cbor`, `receipt.cbor`). Any other name fails. A review
+  carries a signature of its own: `epi verify` says who signed it, or that no person did. A note
+  without a signature that somebody puts there does not make the file fail.
+- **Words behind an old page.** In a file with a page made before 4.12.8, a browser that opens the
+  file shows the archive as unreadable characters under the page. Something added there that a
+  browser would show as a page fails. Plain words without any HTML do not.
+- **Other tools.** This is what `epi verify` and our checker look at. A ZIP program, a browser or a
+  library shows whatever is in the file. The small helper in
+  [docs/epi-verifier](./epi-verifier/README.md) does not look at the wrapping.
 
-On a clean artifact the header copies **match** the manifest (`workflow_id` / `created_at`). Changing the header does **not** change what `epi verify`, the forensic viewer title/created line, `epi export trace` (`subject` from `workflow_id`; `iat` is wall-clock at export, not either timestamp), or SCITT (`manifest_hash` of the signed manifest) report. Those readers use the ZIP manifest (or `time.time()` for TRACE `iat`).
-
-The header UUID/timestamp are therefore **redundant, unsealed copies**. They are not a silent evidence-time or identity rewrite for current CLI/viewer/TRACE/SCITT paths. Do not treat envelope bytes 16–39 as the source of truth.
-
-RFC 3161 is implemented (`artifacts/notarization/`). `epi verify` validates seal-time and checkpoint tokens offline against pinned TSA roots (imprint, CMS signature, critical timeStamping EKU, chain) — see `docs/VERIFICATION_CONTRACT.md`. The browser viewer still reports presence only and never validates. The independent time claim is the TSA token over the seal imprint, not `created_at_micros`.
+Which byte belongs to what, tried out bit by bit:
+[BYTE-SWEEP-APPENDIX.md](./BYTE-SWEEP-APPENDIX.md).
 
 ---
 
@@ -549,8 +559,7 @@ Recording gaps that survive this rule (no silent completeness claim):
 - Legacy artifacts: pre-4.4.3 truncation (WARN), `controls_failed` undercount
   4.4.1–4.4.6 (recount `results`), all-zero viewer-hash polyglots **without** a
   signed `viewer.html` manifest entry (display layer not integrity-covered;
-  with the entry, 4.6.3 verifies it), unsealed header bytes 0–3/16–39 (redundant
-  copies; manifest is authority), SCITT presence-only, pre-4.6 TSA tokens
+  with the entry, 4.6.3 verifies it), SCITT presence-only, pre-4.6 TSA tokens
   legacy/presence-only.
 
 ---

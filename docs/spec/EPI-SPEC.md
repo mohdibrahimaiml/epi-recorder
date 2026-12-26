@@ -135,6 +135,28 @@ The ZIP payload inside envelope-v2 also starts with `PK\x03\x04`, but it is
 located via the `EPI_ZIP_PAYLOAD_START` marker (§2.1.2), never by scanning
 from byte 0.
 
+### 2.4 Every byte has an owner
+
+The signature covers the parts of the archive, not what is around them. A reader that follows the
+archive's directory never looks at the rest, and a browser shows a file from its first byte. So a
+verifier MUST refuse a file when one of these does not hold:
+
+1. The parts follow each other without a gap, from the first byte of the archive to its directory, and
+   nothing stands between the directory, the end record and the end of the archive.
+2. What stands in front of a part (flags, method, date, check sum, sizes, name) is what the directory
+   says. A part written to a stream MAY have zeros there if the numbers stand behind it.
+3. There is no comment and no extra field, except the ZIP64 sizes of a part that needs them. Parts are
+   stored or deflated, and a packed part ends where its packed data ends.
+4. A folder entry holds no data, and at least one part lies in it. A name holds no zero byte and no
+   backslash.
+5. The header of an envelope names the archive that follows (length and fingerprint), the
+   `workflow_id` and, to the second, the `created_at` of the manifest. Its reserved bytes are zero.
+6. A page in front is the signed `viewer.html`. In a file of 4.2.0 or later that does not list
+   `viewer.html`, there is no page in front.
+
+The date, the rights and the version numbers of a part are not signed. A verifier MUST NOT show them
+as evidence.
+
 ---
 
 ## 3. Internal ZIP Payload
@@ -367,9 +389,11 @@ Implementers MUST also check that no extra files exist in the ZIP
 that are not listed in `file_manifest`, except:
 `mimetype` and `manifest.json` (reserved names, covered by fixed content and
 by the Ed25519 signature respectively);
-`review.json`, `review_index.json`, and `reviews/*` (mutable addendums
-verified via the review ledger instead); and `artifacts/scitt/*` (verified
-cryptographically via receipt instead).
+`review.json`, `review_index.json`, `reviews/<id>.json` and
+`review_timestamps/<id>.json` (added after the seal, verified via the review
+ledger instead); and `artifacts/scitt/statement.cbor` and
+`artifacts/scitt/receipt.cbor` (verified cryptographically via receipt instead).
+Any other name in these folders is an extra file.
 `VERIFY.txt` is normally listed in `file_manifest`; readers SHOULD accept
 older artifacts where it is absent.
 
@@ -582,13 +606,13 @@ A conformant verifier MUST perform checks in this order:
 - File is at least 128 bytes.
 - Valid envelope header or legacy `EPI1` magic.
 - ZIP payload is extractable.
+- Every byte has an owner (§2.4).
 - Required files (`manifest.json`, `steps.jsonl`, `mimetype`, `viewer.html`)
   are present.
 
 ### Pass 2: File Integrity
 - Every entry in `manifest.file_manifest` has a matching file in the ZIP.
-- No extra files exist in the ZIP (except `review.json`, `review_index.json`,
-  `reviews/*`, and `artifacts/scitt/*` — see §5.4 for the full exemption list).
+- No extra files exist in the ZIP (except the ones that §5.4 names).
 - Computed SHA-256 matches stored hash for every file.
 
 ### Pass 3: Signature Verification
@@ -723,6 +747,7 @@ produces valid files is partially conformant.
 
 | Version | Date | Changes |
 |---------|------|---------|
+| after 4.13.1 | 2026-12-26 | No format change. Verifiers check the bytes around the signed parts (§2.4) and take only the exact names of §5.4 as added after the seal |
 | 4.10.0 | 2026-11-08 | No breaking format change. The signed manifest may carry `seal_chain` (ledger id, key fingerprint, sequence, previous sequence and digest) and `release_ref` (approved release id and digest); a run may seal `approval.request`, `approval.response` and `approval.executed` steps. All fields are omitted from the signature preimage when absent, so older artifacts keep their verdict |
 | 4.9.0 | 2026-11-01 | No format change. Oversight totals count only files that are the version the witness recorded; the DEMO trust page prints the byte count it serves |
 | 4.8.0 | 2026-10-30 | Tool-call decisions sealed (`tool_calls` / `tool_use`, `served_model`, `response_id`, request settings); approval version 1.1.0 adds `signed_at` inside the signed entry; the approval's review hash is independently timestamped (RFC 3161) in `review_timestamps/<id>.json`, outside the review ledger namespace |

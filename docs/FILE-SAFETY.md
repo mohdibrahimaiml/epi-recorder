@@ -182,6 +182,10 @@ truth. So:
   `viewer.html` manifest entry** do **not** seal the display layer — for those,
   the double-click UI is forgeable. Trust `epi verify`, not the colours. (See
   [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md), "Polyglot embedded viewer".)
+- Something can also be **added around** the signed parts: a page in front of a
+  file that was sealed without one, or a text between two parts of the archive.
+  Versions up to 4.13.1 did not notice most of it, although nothing signed could
+  be changed that way. Later versions and the hosted verifier fail such a file.
 - A wholly **fabricated** file is a different problem: anyone can build an
   HTML page that looks like an EPI viewer. It will not carry a valid signature
   from a key you pinned, which is why identity pinning (§3) matters.

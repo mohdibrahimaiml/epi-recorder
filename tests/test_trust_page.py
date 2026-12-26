@@ -604,7 +604,9 @@ def test_a_dropped_file_is_checked_here_and_told_apart(cloud, page, tmp_path) ->
         text = _drop(page, tmp_path / f"{name}.epi", "It was changed after it was signed")
         assert "This file is not on this link" in text and "Exactly as it was signed" not in text
     (tmp_path / "text.epi").write_text("not a record")
-    _drop(page, tmp_path / "text.epi", "This is not a readable EPI file.")
+    _drop(page, tmp_path / "text.epi", "This is not an EPI file.")
+    (tmp_path / "half.epi").write_bytes(raw[:-4000])
+    _drop(page, tmp_path / "half.epi", "This file is damaged or was changed after it was signed.")
     # The file stays here. Only that a file was checked is reported.
     assert {r["path"] for r in cloud.requests[before:]} == {"/v1/trust/sh_test/events"}
 
