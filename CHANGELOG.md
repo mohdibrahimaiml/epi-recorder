@@ -4,6 +4,10 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.2] - 2026-12-26
+
+A security release. `epi verify` now fails a signed file that has bytes nobody signed, and the exported record and viewer have the design of the website. Everyone who checks files from other people should update.
+
 ### Security
 
 - **Bytes that belong to nothing signed no longer pass.** A page or a text could be put around the

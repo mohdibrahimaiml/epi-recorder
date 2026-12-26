@@ -1,4 +1,4 @@
-# AGT -> EPI Quickstart (v4.13.1)
+# AGT -> EPI Quickstart (v4.13.2)
 
 If you already have exported Microsoft Agent Governance Toolkit evidence, this is the fastest path to a portable, signed `.epi` Decision Record.
 

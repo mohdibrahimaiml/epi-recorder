@@ -1,6 +1,6 @@
-# EPI CLI Reference (v4.13.1)
+# EPI CLI Reference (v4.13.2)
 
-**Version:** 4.13.1  
+**Version:** 4.13.2  
 **Primary entrypoint:** `epi`  
 **Docs map:** [README.md](./README.md)
 
