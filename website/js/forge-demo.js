@@ -21,6 +21,8 @@
   var epiStatusTitle = document.getElementById('epiStatusTitle');
   var epiStatusMeta = document.getElementById('epiStatusMeta');
   var epiStatusDetail = document.getElementById('epiStatusDetail');
+  var epiTechDetails = document.getElementById('epiTechDetails');
+  var epiTechMeta = document.getElementById('epiTechMeta');
 
   var btnCopyRfp = document.getElementById('btnCopyRfp');
   var rfpTextEl = document.getElementById('rfpClauseText');
@@ -70,7 +72,7 @@
     }
   }
 
-  function setEpiResult(kind, title, meta, detail) {
+  function setEpiResult(kind, title, meta, detail, technical) {
     if (!epiStatusBox) return;
     epiStatusBox.style.borderColor =
       kind === 'tampered' ? '#ef4444' : kind === 'valid' ? '#10b981' : 'var(--border-grid)';
@@ -81,6 +83,8 @@
     }
     if (epiStatusMeta) epiStatusMeta.textContent = meta || '';
     if (epiStatusDetail) epiStatusDetail.textContent = detail || '';
+    if (epiTechMeta) epiTechMeta.textContent = technical || '';
+    if (epiTechDetails) epiTechDetails.hidden = !technical;
   }
 
   async function loadSampleBytes() {
@@ -93,19 +97,21 @@
   }
 
   async function verifyOriginalSample() {
-    setEpiResult('neutral', 'Checking /assets/sample.epi in browser WebCrypto...', '', '');
+    setEpiResult('neutral', 'Checking the sample in your browser...', '', '');
     try {
       var bytes = await loadSampleBytes();
       var blob = new Blob([bytes], { type: 'application/zip' });
       var report = await window.verifyEPI(blob);
       var signerShort = report.signer ? report.signer.slice(0, 16) + '...' : 'none';
+      var good = report.integrity && report.signature;
       setEpiResult(
-        report.integrity && report.signature ? 'valid' : 'neutral',
-        report.integrity && report.signature
-          ? 'SEAL INTACT (Ed25519 + SHA-256 valid · identity not pinned)'
-          : 'CHECK COMPLETE: ' + (report.message || ''),
-        'trust_level=' + report.trust_level + ' | integrity=' + report.integrity + ' | signature=' + report.signature + ' | signer=' + signerShort,
-        report.message || ''
+        good ? 'valid' : 'neutral',
+        good ? 'Seal intact - this file has not been changed' : 'Check complete: ' + (report.message || ''),
+        good
+          ? 'The signature and hashes check out. Confirm the signer\'s key fingerprint with the sender; this page has no pinned key list.'
+          : (report.message || ''),
+        report.message || '',
+        'trust_level=' + report.trust_level + ' | integrity=' + report.integrity + ' | signature=' + report.signature + ' | signer=' + signerShort
       );
       if (btnDownloadTampered) btnDownloadTampered.disabled = true;
     } catch (err) {
@@ -114,7 +120,7 @@
   }
 
   async function forgeSampleEpi() {
-    setEpiResult('neutral', 'Editing steps.jsonl inside sample.epi & rebuilding ZIP...', '', '');
+    setEpiResult('neutral', 'Adding a forged approval and rebuilding the file...', '', '');
     try {
       var bytes = await loadSampleBytes();
       var zipSlice = window.epiExtractZipBytes ? window.epiExtractZipBytes(bytes) : bytes;
@@ -133,10 +139,10 @@
       var mm = (report.mismatches || []).join(', ') || 'manifest mismatch';
       setEpiResult(
         'tampered',
-        'TAMPERED — REJECTED BY WEBCRYPTO IN <10ms',
-        'trust_level=' + report.trust_level + ' | integrity=' + report.integrity + ' | mismatched=' + mm,
-        (report.message || 'Integrity failed') +
-          '. Even though the ZIP archive was cleanly rebuilt with valid CRC-32 checksums, SHA-256 verification against the Ed25519-signed manifest immediately caught the altered steps.jsonl.'
+        'Changed after sealing - rejected by the browser check',
+        'The edit was caught: the file no longer matches what was signed.',
+        'The archive itself was rebuilt cleanly, but its contents no longer match the signed record. That is what the seal is for.',
+        'trust_level=' + report.trust_level + ' | integrity=' + report.integrity + ' | mismatched=' + mm
       );
       if (btnDownloadTampered) btnDownloadTampered.disabled = false;
     } catch (err) {

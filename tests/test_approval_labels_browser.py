@@ -205,14 +205,15 @@ def test_signed_approval_shows_fingerprint_and_claimed_name(site, browser, tmp_p
     epi = _with_approval(tmp_path, "signed.epi")
     text = _render(site, browser, epi)
     # A valid signature with no pinned approver list is not green and not
-    # "nobody signed": it says exactly what this page can prove.
-    assert 'SIGNED — APPROVER NOT TRUSTED HERE (approve approval' in text, text
+    # "nobody signed": it says exactly what this page can prove, in the same
+    # clean summary style as a signed decision (no raw hex key, no alarm).
+    assert "Signed approval (approve) for approval" in text, text
     assert "This browser has no pinned approver list" in text, text
     assert "refund-7" in text, text
-    assert "epi approvers add " in text, text
-    assert "--role approver" in text, text
+    assert 'epi approvers add <file>.epi --name "<approver>" --fingerprint "<what they read to you>"' in text, text
     assert "epi verify --require-human-approval" in text, text
     assert "(claimed name: alice@bank.com)" in text, text
+    assert "APPROVER NOT TRUSTED" not in text, text
     assert "no person has signed" not in text.lower(), text
 
 
@@ -309,7 +310,7 @@ def test_approval_copied_from_another_file_is_invalid(site, browser, tmp_path):
 
     text = _render(site, browser, target)
     assert text.count("approval signature does not verify for this file") == 1, text
-    assert "SIGNED — APPROVER NOT TRUSTED HERE" not in text, text
+    assert "APPROVER NOT TRUSTED" not in text, text
     assert "(claimed name:" not in text, text
     assert "alice@bank.com" not in text, text
 

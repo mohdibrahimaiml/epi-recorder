@@ -314,7 +314,11 @@ def http_problem(res: Any) -> str:
     if code == 403:
         return "This computer's key isn't allowed to do that" + (f" ({msg})" if msg else ".")
     if code == 402:
-        return msg or "Your plan's limit was reached. See your workspace to upgrade."
+        if msg:
+            if "http://" in msg or "https://" in msg:
+                return msg
+            return f"{msg} Upgrade at https://epilabs.org/plans or in your EPI Cloud workspace."
+        return "Your plan's limit was reached. Upgrade at https://epilabs.org/plans or in your EPI Cloud workspace."
     if code == 410:
         return msg or "That customer was closed in the dashboard. Pick another with: epi cloud login"
     if code == 413:
@@ -484,7 +488,7 @@ def _save_flag_login(base: str, org: str, api_key: str, auto_push: bool | None =
     except Exception as exc:
         console.print(f"[red][FAIL][/red] {escape(friendly_error(exc, base))}")
         raise typer.Exit(1) from exc
-    _write_config(base, org, api_key)
+    _write_config(base, org, api_key, extra={"auto_push": True} if auto_push else None)
 
 
 def _write_config(base: str, org: str, api_key: str, extra: dict | None = None) -> None:
@@ -848,6 +852,13 @@ def push(
     """Upload one sealed .epi file to your EPI Cloud workspace (checks it, then sends it)."""
     if reason not in ("dispute", "sample", "audit_request", "other"):
         console.print("[red][FAIL][/red] --reason must be dispute|sample|audit_request|other.")
+        raise typer.Exit(2)
+    from epi_cli.view import _resolve_epi_file
+
+    try:
+        file = _resolve_epi_file(str(file))
+    except FileNotFoundError:
+        console.print(f"[red][FAIL][/red] No such file: {file}")
         raise typer.Exit(2)
     if not file.is_file():
         console.print(f"[red][FAIL][/red] No such file: {file}")
@@ -1256,17 +1267,31 @@ def _print_this_computer(creds: dict[str, str], who: dict | None = None) -> None
     witness = bool(str(cfg.get("witness_url") or "").strip() and cfg.get("witness_secret")) or bool(
         os.getenv("EPI_WITNESS_URL")
     )
+    hosted_witness = who.get("hosted_witness") if "hosted_witness" in who else None
     waiting = _waiting_witness_reports()
     pushes = _waiting_cloud_pushes()
-    try:
-        from epi_core.webhook import (
-            format_witness_capabilities,
-            witness_capabilities,
-        )
+    if hosted_witness is False:
+        witness_label = "Free plan (hosted witness requires a paid plan — https://epilabs.org/plans)"
+        accepts = "— (paid plan required)"
+    else:
+        witness_label = "set up" if witness else "not set up - run epi cloud login"
+        try:
+            from epi_core.webhook import (
+                format_witness_capabilities,
+                split_witness_urls,
+                witness_capabilities,
+            )
 
-        accepts = format_witness_capabilities(witness_capabilities())
-    except Exception:
-        accepts = "?"
+            # Only deliveries to the configured Cloud witness count: an older
+            # local `epi witness serve` delivery must not read as a Cloud capability.
+            configured_urls = split_witness_urls(
+                cfg.get("witness_url") or os.getenv("EPI_WITNESS_URL")
+            )
+            accepts = format_witness_capabilities(
+                witness_capabilities(url=configured_urls or None)
+            )
+        except Exception:
+            accepts = "?"
     rows = [
         ("Workspace", f"{workspace} ({org_id})" if workspace else org_id),
         ("Customer", customer or "none yet - run epi cloud login"),
@@ -1276,7 +1301,7 @@ def _print_this_computer(creds: dict[str, str], who: dict | None = None) -> None
             "Cloud pushes waiting",
             str(pushes) + (" (details: epi cloud outbox)" if pushes else ""),
         ),
-        ("Witness", "set up" if witness else "not set up - run epi cloud login"),
+        ("Witness", witness_label),
         ("Witness reports waiting", str(waiting) + (" (details: epi witness status)" if waiting else "")),
         ("Witness accepts", accepts),
     ]
@@ -1619,7 +1644,7 @@ def storage_show(
             target = res.json().get("target")
             if not target:
                 console.print("[dim]No bucket registered. Set one with:[/dim]")
-                console.print("[cyan]epi cloud storage set --url s3://bucket/prefix[/cyan]")
+                console.print("[cyan]epi cloud storage set s3://bucket/prefix[/cyan]")
             else:
                 console.print("[bold]Customer bucket[/bold]")
                 for field in (

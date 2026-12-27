@@ -331,6 +331,8 @@ def test_everything_is_checked_after_one_click(cloud, page, made) -> None:
         "An outside witness heard the same": "ok",
         "Left for you: is the key really theirs?": "warn",
     }
+    # The sender's own name for the link is not shown to the reader.
+    assert "Acme Bank Q3" not in page.inner_text("body")
     summary = page.inner_text("#trustSummary")
     assert "Tom Becker decided 3 times: 1 approved, 1 approved with changes and 1 refused." in summary
     # A reader who only sees a selection is told so.

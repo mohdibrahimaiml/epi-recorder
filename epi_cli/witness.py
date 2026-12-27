@@ -174,6 +174,27 @@ def flush(
         raise typer.Exit(1)
 
 
+def _short_status_error(entry: dict, cloud_urls: set[str]) -> str:
+    """One short line for the outbox table instead of a wrapped raw URL + HTTP error."""
+    raw = str(entry.get("last_error") or "").strip()
+    if not raw:
+        return ""
+    url, sep, error = raw.partition(": ")
+    if not sep or not url.startswith(("http://", "https://")):
+        return raw[:160]
+    import re
+
+    match = re.search(r"\bHTTP(?: Error)? (\d{3})\b", error)
+    status = int(match.group(1)) if match else None
+    if status == 402:
+        return "HTTP 402: hosted witness needs a paid plan (still queued)"
+    if status == 401:
+        if url in cloud_urls:
+            return "HTTP 401: run epi cloud login (secret rotated)"
+        return "HTTP 401: update EPI_WITNESS_SECRET, then flush"
+    return error[:160] or raw[:160]
+
+
 @app.command(name="status")
 def status() -> None:
     """List pending, delivered and failed witness entries."""
@@ -183,13 +204,21 @@ def status() -> None:
     if not entries:
         console.print("[dim]Witness outbox is empty.[/dim]")
         return
+    cloud_urls: set[str] = set()
+    try:
+        from epi_cli.cloud import saved_customer as _saved_customer
+
+        preset = _saved_customer() or {}
+        cloud_urls = {u.strip() for u in str(preset.get("witness_url") or "").split(",") if u.strip()}
+    except Exception:
+        cloud_urls = set()
     table = Table(title=f"Witness outbox ({outbox_path()})")
     table.add_column("id", no_wrap=True, min_width=8)  # needed for `epi witness drop`
     table.add_column("created (UTC)", no_wrap=True)
     table.add_column("workflow", no_wrap=True, min_width=8)
     table.add_column("case / file", overflow="fold")
-    table.add_column("pending")
-    table.add_column("delivered")
+    table.add_column("pending", no_wrap=True)
+    table.add_column("delivered", no_wrap=True)
     table.add_column("last error", overflow="fold", ratio=1)
     for entry in entries:
         payload = entry.get("payload") or {}
@@ -205,7 +234,7 @@ def status() -> None:
             ),
             str(len(entry.get("pending") or [])),
             str(len(entry.get("delivered") or {})),
-            str(entry.get("last_error") or "")[:160],
+            _short_status_error(entry, cloud_urls),
         )
     console.print(table)
     pending = sum(len(e.get("pending") or []) for e in entries)
@@ -329,7 +358,7 @@ def _expand_cases(paths: list[Path]) -> list[Path]:
     for path in paths:
         if path.is_dir():
             files.extend(sorted(path.rglob("*.epi")))
-        elif path.suffix.lower() == ".epi":
+        elif path.suffix.lower() == ".epi" and path.exists():
             files.append(path)
         elif path.exists():
             files.extend(sorted(path.rglob("*.epi")))
@@ -463,8 +492,21 @@ def report(
         if workflow:
             by_workflow.setdefault(workflow, []).append(entry)
 
-    case_files: list[Path] = _expand_cases(list(cases or []))
+    requested_cases = list(cases or [])
+    case_files: list[Path] = _expand_cases(requested_cases)
     results: list[dict] = []
+    # A path the caller named that does not exist is a failed check, not silence.
+    for missing_path in [p for p in requested_cases if not p.exists()]:
+        results.append(
+            {
+                "path": str(missing_path),
+                "workflow_id": "",
+                "case_id": "",
+                "status": "UNREADABLE",
+                "received_at": None,
+                "detail": "file or directory not found",
+            }
+        )
     for file in case_files:
         try:
             manifest = EPIContainer.read_manifest(file)
@@ -524,6 +566,7 @@ def report(
         )
 
     unwitnessed = [r for r in results if r["status"] != "WITNESSED"]
+    unreadable = [r for r in results if r["status"] == "UNREADABLE"]
 
     expectations: list[dict] = []
     for value in _read_expectations(expect) if expect is not None else []:
@@ -558,13 +601,16 @@ def report(
             },
             "checked_files": results,
             "unwitnessed": len(unwitnessed),
+            "unreadable": len(unreadable),
             "expected": expectations,
             "missing": len(missing),
         }
         console.print_json(_json.dumps(payload))
-        raise typer.Exit(1 if (fail_on_unwitnessed and (unwitnessed or missing)) else 0)
+        raise typer.Exit(
+            1 if (unreadable or (fail_on_unwitnessed and (unwitnessed or missing))) else 0
+        )
 
-    if not case_files:
+    if not case_files and not results:
         table = Table(title=f"Witness cases ({log_path})")
         table.add_column("case", no_wrap=True, min_width=8)
         table.add_column("reports", justify="right")
@@ -605,7 +651,7 @@ def report(
                 escape((row["case_id"] or row["workflow_id"] or "-")[:60]),
                 status,
                 str(row["received_at"] or "-")[:19].replace("T", " "),
-                escape(str(row["detail"] or "")[:160]),
+                escape(str(row["detail"] or "")),
             )
         console.print(table)
         console.print(
@@ -616,13 +662,19 @@ def report(
     if expectations:
         _print_expectations(expectations, expect)
 
+    if unreadable:
+        console.print(
+            f"[red]{len(unreadable)} file(s) could not be read; the report is incomplete.[/red]"
+        )
     if (unwitnessed or missing) and not fail_on_unwitnessed:
         console.print(
             "[dim]A file that is not in the customer's log is not necessarily a forgery "
             "- but it was never reported to the customer. Re-run with "
             "--fail-on-unwitnessed to make that a non-zero exit.[/dim]"
         )
-    raise typer.Exit(1 if (fail_on_unwitnessed and (unwitnessed or missing)) else 0)
+    raise typer.Exit(
+        1 if (unreadable or (fail_on_unwitnessed and (unwitnessed or missing))) else 0
+    )
 
 
 @app.command(name="drop")

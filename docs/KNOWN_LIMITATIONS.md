@@ -240,8 +240,8 @@ regardless of any hosted service.
 Cloud has a **free self-serve workspace**. Entitlements, in customer
 relationships: Free 1; EPI Approvals 3 / 1,000 files a year (kept while
 subscribed); Enterprise as agreed. EPI Approvals is $500/month or $5,000/year
-for one company, by card or by invoice on request (the payment form calls it
-"EPI Cloud Startup"). Enterprise starts at $20,000/year and adds the gateway,
+for one company, by card or by invoice on request (one name everywhere; the
+billing plan code is `startup`). Enterprise starts at $20,000/year and adds the gateway,
 adapters and guardrails. Verification is never limited or charged. (The legacy `free` / `hosted` / `team` / `enterprise`
 hosted-check counters still exist in `verify_portal/tier_gating.py` for the
 retired self-serve path; do not quote them as current pricing.) Plan changes go

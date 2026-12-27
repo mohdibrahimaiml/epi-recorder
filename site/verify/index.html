@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verify a .epi File Offline in Browser | EPI Labs</title>
@@ -49,7 +50,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -149,7 +150,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -277,7 +278,7 @@
 
           <div class="z-checks-cell">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.875rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">
-              <span>6-STAGE CRYPTOGRAPHIC AUDIT</span>
+              <span>WHAT THIS PAGE CHECKS</span>
               <span id="enginePill" style="color:var(--acc-envelope)">WebCrypto Ready</span>
             </div>
             <div class="checks">
@@ -312,25 +313,25 @@
             <div class="z-tri-card__step" style="margin-top:0">Claim-Ready Strict Mode</div>
             <h3 class="z-h3-card" style="margin-top:0.5rem">Pin &amp; Verify on the CLI</h3>
             <p class="z-body" style="margin-top:0.75rem">
-              Run <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi keys trust sender.pub --name vendor</code> and <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi verify file.epi --policy strict</code> for air-gapped, exit-code-enforced verification.
+              Run <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi keys trust sender.pub --name vendor --fingerprint "&lt;what they read to you&gt;"</code> and <code style="font-family:var(--font-mono);color:var(--text-secondary)">epi verify file.epi --policy strict</code> for air-gapped, exit-code-enforced verification.
             </p>
           </div>
           <div class="z-tri-card">
-            <div class="z-tri-card__step" style="margin-top:0">Outer Polyglot Protection</div>
+            <div class="z-tri-card__step" style="margin-top:0">The visible page is covered too</div>
             <h3 class="z-h3-card" style="margin-top:0.5rem">Display Layer Covered</h3>
             <p class="z-body" style="margin-top:0.75rem">
-              Envelope v2 covers both the inner ZIP members and the outer embedded HTML viewer (<code style="font-family:var(--font-mono);color:var(--text-secondary)">reserved_tail[0:32]</code>). Flipping a byte in either layer fails closed.
+              A sealed file can carry the page you are reading as well as the data inside it. The seal covers both: change one byte in either the visible page or the archive, and the check fails.
             </p>
           </div>
         </div>
 
-        <div class="z-tri-card" style="margin-top:1.5rem">
-          <div class="z-tri-card__step" style="margin-top:0">Release + pre-action demo</div>
-          <h3 class="z-h3-card" style="margin-top:0.5rem">Check the release and the approval order</h3>
-          <p class="z-body" style="margin-top:0.75rem">
+        <details class="z-tri-card" style="margin-top:1.5rem;padding:1.25rem 1.5rem">
+          <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-muted)">Technical details: release and approval order (CLI)</summary>
+          <div style="margin-top:0.9rem">
+<p class="z-body" style="margin-top:0.75rem">
             The browser check above covers the seal. The demo ships the release, the witness log and the demo keys next to the record; check them with the CLI:
           </p>
-          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid var(--acc-envelope);font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">epi keys trust demo-sealer.pub --name demo-sealer --fingerprint "a274 01d7 e820 e663"
+          <pre tabindex="0" style="margin-top:0.85rem;padding:0.85rem 1rem;background:#080b0d;border-left:3px solid var(--acc-envelope);font-family:var(--font-mono);font-size:0.72rem;line-height:1.7;color:#c9d1d9;overflow-x:auto;white-space:pre-wrap">epi keys trust demo-sealer.pub --name "demo-sealer" --fingerprint "a274 01d7 e820 e663"
 epi approvers add demo-key.pub --name "DEMO KEY" --fingerprint "93f9 04a3 a067 764e"
 epi approvers add demo-approver.pub --name "DEMO APPROVER" --fingerprint "4800 253d 3b4b bedf"
 epi verify decision-example.epi --release claims-policy-1.4.epi \
@@ -345,7 +346,17 @@ epi verify decision-example.epi --release claims-policy-1.4.epi \
             <a href="/assets/demo/demo-approver.pub" download style="color:var(--acc-envelope)">demo-approver.pub</a> &middot;
             <a href="/assets/demo/demo-keys.txt" download style="color:var(--acc-envelope)">demo-keys.txt</a>
           </p>
-        </div>
+          </div>
+        </details>
+        <details class="z-tri-card" style="margin-top:1rem;padding:1.25rem 1.5rem">
+          <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-muted)">Technical details: what the browser check reads</summary>
+          <p class="z-body" style="margin-top:0.9rem;font-size:0.85rem">
+            The page reads <code style="font-family:var(--font-mono)">steps.jsonl</code>, the members listed in <code style="font-family:var(--font-mono)">manifest.json</code> and the embedded display layer. In envelope v2 the viewer&rsquo;s first 32 reserved bytes (<code style="font-family:var(--font-mono)">reserved_tail[0:32]</code>) are covered by the seal. A failed check also shows raw fields such as <code style="font-family:var(--font-mono)">trust_level=NONE | integrity=false</code> under Technical details.
+          </p>
+          <p class="z-body" style="margin-top:0.75rem;font-size:0.85rem">
+            Not every check is mirrored in the browser: SCITT transparency receipts, RFC 3161 notarization, archive CRC-32 checks and policy evaluation belong to <code style="font-family:var(--font-mono)">epi verify</code> offline.
+          </p>
+        </details>
       </section>
       <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
     </div>
@@ -369,7 +380,7 @@ epi verify decision-example.epi --release claims-policy-1.4.epi \
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -455,7 +466,7 @@ epi verify decision-example.epi --release claims-policy-1.4.epi \
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

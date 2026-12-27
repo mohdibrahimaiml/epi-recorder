@@ -394,10 +394,18 @@ def describe_witness_failure(
     if status == 402:
         # EPI Cloud: the hosted witness is part of every paid plan. The
         # report stays queued here, so upgrading and flushing delivers it.
+        from urllib.parse import urlsplit
+
+        cloud = (os.environ.get("EPI_CLOUD_URL") or "").rstrip("/")
+        # cloud.epilabs.org serves the app/API, not /plans (which lives on epilabs.org).
+        if not cloud or urlsplit(cloud).hostname in ("cloud.epilabs.org", "epilabs.org"):
+            plans = "https://epilabs.org/plans"
+        else:
+            plans = f"{cloud}/plans"
         return {
             "status": 402,
             "reason": "the EPI Cloud workspace is on Free, and the hosted witness comes with the paid plans; the report is kept on this computer",
-            "fix": "subscribe at https://cloud.epilabs.org, then run: epi witness flush",
+            "fix": f"see plans at {plans} (or upgrade in your workspace), then run: epi witness flush",
             "retry_helps": True,
         }
     if status == 410:
@@ -471,7 +479,9 @@ def describe_witness_failure(
     }
 
 
-def _witness_type_supported(entries: list[dict[str, Any]], match) -> str:
+def _witness_type_supported(
+    entries: list[dict[str, Any]], match, urls: set[str] | None = None
+) -> str:
     """'✓' delivered, '✗' rejected with HTTP 400, '?' not tried yet."""
     delivered = False
     rejected = False
@@ -479,9 +489,17 @@ def _witness_type_supported(entries: list[dict[str, Any]], match) -> str:
         payload = entry.get("payload") or {}
         if not match(str(payload.get("type") or "")):
             continue
-        if entry.get("delivered"):
-            delivered = True
-        for info in (entry.get("gone") or {}).values():
+        delivered_map = entry.get("delivered") or {}
+        gone_map = entry.get("gone") or {}
+        if urls is None:
+            if delivered_map:
+                delivered = True
+            gone_infos = list(gone_map.values())
+        else:
+            if any(u in delivered_map for u in urls):
+                delivered = True
+            gone_infos = [info for u, info in gone_map.items() if u in urls]
+        for info in gone_infos:
             if witness_http_status((info or {}).get("error")) == 400:
                 rejected = True
     if delivered and not rejected:
@@ -491,16 +509,27 @@ def _witness_type_supported(entries: list[dict[str, Any]], match) -> str:
     return "?"
 
 
-def witness_capabilities(entries: list[dict[str, Any]] | None = None) -> dict[str, str]:
-    """What this outbox says the receiver accepted (seals/heartbeats/releases/approvals)."""
+def witness_capabilities(
+    entries: list[dict[str, Any]] | None = None, *, url: str | list[str] | None = None
+) -> dict[str, str]:
+    """What this outbox says the receiver accepted (seals/heartbeats/releases/approvals).
+
+    Pass ``url`` (or a list of URLs) to count only deliveries to those
+    receivers; otherwise every entry in the outbox counts.
+    """
     items = read_outbox() if entries is None else entries
+    urls: set[str] | None = None
+    if url is not None:
+        raw = [url] if isinstance(url, str) else list(url)
+        urls = {str(u).strip() for u in raw if str(u).strip()}
     return {
-        "seals": _witness_type_supported(items, lambda t: t == "epi.sealed"),
-        "heartbeats": _witness_type_supported(items, lambda t: t == "epi.heartbeat"),
-        "releases": _witness_type_supported(items, lambda t: t == "epi.release"),
+        "seals": _witness_type_supported(items, lambda t: t == "epi.sealed", urls),
+        "heartbeats": _witness_type_supported(items, lambda t: t == "epi.heartbeat", urls),
+        "releases": _witness_type_supported(items, lambda t: t == "epi.release", urls),
         "approvals": _witness_type_supported(
             items,
             lambda t: t == "epi.release_approval" or t.startswith("epi.approval"),
+            urls,
         ),
     }
 

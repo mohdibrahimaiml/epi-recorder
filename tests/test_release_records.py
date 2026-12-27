@@ -20,7 +20,12 @@ from tests.helpers.approval_writer import Device, Server, answer_version, sign_v
 
 runner = CliRunner()
 
-POLICY = {"policy_version": "1.0", "policy_format_version": "2.0", "policy_id": "credit"}
+POLICY = {
+    "policy_version": "1.0",
+    "policy_format_version": "2.0",
+    "policy_id": "credit",
+    "system_name": "credit policy",
+}
 
 
 def _env(monkeypatch, tmp_path: Path) -> Path:
@@ -754,3 +759,18 @@ def test_release_history_lists_versions(monkeypatch, tmp_path: Path) -> None:
     assert versions == {"1.0", "2.0"}
     approved = [row for row in payload["releases"] if row["status"] == "approved"]
     assert len(approved) == 1
+
+
+def test_require_release_on_a_local_signer_says_what_is_missing(monkeypatch, tmp_path: Path):
+    _env(monkeypatch, tmp_path)
+    _default_key()
+    from epi_recorder import record
+
+    path = tmp_path / "plain.epi"
+    with record(str(path), goal="no release declared") as epi:
+        epi.log_step("llm.request", {"model": "claude-x", "provider": "anthropic"})
+    result = runner.invoke(cli_app, ["verify", str(path), "--require-release"])
+    assert result.exit_code == 1, result.output
+    flat = " ".join(result.output.split())
+    assert "Next step: seal a signed release record" in flat
+    assert "pin your own key" not in flat

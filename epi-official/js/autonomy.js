@@ -102,16 +102,22 @@
   function whole(x) { return Math.round(x).toLocaleString('en-US'); }
 
   function read() {
-    var v = {};
+    var v = {}, warn = [];
     for (var key in FIELDS) {
       var field = $(FIELDS[key]);
       var x = Math.floor(parseFloat(field.value));
       if (!isFinite(x)) x = 0;
       v[key] = Math.min(parseFloat(field.max), Math.max(parseFloat(field.min), x));
     }
-    v.k = Math.min(v.k, v.n);
-    v.c = Math.min(v.c, v.t);
-    return v;
+    if (v.k > v.n) {
+      warn.push('You changed or refused ' + whole(v.k) + ' decisions, but only ' + whole(v.n) + ' were checked. The calculation uses ' + whole(v.n) + '.');
+      v.k = v.n;
+    }
+    if (v.c > v.t) {
+      warn.push('You caught ' + whole(v.c) + ' planted mistakes, but only ' + whole(v.t) + ' were planted. The calculation uses ' + whole(v.t) + '.');
+      v.c = v.t;
+    }
+    return { v: v, warn: warn };
   }
 
   function address(v) {
@@ -120,7 +126,9 @@
   }
 
   function show() {
-    var v = read();
+    var parsed = read(), v = parsed.v;
+    var warnEl = $('a-warn');
+    if (warnEl) { warnEl.textContent = parsed.warn.join(' '); warnEl.hidden = !parsed.warn.length; }
     var share = wrongAtMost(v.k, v.n, v.c, v.t);
     var blind = highest(v.k, v.n, 0.05); // if people saw every mistake
     var step = nextStep(v.k, v.n, v.c, v.t);
@@ -165,6 +173,6 @@
       setTimeout(function () { button.textContent = label; }, 1800);
     }
     if (!navigator.clipboard) { done(false); return; }
-    navigator.clipboard.writeText(address(read())).then(function () { done(true); }, function () { done(false); });
+    navigator.clipboard.writeText(address(read().v)).then(function () { done(true); }, function () { done(false); });
   });
 })(typeof window === 'undefined' ? globalThis : window);

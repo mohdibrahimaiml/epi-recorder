@@ -109,8 +109,17 @@
     var origin = new URL(url, window.location.href).origin;
     // The token goes to our own addresses only, wherever a file may be kept.
     var ours = !EXAMPLE && (origin === window.location.origin || (API && origin === new URL(API).origin));
-    return fetch(url, { credentials: 'same-origin', headers: ours ? { 'X-EPI-Share-Token': TOKEN } : {} }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+    function once() {
+      return fetch(url, { credentials: 'same-origin', headers: ours ? { 'X-EPI-Share-Token': TOKEN } : {} });
+    }
+    // A dropped connection can surface as status 0. One quiet retry covers a blip.
+    return once().then(function (res) {
+      if (res.status === 0) return once();
+      return res;
+    }).catch(function () {
+      return once();
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.status ? 'HTTP ' + res.status : 'network error');
       return res.arrayBuffer();
     });
   }
@@ -347,19 +356,24 @@
   }
 
   function peopleRow(done) {
-    var all = decisionsIn(done), people = new Set(), n = {}, wrong = 0;
+    var all = decisionsIn(done), people = new Set(), n = {}, wrong = 0, flips = {};
     all.forEach(function (one) {
       n[outcome(one.d)] = (n[outcome(one.d)] || 0) + 1;
+      if (outcome(one.d) === 'changed' && reversed(one.d)) {
+        var flip = shown(one.d.values.decision) + ' \u2192 ' + shown(one.d.changes.decision);
+        flips[flip] = (flips[flip] || 0) + 1;
+      }
       if (one.wrong) wrong += 1;
       if (witnessed(one.d)) one.d.answers.forEach(function (a) { people.add(a.who); });
     });
     var who = Array.from(people), byPeople = (n.approved || 0) + (n.changed || 0) + (n.refused || 0);
-    var kinds = [[n.approved, 'approved'], [n.changed, 'approved with changes'], [n.refused, 'refused']]
+    var names = Object.keys(flips), flipped = names.reduce(function (sum, k) { return sum + flips[k]; }, 0);
+    var kinds = [[n.approved, 'approved'], [(n.changed || 0) - flipped, 'approved with changes'], [flipped, names.length === 1 ? 'changed ' + names[0] : 'changed the AI\u2019s decision'], [n.refused, 'refused']]
       .filter(function (k) { return k[0]; }).map(function (k) { return k[0] + ' ' + k[1]; });
     var more = [];
     if (n.alone) more.push(plural(n.alone, 'was', 'were') + ' done by the AI alone, inside limits that people had signed.');
     if (n.unanswered) more.push(plural(n.unanswered, 'was', 'were') + ' never answered.');
-    if (n.test) more.push(plural(n.test, 'is a planted test', 'are planted tests') + ', to see whether people really look.');
+    if (n.test) more.push(plural(n.test, 'is a planted test', 'are planted tests') + ', to see whether people really look; ' + (n.test === 1 ? 'it is not a real decision' : 'they are not real decisions') + '.');
     if (!all.length) return row('info', 'People decided', p(!done.length ? 'Reading the files…' : done.length === 1 ? 'This file holds no decision by a person. It shows what the software did.' : 'These files hold no decision by a person. They show what the software did.'));
     var line = !byPeople ? '' : who.length === 1
       ? who[0] + ' decided ' + (byPeople === 1 ? 'once' : byPeople + ' times') + ': ' + joined(kinds) + '.'
@@ -387,6 +401,9 @@
     var thing = !plain ? 'decision' : !decisions ? 'record' : 'item';
     var same = states.filter(function (s) { return s === 'same'; }).length;
     var other = states.filter(function (s) { return s === 'different'; }).length, missing = states.length - same - other;
+    var planted = decisionsIn(done).filter(function (one) { return one.d.test; }).length;
+    var real = planted ? 'real ' : '';
+    var plantedNote = !planted ? '' : p(planted + (planted === 1 ? ' planted test is' : ' planted tests are') + ' not ' + (planted === 1 ? 'a real decision' : 'real decisions') + ' and ' + (planted === 1 ? 'is' : 'are') + ' not reported to the witness, so ' + (planted === 1 ? 'it is' : 'they are') + ' not in this count.');
     // How many it heard of in all, so that nobody has to be content with a selection.
     var inAll = (doc.inboxes || []).reduce(function (sum, b) { return b[decisions ? 'decisions' : 'records'] == null ? NaN : sum + b[decisions ? 'decisions' : 'records']; }, 0);
     var here = decisions || plain, about = decisions ? 'decision' : 'record';
@@ -394,7 +411,7 @@
     if (other) return row('bad', 'The witness heard something else', p('What EPI Labs heard does not fit ' + plural(other, thing, thing + 's') + '. It is written at the record below.') + (total ? p(total) : ''));
     if (missing) return row('warn', 'The witness did not hear of everything', p(states.length === 1 ? 'EPI Labs never heard of this ' + thing + '. Ask why it was not reported.'
       : 'EPI Labs heard of ' + (same || 'none') + ' of ' + states.length + ' ' + thing + 's when they happened. Ask why ' + (missing === 1 ? 'one was' : missing + ' were') + ' not reported.') + (total ? p(total) : ''));
-    return row('ok', 'An outside witness heard the same', p('EPI Labs heard of ' + (same === 1 ? 'this ' + thing + ' when it' : 'all ' + same + ' ' + thing + 's when they') + ' happened, and wrote down the time by its own clock.') + (total ? p(total) : ''));
+    return row('ok', 'An outside witness heard the same', p('EPI Labs heard of ' + (same === 1 ? 'this ' + real + thing + ' when it' : 'all ' + same + ' ' + real + thing + 's when they') + ' happened, and wrote down the time by its own clock.') + (plantedNote) + (total ? p(total) : ''));
   }
 
   function keyRow(done) {
@@ -455,7 +472,15 @@
   }
 
   var SAYS = { approved: 'Approved', changed: 'Approved with changes', refused: 'Refused', alone: 'Done by the AI alone', unanswered: 'Nobody answered', permission: 'Permission for the AI', test: 'Planted test' };
-  function chip(d) { return '<span class="rx-chip">' + esc(SAYS[outcome(d)] + (d.test ? ': ' + d.test : '')) + '</span>'; }
+  /** The person changed the AI's own decision (for example deny -> approve), not just a value. */
+  function reversed(d) {
+    var was = d.values && d.values.decision, now = d.changes && d.changes.decision;
+    return was != null && now != null && String(was) !== String(now);
+  }
+  function outcomeLabel(d) {
+    return outcome(d) === 'changed' && reversed(d) ? 'Changed: ' + shown(d.values.decision) + ' \u2192 ' + shown(d.changes.decision) : SAYS[outcome(d)];
+  }
+  function chip(d) { return '<span class="rx-chip">' + esc(outcomeLabel(d) + (d.test ? ': ' + d.test : '')) + '</span>'; }
 
   function valuesHtml(d) {
     var names = Object.keys(d.values).concat(d.hidden.filter(function (h) { return !(h in d.values); }));
@@ -469,10 +494,16 @@
 
   var DID = { approve: 'approved', change: 'approved with changes', deny: 'said no' };
 
-  function answerHtml(a) {
+  function answerSentence(a, d) {
+    return a.decision === 'change' && d && reversed(d)
+      ? 'changed the decision from ' + shown(d.values.decision) + ' to ' + shown(d.changes.decision)
+      : (DID[a.decision] || 'answered');
+  }
+
+  function answerHtml(a, d) {
     var facts = [a.took ? 'took ' + a.took : '', a.documents ? 'opened ' + a.opened + ' of ' + plural(a.documents, 'document', 'documents') : '',
       a.problem ? '' : a.device ? 'signed with their own device' : 'signed with a key file'].filter(Boolean);
-    return '<div class="rx-answer"><p><strong>' + esc(a.who) + '</strong>' + (a.role ? ', ' + esc(a.role) + ',' : '') + ' ' + esc(DID[a.decision] || 'answered') + '.</p>' +
+    return '<div class="rx-answer"><p><strong>' + esc(a.who) + '</strong>' + (a.role ? ', ' + esc(a.role) + ',' : '') + ' ' + esc(answerSentence(a, d)) + '.</p>' +
       (a.reason ? '<blockquote>' + esc(a.reason) + '</blockquote>' : '') +
       (facts.length ? '<p class="rx-small">' + esc(sentence(facts.join(', '))) + '.</p>' : '') + '</div>';
   }
@@ -507,9 +538,9 @@
       (d.alone ? '<p>Nobody looked at this one. ' + esc(d.alone) + ' had signed on ' + esc(day(d.allowed.from)) + ' that the AI may do this alone, inside written limits.</p>' : '') +
       (d.test ? '<p class="rx-small">The right answer was known beforehand. Nothing ran.</p>' : '') +
       (d.needed > 1 ? '<p class="rx-small">' + esc(d.needed + ' people had to approve this one.') + '</p>' : '') +
-      d.answers.map(answerHtml).join('');
+      d.answers.map(function (a) { return answerHtml(a, d); }).join('');
     var steps = [{ what: kind === 'permission' ? 'It was asked for' : 'The AI asked', theirs: d.asked, heard: h.at.asked }].concat(d.answers.map(function (a, i) {
-      return { what: a.who + ' ' + (DID[a.decision] || 'answered'), theirs: a.when, heard: (h.at.said || [])[i] };
+      return { what: a.who + ' ' + answerSentence(a, d), theirs: a.when, heard: (h.at.said || [])[i] };
     }));
     if (d.done) steps.push({ what: 'It ran', theirs: d.done.when, heard: h.at.ran });
     else if (kind !== 'permission' && kind !== 'test') steps.push({ what: 'It did not run', theirs: null, none: '\u2013', heard: h.at.ran, silent: 'heard of no run' });
@@ -581,7 +612,7 @@
   function render() {
     var n = files.length;
     $('vendorTitle').textContent = n ? doc.vendor + ' shares ' + plural(n, 'record', 'records') + ' with you' : doc.vendor;
-    $('linkLabel').textContent = 'EPI Cloud · ' + doc.link_label;
+    $('linkLabel').textContent = 'EPI Cloud';
     $('lede').textContent = doc.expires_at ? 'This link works until ' + day(doc.expires_at) + '.' : '';
     document.title = $('vendorTitle').textContent + ' | EPI Cloud';
     $('recordsTitle').textContent = n === 1 ? 'The record' : 'The records';
@@ -722,7 +753,7 @@
     var people = packed.some(function (x) { return x.found.decisions.length; }), plain = packed.some(function (x) { return !x.found.decisions.length; });
     function say() { Array.prototype.push.apply(out, arguments); }
     say(doc.vendor + ': the records of this link', '='.repeat((doc.vendor + ': the records of this link').length),
-      'For: ' + doc.link_label, 'Downloaded: ' + dayAndTime(new Date().toISOString()), '',
+      'Company: ' + doc.vendor, 'Downloaded: ' + dayAndTime(new Date().toISOString()), '',
       'Before packing, each file was compared with the record of the link (SHA-256).',
       'Do not take our word for it. Check everything again, offline, from this folder.', '',
       '1. Install the free checker (it needs Python 3.11 or newer)', '', '   pip install epi-recorder', '',
@@ -812,7 +843,8 @@
       }
       var zip = new JSZip();
       packed.forEach(function (x) { zip.file(folder + '/' + x.name, x.buf); });
-      zip.file('trust.json', JSON.stringify(doc, null, 2) + '\n');
+      var shownDoc = Object.assign({}, doc); delete shownDoc.link_label; // the sender's own name for the link stays private
+      zip.file('trust.json', JSON.stringify(shownDoc, null, 2) + '\n');
       zip.file('witness.json', JSON.stringify(heardLines, null, 2) + '\n');
       zip.file('README.txt', buildPackReadme(folder, packed));
       zip.file('MANIFEST.json', JSON.stringify(packed.map(function (x) { return { name: folder + '/' + x.name, sha256: x.found.sha }; }), null, 2) + '\n');

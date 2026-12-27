@@ -3317,7 +3317,7 @@ def doctor(
 
 # Entry point for CLI
 _ENTERPRISE = "the licensed epi-enterprise package, with an Enterprise licence"
-_APPROVALS = "EPI Approvals, part of the licensed epi-enterprise package (every paid plan, 14 days free)"
+_APPROVALS = "EPI Approvals (included in every paid plan, 14 days free)"
 PAID_COMMANDS: dict[str, str] = {
     # A command that moved into the paid package explains itself instead of
     # disappearing behind Click's bare "No such command". When the
@@ -3328,7 +3328,7 @@ PAID_COMMANDS: dict[str, str] = {
     "connect": _ENTERPRISE,
     "integrate": _ENTERPRISE,
     "debug": _ENTERPRISE,
-    "analyze": _ENTERPRISE,
+    # `analyze` stays a free command (registered below); it is not listed here.
     "export-summary": _ENTERPRISE,
     "audit": _ENTERPRISE,
     "annex": _ENTERPRISE,
@@ -3406,10 +3406,11 @@ def _paid_command_reason(plan: str) -> str:
     except Exception:
         failures, loaded = {}, []
     if "enterprise" in failures:
+        needs = "EPI Approvals" if plan == _APPROVALS else "epi-enterprise"
         return (
-            "needs epi-enterprise, which is installed but failed to load "
+            f"needs {needs}, which is installed but failed to load "
             f"({failures['enterprise']}). Reinstall it, or run with "
-            "EPI_PLUGIN_DEBUG=1 for details. Write to mohdibrahim@epilabs.org if it persists."
+            "EPI_PLUGIN_DEBUG=1 for details. Write to support@epilabs.org if it persists."
         )
     if "enterprise" in loaded:
         try:
@@ -3419,6 +3420,11 @@ def _paid_command_reason(plan: str) -> str:
         except Exception:
             problem = None
         why = f" Licence: {problem.rstrip('.')}." if problem else ""
+        if plan == _APPROVALS:
+            return (
+                "is part of EPI Approvals, which is installed but not active on this "
+                f"computer.{why} Run `epi enterprise` to see the licence status."
+            )
         return (
             "is part of epi-enterprise, which is installed but not active on this "
             f"computer.{why} Run `epi enterprise` to see the licence status."
@@ -3622,7 +3628,7 @@ _VISIBLE_COMMANDS = {
     "status",
     "doctor",
 }
-_VISIBLE_GROUPS = {"demo", "keys"}
+_VISIBLE_GROUPS = {"demo", "keys", "cloud", "approvers", "witness"}
 
 
 def _apply_default_visibility() -> None:

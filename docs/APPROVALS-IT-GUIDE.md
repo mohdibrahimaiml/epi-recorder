@@ -285,4 +285,4 @@ and the server is away for a few seconds. To go back, restore the backup into a 
 - Two kinds of rights, person and admin. No finer roles.
 - Tested with 20,000 decisions on one server (slowest page 1.4 seconds). Tell us if you need more.
 
-Questions: mohdibrahim@epilabs.org
+Questions: support@epilabs.org

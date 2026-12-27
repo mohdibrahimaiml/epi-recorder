@@ -464,9 +464,22 @@ def spent(seconds: Any) -> str:
 def describe(answer: dict[str, Any], *, before: dict[str, Any] | None = None) -> list[str]:
     """Plain lines about one approval: who, how, how long, what they opened."""
     who = str(answer.get("approver") or "Someone")
-    did = {"approve": "approved", "change": "approved with changes", "deny": "said no"}.get(
-        str(answer.get("decision") or ""), "answered"
-    )
+    decision = str(answer.get("decision") or "")
+    changes = answer.get("changes") if isinstance(answer.get("changes"), dict) else {}
+    was = before.get("decision") if isinstance(before, dict) else None
+    # Overturning the AI's own decision (deny -> approve) is not "approved with
+    # changes": say plainly what changed.
+    if (
+        decision == "change"
+        and "decision" in changes
+        and was is not None
+        and str(was) != str(changes.get("decision"))
+    ):
+        did = f"changed the decision from {was} to {changes.get('decision')}"
+    else:
+        did = {"approve": "approved", "change": "approved with changes", "deny": "said no"}.get(
+            decision, "answered"
+        )
     lines = [f"{who} {did}, signed on their own device (Face ID, fingerprint or PIN)"]
     facts = answer.get("review") or {}
     if facts:

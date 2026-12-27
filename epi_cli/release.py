@@ -170,7 +170,14 @@ def create(
         elif seal_ok:
             _plain("  Witness:   seal delivered; release detail queued (epi witness flush)")
         else:
-            _plain("  Witness:   queued (epi witness flush)")
+            seal_err = next(iter((seal.get("failed") or {}).values()), None)
+            if witness_http_status(seal_err) == 402:
+                _plain(
+                    "  Witness:   queued — hosted witnessing requires a paid EPI Cloud plan "
+                    "(https://epilabs.org/plans); after upgrading, run: epi witness flush"
+                )
+            else:
+                _plain("  Witness:   queued (epi witness flush)")
 
 
 @app.command(name="history")

@@ -425,6 +425,20 @@ class TestPass2ConstraintViolation:
             for f in all_flags
         )
 
+    def test_escalated_status_or_reason_is_not_a_constraint_violation(self):
+        escalated = "\n".join([
+            _make_step(0, "session.start", {"workflow_name": "payment"}),
+            _make_step(1, "tool.response", {"tool": "get_balance", "balance": 500.0}),
+            _make_step(2, "tool.call", {
+                "tool": "approve_transaction", "amount": 2000.0,
+                "status": "escalated", "reason": "hold for manual review",
+            }),
+            _make_step(3, "session.end", {"success": True}),
+        ])
+        result = FaultAnalyzer().analyze(escalated)
+        flags = ([result.primary_fault] if result.primary_fault else []) + result.secondary_flags
+        assert not any(f.fault_type == "CONSTRAINT_VIOLATION" for f in flags)
+
     def test_policy_violation_type_with_policy(self):
         policy = _make_policy_with_constraint()
         analyzer = FaultAnalyzer(policy=policy)

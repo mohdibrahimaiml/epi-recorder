@@ -66,7 +66,7 @@ ANSWERS: list[tuple[str, list[tuple[str, str]]]] = [
         ("Is it a cloud service?",
          "No. You run it yourself: one program or one container, on your own server or in your own cloud account."),
         ("Who makes it?",
-         f"EPI Labs, a company run by its founder, Mohd Ibrahim Afridi. Contact: mohdibrahim@epilabs.org. "
+         f"EPI Labs, a company run by its founder, Mohd Ibrahim Afridi. Contact: security@epilabs.org. "
          f"[About us]({SITE}/about)."),
     ]),
     ("Data", [

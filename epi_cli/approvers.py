@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import typer
@@ -384,34 +385,70 @@ def remove(
 
 @app.command("keygen")
 def keygen(
-    name: str = typer.Option(..., "--name", help="Approver identity, e.g. alice@bank.com"),
+    name: str | None = typer.Argument(
+        None, help="Approver identity, e.g. alice@bank.com (same as --name)."
+    ),
+    name_option: str | None = typer.Option(
+        None, "--name", help="Approver identity, e.g. alice@bank.com (kept for older scripts)."
+    ),
     overwrite: bool = typer.Option(False, "--overwrite", help="Replace an existing key."),
+    password_stdin: bool = typer.Option(
+        False,
+        "--password-stdin",
+        help="Read the key password from standard input (for pipes and CI).",
+    ),
 ):
-    """Generate an approver's key in the approver keys dir (never the agent's)."""
+    """Generate an approver's key in the approver keys dir (never the agent's).
+
+    Encrypts the private key at rest. Give the password with --password-stdin
+    (pipes, CI), set EPI_KEY_PASSWORD, or type it at the prompt. The password
+    is never written into your environment.
+    """
+    identity = (name or name_option or "").strip()
+    if not identity:
+        console.print(
+            "[red][FAIL][/red] Say whose key this is: "
+            "epi approvers keygen <name> (or --name <name>)."
+        )
+        raise typer.Exit(2)
     keys_dir = _approver_keys_dir()
     _refuse_if_not_separate(keys_dir)
 
-    password = os.environ.get("EPI_KEY_PASSWORD")
-    if not password:
-        password = typer.prompt(
-            "Password for the approver key (encrypted at rest)",
-            hide_input=True,
-            confirmation_prompt=True,
-        )
+    password: str | None
+    if password_stdin:
+        password = sys.stdin.readline().rstrip("\r\n") if sys.stdin is not None else ""
         if not password:
-            console.print("[red][FAIL] An approver key must be encrypted at rest.[/red]")
+            console.print("[red][FAIL] --password-stdin got no password on standard input.[/red]")
             raise typer.Exit(1)
-        os.environ["EPI_KEY_PASSWORD"] = password
+    else:
+        password = os.environ.get("EPI_KEY_PASSWORD") or None
+        if not password:
+            if not sys.stdin or not sys.stdin.isatty():
+                console.print(
+                    "[red][FAIL] No password given.[/red] "
+                    "Use --password-stdin, set EPI_KEY_PASSWORD, or run in a terminal."
+                )
+                raise typer.Exit(1)
+            password = typer.prompt(
+                "Password for the approver key (encrypted at rest)",
+                hide_input=True,
+                confirmation_prompt=True,
+            )
+            if not password:
+                console.print("[red][FAIL] An approver key must be encrypted at rest.[/red]")
+                raise typer.Exit(1)
 
     try:
         manager = KeyManager(keys_dir=keys_dir)
-        private_path, public_path = manager.generate_keypair(name, overwrite=overwrite)
+        private_path, public_path = manager.generate_keypair(
+            identity, overwrite=overwrite, password=password
+        )
     except Exception as exc:
         console.print(f"[red][FAIL] Could not generate approver key:[/red] {escape(str(exc))}")
         raise typer.Exit(1)
 
-    public_hex = manager.load_public_key(name).hex()
-    console.print(f"\n[bold green][OK] Generated approver key:[/bold green] {escape(name)}")
+    public_hex = manager.load_public_key(identity).hex()
+    console.print(f"\n[bold green][OK] Generated approver key:[/bold green] {escape(identity)}")
     console.print(
         f"  [cyan]Private:[/cyan] {escape(str(private_path))}  [dim](encrypted at rest)[/dim]"
     )

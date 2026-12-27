@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EPI Labs | Human oversight for AI agents that you can prove</title>
@@ -29,7 +30,7 @@
           "@id": "https://epilabs.org/#organization",
           "name": "EPI Labs",
           "url": "https://epilabs.org",
-          "email": "mohdibrahim@epilabs.org",
+          "email": "support@epilabs.org",
           "logo": "https://epilabs.org/assets/epi-logo.png",
           "founder": { "@type": "Person", "name": "Mohd Ibrahim Afridi", "url": "https://epilabs.org/about" },
           "sameAs": ["https://github.com/mohdibrahimaiml/epi-recorder", "https://pypi.org/project/epi-recorder/"]
@@ -81,7 +82,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -181,7 +182,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -248,7 +249,7 @@
               <a href="https://cloud.epilabs.org/approvals" class="z-btn-primary">Start the free trial</a>
               <a href="/approvals" class="z-btn-ghost">See how it works</a>
             </div>
-            <p class="ap-note">14 days in full, on your own server. No card and no call. After that <strong>$500 a month for your whole company</strong>: not per person, not per decision.</p>
+            <p class="ap-note">14 days in full, then 7 more days to arrange a licence (21 in all), on your own server. No card and no call. After that <strong>$500 a month for your whole company</strong>: not per person, not per decision.</p>
           </div>
           <div class="z-blur-in z-blur-in--d2">
             <div class="ap-phones">
@@ -285,7 +286,7 @@
               <div class="ap-product__text">
                 <div class="ap-card__who ap-product__name">EPI Cloud</div>
                 <h3 class="z-h3-card">Whoever checks you opens one link</h3>
-                <p class="z-body">Their own browser checks every signature. An outside witness shows them when each decision happened, and whether one is missing. It is included, and you can leave it off.</p>
+                <p class="z-body">Their own browser checks every signature. An outside witness shows them when each decision happened, and whether one is missing. It is included in EPI Approvals, and works with the signed files you already keep.</p>
                 <span class="ap-product__more">See EPI Cloud &rarr;</span>
               </div>
             </a>
@@ -298,7 +299,7 @@
             <li class="ap-chain__cloud"><strong>EPI Cloud, if you want</strong>a link to it, and a witness outside</li>
             <li><strong>Whoever checks you</strong>opens it, without an account</li>
           </ol>
-          <p class="ap-note">Real screens, made-up companies. A file alone is enough for many: they check it for free, also offline.</p>
+          <p class="ap-note">Real screens, made-up companies. A link opens in the browser, and the outside witness shows nothing was left out.</p>
         </section>
 
         <section class="ap-part" aria-labelledby="which-heading">
@@ -336,7 +337,7 @@
           <div class="ap-grid">
             <div class="ap-card"><div class="ap-card__who">Step 1</div><h3 class="z-h3-card">People decide</h3><p class="z-body">Your AI asks first. The right person sees the question, the reasons and the documents on their own phone, corrects a value if needed, and signs with their face, a finger or a PIN.</p></div>
             <div class="ap-card"><div class="ap-card__who">Step 2</div><h3 class="z-h3-card">You get a number</h3><p class="z-body">&ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; With two or more people who decide, the first one comes after about 50 decisions.</p></div>
-            <div class="ap-card"><div class="ap-card__who">Step 3</div><h3 class="z-h3-card">People sign the limits</h3><p class="z-body">Refunds up to 200 euros, 60 a day, for 90 days. Whoever signs sees the number, and what it costs if a whole day goes wrong.</p></div>
+            <div class="ap-card"><div class="ap-card__who">Step 3</div><h3 class="z-h3-card">People sign the limits</h3><p class="z-body">Refunds up to $200, 60 a day, for 90 days. Whoever signs sees the number, and what it costs if a whole day goes wrong.</p></div>
             <div class="ap-card"><div class="ap-card__who">Step 4</div><h3 class="z-h3-card">It stays watched</h3><p class="z-body">1 in 20 still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone. And everybody who decides can stop it with one press.</p></div>
           </div>
           <p class="ap-more"><a href="/approvals">Every step, with screens and code &rarr;</a></p>
@@ -510,7 +511,7 @@ epi demo</pre>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -596,7 +597,7 @@ epi demo</pre>
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

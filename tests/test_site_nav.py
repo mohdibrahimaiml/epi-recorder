@@ -89,7 +89,7 @@ def test_our_email_address_stays_readable_for_search_engines_and_ai_assistants()
         text = page.read_text(encoding="utf-8")
         before, _, rest = text.partition("<!--email_off-->")
         marked, end, after = rest.partition("<!--/email_off-->")
-        assert end and "mailto:mohdibrahim@epilabs.org" in marked, page
+        assert end and "mailto:support@epilabs.org" in marked, page
         # Cloudflare leaves <head> alone, where the data for search engines is.
         for outside in (before.partition("</head>")[2], after):
             assert "@epilabs.org" not in outside, page

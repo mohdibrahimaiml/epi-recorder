@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI agents for refunds and payouts: signed limits | EPI Labs</title>
@@ -49,7 +50,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -149,7 +150,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -203,7 +204,8 @@
             <h1 class="z-h1" style="margin-top:1rem">Let your AI move money. <span style="color:var(--acc-envelope)">Inside limits somebody signed.</span></h1>
             <p class="z-body" style="margin-top:1.25rem;max-width:36rem">Your AI can prepare a refund, a payout or the answer to a dispute. It cannot be responsible for it. So your people approve on their phone first, and that gives you one number: how often the AI is wrong. When it is good enough, the person responsible signs how much the AI may do alone.</p>
             <div class="ap-actions">
-            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals/buy">Subscribe</a>
+            <a class="z-btn-ghost" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
             <a class="z-btn-ghost" href="/plans#contact">Book a 30-minute demo</a>
           </div>
             <p class="ap-note">$500 a month for the whole company, any number of people and payments. On your own server. EPI never holds or moves your money.</p>
@@ -227,7 +229,7 @@
             <table class="z-table">
               <thead><tr><th scope="col">Decision</th><th scope="col">What a person sees first</th><th scope="col">What the AI may do alone, later</th><th scope="col">What stays with a person</th></tr></thead>
               <tbody>
-                <tr><td>Refunds</td><td data-label="What a person sees first">The payment, the reason, earlier refunds</td><td data-label="What the AI may do alone, later">Up to 200 euros each, 60 a day</td><td data-label="What stays with a person">Everything above</td></tr>
+                <tr><td>Refunds</td><td data-label="What a person sees first">The payment, the reason, earlier refunds</td><td data-label="What the AI may do alone, later">Up to $200 each, 60 a day</td><td data-label="What stays with a person">Everything above</td></tr>
                 <tr><td>Payouts to sellers</td><td data-label="What a person sees first">The balance, the payee, the account</td><td data-label="What the AI may do alone, later">Up to 1,000 each, only to payees on your list</td><td data-label="What stays with a person">A new payee or a new bank account. For large ones, two people sign</td></tr>
                 <tr><td>Disputes</td><td data-label="What a person sees first">The claim and the evidence</td><td data-label="What the AI may do alone, later">Paying back up to 50</td><td data-label="What stays with a person">Refusing a customer</td></tr>
                 <tr><td>Alerts in transaction monitoring</td><td data-label="What a person sees first">The alert, the history, the rule that fired</td><td data-label="What the AI may do alone, later">Closing one harmless type, if your compliance officer signs that</td><td data-label="What stays with a person">A report to the authorities. Blocking an account</td></tr>
@@ -297,7 +299,8 @@
             <details><summary>Do we need a long purchase?</summary><p class="z-body">No. The trial starts without us and works in full for 14 days. Then it is $500 a month by card, or $5,000 a year. If your bank needs a contract of its own, that is <a href="/plans">Enterprise</a>.</p></details>
           </div>
           <div class="ap-actions">
-            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
+            <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals/buy">Subscribe</a>
+            <a class="z-btn-ghost" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
             <a class="z-btn-ghost" href="/pilot">The three-week plan</a>
           </div>
         </section>
@@ -325,7 +328,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -411,7 +414,7 @@
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

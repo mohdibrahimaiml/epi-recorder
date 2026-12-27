@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Human-in-the-loop approvals for AI agents: EPI Approvals | EPI Labs</title>
@@ -64,7 +65,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -164,7 +165,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub" aria-current="page">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -221,14 +222,14 @@
               <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
               <a class="z-btn-ghost" href="/verify/?demo=approval">Check a signed decision</a>
             </div>
-            <p class="ap-note">14 days in full, no card and no call. After that <strong>$500 a month for your whole company</strong>. It runs on your own server, and the people who approve need no app.</p>
+            <p class="ap-note">14 days in full, then 7 more days to arrange a licence (21 in all); no card and no call. After that <strong>$500 a month for your whole company</strong>. It runs on your own server, and the people who approve need no app. Starting the trial needs your engineer and a terminal (Python 3.11+ or Docker) for one install line; approvers only open a link in their browser.</p>
           </div>
           <div class="z-blur-in z-blur-in--d2">
             <div class="ap-phones">
               <img src="/assets/approvals/trust-number.webp?v=2" width="780" height="1688" alt="The Trust page on a phone. Refund a lost parcel: at most 1 in 29 of these is wrong. That is 95% sure. People changed or refused 1 of 240, and saw 18 of 20 planted mistakes. Time people spent: 2 hours 57 minutes. Below: Let it act alone, inside limits.">
               <img src="/assets/approvals/trust-sign.webp?v=2" width="780" height="1688" alt="The risk manager&rsquo;s phone: Let refund-agent do Refund a lost parcel alone, inside these limits? No person will see most of these before they happen. The numbers, and what a whole day of mistakes would cost: 12,000. Buttons: Say no, Approve.">
             </div>
-            <p class="ap-note">Real screens, made-up company. Tom decided 240 refunds and corrected one. Tom also caught 18 of 20 planted mistakes. On the right, the risk manager signs the limits.</p>
+            <p class="ap-note">Real screens, made-up company. Priya Nair decided 240 refunds and corrected one. The team also caught 18 of 20 planted mistakes. On the right, Jonas Weber signs the limits.</p>
           </div>
         </div>
 
@@ -248,7 +249,7 @@
           <div class="z-tri-grid">
             <div class="z-tri-card"><h3 class="z-h3-card">1. People decide</h3><p class="z-body" style="margin-top:0.6rem">The right person sees the question, the AI&rsquo;s reasons and the documents. They can correct a value. They sign with Face ID, a fingerprint or a PIN.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">2. You get a number</h3><p class="z-body" style="margin-top:0.6rem">Now and then a planted mistake comes along: one the AI really made, or an old decision with one value changed. Who sees it? That and every correction give you: &ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; With two or more people who decide, the first number comes after about 50 decisions. <a href="/ai-autonomy-calculator">How it is worked out</a></p></div>
-            <div class="z-tri-card"><h3 class="z-h3-card">3. People sign the limits</h3><p class="z-body" style="margin-top:0.6rem">Refunds up to 200 euros, 60 a day, for 90 days. They see the numbers, and what it costs if a whole day goes wrong.</p></div>
+            <div class="z-tri-card"><h3 class="z-h3-card">3. People sign the limits</h3><p class="z-body" style="margin-top:0.6rem">Refunds up to $200, 60 a day, for 90 days. They see the numbers, and what it costs if a whole day goes wrong.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">4. Everything else still asks</h3><p class="z-body" style="margin-top:0.6rem">A higher amount, another currency, one too many today: it goes to a person, as before.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">5. It stays watched</h3><p class="z-body" style="margin-top:0.6rem">1 in 20 still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and people decide again. And everybody who decides can stop it by hand, with one press.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">6. A new version starts again</h3><p class="z-body" style="margin-top:0.6rem">Each AI, each kind of action and each version has its own number. Change the prompt or the model, and people decide again until the new one has proved itself.</p></div>
@@ -325,7 +326,7 @@
               <h3 class="z-h3-card">Let your AI ask first</h3>
               <pre tabindex="0">def facts(order_id, amount):  # from your own system
     paid = shop.order(order_id).paid
-    return {"because": [f"The customer paid {paid} EUR"]}
+    return {"because": [f"The customer paid {paid} USD"]}
 
 @needs_approval("Refund a customer",
                 when=lambda amount, **_: amount &gt; 100,
@@ -402,7 +403,7 @@ def refund(order_id, amount):
                 <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
                 <a class="z-btn-ghost" href="/plans#contact">Book a 30-minute demo</a>
               </div>
-              <p class="ap-note">The trial works in full for 14 days, on your own server. No card, and nobody to ask.</p>
+              <p class="ap-note">The trial works in full for 14 days, then for 7 more days (21 in all) to arrange a licence. On your own server. No card, and nobody to ask.</p>
             </div>
             <div class="ap-card">
               <h3 class="z-h3-card">What you pay for, and what stays free</h3>
@@ -435,7 +436,7 @@ def refund(order_id, amount):
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -521,7 +522,7 @@ def refund(order_id, amount):
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>
