@@ -293,9 +293,9 @@ def test_story_approval_states_never_lie():
     """A valid signature with no pinned list is not "nobody signed".
 
     The browser verifier has no approver registry, so it must say the signer
-    is not trusted HERE — and print the command that would fix that — instead
-    of claiming no person signed. A bad signature is red, and the sealing key
-    is never a human approval.
+    is not confirmed here - in plain summary words, without a raw hex key or a
+    long command - instead of claiming no person signed. A bad signature is
+    red, and the sealing key is never a human approval.
     """
     base = (
         "{total:3,goal:'Refund',lines:[],verdict:'',rationale:'',review:null,"
@@ -310,13 +310,17 @@ def test_story_approval_states_never_lie():
         "key": untrusted_key,
         "fingerprint": "d746 bc7d 1111 2222 3333 4444 5555 6666 7777 8888 9999 aaaa bbbb cccc dddd",
     }))
-    assert "SIGNED — APPROVER NOT TRUSTED HERE" in html, html
-    # The signature verifies; the name is only ever a claim.
-    assert "A signature verifies for the key with fingerprint" in html, html
+    # Clean summary, same style as a signed decision: no alarming heading, no
+    # raw 64-char public key and no multi-flag command string.
+    assert "Signed approval (approve) for approval &quot;refund-7&quot;:" in html, html
+    assert "the signature verifies for key fingerprint d746 bc7d 1111 2222" in html, html
     assert "(claimed name: refund-manager)" in html, html
-    assert "--name &#39;refund-manager&#39;" in html, html
-    assert "epi approvers add " + untrusted_key in html, html
-    assert "--role approver" in html, html
+    assert "epi approvers add &lt;file&gt;.epi --name &quot;&lt;approver&gt;&quot;" in html, html
+    assert "--fingerprint &quot;&lt;what they read to you&gt;&quot;" in html, html
+    assert "epi verify --require-human-approval" in html, html
+    assert "SIGNED — APPROVER NOT TRUSTED HERE" not in html, html
+    assert "APPROVER NOT TRUSTED" not in html, html
+    assert untrusted_key not in html, html
     assert "no person has signed" not in html.lower(), html
     assert ">approved<" not in html.lower(), html
 

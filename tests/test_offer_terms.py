@@ -17,7 +17,7 @@ TERMS = [
     "within 2 working days of payment",
     "The first payment comes back in full if you ask within 14 days",
     "There is no setup fee and no notice period",
-    "On the invoice, EPI Approvals is called",
+    "EPI Approvals is the product name on every plan",
     "The person who built it, by email, within one business day",
 ]
 
@@ -30,6 +30,8 @@ def test_the_plans_page_states_the_terms():
     text = _text(PLANS)
     for term in TERMS:
         assert term in text, term
+    # One public name for the product: the old invoice alias is gone.
+    assert "EPI Cloud Startup" not in text
 
 
 def test_refund_terms_and_price_page_say_the_same():

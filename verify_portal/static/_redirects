@@ -27,6 +27,14 @@
 /epi-viewer/ /verify/ 301
 /epi-viewer/index.html /verify/ 301
 #
+# The legacy hosted case viewer (/cases/) is retired: with no case link it
+# showed an empty page and its buttons did nothing. Old links go to the real
+# example of a shared link instead.
+/cases /t/acme-demo/ 301
+/cases/ /t/acme-demo/ 301
+/cases/index.html /t/acme-demo/ 301
+/cases/* /t/acme-demo/ 301
+#
 # Canonical verify tool lives at /verify/ (verify/index.html). The bare
 # /verify path would otherwise serve the legacy verify.html redirect stub,
 # which non-JS clients (crawlers, link checkers, social unfurlers) render as

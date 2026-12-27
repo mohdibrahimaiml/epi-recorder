@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Service Status | EPI Labs</title>
@@ -25,6 +26,14 @@
     .infra-note { border: 1px solid var(--border-grid); background: var(--stage); padding: 1.25rem 1.5rem; margin-top: 2rem; font-size: 0.85rem; line-height: 1.65; color: var(--text-body); }
     .infra-note strong { color: var(--foreground); }
     .infra-note a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .status-history-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.55rem; flex-wrap: wrap; }
+    .status-history-name { min-width: 9rem; font-size: 0.82rem; color: var(--text-secondary); }
+    .status-bars { display: flex; gap: 3px; }
+    .status-bar { width: 0.55rem; height: 1.1rem; border-radius: 2px; background: rgba(255,255,255,0.12); }
+    .status-bar.up { background: #34d399; }
+    .status-bar.down { background: #f87171; }
+    .status-incident { border-left: 2px solid var(--border-ghost); padding: 0.35rem 0 0.35rem 0.85rem; margin-top: 0.75rem; font-size: 0.85rem; color: var(--text-body); }
+    html[data-theme="light"] .status-bar { background: rgba(0,0,0,0.12); }
   </style>
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://epilabs.org/status">
@@ -64,7 +73,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -164,7 +173,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -220,18 +229,41 @@
         <div style="max-width:46rem">
 
           <div class="status-card">
+            <div class="status-row" id="row-api">
+              <span class="status-indicator checking" id="dot-api"></span>
+              <div>
+                <div class="status-name">EPI Cloud (API)</div>
+                <div class="status-detail" id="detail-api">Checking...</div>
+              </div>
+              <div class="status-time" id="time-api"></div>
+            </div>
             <div class="status-row" id="row-auth">
               <span class="status-indicator checking" id="dot-auth"></span>
               <div>
-                <div class="status-name">EPI Cloud</div>
+                <div class="status-name">Sign-in</div>
                 <div class="status-detail" id="detail-auth">Checking...</div>
               </div>
               <div class="status-time" id="time-auth"></div>
             </div>
+            <div class="status-row" id="row-witness">
+              <span class="status-indicator checking" id="dot-witness"></span>
+              <div>
+                <div class="status-name">Outside witness</div>
+                <div class="status-detail" id="detail-witness">Checking...</div>
+              </div>
+              <div class="status-time" id="time-witness"></div>
+            </div>
           </div>
 
+          <h2 class="z-h3-card" style="margin-top:2.5rem">Recent checks <span style="color:var(--text-muted);font-weight:400">(last 30, from this browser)</span></h2>
+          <p class="z-body" style="margin-top:0.6rem;font-size:0.85rem">This page has no monitoring server of its own. Every check runs in your browser, and the last 30 results for each service are kept on this device only. Bars run oldest to newest: green is up, red is down, grey is no check yet.</p>
+          <div id="uptime-history" style="margin-top:0.75rem" aria-live="polite"></div>
+
+          <h2 class="z-h3-card" style="margin-top:2.5rem">Incident log</h2>
+          <div id="incident-log" style="margin-top:0.5rem"><p class="z-body">Loading the incident log...</p></div>
+
           <p class="z-body" style="margin-top:1.5rem">
-            Legacy Render paths (default <code style="font-family:var(--font-mono);font-size:0.9em">epi share</code> upload, MCP hosting, opt-in telemetry endpoints) have no status probe on this page. Offline <code style="font-family:var(--font-mono);font-size:0.9em">epi verify</code> has no server dependency.
+            Legacy Render endpoints (the old <code style="font-family:var(--font-mono);font-size:0.9em">epi share</code> portal, hosted MCP at <code style="font-family:var(--font-mono);font-size:0.9em">epi-mcp.onrender.com</code>, and opt-in telemetry endpoints) are legacy-only or retired; this page does not monitor them, and nothing in EPI Cloud depends on them. Offline <code style="font-family:var(--font-mono);font-size:0.9em">epi verify</code> has no server dependency.
           </p>
 
           <div class="infra-note">
@@ -242,7 +274,7 @@
             (<code style="font-family:var(--font-mono);font-size:0.9em">epi verify</code>) has no server dependency and works regardless of
             hosted service status.<br><br>
             The checks above run from your browser when you load this page. To report an
-            incident, email <a href="mailto:mohdibrahim@epilabs.org" style="color:var(--acc)">mohdibrahim@epilabs.org</a>.
+            incident, email <a href="mailto:support@epilabs.org" style="color:var(--acc)">support@epilabs.org</a>.
           </div>
 
         </div>
@@ -270,7 +302,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -356,7 +388,7 @@
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

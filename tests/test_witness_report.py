@@ -265,3 +265,22 @@ def test_verify_still_says_never_reported_when_nothing_matches(tmp_path):
 
     result = _check_witness_log(other, EPIContainer.read_manifest(other), log)
     assert result["status"] == "NOT IN WITNESS LOG"
+
+
+def test_missing_or_unreadable_case_exits_nonzero(tmp_path):
+    """An explicitly named case that cannot be read makes the report fail."""
+    known = _seal(tmp_path, "known.epi")
+    log = _log(tmp_path, [_report(known)])
+    missing = tmp_path / "missing.epi"
+    broken = tmp_path / "broken.epi"
+    broken.write_bytes(b"not an epi at all")
+    for target in (missing, broken):
+        result = runner.invoke(app, ["report", "--log", str(log), "--cases", str(target)])
+        assert result.exit_code == 1, result.output
+        assert "UNREADABLE" in result.output
+        machine = runner.invoke(
+            app, ["report", "--log", str(log), "--cases", str(target), "--json"]
+        )
+        assert machine.exit_code == 1, machine.output
+        payload = json.loads(machine.output)
+        assert payload["unreadable"] == 1

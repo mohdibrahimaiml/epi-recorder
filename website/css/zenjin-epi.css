@@ -1580,23 +1580,18 @@ html[data-theme="light"] .z-decision-tab[aria-selected="true"] {
 }
 
 /* ── Blur-Fade & Scroll-Reveal Animation Classes ─────────────────── */
-.z-blur-in {
-  opacity: 0;
-  filter: blur(12px);
-  transform: translateY(10px);
-  animation: zBlurFadeIn 1.35s var(--ease-power3) forwards;
-}
-.z-blur-in--d1 { animation-delay: 0.05s; }
-.z-blur-in--d2 { animation-delay: 0.22s; }
-.z-blur-in--d3 { animation-delay: 0.42s; }
-.z-blur-in--d4 { animation-delay: 0.6s; }
-
-@keyframes zBlurFadeIn {
-  to {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateY(0);
-  }
+/* Entry class. Content is always visible: the old rule started at opacity 0
+   and blur(12px) waiting on an animation, which left the hero blurred where
+   the animation did not run and flashed it blurred on every load. */
+.z-blur-in,
+.z-blur-in--d1,
+.z-blur-in--d2,
+.z-blur-in--d3,
+.z-blur-in--d4 {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  animation: none;
 }
 
 .z-reveal {
@@ -2878,6 +2873,11 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
 /* EPI Cloud has the colour of the witness. */
 .ap--cloud { --acc-envelope: var(--acc-witness); }
 .ap-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.ap-fold > summary { cursor: pointer; margin-top: 1.25rem; font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.04em; color: var(--text-muted); }
+.ap-fold[open] > summary { margin-bottom: 0.25rem; }
+.ap-actions--tight { gap: 0.6rem; }
+.ap-actions--tight .z-btn-primary, .ap-actions--tight .z-btn-ghost { padding-left: 1rem; padding-right: 1rem; font-size: 0.8125rem; white-space: nowrap; }
+@media (min-width: 64rem) { .ap-actions--tight { flex-wrap: nowrap; } }
 .ap-note { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); margin-top: 0.75rem; }
 .ap-note strong, .ap-lead strong, .ap-list strong, .ap-card strong { color: var(--foreground); font-weight: 500; }
 .ap-note a, .ap-card a:not([class]) { text-decoration: underline; text-underline-offset: 3px; }
@@ -3035,6 +3035,17 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
   .ap-stack .z-table tr:last-child { border-bottom: 0; }
   .ap-stack .z-table td { border: 0; padding: 0.3rem 1rem; }
   .ap-stack td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--text-muted); margin-top: 0.35rem; }
+}
+@media (max-width: 47.99rem) {
+  /* Pages with many wide rows (/plans) scroll the table sideways instead of
+     stacking every cell, so the page stays short. */
+  .ap-scroll table { display: table; min-width: 46rem; }
+  .ap-scroll thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .ap-scroll tbody { display: table-row-group; }
+  .ap-scroll tr { display: table-row; }
+  .ap-scroll .z-table tr { padding: 0; }
+  .ap-scroll td { display: table-cell; width: auto; padding: 0.9rem 1rem; border-bottom: 1px solid var(--border-grid); }
+  .ap-scroll td[data-label]::before { content: none; }
 }
 @media (min-width: 40rem) { .ap-hero, .ap-part { padding: 4.5rem 2.5rem; } }
 @media (min-width: 64rem) {

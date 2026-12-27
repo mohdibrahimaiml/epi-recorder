@@ -42,8 +42,6 @@ def test_auth_save_load_clear_whoami_logout(tmp_path, monkeypatch):
     assert a._state_dir() == home
     assert "http" in a._base_portal_url() or a._base_portal_url()
     assert "T" in a._utc_now_iso() or "-" in a._utc_now_iso()
-    port = a._find_free_port()
-    assert port > 0
 
     r = runner.invoke(a.app, ["whoami"])
     assert r.exit_code == 0
@@ -57,11 +55,6 @@ def test_auth_save_load_clear_whoami_logout(tmp_path, monkeypatch):
     a._auth_path().write_text("{", encoding="utf-8")
     assert a.load_auth() is None
     a.clear_auth()
-
-def test_auth_open_login_url(monkeypatch):
-    from epi_cli import auth_cmd as a
-    monkeypatch.setattr(a.webbrowser, "open", lambda url: True)
-    a._open_login_url(1234, "state")
 
 def test_review_helpers(tmp_path):
     from epi_cli import review as r

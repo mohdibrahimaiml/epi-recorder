@@ -1,7 +1,7 @@
 ﻿Topic,Question,Answer
 The product,What does it do?,"It asks a person before an AI acts, collects their signature, and shows how often the AI is wrong. The people responsible can then sign what the AI may do alone, inside limits."
 The product,Is it a cloud service?,"No. You run it yourself: one program or one container, on your own server or in your own cloud account."
-The product,Who makes it?,"EPI Labs, a company run by its founder, Mohd Ibrahim Afridi. Contact: mohdibrahim@epilabs.org. About us (https://epilabs.org/about)."
+The product,Who makes it?,"EPI Labs, a company run by its founder, Mohd Ibrahim Afridi. Contact: security@epilabs.org. About us (https://epilabs.org/about)."
 Data,Where is our data?,In one folder on your server. We have no access to it and no copy of it.
 Data,What does EPI Labs receive?,"Nothing from the program, unless you switch on EPI Cloud. Then we receive the files you add, and for each decision the name of the action, who decided, the decision, the times and fingerprints. For the trial we store your name, your email address and your company, when you asked for the install line and when the package was downloaded. Paddle.com handles payments. Privacy policy (https://epilabs.org/privacy)."
 Data,Which personal data does it store?,"The names of your people and, if you enter them, their work email, role, qualification and day of training. Who answered what and when, which documents they opened and how long the page was open. And whatever your AI writes into its questions, so send as little as you can."

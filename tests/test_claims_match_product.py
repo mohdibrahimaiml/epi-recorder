@@ -21,16 +21,20 @@ def test_plans_page_claims_match_the_code() -> None:
     text = _read(SITE / "plans.html")
     assert "Kept while subscribed" in text
     assert "7 years while subscribed" not in text
-    # One name for one product: the package name is only in the install line of the account.
-    assert "epi-enterprise" not in text
+    # One name for one product: the package name may appear only inside the
+    # collapsed technical mapping block for IT, never in buyer-facing copy.
+    import re
+
+    without_tech = re.sub(r'<details class="tech-mapping".*?</details>', "", text, flags=re.S)
+    assert "epi-enterprise" not in without_tech
     # The gateway and the adapters need an Enterprise licence (scripts/issue_license.py, FEATURES).
     assert "The team gateway, the framework adapters and the guardrails runtime come with Enterprise." in text
     assert "within 2 working days of payment" in text
     # The DPA is not claimed as signed; the policy says what is true today.
     assert "data processing agreement (we sign ours or review yours)" in text
     assert "signed DPA" not in text
-    # On Paddle's form and invoice the plan has its earlier name. Purchasing has to know that.
-    assert "EPI Cloud Startup" in text
+    # One name for one product everywhere: the old invoice alias is gone.
+    assert "EPI Cloud Startup" not in text
     # Upgrades extend existing files.
     assert "Upgrading extends the files you already have" in text
 
@@ -39,8 +43,12 @@ def test_refund_page_describes_the_real_plan_change_path() -> None:
     text = _read(SITE / "refund.html")
     assert "<strong>Moving to Enterprise.</strong> Write to us." in text
     assert "An upgrade takes effect straight away" not in text
-    # Nobody can buy these any more. Whoever has one keeps the refund that was promised.
-    assert "a plan that we no longer sell (Growth, Hosted or Team), the 14-day refund above applies" in text
+    # Nobody can buy these any more. Whoever has one keeps the refund that was promised,
+    # and the retired plan names are gone from the page.
+    assert "a plan that we no longer sell, the 14-day refund above applies" in text
+    for old_name in ("Growth", "Hosted", "Team"):
+        assert f"(Growth, Hosted or Team)" not in text
+    assert "Growth, Hosted" not in text
 
 
 def test_contact_form_posts_before_it_falls_back_to_email() -> None:

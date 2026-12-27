@@ -23,6 +23,34 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 // A signature made for other content says nothing good about this content.
 function signatureFits(f){return f.signature_valid===true&&f.integrity_ok!==false}
 
+// The reader can confirm a signer's fingerprint in this browser, just like on
+// a shared link: call the sender on a number you already know, compare the
+// fingerprint, and remember the key on this device only.
+var lastReport=null;
+var CONFIRM_KEY='epi-verify-confirmed-keys';
+function confirmedSigners(){try{var all=JSON.parse(localStorage.getItem(CONFIRM_KEY)||'{}');return all&&typeof all==='object'?all:{}}catch(e){return{}}}
+function isSignerConfirmed(fp){var key=String(fp||'').toLowerCase();return !!(key&&confirmedSigners()[key])}
+function rememberSigner(fp,yes){var key=String(fp||'').toLowerCase();if(!key)return;var all=confirmedSigners();if(yes)all[key]={at:new Date().toISOString()};else delete all[key];try{localStorage.setItem(CONFIRM_KEY,JSON.stringify(all))}catch(e){}}
+function applySignerConfirmation(report){
+  if(!report||!report.facts||!report.identity)return report;
+  var f=report.facts,i=report.identity;
+  i.confirmed_by_reader=false;
+  if(f.integrity_ok===true&&f.signature_valid===true&&i.fingerprint&&isSignerConfirmed(i.fingerprint)){
+    i.status='KNOWN';i.confirmed_by_reader=true;
+    i.detail='You confirmed this key fingerprint in this browser.';
+    report.trust_level='HIGH';
+    report.trust_message='Seal valid - you confirmed the signer key fingerprint in this browser';
+  }else if(f.integrity_ok===true&&f.signature_valid===true){
+    i.status='UNKNOWN';
+    i.detail=i.registry_listed
+      ?'Listed in EPI Labs public registry (informational; not a pin) - confirm the key yourself before trusting it'
+      :'Valid signature from unverified identity - confirm the key fingerprint with the sender';
+    report.trust_level='LOW';
+    report.trust_message='Seal valid - identity not confirmed yet. Anyone can re-sign a rebuilt chain. Call the sender and confirm their fingerprint.';
+  }
+  return report;
+}
+
 function reportDOM(report){
   var f=report.facts,i=report.identity,m=report.metadata;
   var idStatus=(i&&i.status)||'UNKNOWN';
@@ -72,14 +100,26 @@ function reportDOM(report){
 function fingerprintHTML(report){
   var i=report&&report.identity;
   if(!i||!i.fingerprint)return '';
-  return '<div style="margin:0.15rem 0 0.6rem;font-size:0.84rem">'
+  var f=report.facts||{};
+  var h='<div style="margin:0.15rem 0 0.6rem;font-size:0.84rem">'
     +'<strong>Signer key fingerprint: '+esc(i.fingerprint)+'</strong><br>'
     +'<span style="opacity:.8">Compare this with the fingerprint your sender reads to you. '
-    +'A different fingerprint means a different signer.</span></div>';
+    +'A different fingerprint means a different signer.</span>';
+  if(f.integrity_ok===true&&f.signature_valid===true){
+    if(i.status==='KNOWN'&&i.confirmed_by_reader){
+      h+='<div style="margin-top:0.35rem"><strong style="color:var(--verified)">You confirmed this key in this browser.</strong> '
+        +'<span style="opacity:.8">A later file with the same key is recognised on this device.</span> '
+        +'<button type="button" data-do="unconfirm-signer" data-key="'+esc(i.fingerprint)+'" style="background:none;border:0;padding:0;color:var(--ink-dim);text-decoration:underline;cursor:pointer;font:inherit">Undo</button></div>';
+    }else{
+      h+='<div style="margin-top:0.4rem"><button type="button" data-do="confirm-signer" data-key="'+esc(i.fingerprint)+'" style="font:inherit;font-size:0.8rem;padding:0.3rem 0.65rem;border:1px solid var(--border-ghost);background:transparent;color:inherit;border-radius:4px;cursor:pointer">It is the same</button> '
+        +'<span style="opacity:.8">Click only if it matches what the sender read to you.</span></div>';
+    }
+  }
+  return h+'</div>';
 }
 
 function updateChecks(report){
-  function set(id,pass,text){var el=document.getElementById(id);if(!el)return;if(pass)el.classList.add('pass');el.innerHTML='<span class="check-dot"></span> '+text} // static-html: callers pass static markup + internal enum/count only (audited); file text never reaches set()
+  function set(id,pass,text){var el=document.getElementById(id);if(!el)return;el.classList.toggle('pass',!!pass);el.innerHTML='<span class="check-dot"></span> '+text} // static-html: callers pass static markup + internal enum/count only (audited); file text never reaches set()
   var f=report.facts;
   set('chk1',f.structure_ok,'01 · Structure '+(f.structure_ok?'Valid — valid EPI archive':'<span style="color:var(--tamper)">Invalid</span>'));
   set('chk2',f.integrity_ok,'02 · Integrity '+(f.integrity_ok?'PASS — all file hashes match':'<span style="color:var(--tamper)">FAIL — '+Object.keys(f.mismatches||{}).length+' mismatch(es)</span>'));
@@ -88,10 +128,15 @@ function updateChecks(report){
     set('chk3',signatureFits(f),'03 · Signature '+(signatureFits(f)?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — '+(f.signature_valid===true?'made for different content':'tampered')+'</span>'));
   }else{set('chk3',false,'03 · Signature — none present (unsigned)')}
   set('chk4',f.chain_ok!==false,'04 · Chain '+(f.chain_ok!==false?'INTACT':'<span style="color:var(--tamper)">BROKEN</span>'));
-  // Identity is not org-pinned in the browser — never claim KNOWN/HIGH here
-  var idLabel = report.identity && report.identity.status ? report.identity.status : 'UNKNOWN';
-  set('chk5', false, '05 · Identity — '+idLabel+' (not pinned in browser · use epi keys trust / CLI)');
-  set('chk6', false, '06 · Full audit — notarization, SCITT, policy: run <code style="font-size:0.75em">epi verify</code> offline');
+  // Identity is confirmed only when the reader compared the fingerprint, never
+  // from the public registry or the file itself.
+  var idStatus=report.identity&&report.identity.status?report.identity.status:'UNKNOWN';
+  if(idStatus==='KNOWN'&&report.identity.confirmed_by_reader){
+    set('chk5',true,'05 \u00b7 Identity \u2014 signer key confirmed by you ('+esc(report.identity.fingerprint||'')+')');
+  }else{
+    set('chk5',false,'05 \u00b7 Identity \u2014 not confirmed yet: ask the sender for their fingerprint');
+  }
+  set('chk6',false,'06 \u00b7 Full audit \u2014 notarization and policy: run <code style="font-size:0.75em">epi verify</code> offline');
 }
 
 async function sha256(buf){var h=await crypto.subtle.digest('SHA-256',buf);return Array.from(new Uint8Array(h)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')}
@@ -825,16 +870,18 @@ async function processFile(f){
         var nameParts=manifest.signature.split(':',2);
         if(nameParts.length>=2)report.identity.name=esc(nameParts[1]);
         if(sigResult.valid===true){
+          report.identity.registry_listed=false;
           if(registry&&registry.trusted_keys&&registry.trusted_keys[manifest.public_key]){
             // Same rule as WP-SEC-4: a public list is informational only. The
             // visitor never pinned this key, so it must not read as pinned.
             report.identity.status='UNKNOWN';
             report.identity.name=esc(registry.trusted_keys[manifest.public_key]);
-            report.identity.detail='Listed in EPI Labs public registry (informational; not a pin) — pin the key yourself before trusting it';
+            report.identity.detail='Listed in EPI Labs public registry (informational; not a pin) - confirm the key yourself before trusting it';
             report.identity.registry_verified=false;
+            report.identity.registry_listed=true;
           }else{
             report.identity.status='UNKNOWN';
-            report.identity.detail='Valid signature from unverified identity — verify signer independently';
+            report.identity.detail='Valid signature from unverified identity - confirm the key fingerprint with the sender';
           }
         }else{
           report.identity.status='UNKNOWN';
@@ -843,14 +890,15 @@ async function processFile(f){
       }catch(e){report.facts.signature_valid=null;report.identity.detail='WebCrypto not available: '+e.message}
     }else if(!manifest.signature){report.facts.signature_valid=null;report.identity.detail='Artifact is unsigned'}
 
-    // Trust level: green HIGH only when identity pinned. Valid unpinned seal is
-    // LOW (amber) — never a pass-level label (skim must not imply claim safety).
-    if(report.facts.integrity_ok&&report.facts.signature_valid===true&&report.identity.status==='KNOWN'){report.trust_level='HIGH';report.trust_message='Seal valid · identity pinned (org trust list)'}
-    else if(report.facts.integrity_ok&&report.facts.signature_valid===true&&report.identity.status!=='KNOWN'){report.trust_level='LOW';report.trust_message='Seal valid · identity not pinned — not claim-ready. Anyone can re-sign a rebuilt chain. CLI: epi keys trust + epi verify --policy strict'}
-    else if(report.facts.integrity_ok&&!report.facts.has_signature){report.trust_level='LOW';report.trust_message='Integrity intact · no signature — anyone could have produced this file'}
-    else if(!report.facts.integrity_ok){report.trust_level='NONE';report.trust_message='Integrity compromised — do not trust this copy'}
-    else if(report.facts.signature_valid===false){report.trust_level='NONE';report.trust_message='Signature invalid — artifact may be tampered'}
-    else{report.trust_level='NONE';report.trust_message='Verification incomplete in browser — not verified, use epi verify --policy strict offline for claim audit'}
+    // Trust level: green HIGH only when the reader confirmed the key (or an
+    // org list pinned it). A valid seal whose key is not confirmed is amber.
+    if(report.facts.integrity_ok&&report.facts.signature_valid===true){
+      applySignerConfirmation(report);
+    }
+    else if(report.facts.integrity_ok&&!report.facts.has_signature){report.trust_level='LOW';report.trust_message='Integrity intact \u00b7 no signature - anyone could have produced this file'}
+    else if(!report.facts.integrity_ok){report.trust_level='NONE';report.trust_message='Integrity compromised - do not trust this copy'}
+    else if(report.facts.signature_valid===false){report.trust_level='NONE';report.trust_message='Signature invalid - artifact may be tampered'}
+    else{report.trust_level='NONE';report.trust_message='Verification incomplete in browser - not verified, use epi verify --policy strict offline for claim audit'}
 
     try{report.witness=await witnessForFile(manifest,manifestHashForWitness,u8,report.facts.integrity_ok,(report.story||{}).decisions);}catch(e){report.witness={status:'NOT CHECKED'}}
 
@@ -1156,7 +1204,7 @@ function decisionsHTML(decisions){
   if(decisions.length>shown.length)h+='<div style="margin-top:0.5rem;color:var(--ink-dim)">… '+(decisions.length-shown.length)+' more — open with epi view for all of them</div>';
   if(wrong)h+=bad(wrong+(wrong===1?' problem':' problems')+' found in these decisions.');
   if(alone)h+='<div style="margin-top:0.5rem"><strong>'+alone+(alone===1?' was':' were')+' done by the AI alone, under a signed permission. No person saw '+(alone===1?'it':'them')+'.</strong></div>';
-  if(all)h+='<div style="margin-top:0.5rem"><strong>'+good+' of '+all+' answers are signed and check out.</strong> To know whose devices signed them, ask the company for its approvals fingerprint and run: <code>epi approvers add &lt;file&gt;.epi --fingerprint "&lt;what they read to you&gt;"</code></div>';
+  if(all)h+='<div style="margin-top:0.5rem"><strong>'+good+' of '+all+' answers are signed and check out.</strong> To know whose devices signed them, ask the company for its approvals fingerprint and run: <code>epi approvers add &lt;file&gt;.epi --name "&lt;approver&gt;" --fingerprint "&lt;what they read to you&gt;"</code></div>';
   return h;
 }
 
@@ -1195,10 +1243,9 @@ function storyHTML(story,altered){
       h+='<div style="margin-top:0.35rem"><strong>Not a human approval ('+esc(verb)+') for '+esc(what)+':</strong> signed by the same key that sealed the run (not independent of the agent).'+claimedName+'</div>';
     }else{
       // A valid signature this page cannot make green: it has no pinned
-      // approver list, so it can only say the signer is not trusted HERE.
-      var who=a.claimed_name||'an approver';
-      var trust='epi approvers add '+plainOr(a.key,/^[0-9a-f]{64}$/i,'<their public key>')+" --name '"+plainOr(who,/^[\p{L}\p{N}][\p{L}\p{M}\p{N} @._+-]{0,79}$/u,'<their name>')+"' --role approver --fingerprint '"+plainOr(a.fingerprint,/^[0-9a-f ]+$/i,'<what they read to you>')+"'";
-      h+='<div style="margin-top:0.35rem"><strong>SIGNED — APPROVER NOT TRUSTED HERE ('+esc(verb)+' '+esc(what)+').</strong> A signature verifies for the key with fingerprint '+esc(a.fingerprint||'')+'. This browser has no pinned approver list, so it cannot confirm that signer is trusted; it is not shown as approved here. To trust it: <code>'+esc(trust)+'</code> then run <code>epi verify --require-human-approval</code> on your machine.'+claimedName+'</div>';
+      // approver list, so it can only say the signer is not confirmed HERE.
+      var trust='epi approvers add <file>.epi --name "<approver>" --fingerprint "<what they read to you>"';
+      h+='<div style="margin-top:0.35rem"><strong>Signed approval ('+esc(verb)+') for '+esc(what)+':</strong> the signature verifies for key fingerprint '+esc(a.fingerprint||'')+'. This browser has no pinned approver list, so it cannot confirm whose key that is and does not show it as a verified approval. To trust it later, compare the fingerprint with the sender and run <code>'+esc(trust)+'</code>, then <code>epi verify --require-human-approval</code>.'+claimedName+'</div>';
     }
   }
   h+=decisionsHTML(story.decisions);
@@ -1235,6 +1282,9 @@ function plainHeadline(report){
   if(sealOk&&w.status==='MISMATCH')return'This is not the version your witness recorded. Don\'t rely on it.';
   if(sealOk&&w.status==='NOT CONFIRMED')return'Your witness log carries signed receipts - pin the witness key to check them (epi verify --witness-pubkey).';
   if(sealOk&&w.status==='NOT IN WITNESS LOG')return'This file is not in your witness log - it was never reported to you.';
+  if(report.trust_level==='HIGH'&&f.integrity_ok===true&&f.signature_valid===true){
+    return "This file hasn't been changed since it was sealed, and you confirmed whose key sealed it.";
+  }
   if(report.trust_level==='LOW'&&f.signature_valid===true){
     return'This file hasn\'t been changed since it was sealed. We can\'t confirm WHO sealed it — ask the sender for their key fingerprint.';
   }
@@ -1249,22 +1299,25 @@ function plainHeadline(report){
 
 function showReport(report,errMsg){
   if(errMsg){showResult('fail',errMsg);return}
+  lastReport=report;
   var tl=report.trust_level||'';
   var type='fail';
-  // Green only for org-pinned HIGH. Unpinned valid seal is warn, not pass.
+  // Green only when the key is confirmed (by the reader or an org pin). A valid
+  // seal from an unconfirmed key is amber, not pass.
   if(tl==='HIGH')type='pass';
   else if(tl==='LOW'||tl==='MEDIUM')type='warn';
   else if(tl==='NONE')type='fail';
-  // Do not upgrade unpinned integrity to green pass
+  // Do not upgrade an unconfirmed seal to green pass
   if(type==='fail'&&report.facts&&report.facts.structure_ok&&report.facts.integrity_ok&&report.facts.signature_valid!==false){
     var idOk=report.identity&&report.identity.status==='KNOWN';
     type=idOk?'pass':'warn';
   }
-  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+fingerprintHTML(report)+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Details</summary>'+reportDOM(report)+'</details>');
+  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+fingerprintHTML(report)+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Technical details</summary>'+reportDOM(report)+'</details>');
   updateChecks(report);
 }
 
 function resetChecks(){
+  lastReport=null;
   // Restore the six original neutral labels (one dot each). Never derive
   // labels from previous results: after a bad file the old PASS/FAIL text
   // must not linger under the new error.
@@ -1289,6 +1342,16 @@ if(dz&&fi&&dr){
   ['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(){dz.classList.remove('drag-over')})});
   dz.addEventListener('drop',function(e){if(e.dataTransfer.files[0])resetChecks();lastFile=e.dataTransfer.files[0]||null;processFile(e.dataTransfer.files[0])});
   fi.addEventListener('change',function(){if(fi.files[0]){resetChecks();lastFile=fi.files[0];processFile(fi.files[0])}});
+}
+if(dr){
+  dr.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-do="confirm-signer"],[data-do="unconfirm-signer"]'):null;
+    if(!b)return;
+    e.preventDefault();
+    var fp=b.getAttribute('data-key')||'';
+    rememberSigner(fp,b.getAttribute('data-do')==='confirm-signer');
+    if(lastReport){applySignerConfirmation(lastReport);showReport(lastReport,'');}
+  });
 }
 if(wz&&wi){
   var witnessChooseBtn=document.getElementById('witnessChooseFileBtn');

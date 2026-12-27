@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pricing: EPI Approvals $500 a month for the whole company | EPI Labs</title>
@@ -49,7 +50,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -149,7 +150,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -207,7 +208,7 @@
           <div class="z-blur-in z-blur-in--d2 ap-paths" role="group" aria-label="Two ways to start">
             <div class="ap-card ap-card--main">
               <div class="ap-card__who">Try it yourself</div>
-              <p class="z-body">Sign in, copy one install line, sign a sample decision on your own device. It works in full for 14 days. No card, no call.</p>
+              <p class="z-body">Sign in, copy one install line, sign a sample decision on your own device. It works in full for 14 days, then for 7 more days while a licence is arranged (21 in all). No card, no call. Starting needs an engineer with a terminal (Python 3.11+ or Docker); approvers need only a browser.</p>
               <div class="ap-actions" style="margin-top:1.1rem"><a href="https://cloud.epilabs.org/approvals" class="z-btn-primary">Start the free trial</a></div>
             </div>
             <div class="ap-card">
@@ -220,17 +221,10 @@
 
         <section class="ap-part" aria-labelledby="offers">
           <h2 id="offers" class="z-h2">Three plans</h2>
-          <div class="z-table-wrap ap-stack ap-plans" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="offers">
+          <div class="z-table-wrap ap-stack ap-scroll ap-plans" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="offers">
             <table class="z-table">
               <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">What you get</th><th scope="col">Take it when</th><th scope="col">Next step</th></tr></thead>
               <tbody>
-                <tr>
-                  <td>Open Source</td>
-                  <td data-label="Price"><strong>$0 forever</strong></td>
-                  <td data-label="What you get">Record, seal, view and check on your own computers, and check every approval in a file. Apache-2.0.</td>
-                  <td data-label="Take it when">You want a record of what your AI did, or you received a file</td>
-                  <td data-label="Next step"><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer">Install free</a></td>
-                </tr>
                 <tr class="is-main">
                   <td>EPI Approvals</td>
                   <td data-label="Price"><strong>$500 / month</strong><br>or $5,000 / year</td>
@@ -245,10 +239,21 @@
                   <td data-label="Take it when">Purchasing needs a contract of its own, or many teams should be recorded without changing each AI</td>
                   <td data-label="Next step"><a href="#contact">Talk to us</a></td>
                 </tr>
+                <tr>
+                  <td>epi-recorder (open source)</td>
+                  <td data-label="Price"><strong>$0 forever</strong></td>
+                  <td data-label="What you get">Record, seal, view and check on your own computers, and check every approval in a file. Apache-2.0.</td>
+                  <td data-label="Take it when">You want a record of what your AI did, or you received a file</td>
+                  <td data-label="Next step"><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer">Install free</a></td>
+                </tr>
               </tbody>
             </table>
           </div>
-          <p class="ap-note">Setup help means: your engineer connects one workflow, and we help on a call and by email. On the invoice, EPI Approvals is called &ldquo;EPI Cloud Startup&rdquo;. You can start with EPI Approvals and move to Enterprise later, on the same server and with the same records.</p>
+          <p class="ap-note">Setup help means: your engineer connects one workflow, and we help on a call and by email. You can start with EPI Approvals and move to Enterprise later, on the same server and with the same records.</p>
+          <details class="tech-mapping" style="margin-top:1rem">
+            <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Technical details for your IT team: which package is which</summary>
+            <p class="z-body" style="margin-top:0.6rem;font-size:0.85rem">EPI Approvals is the product name on every plan. On your server it is installed from the paid Python package <code>epi-enterprise</code>; the same package adds the Enterprise features (team gateway, framework adapters and guardrails) when the licence is Enterprise. The billing plan code for EPI Approvals is <code>startup</code> (until our billing catalogue is updated, invoices may show the earlier &ldquo;Startup&rdquo; label).</p>
+          </details>
           <div id="why-pay" class="ap-card" style="margin-top:1.75rem">
             <h3 class="z-h3-card">Why pay, if recording is free?</h3>
             <p class="z-body" style="max-width:46rem">A record shows what happened. It does not ask anybody first, it does not tell you how good the AI is, and nobody signed for it. That is what you pay for: the right person asked in time, their signature, one number for how often the AI is wrong, and signed limits for what it may do alone.</p>
@@ -257,8 +262,10 @@
 
         <section class="ap-part" aria-labelledby="buying">
           <h2 id="buying" class="z-h2">What buying looks like</h2>
+          <details class="ap-fold" data-collapse-mobile open>
+            <summary>Four steps, and the answers for purchasing and legal</summary>
           <div class="ap-grid">
-            <div class="ap-card"><div class="ap-card__who">1. Try</div><h3 class="z-h3-card">14 days in full</h3><p class="z-body">On your own server, without a card. What you sign in that time stays yours.</p></div>
+            <div class="ap-card"><div class="ap-card__who">1. Try</div><h3 class="z-h3-card">14 days in full, then 7 more</h3><p class="z-body">On your own server, without a card. What you sign in that time stays yours. The trial then keeps working for 7 more days (21 in all) while a licence is arranged; after that no new requests go through and records stay readable.</p></div>
             <div class="ap-card"><div class="ap-card__who">2. Pay</div><h3 class="z-h3-card">Card or invoice</h3><p class="z-body"><a href="https://cloud.epilabs.org/approvals/buy">By card</a>, by the month or by the year. Your company pays by invoice? Write to us.</p></div>
             <div class="ap-card"><div class="ap-card__who">3. Go on</div><h3 class="z-h3-card">A licence by email</h3><p class="z-body">One file, within 2 working days of payment. You add it in the browser. EPI Approvals works in full while you wait, and nothing you set up is lost.</p></div>
             <div class="ap-card"><div class="ap-card__who">4. Stop</div><h3 class="z-h3-card">Any month</h3><p class="z-body">Cancel in <a href="https://cloud.epilabs.org/account">your account</a>. Not right for you? The first payment comes back in full if you ask within 14 days.</p></div>
@@ -266,7 +273,7 @@
           <p class="ap-more"><a href="/pilot">A three-week plan with your own numbers, to forward to your boss &rarr;</a></p>
 
           <h3 class="z-h3-card" style="margin-top:2.75rem">For purchasing and legal</h3>
-          <div class="z-table-wrap ap-stack" style="margin-top:1rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="For purchasing and legal">
+          <div class="z-table-wrap ap-stack ap-scroll" style="margin-top:1rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-label="For purchasing and legal">
             <table class="z-table">
               <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
               <tbody>
@@ -282,12 +289,13 @@
               </tbody>
             </table>
           </div>
+          </details>
         </section>
 
         <section class="ap-part" aria-labelledby="cloud-plans">
           <h2 id="cloud-plans" class="z-h2">When somebody outside checks your AI</h2>
           <p class="z-body ap-lead">
-            An auditor, a partner bank or a customer wants to see for themselves? Send them a file: they check it for free and without an account. If a file is not enough, use <a href="/cloud" style="text-decoration:underline;text-underline-offset:3px">EPI Cloud</a>. It is included, and you can leave it off.
+            An auditor, a partner bank or a customer wants to see for themselves? Send one link. Their browser checks every signature, without an account, and the outside witness shows nothing was left out. <a href="/cloud" style="text-decoration:underline;text-underline-offset:3px">EPI Cloud</a> is included in EPI Approvals.
           </p>
           <div class="ap-two">
             <div class="ap-card">
@@ -301,7 +309,9 @@
               <p class="ap-more"><a href="/cloud#cl-witness">What the witness gets &rarr;</a></p>
             </div>
           </div>
-          <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cloud-plans">
+          <details class="ap-fold" data-collapse-mobile open>
+            <summary>Plan limits for links and the outside witness</summary>
+          <div class="z-table-wrap ap-stack ap-scroll" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cloud-plans">
             <table class="z-table">
               <thead><tr><th scope="col">Your plan</th><th scope="col">Outside parties who check you</th><th scope="col">Outside witness</th><th scope="col">Files stored and shared</th><th scope="col">Kept for</th></tr></thead>
               <tbody>
@@ -314,6 +324,7 @@
           <p class="ap-note">
             Not required to record or verify. During the trial of EPI Approvals, EPI Cloud has the limits of the free account. The limits count only files you store in EPI Cloud, not what stays on your server. After cancelling you have 90 days to export everything. Upgrading extends the files you already have, so a payment never shortens their life. More than three parties check you? Write to us, and we add them by agreement.
           </p>
+          </details>
           <div class="ap-actions">
             <a href="https://cloud.epilabs.org/" class="z-btn-ghost">Create a free account</a>
           </div>
@@ -340,6 +351,7 @@ epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
             <details><summary>Do you connect it for us?</summary><p class="z-body">Your engineer does, because it is one function of your AI. We help on a call and by email. That is included, and there is nothing else to buy.</p></details>
             <details><summary>Can I self-host?</summary><p class="z-body">Yes. EPI Approvals, the recorder, the witness receiver and the checker all run on your infrastructure. EPI Cloud is optional.</p></details>
             <details><summary>What counts as a file?</summary><p class="z-body">Only for EPI Cloud: one sealed <code>.epi</code> record that you store there. Recording and verifying are unlimited and never counted, and so is witnessing on paid plans.</p></details>
+            <details><summary>What happens at the end of the trial?</summary><p class="z-body">EPI Approvals works in full for 14 days. It then keeps working for 7 more days (21 in all) while a licence is arranged. From day 22 no new requests go through; everything you set up stays readable and can be downloaded.</p></details>
             <details><summary>What happens after cancellation?</summary><p class="z-body">EPI Approvals: your server keeps everything, and all records stay readable. EPI Cloud: you have 90 days to export what you stored there.</p></details>
             <details><summary>What do you need from me to start?</summary><p class="z-body">A machine that can run a container or Python 3.11, an engineer who can change one function of your AI, and one kind of decision that a person approves today.</p></details>
           </div>
@@ -352,7 +364,7 @@ epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
             <div>
               <h2 id="contact-heading" class="z-h2">30 minutes with the founder</h2>
               <p class="z-body" style="margin-top:1rem;max-width:30rem">We take one decision your AI makes and show it from start to end: the question on the phone, the signature, the number, the limits, and the file your auditor checks without us. Bring whoever has to say yes. We reply within one business day with times, and if EPI does not fit, we tell you.</p>
-              <p class="ap-note">Rather write? <a href="mailto:mohdibrahim@epilabs.org">mohdibrahim@epilabs.org</a></p>
+              <p class="ap-note">Rather write? <a href="mailto:sales@epilabs.org">sales@epilabs.org</a></p>
             </div>
             <form class="cform z-form" novalidate>
               <div class="z-form__row">
@@ -421,7 +433,7 @@ epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -507,7 +519,7 @@ epi verify FILE --policy strict --witness-log received.jsonl --offline</pre>
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

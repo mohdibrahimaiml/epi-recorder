@@ -355,7 +355,13 @@ def _approval_outcome(before: dict[str, Any]) -> dict[str, Any] | None:
     elif said in _NO:
         title, tone = "Refused", "bad"
     elif said == "change":
-        title, tone = "Approved with changes", "good"
+        changed = answer.get("changes") if isinstance(answer.get("changes"), dict) else {}
+        asked_values = item.get("arguments_shown") if isinstance(item.get("arguments_shown"), dict) else {}
+        was = asked_values.get("decision")
+        if "decision" in changed and was is not None and str(was) != str(changed.get("decision")):
+            title, tone = f"Changed: {was} \u2192 {changed.get('decision')}", "good"
+        else:
+            title, tone = "Approved with changes", "good"
     elif item.get("tool") == _PERMISSION_TOOL:
         title, tone = "The AI may act alone, inside limits", "good"
     else:

@@ -92,7 +92,7 @@ Match these or the page is wrong:
 
 - Open-source record / seal / verify is Apache-2.0 from 4.10.0 and free (4.9.0 and earlier are MIT). No account required.
 - Verification is never charged.
-- EPI Cloud is **self-serve** (sign-in creates a workspace, no approval step), not a hosted-verification paywall. It is the customer's account: trial, install line, payment. EPI Approvals is bought there by card; Enterprise is invoiced directly. On the payment form EPI Approvals is called "EPI Cloud Startup".
+- EPI Cloud is **self-serve** (sign-in creates a workspace, no approval step), not a hosted-verification paywall. It is the customer's account: trial, install line, payment. EPI Approvals is bought there by card; Enterprise is invoiced directly. The product is called EPI Approvals on the website, payment form, invoice and API (the billing plan code is `startup`).
 - Nothing is charged per person, per decision or per AI agent. EPI Cloud has limits only for customer relationships, stored files per year, retention and share links. Usage is not metered or blocked. Retention lasts while subscribed, and after cancelling the customer has 90 days to export everything.
 - The seal proves integrity **after sealing**, not completeness of capture.
 - Accounts live on EPI Cloud.

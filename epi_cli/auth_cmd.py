@@ -1,4 +1,4 @@
-"""CLI commands for EPI cloud identity: login, logout, whoami.
+"""CLI commands for EPI cloud identity: login, logout, whoami/status.
 
 Authentication is strictly optional. Core local workflows never require it.
 """
@@ -8,16 +8,12 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import socket
-import threading
-import webbrowser
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode, urlparse
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 
 from epi_core.telemetry import telemetry_url
 
@@ -88,62 +84,6 @@ def _utc_now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _find_free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
-
-
-class _CallbackHandler(BaseHTTPRequestHandler):
-    result: dict[str, Any] | None = None
-
-    def do_GET(self):
-        parsed = urlparse(self.path)
-        if parsed.path != "/callback":
-            self.send_response(404)
-            self.end_headers()
-            return
-        params = dict(pair.split("=", 1) for pair in parsed.query.split("&") if "=" in pair)
-        _CallbackHandler.result = {
-            "token": params.get("token"),
-            "user_id": params.get("user_id"),
-            "org": params.get("org", ""),
-        }
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html")
-        self.end_headers()
-        self.wfile.write(
-            b"""<!DOCTYPE html>
-<html><head><title>EPI Login</title></head>
-<body style="font-family: system-ui; text-align: center; padding-top: 4rem;">
-  <h1>EPI login complete</h1>
-  <p>You can close this tab and return to the terminal.</p>
-</body></html>"""
-        )
-
-    def log_message(self, format, *args):
-        pass
-
-
-def _start_local_server(port: int) -> HTTPServer:
-    server = HTTPServer(("127.0.0.1", port), _CallbackHandler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    return server
-
-
-def _open_login_url(port: int, state: str) -> None:
-    redirect_uri = f"http://127.0.0.1:{port}/callback"
-    params = {"state": state, "redirect_uri": redirect_uri}
-    url = f"{_base_portal_url()}/api/auth/github/start?{urlencode(params)}"
-    console.print(f"[dim]Opening browser to:[/dim] {url}")
-    try:
-        webbrowser.open(url)
-    except Exception:
-        console.print("[yellow]Could not open browser automatically.[/yellow]")
-        console.print(f"[cyan]Please open this URL:[/cyan] {url}")
-
-
 @app.command("login")
 def login(
     local: bool = typer.Option(
@@ -168,11 +108,9 @@ def login(
         return
 
     console.print("[dim]epi auth login is now epi cloud login (one account system).[/dim]")
-    import os as _os
-
     from epi_cli.cloud import _device_login
 
-    base = (_os.getenv("EPI_CLOUD_URL") or "https://cloud.epilabs.org").rstrip("/")
+    base = (os.getenv("EPI_CLOUD_URL") or "https://cloud.epilabs.org").rstrip("/")
     _device_login(base)
 
 
@@ -191,6 +129,7 @@ def logout() -> None:
     console.print("[green][OK][/green] Logged out")
 
 
+@app.command("status")
 @app.command("whoami")
 def whoami() -> None:
     """Show login status (single account system: EPI Cloud)."""
@@ -201,9 +140,25 @@ def whoami() -> None:
         cfg = _load_cloud()
         if cfg.get("org_id") and cfg.get("api_key"):
             console.print("[bold]Logged in (EPI Cloud)[/bold]")
-            console.print(f"  URL: {cfg.get('url')}")
-            console.print(f"  Org: {cfg.get('org_id')}")
-            console.print("[dim]Manage at https://cloud.epilabs.org/[/dim]")
+            org_id = str(cfg.get("org_id"))
+            workspace = str(cfg.get("org_name") or "").strip()
+            console.print(
+                f"  Workspace: {escape(workspace + ' (' + org_id + ')' if workspace else org_id)}"
+            )
+            console.print(f"  URL: {escape(str(cfg.get('url') or ''))}")
+            customer = str(cfg.get("customer") or "").strip()
+            console.print(
+                f"  Customer: {escape(customer or 'none yet - run epi cloud login')}"
+            )
+            console.print(f"  Auto-push: {'on' if cfg.get('auto_push') is True else 'off'}")
+            witness_url = str(cfg.get("witness_url") or "").strip()
+            has_witness = bool(witness_url and cfg.get("witness_secret")) or bool(
+                os.getenv("EPI_WITNESS_URL")
+            )
+            console.print(
+                f"  Witness: {'set up' if has_witness else 'not set up - run epi cloud login'}"
+            )
+            console.print("[dim]More: epi cloud status[/dim]")
             return
     except Exception:
         pass

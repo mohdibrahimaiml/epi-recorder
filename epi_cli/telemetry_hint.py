@@ -59,8 +59,8 @@ def maybe_print_telemetry_hint(console: Console, context: HintContext) -> None:
     console.print(f"[bold]{_LEADS.get(context, _LEADS['init'])}[/bold]")
     if cloud:
         console.print(
-            "Give a customer a witnessed copy they open in a browser: "
-            "[cyan]epi cloud login[/cyan] (free workspace, optional)."
+            "Share a decision record in the browser: "
+            "[cyan]epi cloud login[/cyan] (free workspace; hosted witnessing on paid plans)."
         )
     if telemetry:
         console.print(

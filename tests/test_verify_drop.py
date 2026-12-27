@@ -319,3 +319,84 @@ def test_the_demo_link_shows_a_signed_decision_and_loads_nothing_else(site, brow
             assert not [url for url in asked if url.split("?")[0].endswith(".epi")], other
     finally:
         pg.close()
+
+
+def test_reader_can_confirm_the_signer_and_reach_green(site, browser) -> None:
+    """A non-Python reviewer confirms the fingerprint in the browser and gets green."""
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    try:
+        pg.goto(site + "/verify/", wait_until="domcontentloaded", timeout=60000)
+        pg.wait_for_selector("#dropZoneEl", timeout=15000)
+        assert _drop(pg) == "dropped"
+        pg.wait_for_function(
+            "() => document.querySelector('#dropResult').textContent.includes('Signer key fingerprint:')",
+            timeout=30000,
+        )
+        text = pg.locator("#dropResult").inner_text()
+        assert "hasn't been changed since it was sealed" in text
+        assert "We can't confirm WHO sealed it" in text
+        assert not pg.locator("#chk5").evaluate("el => el.classList.contains('pass')")
+        assert not pg.locator("#dropZoneEl").evaluate("el => el.classList.contains('seal-ok')")
+
+        pg.click('#dropResult [data-do="confirm-signer"]')
+        pg.wait_for_function(
+            "() => document.querySelector('#dropResult').textContent.includes('you confirmed whose key sealed it')",
+            timeout=10000,
+        )
+        assert pg.locator("#chk5").evaluate("el => el.classList.contains('pass')")
+        assert pg.locator("#dropZoneEl").evaluate("el => el.classList.contains('seal-ok')")
+        stored = pg.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('epi-verify-confirmed-keys') || '{}'))")
+        assert any(len(k.replace(' ', '')) == 16 for k in stored), stored
+
+        # The same browser recognises the same key on the next visit.
+        pg.reload(wait_until="domcontentloaded")
+        pg.wait_for_selector("#dropZoneEl", timeout=15000)
+        assert _drop(pg) == "dropped"
+        pg.wait_for_function(
+            "() => document.querySelector('#dropResult').textContent.includes('you confirmed whose key sealed it')",
+            timeout=30000,
+        )
+        pg.click('#dropResult [data-do="unconfirm-signer"]')
+        pg.wait_for_function(
+            "() => document.querySelector('#dropResult').textContent.includes(\"We can't confirm WHO sealed it\")",
+            timeout=10000,
+        )
+        assert not pg.locator("#chk5").evaluate("el => el.classList.contains('pass')")
+    finally:
+        ctx.close()
+
+
+def test_demo_sample_link_matches_the_demo_on_screen(site, browser) -> None:
+    pg = browser.new_page()
+    try:
+        for demo, name in (
+            ("approval", "demo-approval-refund.epi"),
+            ("permission", "demo-permission-payment.epi"),
+            ("claim", "naic-claim-override.epi"),
+        ):
+            pg.goto(f"{site}/verify/?demo={demo}", wait_until="domcontentloaded")
+            pg.wait_for_function(
+                "(want) => (document.querySelector('#dropZoneEl a[download]') || {}).getAttribute"
+                " && document.querySelector('#dropZoneEl a[download]').getAttribute('href').endsWith(want)",
+                arg=name,
+                timeout=15000,
+            )
+    finally:
+        pg.close()
+
+
+def test_demo_claim_shows_the_clean_approval_summary(site, browser) -> None:
+    import re
+
+    pg = browser.new_page()
+    try:
+        pg.goto(site + "/verify/?demo=claim", wait_until="domcontentloaded")
+        pg.wait_for_selector("text=Signed approval (approve)", timeout=20000)
+        text = pg.locator("#dropResult").inner_text()
+        assert "This browser has no pinned approver list" in text
+        assert "APPROVER NOT TRUSTED" not in text
+        assert not re.search(r"[0-9a-f]{64}", text), text[:800]
+        assert 'epi approvers add <file>.epi --name "<approver>"' in text
+    finally:
+        pg.close()

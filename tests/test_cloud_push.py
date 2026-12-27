@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import zlib
 from pathlib import Path
 
@@ -476,3 +477,78 @@ def test_use_accepts_a_name_with_spaces_unquoted(home):
     result = _invoke(["use", "QA", "TEST"])
     assert result.exit_code == 0, result.output
     assert "already records for QA TEST" in " ".join(result.output.split())
+
+
+def test_push_resolves_a_bare_name_from_epi_recordings(fake_transport, home, monkeypatch, tmp_path):
+    work = tmp_path / "work"
+    rec = work / "epi-recordings"
+    rec.mkdir(parents=True)
+    shutil.copy(SAMPLE, rec / "demo.epi")
+    monkeypatch.chdir(work)
+    routes = {
+        ("POST", "init"): FakeResponse(
+            201, {"id": "art_bare", "put_url": "/v1/orgs/o1/artifacts/art_bare/content"}
+        ),
+        ("PUT", "content"): FakeResponse(200, {"stored": True}),
+    }
+    with pytest.MonkeyPatch().context() as mp:
+        import httpx
+
+        mp.setattr(httpx, "Client", _client_with(routes))
+        result = _invoke(
+            ["push", "demo", "--url", "https://cloud.test", "--org", "o1", "--api-key", "epik_x"]
+        )
+    assert result.exit_code == 0, result.output
+    assert "art_bare" in result.output
+
+
+def test_witness_capabilities_count_only_the_named_receiver(home):
+    from epi_core.webhook import (
+        _write_outbox,
+        append_outbox_entry,
+        outbox_path,
+        read_outbox,
+        witness_capabilities,
+    )
+
+    append_outbox_entry({"type": "epi.sealed"}, ["https://local.test/w"], path=outbox_path())
+    entries = read_outbox(outbox_path())
+    entries[0]["pending"] = []
+    entries[0]["delivered"] = {"https://local.test/w": "2026-01-01T00:00:00+00:00"}
+    _write_outbox(entries, outbox_path())
+    assert witness_capabilities(url="https://local.test/w")["seals"] == "\u2713"
+    assert witness_capabilities(url="https://cloud.test/w")["seals"] == "?"
+
+
+def test_status_capabilities_ignore_another_witness_receiver(home):
+    (home / "cloud.json").write_text(json.dumps({
+        "url": "https://cloud.test", "org_id": "o1", "api_key": "epik_push",
+        "customer": "Test Bank", "witness_url": "https://cloud.test/w/inb_1",
+        "witness_secret": "s", "auto_push": False,
+    }))
+    from epi_core.webhook import (
+        _write_outbox,
+        append_outbox_entry,
+        outbox_path,
+        read_outbox,
+    )
+
+    append_outbox_entry({"type": "epi.sealed"}, ["https://local.test/w"], path=outbox_path())
+    entries = read_outbox(outbox_path())
+    entries[0]["pending"] = []
+    entries[0]["delivered"] = {"https://local.test/w": "2026-01-01T00:00:00+00:00"}
+    _write_outbox(entries, outbox_path())
+    routes = {
+        ("GET", "whoami"): FakeResponse(200, {"org_id": "o1", "scopes": ["push"], "org_name": "Acme AI"}),
+        ("GET", "artifacts"): FakeResponse(403, {"error": {"code": "forbidden"}}, "Forbidden"),
+    }
+    with pytest.MonkeyPatch().context() as mp:
+        import httpx
+
+        mp.setattr(httpx, "Client", _client_with(routes))
+        result = _invoke(["status"])
+    assert result.exit_code == 0, result.output
+    flat = " ".join(result.output.split())
+    tail = flat.split("Witness accepts:", 1)[1]
+    assert "seals ?" in tail
+    assert "\u2713" not in tail
