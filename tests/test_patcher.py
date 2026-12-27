@@ -185,11 +185,18 @@ class TestOpenAIPatcher:
     
     def test_patch_openai_returns_bool(self):
         """Test that patch_openai returns a boolean."""
-        result = patch_openai()
-        assert isinstance(result, bool)
+        from epi_recorder.patcher import unpatch_all
+
+        try:
+            result = patch_openai()
+            assert isinstance(result, bool)
+        finally:
+            unpatch_all()
     
     def test_patch_openai_does_not_crash(self):
         """Test that patching doesn't crash."""
+        from epi_recorder.patcher import unpatch_all
+
         try:
             patch_openai()
             # Should not raise
@@ -197,6 +204,8 @@ class TestOpenAIPatcher:
         except Exception as e:
             # If it fails, should be graceful
             pytest.fail(f"patch_openai raised unexpected exception: {e}")
+        finally:
+            unpatch_all()
 
 
 class TestOpenAICapture:
@@ -219,14 +228,19 @@ class TestOpenAICapture:
     
     def test_recording_context_with_openai_patch(self, recording_context):
         """Test recording context with OpenAI patching enabled."""
-        # Patch OpenAI
-        patch_result = patch_openai()
-        
-        # Either OpenAI is installed (True) or not (False)
-        assert isinstance(patch_result, bool)
-        
-        # Context should still be active
-        assert is_recording()
+        from epi_recorder.patcher import unpatch_all
+
+        try:
+            # Patch OpenAI
+            patch_result = patch_openai()
+            
+            # Either OpenAI is installed (True) or not (False)
+            assert isinstance(patch_result, bool)
+            
+            # Context should still be active
+            assert is_recording()
+        finally:
+            unpatch_all()
 
 
 class TestPatcherEdgeCases:

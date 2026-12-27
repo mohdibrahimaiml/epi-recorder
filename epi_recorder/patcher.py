@@ -356,9 +356,17 @@ def _patch_openai_v1() -> bool:
     try:
         from openai.resources.chat import completions
         
-        # Store original method for unpatching
+        # Store original method for unpatching; guard against double-patching.
         original_create = completions.Completions.create
+        if getattr(original_create, "_epi_patched", False):
+            return True
         _original_methods["openai.chat.completions.create"] = original_create
+
+        def _is_omitted_sentinel(value: Any) -> bool:
+            if value is None:
+                return True
+            t = type(value)
+            return t.__module__.startswith("openai") and t.__name__ in ("Omit", "NotGiven")
         
         @wraps(original_create)
         def wrapped_create(self, *args, **kwargs):
@@ -386,10 +394,10 @@ def _patch_openai_v1() -> bool:
             
             # Capture full request including tools (was missing)
             for extra in ("tools", "tool_choice", "response_format", "stream_options", "functions", "function_call", "n", "stop", "seed", "response_format"):
-                if extra in kwargs and kwargs[extra] is not None:
+                if extra in kwargs and not _is_omitted_sentinel(kwargs[extra]):
                     request_data[extra] = kwargs[extra]
-            # Remove None values
-            request_data = {k: v for k, v in request_data.items() if v is not None}
+            # Remove None / OpenAI Omit / NotGiven sentinels
+            request_data = {k: v for k, v in request_data.items() if not _is_omitted_sentinel(v)}
             
             # Canonical pre_commit hash (was vacuous len+time, now messages+model)
             try:
@@ -501,6 +509,7 @@ def _patch_openai_v1() -> bool:
                 raise
         
         # Apply patch
+        wrapped_create._epi_patched = True
         completions.Completions.create = wrapped_create
         
         return True
