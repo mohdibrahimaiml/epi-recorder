@@ -2,11 +2,12 @@
 
 **Product version:** 4.13.3. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
-How a vendor reports every seal and every decision to its customer, and how the
+How a vendor reports seals and decisions to its customer, and how the
 customer keeps and checks those reports. A report about a sealed file is
 **hash-only**. A report about a decision also names the action, who decided, and
-the decision ([below](#reports-about-decisions)). Neither is a copy of the run or
-a regulatory certificate.
+the decision ([below](#reports-about-decisions)). Decision reports come from the
+Python call; plain web requests are not reported yet. Neither is a copy of the
+run or a regulatory certificate.
 
 ## What it is
 
@@ -39,7 +40,8 @@ hash except the signature and transparency receipts added after sealing.
 ### Reports about decisions
 
 When people decide what an AI may do ([EPI Approvals](https://epilabs.org/approvals)),
-the witness hears three things, each when it happens:
+the witness hears three things made through the Python call, each when it happens
+(not yet with plain web requests):
 
 | Report | What it says |
 | --- | --- |
@@ -238,6 +240,7 @@ $5,000/year, or Enterprise; [plans](https://epilabs.org/plans)). A Free
 workspace's witness reports are refused with HTTP 402 `plan_required`; the CLI
 keeps them queued on that computer and delivers them after an upgrade with
 `epi witness flush`. Running your own receiver (`epi witness serve`) stays free.
+The hosted witness works with the Python call, not yet with plain web requests.
 
 Point the vendor at the inbox:
 
@@ -375,9 +378,9 @@ shows the same result as its own line whenever `--witness-log` was given —
   `✘ FAIL — NOT THE VERSION REPORTED TO YOU`, in every policy.
 
 A file with people's decisions is another case. An approvals server makes it when somebody asks for
-it, so the witness never heard of the file, only of every decision when it happened. The check then
-compares each decision with its reports: the question, the answer, the values it ran with, and the
-order.
+it, so the witness never heard of the file, only of decisions made through the Python call when they
+happened. The check compares each decision with its reports by their fingerprints: the request, the
+answer, the values it ran with, and the order.
 
 - `WITNESSED (heard of all 58 decisions when they happened)`.
 - `HEARD OF 57 OF 58 DECISIONS` — the detail names what was never reported. WARN, and FAIL under

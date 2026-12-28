@@ -11,7 +11,7 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 
 | Page | Role |
 |------|------|
-| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, the two products side by side (`#products`), one answer for each kind of buyer |
+| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, EPI Approvals and EPI Cloud (included) side by side (`#products`), one answer for each kind of buyer |
 | `/approvals` | EPI Approvals, the paid product: people approve what an AI does on their own phone. Real screens of a made-up company; the pictures are in `website/assets/approvals/` |
 | `/cloud` | EPI Cloud: one link for whoever checks the company, the outside witness, the account. Real screens of a made-up company; the pictures are in `website/assets/cloud/` |
 | `/t/<id>` | The page behind a share link (`website/t/app/`, `website/t/app.js`): the browser checks every file and compares each decision with the witness. `/t/acme-demo/` is a complete example with real files, made by `scripts/build_link_example.py` |

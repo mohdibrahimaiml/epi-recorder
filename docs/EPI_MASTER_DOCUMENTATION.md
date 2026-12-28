@@ -27,7 +27,7 @@ Agent workflow  →  epi-recorder (record, redact, seal)  →  recording.epi
 
 A hosted layer at `https://cloud.epilabs.org` for vendors who need to **show a customer a run** without mailing files around:
 
-- **Outside witness:** hears of every sealed run (fingerprints only) and of every decision (also the action, who decided and when). Never the content.
+- **Outside witness:** hears of every sealed run (fingerprints only) and of every decision made through the Python call (also the action, who decided and when); not yet with plain web requests. Never the content.
 - **Trust page:** a link a reviewer opens in a browser.
 - **Records:** only the files the vendor *selects* to share (25 MB max per file).
 - **Customer-owned storage:** full `.epi` retention can stay in the vendor’s own S3-compatible bucket. EPI Cloud does not receive those bucket credentials.
