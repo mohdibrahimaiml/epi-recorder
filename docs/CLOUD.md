@@ -68,9 +68,8 @@ with any number of people, AIs and decisions. Enterprise adds a contract of its 
 the team gateway, the framework adapters and the guardrails.
 
 EPI Approvals is the one public name, on the website, on the payment form, on the invoice and in the API. The
-billing plan code behind it is `startup` (some older Paddle records carry the former product name; those are being
-renamed, not a different plan). The earlier plan Growth (`growth`) is not sold any more. A workspace that has it
-keeps what it had.
+billing plan code behind it is `startup`. The earlier plan Growth (`growth`) is not sold any more. A workspace that
+has it keeps what it had.
 
 A trial runs in full for 14 days, then for 7 more days (21 in all) while a licence is arranged. From day 22
 EPI Approvals takes no new requests; records stay readable and can be downloaded.
