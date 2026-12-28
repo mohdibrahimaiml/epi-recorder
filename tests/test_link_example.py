@@ -90,7 +90,9 @@ def test_nothing_is_loaded_before_the_click(cloud, page) -> None:  # noqa: F811
     page.wait_for_timeout(1000)
     assert not [url for url in asked if url.endswith((".epi", ".json"))]
     # "This example reports nothing": not even the sign-in check may leave the page.
-    assert not [url for url in asked if "cloud.epilabs.org" in url], asked
+    from urllib.parse import urlsplit
+
+    assert not [url for url in asked if urlsplit(url).hostname == "cloud.epilabs.org"], asked
     assert "This example reports nothing." in page.inner_text("#gate")
     assert "Example. This is what your customer or auditor sees." in page.inner_text(".rx-example")
 
