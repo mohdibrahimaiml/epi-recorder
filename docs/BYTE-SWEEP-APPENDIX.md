@@ -1,6 +1,6 @@
 # Byte-sweep appendix (moved out of KNOWN_LIMITATIONS.md)
 
-**Product version:** 4.13.2. Overview first: [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
+**Product version:** 4.13.3. Overview first: [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
 
 The evidence behind "Bytes that the signature does not cover" in KNOWN_LIMITATIONS.md. Read that first.
 

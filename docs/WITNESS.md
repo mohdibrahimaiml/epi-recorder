@@ -1,6 +1,6 @@
 # Customer witness
 
-**Product version:** 4.13.2. Cloud product claims: [CLOUD.md](./CLOUD.md).
+**Product version:** 4.13.3. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
 How a vendor reports every seal and every decision to its customer, and how the
 customer keeps and checks those reports. A report about a sealed file is
@@ -232,7 +232,14 @@ from `epi witness status`.
 
 ## Hosted witness (EPI Cloud, M1)
 
-Instead of running your own receiver, point the vendor at a hosted inbox:
+Instead of running your own receiver, point the vendor at a hosted inbox. The
+hosted witness is part of every paid plan (EPI Approvals at $500/month or
+$5,000/year, or Enterprise; [plans](https://epilabs.org/plans)). A Free
+workspace's witness reports are refused with HTTP 402 `plan_required`; the CLI
+keeps them queued on that computer and delivers them after an upgrade with
+`epi witness flush`. Running your own receiver (`epi witness serve`) stays free.
+
+Point the vendor at the inbox:
 
 ```bash
 export EPI_WITNESS_URL=https://cloud.epilabs.org/w/inb_abc

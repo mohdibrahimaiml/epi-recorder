@@ -1,6 +1,6 @@
 # EPI Verification Contract
 
-**Product version:** 4.13.2. Product map: [README.md](./README.md).
+**Product version:** 4.13.3. Product map: [README.md](./README.md).
 
 ## What This Document Is
 
@@ -500,6 +500,11 @@ Each entry in `human_approval.approvals` carries a `classification`:
 latest human-signed **case-level** approval is `approve` with no request denied.
 `human_approval.requirement_met` is `False` whenever the status is `failed` — a
 tampered ledger can block a run, never satisfy it.
+
+`--require-pre-action-approval` requires every gated action to have an
+independent, pre-action approval (`docs/HUMAN-APPROVAL.md`). From 4.13.3 it
+FAILs (exit 1) when the file records no pre-action approval at all; up to 4.13.2
+such a file passed because the flag only checked approvals that were present.
 
 **What it proves:** a key you pinned as *that person's* approver signed this
 exact artifact's decision. **What it does not prove:** that the person saw the

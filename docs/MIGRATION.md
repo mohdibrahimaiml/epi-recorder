@@ -1,9 +1,29 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.13.2. Old files still verify — this page says what
+**Product version:** 4.13.3. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.13.3
+
+A small bug-fix release. Files that EPI wrote verify as with 4.13.2.
+
+- **CI that used `--require-pre-action-approval` on files without an approval passed
+  before and now fails.** Up to 4.13.2 the flag checked only approvals that were
+  recorded, so a file with no pre-action approval exited 0. From 4.13.3 it exits 1
+  when no pre-action approval is recorded. Affected: 4.10.0 to 4.13.2. Without the
+  flag, nothing changes.
+- **`epi approvers keygen` without a terminal now needs `--password-stdin` or
+  `EPI_KEY_PASSWORD`.** A pipe with no terminal could hang at the hidden password
+  prompt before; now it stops with a clear message. `keygen alice@bank.com` takes
+  the name directly (`--name` still works).
+- **Analyzer findings are corrected.** Asking a person for approval
+  (`agent.approval.request`) is no longer reported as an approval over a limit.
+  An approval over a limit is still found whatever the reason says; the reason
+  text never counts, and a status such as `escalated` or `pending_review` still
+  clears it. `client.chat.completions.stream()` works with `epi run` and
+  `legacy_patching=True`.
 
 ## Upgrading to 4.13.2
 

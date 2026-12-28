@@ -1,5 +1,14 @@
 # Releasing epi-recorder
 
+**4.13.3 status (28 Dec 2026): prepared, publish pending.** Bug-fix release:
+`epi verify --require-pre-action-approval` fails when no approval is recorded
+(affected 4.10.0 to 4.13.2), asking a person for approval is no longer reported
+as an approval over a limit, and a reason never hides one; OpenAI
+`client.chat.completions.stream()` works with `epi run` and legacy patching;
+EPI Cloud command fixes. The release commit will create tag `v4.13.3`, the
+GitHub Release, and publish `epi-recorder` and `epi-recorder-mcp` through
+Trusted Publishing.
+
 **4.13.2 status (26 Dec 2026): published.** Security release:
 bytes that belong to nothing signed no longer pass inside a signed file, and the
 exported record and viewer have the design of the website. **Affected: 4.13.1

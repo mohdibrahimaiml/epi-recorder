@@ -1,6 +1,6 @@
-# EPI CLI Reference (v4.13.2)
+# EPI CLI Reference (v4.13.3)
 
-**Version:** 4.13.2  
+**Version:** 4.13.3  
 **Primary entrypoint:** `epi`  
 **Docs map:** [README.md](./README.md)
 
@@ -66,8 +66,8 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 | Command | Purpose |
 | --- | --- |
 | `epi demo` | Start the sample refund workflow and open the case-first investigation flow in the browser. Recommended first run. Seals data-only by default; `--with-viewer` embeds the self-opening HTML viewer. When logged into EPI Cloud, also pushes and reports witness status honestly. `--with-approval` adds a signed human approval made with a demo manager key; `--no-run` and `--no-verify` skip those steps; `--demo-script <path>` (default `demo_refund.py`) names the script it writes and runs. It records with operation identity and declares `capture_scope=["agent framework"]`, so after `epi keys trust default` the demo file passes `--policy strict` (exit 0). |
-| `epi cloud login` | Connect this computer to EPI Cloud (device code at `/auth/device`). Alias: `epi auth login`. `--auto-push` / `--no-auto-push` (default off) uploads every sealed run. `epi auth whoami` shows the login; `epi auth logout` clears it locally. |
-| `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to EPI Cloud (tab Records) (an altered or badly signed file is refused); retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). `epi cloud push --sample N` pushes about N% of runs, chosen deterministically by file hash. |
+| `epi cloud login` | Connect this computer to EPI Cloud (device code at `/auth/device`). Alias: `epi auth login`. `--auto-push` / `--no-auto-push` (default off, kept across logins) uploads every sealed run. `epi auth status` (alias of `epi auth whoami`) shows the workspace, customer, auto-push and witness state; `epi auth logout` clears it locally. |
+| `epi cloud push` / `flush` / `outbox` / `status` / `use` | Check a selected `.epi` offline, then upload it to EPI Cloud (tab Records) (an altered or badly signed file is refused); a bare filename such as `epi cloud push demo` resolves inside `./epi-recordings/` like `epi verify` and `epi share`. Retry queued auto-push uploads; list them; show workspace status; switch customer (API-key logins; a browser login switches by running `epi cloud login` again). `epi cloud push --sample N` pushes about N% of runs, chosen deterministically by file hash. |
 | `epi cloud keys push\|list\|revoke\|unrevoke` | Register and list **public** keys only (`*.pub`). Informational registry — not a pin. Revoke/unrevoke need a workspace owner. |
 | `epi cloud storage show\|set\|test\|flush` | Customer-owned bucket metadata; credentials never leave this machine. `set` needs a workspace owner. |
 | `epi enterprise setup` / `pack` / `capabilities` | EPI Enterprise: evidence kit (org trust scaffold + auditor pack). |
@@ -149,6 +149,7 @@ epi cloud login
 epi cloud login --url https://cloud.epilabs.org --org <org_id> --api-key <key>
 epi cloud use Acme Bank
 epi cloud push path/to/run.epi
+epi cloud push demo          # bare name, from ./epi-recordings/
 epi cloud flush
 epi cloud outbox
 epi cloud status
@@ -166,6 +167,7 @@ Behavior:
 
 - `login` with no flags is RFC 8628 device flow: a short code, typed at `/auth/device`. Saves `~/.epi/cloud.json` (0600). Flags/env (`EPI_CLOUD_URL`, `EPI_CLOUD_ORG`, `EPI_CLOUD_API_KEY`) remain for automation.
 - With `--auto-push`, a sealed run is first written to a durable outbox (`~/.epi/cloud_outbox.jsonl`) and uploaded from a background thread. Leaving `with record(...)` never waits for the Cloud host. An interrupted or failed upload stays in the outbox and is retried on the next `record()` exit or by `epi cloud flush`; `epi cloud outbox` lists what is waiting. `EPI_AUTO_PUSH_TIMEOUT` (default 30 s) bounds one background attempt.
+- A bare filename passed to `push` resolves in `./epi-recordings/` (and by stem, newest first), the same lookup `epi verify` and `epi share` use.
 - `push` first checks the file on this computer, the same integrity and signature check `epi verify` starts with, and refuses a file that was changed after sealing or carries a bad signature: nothing is sent. The Worker never unzips, so its `Seal` answer covers the manifest signature only; the local check is what covers the contents. Then it streams the file. Max 25 MB. Client sends `manifest.json` separately. Queued auto-push entries get the same check at delivery time.
 - A key created with **Records for** a customer tags uploads with that customer automatically, including the `--api-key` login path, which has no local customer name. `push --agent` overrides it; a renamed or closed customer never blocks the upload (the run lands unassigned instead).
 - `keys push` accepts only `*.pub` files: the PEM file `epi keys generate` writes, or 64 hex chars (`epi keys export --format hex`). Ed25519 only; private keys are refused. `epi cloud login` already registers this computer's own signing key. Registration is **informational**. Pinning is still `epi keys trust` (optionally `--from-cloud <slug>` after confirming the fingerprint with the sender). Revoked cloud keys are refused as pins.
@@ -907,7 +909,8 @@ separate from the trusted *signer* keys (`epi keys trust`). Pinning a vendor's
 sealing key never makes that key an approver.
 
 ```bash
-epi approvers keygen --name alice@bank.com          # the person's own key
+epi approvers keygen alice@bank.com                 # the person's own key (prompts for a password)
+epi approvers keygen alice@bank.com --password-stdin  # password from stdin (pipes, CI)
 epi approvers add alice.pub --name alice@bank.com --fingerprint "3f78 7c9e 1a2b 4c5d"
 epi approvers list
 epi approvers remove --name alice@bank.com          # files they signed become signed_unknown_key
@@ -920,9 +923,12 @@ epi approvers link --name alice@bank.com --uri "pkcs11:…"   # HSM / cloud KMS
 - Only the `approver` role counts for `human_signed`. A key pinned with
   `--role auditor` alone is listed, but an approval it signs is reported as
   `signed_unknown_key`, never `human_signed`.
-- `keygen` writes to `EPI_APPROVER_KEYS_DIR` (default `~/.epi/approver_keys/`),
-  requires encryption at rest (`EPI_KEY_PASSWORD` or a hidden prompt), and
-  refuses to use the agent keys directory.
+- `keygen` takes the name as an argument (`--name` is still accepted), writes
+  to `EPI_APPROVER_KEYS_DIR` (default `~/.epi/approver_keys/`), requires
+  encryption at rest (`--password-stdin`, `EPI_KEY_PASSWORD`, or a hidden
+  prompt), and refuses to use the agent keys directory. With no terminal and
+  no password source it stops with a clear message instead of hanging; the
+  password is never written into the environment.
 - The registry lives in `EPI_TRUSTED_APPROVERS_DIR` (default
   `~/.epi/trusted_approvers/`), one JSON file per approver.
 

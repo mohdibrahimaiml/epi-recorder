@@ -1,6 +1,6 @@
 # EPI Policy Guide
 
-**Version:** 4.13.2  
+**Version:** 4.13.3  
 **Docs map:** [README.md](./README.md) · **Verifier contract:** [VERIFICATION_CONTRACT.md](./VERIFICATION_CONTRACT.md)
 
 `epi_policy.json` is the rulebook for an AI workflow.
@@ -521,6 +521,25 @@ Grepping a sealed file for `sequence_violation` or `threshold_violation`
 finds nothing — those are pass names in `epi_core/fault_analyzer.py`
 (`_pass3_sequence_violation`, `_pass4_threshold_violation`, …), not recorded
 values. Recount from `fault_type`, not from check names.
+
+### What counts as an approval over a limit (heuristic constraint check)
+
+The baseline constraint pass compares a later committed value (for example
+`amount` on a decision or tool call) with an earlier limit for the same key
+(seen on a `tool.response`, such as `limit: 500`). A later value over the limit
+is reported as `CONSTRAINT_VIOLATION` unless the step says it waits for a
+person: the `decision`, `recommendation`, `determination` or `action` text
+contains `flag`, `escalate`, `refer`, `hold`, `review`, `pending` or `sar_eval`,
+or, when there is no stated decision, `status` says the step is waiting
+(`escalated`, `pending_review`, and similar). The free-text `reason` and
+`rationale` never count. An `agent.approval.request` or `approval.request` step
+is asking a person and is never a commitment violation.
+
+Since 4.13.3 asking a person for approval is no longer reported as going over a
+limit (4.13.2 flagged `agent.approval.request`). An approval over a limit is
+still found whatever its reason says: "Reviewed the claim, looks valid" or
+"Amount is below the threshold" never clears it, because the reason text never
+counts.
 
 It also performs heuristic checks such as:
 

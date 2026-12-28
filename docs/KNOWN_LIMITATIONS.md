@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.13.2**.
-Published on PyPI: **4.13.2** (26 Dec 2026, UTC).
+Current release line: **4.13.3**.
+Published on PyPI: **4.13.2** (26 Dec 2026, UTC); **4.13.3 publish pending**.
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -363,8 +363,9 @@ See [WEBSITE.md](./WEBSITE.md).
 
 ## PyPI
 
-Current release line: **4.13.2**, published on PyPI on 26 December 2026 (UTC)
-through **Trusted Publishing**. Both files carry **PEP 740 attestations**; check with
+Current release line: **4.13.3** (publish pending); the last release on PyPI is **4.13.2**
+(26 December 2026, UTC), through **Trusted Publishing**. Both files carry
+**PEP 740 attestations**; check with
 `https://pypi.org/integrity/epi-recorder/<version>/<file>/provenance`
 (HTTP 200). The `v4.11.0` tag was created by the Cut release workflow and is
 **not signed** with the maintainer key (4.10.0 and earlier were); the
@@ -674,6 +675,7 @@ prove the decision was correct, and it cannot see everything:
 
 ## Last updated
 
+2026-12-28 — `epi verify --require-pre-action-approval` fails when no approval is recorded (4.13.3; affected 4.10.0 to 4.13.2). Asking a person for approval is no longer reported as an approval over a limit, and a reason never hides one. OpenAI `.stream()` works while recording (4.13.3).
 2026-12-26 — bytes that belong to nothing signed no longer pass inside a signed file (4.13.2). `epi verify` in versions up to 4.13.1 did not report them.
 2026-12-25 — a field or a viewer that nobody signed no longer passes inside a signed file (4.13.1). `epi verify` in versions from 4.0.2 to 4.13.0 did not report it.
 2026-12-24 — text inside a file can no longer change what the viewer page shows, and the page runs no script but its own (4.13.0). `epi view` before 4.13.0 has this weakness; `epi verify` does not.
