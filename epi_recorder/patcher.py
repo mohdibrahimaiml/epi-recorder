@@ -347,6 +347,41 @@ def patch_openai() -> bool:
         return False
 
 
+class _RecordedStream:
+    """The SDK's own stream, whose events are recorded while the app reads them.
+
+    A plain generator is not enough: ``client.chat.completions.stream()`` and apps that use
+    ``with`` or ``close()`` need the other attributes of the stream, such as ``response``.
+    """
+
+    def __init__(self, raw: Any, events: Any) -> None:
+        self._raw = raw
+        self._events = events
+
+    def __iter__(self) -> "_RecordedStream":
+        return self
+
+    def __next__(self) -> Any:
+        return next(self._events)
+
+    def __enter__(self) -> "_RecordedStream":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._events.close()
+        close = getattr(self._raw, "close", None)
+        if callable(close):
+            close()
+
+    def __getattr__(self, name: str) -> Any:
+        if name in ("_raw", "_events"):
+            raise AttributeError(name)
+        return getattr(self._raw, name)
+
+
 def _patch_openai_v1() -> bool:
     """
     Patch OpenAI v1+ (client-based API).
@@ -460,7 +495,7 @@ def _patch_openai_v1() -> bool:
                                     })
                                 except Exception:
                                     pass
-                    return _iter()
+                    return _RecordedStream(stream, _iter())
                 except Exception as e:
                     context.add_step("llm.error", {"provider": "openai", "error": str(e), "error_type": type(e).__name__, "stream": True, "correlation": correlation})
                     raise
