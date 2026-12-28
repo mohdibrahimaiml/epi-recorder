@@ -1672,6 +1672,20 @@ def _is_error_value(value: object) -> bool:
     return True
 
 
+_WAITING_STATUS = frozenset({
+    "escalate", "escalated", "refer", "referred", "hold", "held", "flagged", "pending", "review",
+})
+_DONE_STATUS = frozenset({
+    "approved", "executed", "completed", "complete", "done", "paid", "sent", "success", "succeeded",
+})
+
+
+def _status_waits_for_a_person(status: object) -> bool:
+    """True for a status such as "escalated" or "pending_review", read word by word."""
+    words = set(re.findall(r"[a-z]+", str(status or "").lower()))
+    return bool(words & _WAITING_STATUS) and not words & _DONE_STATUS
+
+
 def _review_handoff_after(
     steps: list[dict], after_index: int, *, include_current: bool = False
 ) -> bool:
@@ -2283,19 +2297,18 @@ class FaultAnalyzer:
 
             # Escalation, referral, hold, or human review decisions enforce constraints by halting automated
             # processing — they are policy successes, not unapproved commitment violations.
-            decision_str = " ".join(
-                str(content.get(key) or "")
-                for key in (
-                    "decision",
-                    "recommendation",
-                    "determination",
-                    "action",
-                    "status",
-                    "reason",
-                    "rationale",
-                )
+            decision_str = str(
+                content.get("decision")
+                or content.get("recommendation")
+                or content.get("determination")
+                or content.get("action")
+                or ""
             ).lower()
             if any(term in decision_str for term in ("flag", "escalate", "refer", "hold", "review", "pending", "sar_eval")):
+                continue
+            # Without a stated decision, the status may say that the step stopped for a person. The
+            # reason never counts: "Reviewed the claim, below the threshold" explains an approval.
+            if not decision_str and _status_waits_for_a_person(content.get("status")):
                 continue
 
             for key, committed_val in numbers:

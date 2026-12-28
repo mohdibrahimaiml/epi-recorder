@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from epi_core.fault_analyzer import FaultAnalyzer, AnalysisResult, DISCLAIMER
 from epi_core.policy import EPIPolicy, PolicyRule
 
@@ -438,6 +440,36 @@ class TestPass2ConstraintViolation:
         result = FaultAnalyzer().analyze(escalated)
         flags = ([result.primary_fault] if result.primary_fault else []) + result.secondary_flags
         assert not any(f.fault_type == "CONSTRAINT_VIOLATION" for f in flags)
+
+    @pytest.mark.parametrize("reason", [
+        "Reviewed the claim, looks valid",
+        "Amount is below the threshold",
+        "Preferred customer",
+        "No flags found",
+    ])
+    @pytest.mark.parametrize("field", ["reason", "rationale"])
+    def test_words_in_a_reason_do_not_hide_an_approval_over_the_limit(self, field, reason):
+        steps = "\n".join([
+            _make_step(0, "tool.response", {"tool": "policy", "limit": 500}),
+            _make_step(1, "agent.decision", {"decision": "approve refund", "amount": 900, field: reason}),
+        ])
+        result = FaultAnalyzer().analyze(steps)
+        flags = ([result.primary_fault] if result.primary_fault else []) + result.secondary_flags
+        assert any(f.fault_type == "CONSTRAINT_VIOLATION" for f in flags)
+
+    @pytest.mark.parametrize("status, found", [
+        ("escalated", False), ("pending_review", False), ("on hold", False),
+        ("approved", True), ("reviewed and approved", True), ("approved, payment pending", True),
+        ("threshold passed", True), ("", True),
+    ])
+    def test_only_a_status_that_waits_for_a_person_clears_the_step(self, status, found):
+        steps = "\n".join([
+            _make_step(0, "tool.response", {"tool": "policy", "limit": 500}),
+            _make_step(1, "tool.call", {"tool": "approve_transaction", "amount": 900, "status": status}),
+        ])
+        result = FaultAnalyzer().analyze(steps)
+        flags = ([result.primary_fault] if result.primary_fault else []) + result.secondary_flags
+        assert any(f.fault_type == "CONSTRAINT_VIOLATION" for f in flags) is found
 
     def test_policy_violation_type_with_policy(self):
         policy = _make_policy_with_constraint()
