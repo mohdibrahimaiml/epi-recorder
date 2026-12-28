@@ -102,6 +102,6 @@ def test_status_page_has_separate_probes_history_and_incident_log(site, browser)
         assert pg.locator("#uptime-history .status-bar").count() == 90
         stored = pg.evaluate("() => JSON.parse(localStorage.getItem('epi-status-history') || '{}')")
         assert all(len(stored.get(k, [])) == 1 for k in ("api", "auth", "witness")), stored
-        assert "epi-mcp.onrender.com" in pg.locator("main code").all_inner_texts()
+        assert any(t.strip() == "epi-mcp.onrender.com" for t in pg.locator("main code").all_inner_texts())
     finally:
         pg.close()
