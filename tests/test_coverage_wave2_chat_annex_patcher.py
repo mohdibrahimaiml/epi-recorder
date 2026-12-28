@@ -72,6 +72,7 @@ def test_patch_openai_and_record(tmp_path, monkeypatch):
     except Exception:
         pytest.skip("openai not installed")
 
+    real_create = completions.Completions.create
     ctx = p.RecordingContext(tmp_path, enable_redaction=False)
     p.set_recording_context(ctx)
     try:
@@ -101,18 +102,14 @@ def test_patch_openai_and_record(tmp_path, monkeypatch):
             def fake_orig(self, *a, **k):
                 return FakeResp()
 
-            # replace stored original and re-patch
+            # replace stored original and re-patch (finally restores real_create)
             p._original_methods["openai.chat.completions.create"] = fake_orig
             completions.Completions.create = p._original_methods.get(
                 "openai.chat.completions.create", fake_orig
             )
             # manually invoke wrapped by re-running v1 patch with stub
             p.unpatch_all()
-            monkeypatch.setattr(
-                "openai.resources.chat.completions.Completions.create",
-                fake_orig,
-                raising=False,
-            )
+            completions.Completions.create = fake_orig
             # Call _patch_openai_v1 after injecting fake original
             with patch("openai.resources.chat.completions.Completions") as C:
                 C.create = fake_orig
@@ -126,6 +123,9 @@ def test_patch_openai_and_record(tmp_path, monkeypatch):
                 assert isinstance(Completions.create(FakeSelf(), model="gpt", messages=[]), FakeResp)
         p.unpatch_all()
     finally:
+        p.unpatch_all()
+        completions.Completions.create = real_create
+        p._original_methods.pop("openai.chat.completions.create", None)
         p.set_recording_context(None)
 
 
@@ -274,26 +274,29 @@ def test_openai_v1_wrap_request_response_error(tmp_path, monkeypatch):
             raise RuntimeError("api")
         return Resp()
 
-    # Install original then wrap
-    p.unpatch_all()
-    comp_mod.Completions.create = original
-    assert p._patch_openai_v1() is True
+    # Install original then wrap — save and restore the real SDK method so
+    # subsequent tests in the same process never inherit the fake Resp().
+    real_create = comp_mod.Completions.create
+    try:
+        p.unpatch_all()
+        comp_mod.Completions.create = original
+        assert p._patch_openai_v1() is True
 
-    class Self:
-        pass
+        class Self:
+            pass
 
-    # success
-    r = comp_mod.Completions.create(Self(), model="gpt-test", messages=[{"role": "user", "content": "hi"}])
-    assert r.model == "gpt-test"
-    # error
-    with pytest.raises(RuntimeError):
-        comp_mod.Completions.create(Self(), model="gpt-test", messages=[], fail=True)
-    # no recording
-    p.set_recording_context(None)
-    r2 = comp_mod.Completions.create(Self(), model="gpt-test", messages=[])
-    assert r2.model == "gpt-test"
-    p.unpatch_all()
-    ctx2 = p.RecordingContext(tmp_path / "b", enable_redaction=False)
-    p.set_recording_context(ctx)
-    p.unpatch_all()
-    p.set_recording_context(None)
+        # success
+        r = comp_mod.Completions.create(Self(), model="gpt-test", messages=[{"role": "user", "content": "hi"}])
+        assert r.model == "gpt-test"
+        # error
+        with pytest.raises(RuntimeError):
+            comp_mod.Completions.create(Self(), model="gpt-test", messages=[], fail=True)
+        # no recording
+        p.set_recording_context(None)
+        r2 = comp_mod.Completions.create(Self(), model="gpt-test", messages=[])
+        assert r2.model == "gpt-test"
+    finally:
+        p.unpatch_all()
+        comp_mod.Completions.create = real_create
+        p._original_methods.pop("openai.chat.completions.create", None)
+        p.set_recording_context(None)
