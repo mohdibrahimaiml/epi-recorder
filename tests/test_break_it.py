@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from epi_core.container import EPIContainer
+from epi_core.keys import key_fingerprint
 
 REPO = Path(__file__).resolve().parents[1]
 DEMO = REPO / "website" / "assets" / "demo"
@@ -40,3 +45,28 @@ def test_the_website_opens_it():
     for mirror in ("site", "epi-official", "verify_portal/static"):
         for name in (SAMPLE.name, SCRIPT.name):
             assert (REPO / mirror / "assets" / "demo" / name).is_file(), f"{mirror} would 404 on {name}"
+
+
+@pytest.mark.parametrize("name", [SAMPLE.name, "demo-approval-refund.epi"])
+def test_a_sample_passes_once_the_company_is_confirmed(name, tmp_path):
+    """`epi verify` tells a new user to confirm the company. After that our own sample has to pass, so it
+    must carry the seal of the server that its people's answers name."""
+    sample = DEMO / name
+    server = next(
+        step["content"]["response"]["receipt"]["server_public_key"]
+        for step in EPIContainer.read_steps(sample) if step["kind"] == "approval.response"
+    )
+    assert EPIContainer.read_manifest(sample).public_key == server
+
+    code = key_fingerprint(server)
+    env = {**os.environ, "EPI_HOME": str(tmp_path), "EPI_KEYS_DIR": str(tmp_path / "keys"), "PYTHONUTF8": "1"}
+    env = {key: value for key, value in env.items() if key not in ("EPI_TRUSTED_KEYS_DIR", "EPI_TRUSTED_APPROVERS_DIR")}
+
+    def epi(*arguments):
+        return subprocess.run([sys.executable, "-m", "epi_cli", *arguments], cwd=REPO, env=env, capture_output=True,
+                              text=True, encoding="utf-8", timeout=60)
+
+    added = epi("approvers", "add", str(sample), "--fingerprint", code)
+    assert added.returncode == 0, added.stdout + added.stderr
+    checked = epi("verify", str(sample), "--json")
+    assert checked.returncode == 0 and json.loads(checked.stdout)["decision"]["status"] == "PASS", checked.stdout
