@@ -1,13 +1,23 @@
 # Releasing epi-recorder
 
-**4.13.3 status (28 Dec 2026): prepared, publish pending.** Bug-fix release:
+**4.13.3 status (28 Dec 2026): published.** Bug-fix release:
 `epi verify --require-pre-action-approval` fails when no approval is recorded
 (affected 4.10.0 to 4.13.2), asking a person for approval is no longer reported
 as an approval over a limit, and a reason never hides one; OpenAI
 `client.chat.completions.stream()` works with `epi run` and legacy patching;
-EPI Cloud command fixes. The release commit will create tag `v4.13.3`, the
-GitHub Release, and publish `epi-recorder` and `epi-recorder-mcp` through
-Trusted Publishing.
+EPI Cloud command fixes. Tag `v4.13.3` on `71ed52e0`, created by **Cut release**
+(not signed with the maintainer key); `epi-recorder` 4.13.3 and
+`epi-recorder-mcp` 4.13.3 are on PyPI through Trusted Publishing, and both files
+of each package return 200 at
+`https://pypi.org/integrity/<package>/<version>/<file>/provenance`. The first
+run of the MCP publish workflow failed its bundle smoke test because PyPI's
+per-version JSON did not serve 4.13.3 yet; the re-run passed. The SBOM and
+`epi-recorder-mcp-4.13.3.mcpb` are attached, and the MCP Registry lists 4.13.3
+as latest with a bundle SHA-256 that matches the release asset. The user
+journey passed against PyPI 4.13.3 (`install=pypi`) on Ubuntu, Windows and
+macOS. The Windows installer `epi-setup-4.13.3.exe` is attached with
+`SHA256SUMS.txt` and the Sigstore bundles of both; its SHA-256 matches
+`SHA256SUMS.txt`. `epi-enterprise` 1.5.3 works with it unchanged.
 
 **4.13.2 status (26 Dec 2026): published.** Security release:
 bytes that belong to nothing signed no longer pass inside a signed file, and the
