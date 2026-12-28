@@ -4,6 +4,28 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.3] - 2026-12-28
+
+A small release that fixes bugs. Update if you use `--require-pre-action-approval`, or
+`epi run` with OpenAI's `.stream()`.
+
+### Fixed
+- **`epi verify --require-pre-action-approval` fails when no approval is recorded.** It passed
+  before, because it only checked approvals that were there. Affected: 4.10.0 to 4.13.2
+  (tried: 4.10.0, 4.11.2, 4.12.0, 4.13.0, 4.13.2). Without the option nothing changes.
+- **`client.chat.completions.stream()` works with `epi run` and `legacy_patching=True`.** It
+  crashed on OpenAI's `Omit` values. `wrap_openai()` was not affected. Patching twice no longer
+  records a call twice.
+- **Asking a person for approval is no longer reported as going over a limit.** An approval over
+  the limit is still found, whatever its reason says.
+- EPI Cloud commands: the `--auto-push` choice of `epi cloud login` is kept across logins,
+  `epi cloud storage` shows the right command, errors of `epi share` are readable, and
+  links to the plans page work.
+
+### Changed
+- `epi approvers keygen` takes the name directly, reads a password with `--password-stdin`, and
+  stops with a clear message when there is no terminal to ask in.
+
 ## [4.13.2] - 2026-12-26
 
 A security release. `epi verify` now fails a signed file that has bytes nobody signed, and the exported record and viewer have the design of the website. Everyone who checks files from other people should update.

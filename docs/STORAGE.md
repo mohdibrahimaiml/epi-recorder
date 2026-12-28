@@ -1,12 +1,17 @@
 # Customer-owned storage (M4)
 
-**Product version:** 4.13.2. Cloud product claims: [CLOUD.md](./CLOUD.md).
+**Product version:** 4.13.3. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
 Every sealed `.epi` belongs in **your** S3-compatible bucket (AWS S3,
 Cloudflare R2, MinIO, GCS interoperability mode). EPI Cloud never sees these
 bytes and never holds your bucket credentials — it only witnesses hashes
 (M1), serves selected runs you push (M3), and shows the health heartbeat
 below as vendor-reported.
+
+Customer-owned storage is independent of the hosted witness. The witness
+([WITNESS.md](./WITNESS.md)) is part of the paid plans
+([prices](https://epilabs.org/plans)): a Free workspace's witness reports are
+refused with HTTP 402 `plan_required` and stay queued.
 
 ## Vendor setup (5 minutes)
 

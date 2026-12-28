@@ -1,8 +1,8 @@
-# EPI File Format Specification v4.13.2
+# EPI File Format Specification v4.13.3
 
 **Status:** Active  
 **Date:** 2026-11-08  
-**Version:** 4.13.2  
+**Version:** 4.13.3  
 **Category:** Standards Track
 
 ---
@@ -747,6 +747,7 @@ produces valid files is partially conformant.
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 4.13.3 | 2026-12-28 | No format change. Bug-fix release; files written by 4.13.3 match this specification |
 | 4.13.2 | 2026-12-26 | No format change. Verifiers check the bytes around the signed parts (§2.4) and take only the exact names of §5.4 as added after the seal |
 | 4.10.0 | 2026-11-08 | No breaking format change. The signed manifest may carry `seal_chain` (ledger id, key fingerprint, sequence, previous sequence and digest) and `release_ref` (approved release id and digest); a run may seal `approval.request`, `approval.response` and `approval.executed` steps. All fields are omitted from the signature preimage when absent, so older artifacts keep their verdict |
 | 4.9.0 | 2026-11-01 | No format change. Oversight totals count only files that are the version the witness recorded; the DEMO trust page prints the byte count it serves |

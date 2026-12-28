@@ -1,6 +1,6 @@
 # Human approval
 
-**Product version:** 4.13.2. Product map: [README.md](./README.md).
+**Product version:** 4.13.3. Product map: [README.md](./README.md).
 
 A sealed `.epi` can prove **"a specific, known person approved this exact
 decision"** — with a signature from *that person's own key*. This page says how
@@ -82,7 +82,7 @@ The person keeps their own key. The verifier pins its public half.
 
 ```bash
 # 1. The person creates their own key (in the approver keys dir, never the agent keys dir)
-epi approvers keygen --name alice@bank.com
+epi approvers keygen alice@bank.com
 #    prints the public key path (~/.epi/approver_keys/alice@bank.com.pub)
 #    and: Fingerprint: 3f78 7c9e 1a2b 4c5d
 
@@ -97,10 +97,13 @@ epi approvers add alice.pub --name alice@bank.com --fingerprint "3f78 7c9e 1a2b 
 epi approvers list
 ```
 
-`epi approvers keygen` requires encryption at rest (`EPI_KEY_PASSWORD`, or an
-interactive prompt), refuses to use the agent keys directory, and its key is
-stored in `EPI_APPROVER_KEYS_DIR` (default `~/.epi/approver_keys/`). A key held
-in an HSM or cloud KMS works too:
+`epi approvers keygen` takes the name as an argument (`--name` still works),
+requires encryption at rest (`--password-stdin` for pipes and CI,
+`EPI_KEY_PASSWORD`, or an interactive prompt), refuses to use the agent keys
+directory, and its key is stored in `EPI_APPROVER_KEYS_DIR` (default
+`~/.epi/approver_keys/`). With no terminal and no password source it stops
+with a clear message instead of waiting; the password is never written into
+the environment. A key held in an HSM or cloud KMS works too:
 
 ```bash
 epi approvers link --name alice@bank.com --uri "pkcs11:... | awskms:... | gcpkms:..."
@@ -265,6 +268,11 @@ Pre-action:  APPROVED BEFORE ACTION (Alice Chen)
 
 What the check does:
 
+- **No approval at all is a failure.** `--require-pre-action-approval` exits 1
+  when the file records no pre-action approval at all, not only when an
+  approval fails a rule. Up to 4.13.2 the flag checked only approvals that were
+  there, so a file with none passed. Affected: 4.10.0 to 4.13.2. Without the
+  flag nothing changes.
 - **It recomputes what was signed.** The signature covers the tool, the canonical
   arguments (`args_digest`), a nonce, the expiry, what the person was shown, their
   decision, their reason and any changed values. An approval copied to another

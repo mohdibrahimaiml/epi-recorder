@@ -98,7 +98,7 @@ On a machine without a browser each approver makes their **own** key file. The
 private half never leaves their machine, and you never hold it.
 
 ```bash
-epi approvers keygen --name alice@bank.com     # the approver runs this
+epi approvers keygen alice@bank.com            # the approver runs this (or --password-stdin in CI)
 ```
 
 They read their fingerprint out loud (or over the phone). That is the whole
