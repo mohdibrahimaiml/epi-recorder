@@ -143,13 +143,14 @@ def _pin(tmp_path: Path, name: str, private_key) -> str:
 
 
 def _sealed_epi(
-    tmp_path: Path, *, requests=(), name="case.epi", chained=False
+    tmp_path: Path, *, requests=(), name="case.epi", chained=True
 ) -> tuple[Path, Ed25519PrivateKey]:
     """A sealed artifact with a known sealing key and optional approval requests.
 
-    ``chained=True`` writes real ``prev_hash`` links, which strict policy
-    requires (a pre-chain artifact FAILs on "Step hash chain absent" before the
-    approval rules are ever reached).
+    ``chained=True`` (the default) writes real ``prev_hash`` links, which strict
+    policy requires (a pre-chain artifact FAILs on "Step hash chain absent"
+    before the approval rules are ever reached). Pass ``chained=False`` only in
+    a test that deliberately wants a pre-chain artifact.
     """
     source = tmp_path / f"{name}.src"
     source.mkdir(parents=True, exist_ok=True)
@@ -1204,3 +1205,26 @@ def test_case_level_approval_answers_every_request(tmp_path, capsys, monkeypatch
     _verify_strict(epi_path, allow_warn=True)
 
     assert "missing a response" not in _flat(capsys.readouterr().out)
+
+
+def test_keygen_accepts_positional_name_and_password_stdin(tmp_path, monkeypatch):
+    """Keygen names the person like `add` does, and pipes do not hang on a prompt."""
+    import os
+
+    monkeypatch.delenv("EPI_KEY_PASSWORD", raising=False)
+    from epi_cli.main import app as main_app
+
+    result = runner.invoke(
+        main_app,
+        ["approvers", "keygen", "alice@bank.com", "--password-stdin"],
+        input="secret-password\n",
+    )
+    assert result.exit_code == 0, result.output
+    assert os.environ.get("EPI_KEY_PASSWORD") is None
+    keys = list((tmp_path / "approver_keys").glob("*"))
+    assert any(p.suffix == ".key" for p in keys), keys
+
+    missing = runner.invoke(
+        main_app, ["approvers", "keygen", "--password-stdin"], input="secret-password\n"
+    )
+    assert missing.exit_code == 2, missing.output

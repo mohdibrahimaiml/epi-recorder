@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Share AI decision records with a customer or auditor: EPI Cloud | EPI Labs</title>
@@ -92,7 +93,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -192,7 +193,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub" aria-current="page">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -254,9 +255,9 @@
           <div class="z-blur-in z-blur-in--d2">
             <div class="ap-window">
               <div class="ap-window__bar" aria-hidden="true">epilabs.org/t/acme-demo</div>
-              <picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/link-phone.webp" width="780" height="1780"><img src="/assets/cloud/link.webp" width="1200" height="1408" alt="What your customer sees. Acme Claims Demo shares 4 records with you. All 4 files check out. One thing is left for you: compare the key by phone. Nothing was changed: all 4 files are exactly as they were signed. People decided, and signed it themselves: 2 people decided 8 times, 6 approved, 1 approved with changes and 1 refused. An outside witness heard the same: EPI Labs heard of all 24 decisions when they happened."></picture>
+              <picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/link-phone.webp" width="780" height="1780"><img src="/assets/cloud/link.webp" width="1200" height="1408" alt="What your customer sees. Acme Claims Demo shares 4 records with you. All 4 files check out. One thing is left for you: compare the key by phone. Nothing was changed: all 4 files are exactly as they were signed. People decided, and signed it themselves: 2 people decided 8 times, 6 approved, 1 changed deny → approve and 1 refused. An outside witness heard the same: EPI Labs heard of all 24 real decisions when they happened. The 2 planted tests are not real decisions and are not reported to the witness."></picture>
             </div>
-            <p class="ap-note">The real page. The company is made up; the signatures and every check are real.</p>
+            <p class="ap-note">The real page. The company is made up; the signatures and every check are real. The week holds 24 real decisions, all heard by the witness, and 2 planted tests, which are never sent to it.</p>
           </div>
         </div>
 
@@ -274,7 +275,7 @@
               <p class="z-body" style="margin-top:1.25rem">If something is wrong or missing, the page says it first, and in plain words. That is why a clean page is worth something.</p>
               <p class="ap-more"><a href="/t/acme-demo/">Open the example and look around &rarr;</a></p>
             </div>
-            <div class="ap-shot" style="max-width:36rem"><picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/decision-phone.webp" width="684" height="2128"><img src="/assets/cloud/decision.webp" width="1104" height="1460" loading="lazy" alt="One decision as the customer sees it. Send this denial: Water damage in the kitchen? Approved with changes. Exactly as it was signed, and what ran is what was approved. The witness heard the same. The decision deny is crossed out, approve stands next to it. The AI&rsquo;s reasons: stains around the pipe in the photos, and the policy does not cover slow leaks. Maya Lind, claims manager: The plumber&rsquo;s report says that the pipe burst that morning. The policy covers that. Took 6 minutes 57 seconds, opened 2 of 2 documents, signed with their own device. A table: the AI asked at 16:03:02, Maya Lind approved with changes at 16:35:09, it ran at 16:35:09. The witness&rsquo;s clock says 16:03:02, 16:35:10 and 16:35:10."></picture></div>
+            <div class="ap-shot" style="max-width:36rem"><picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/decision-phone.webp" width="684" height="2128"><img src="/assets/cloud/decision.webp" width="1104" height="1460" loading="lazy" alt="One decision as the customer sees it. Send this denial: Water damage in the kitchen? Changed: deny → approve. Exactly as it was signed, and what ran is what was approved. The witness heard the same. The decision deny is crossed out, approve stands next to it. The AI&rsquo;s reasons: stains around the pipe in the photos, and the policy does not cover slow leaks. Maya Lind, claims manager: The plumber&rsquo;s report says that the pipe burst that morning. The policy covers that. Took 6 minutes 57 seconds, opened 2 of 2 documents, signed with their own device. A table: the AI asked at 16:03:02, Maya Lind approved with changes at 16:35:09, it ran at 16:35:09. The witness&rsquo;s clock says 16:03:02, 16:35:10 and 16:35:10."></picture></div>
           </div>
         </section>
 
@@ -325,7 +326,7 @@
 
         <section class="ap-part" aria-labelledby="cl-compare">
           <h2 id="cl-compare" class="z-h2">A PDF, the file, or a link?</h2>
-          <p class="z-body ap-lead">If a file is enough, send the file. It costs nothing, and we never see it.</p>
+          <p class="z-body ap-lead">A link lets the buyer check your AI without asking you for anything: their browser verifies every signature, and the outside witness shows when each decision happened and whether one is missing.</p>
           <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cl-compare">
             <table class="z-table">
               <thead><tr><th scope="col">Question</th><th scope="col">PDF or spreadsheet</th><th scope="col">The signed file</th><th scope="col">A link</th></tr></thead>
@@ -375,7 +376,7 @@
                 <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
                 <a class="z-btn-ghost" href="/plans">Compare the plans</a>
               </div>
-              <p class="ap-note">During the 14 days EPI Approvals works in full. EPI Cloud has the limits of the free account until you buy: no witness yet, and one outside party.</p>
+              <p class="ap-note">During the trial (14 days in full, then 7 more days to arrange a licence, 21 in all) EPI Approvals works in full. EPI Cloud has the limits of the free account until you buy: no witness yet, and one outside party.</p>
             </div>
             <div class="ap-card">
               <div class="ap-card__who">Free account</div>
@@ -416,7 +417,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -502,7 +503,7 @@
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

@@ -60,7 +60,13 @@ def _parse_error_body(exc: urllib.error.HTTPError) -> str:
         payload = json.loads(exc.read().decode("utf-8"))
     except Exception:
         return exc.reason or f"HTTP {exc.code}"
-    return payload.get("detail") or payload.get("error") or exc.reason or f"HTTP {exc.code}"
+    err = payload.get("error")
+    if isinstance(err, dict):
+        err = err.get("message") or err.get("code")
+    detail = payload.get("detail")
+    if isinstance(detail, dict):
+        detail = detail.get("message") or detail.get("code")
+    return str(detail or err or exc.reason or f"HTTP {exc.code}")
 
 
 def _offline_share_dir(*, local_mode: bool = False) -> Path | None:
@@ -232,6 +238,10 @@ def share(
     console.print("")
     console.print("Anyone with the link can download the file and check it at https://epilabs.org/verify - no account or install needed.")
     console.print(f"Link expires in {_days(expires)}.")
+    console.print(
+        "[dim]Need a link that lasts longer than 7 days, with an outside witness? "
+        "That is EPI Cloud: https://epilabs.org/cloud[/dim]"
+    )
     if inspection.signature_valid is None:
         console.print("[dim]This artifact is unsigned but its integrity was checked locally before upload.[/dim]")
     try:

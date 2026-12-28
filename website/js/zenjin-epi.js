@@ -18,11 +18,22 @@
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ── 1. Theme Controller (Dark default like Zenjin, Light toggleable) ── */
-  var THEME_KEY = "epi-zenjin-theme";
+  var THEME_KEY = "epi-theme";
+  var OLD_THEME_KEY = "epi-zenjin-theme";
+  /* Same storage key and default as theme.js and cloud.epilabs.org:
+     the saved choice, else the system preference. */
   function getTheme() {
     try {
       var saved = localStorage.getItem(THEME_KEY);
       if (saved === "light" || saved === "dark") return saved;
+      var old = localStorage.getItem(OLD_THEME_KEY);
+      if (old === "light" || old === "dark") {
+        localStorage.setItem(THEME_KEY, old);
+        return old;
+      }
+    } catch (e) {}
+    try {
+      if (window.matchMedia) return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     } catch (e) {}
     return "dark";
   }
@@ -656,6 +667,11 @@
       "prior-auth": "prior-auth/prior-auth-record.epi", claim: "naic-claim-override.epi", denial: "decision-example.epi"
     };
     var demo = /[?&]demo=(approval|permission|prior-auth|claim|denial)(&|$)/.exec(window.location.search);
+    if (demo) {
+      // "download a sample" must download the sample that is on screen.
+      var sampleLink = document.querySelector("#dropZoneEl a[download]");
+      if (sampleLink) sampleLink.setAttribute("href", "/assets/demo/" + demos[demo[1]]);
+    }
     if (sampleNote && demo) {
       openDemo("/assets/demo/" + demos[demo[1]]);
     }
@@ -774,6 +790,19 @@
     document.addEventListener("auxclick", mark);
   }
 
+  /* Sections that fold on a phone. They stay open on wider screens. */
+  function initMobileFolds() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia("(max-width: 47.99rem)");
+    function apply() {
+      document.querySelectorAll("details[data-collapse-mobile]").forEach(function (d) {
+        if (mq.matches) d.open = false;
+      });
+    }
+    apply();
+    if (mq.addEventListener) mq.addEventListener("change", function (e) { if (e.matches) apply(); });
+  }
+
   function boot() {
     initNavbar();
     initScrollReveal();
@@ -784,6 +813,7 @@
     initVerifierAndTamperLab();
     initFaqAccordion();
     initTrialLinks();
+    initMobileFolds();
   }
 
   if (document.readyState !== "loading") boot();

@@ -73,7 +73,7 @@ def test_there_are_three_plans_and_no_fourth():
     table = table[: table.index("</table>")]
     names = [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r'<th scope="row"[^>]*>(.*?)</th>', table, re.S)]
     names = names or [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<tr[^>]*>\s*<td[^>]*>(.*?)</td>", table, re.S)]
-    assert names == ["Open Source", "EPI Approvals", "Enterprise"], names
+    assert names == ["EPI Approvals", "Enterprise", "epi-recorder (open source)"], names
     for price in ("$0 forever", "$500 / month", f"{PRICE} / year", f"From {ENTERPRISE} / year"):
         assert price in table, price
     # Open Source is complete, not a trial; EPI Cloud is optional.
@@ -146,7 +146,11 @@ def test_a_buyer_reads_the_name_of_the_plan_and_not_of_the_install_file():
     offenders = [
         name
         for name, page in _all_html().items()
-        if not name.startswith("blog") and re.search(r"epi-enterprise|EPI Enterprise", _visible(page))
+        if not name.startswith("blog")
+        and re.search(
+            r"epi-enterprise|EPI Enterprise",
+            _visible(re.sub(r'<details class="tech-mapping".*?</details>', "", page, flags=re.S)),
+        )
     ]
     assert not offenders, offenders
 

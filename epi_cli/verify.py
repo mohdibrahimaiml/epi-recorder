@@ -2297,6 +2297,8 @@ def verify_command(
 
         # ========== STEP 3: FORENSIC AUDIT (Facts) ==========
         # Moved forward as these are objective 'facts'
+        if verbose:
+            console.print("\n[bold]Step 3: Forensic Audit (Facts)[/bold]")
         sequence_ok = True
         completeness_ok = True
         steps_hash_ok = True
@@ -3116,6 +3118,15 @@ def verify_command(
                     )
             except Exception as exc:
                 _fail_closed(report, f"pre-action approval check: {exc}")
+        elif require_pre_action_approval and not _pre_requests:
+            try:
+                report["decision"]["status"] = "FAIL"
+                report["decision"]["reason"] = (
+                    "pre-action approval required, but none is recorded in this file "
+                    "(--require-pre-action-approval)"
+                )
+            except Exception as exc:
+                _fail_closed(report, f"pre-action approval check: {exc}")
         # A new-scheme seal token that fails validation means tampering: FAIL
         # in every policy. Missing or legacy tokens never change the decision
         # (unless --require-timestamp is set). The tamper detail REPLACES the
@@ -3588,6 +3599,7 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     fingerprint = identity.get("fingerprint") or identity.get("public_key_fingerprint") or ""
     timestamp_ok = bool(facts.get("timestamp_verified"))
     _pre = report.get("pre_action_approval") or {}
+    _rel_hdr = report.get("release") if isinstance(report.get("release"), dict) else {}
 
     if not integrity_ok:
         verdict = "✘ Changed after sealing — do not rely on it"
@@ -3620,6 +3632,8 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         signer_line += f" ({fingerprint})"
     signer_line += f" — {signer_state}"
 
+    _human_hdr = report.get("human_approval") if isinstance(report.get("human_approval"), dict) else {}
+    _reason_low = reason.lower()
     if not integrity_ok or signature_valid is False:
         next_step = f'Next step: epi verify "{epi_file}" -v for the full report'
     elif signature_valid is None:
@@ -3632,6 +3646,39 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
             next_step = (
                 "Next step: ask the sender for a signed file — without a "
                 "signature anyone could have produced it"
+            )
+    elif status == "FAIL" and (
+        "human approval required" in _reason_low
+        or (_human_hdr.get("required") and not _human_hdr.get("requirement_met"))
+    ):
+        next_step = (
+            "Next step: obtain a signed approval from a pinned approver "
+            "(pin approvers with: epi approvers add)"
+        )
+    elif status == "FAIL" and "pre-action approval" in _reason_low:
+        next_step = (
+            "Next step: verify this run against an independent pre-action "
+            "approval and witness log (--witness-log)"
+        )
+    elif status == "FAIL" and (
+        "release check" in _reason_low
+        or "no signed release" in _reason_low
+        or ("signed release" in _reason_low and "require-release" in _reason_low)
+    ):
+        # A release failure on a local signer is about the release record,
+        # not about pinning the signer's own key.
+        _rel_state = str(_rel_hdr.get("status") or "")
+        if _rel_state in ("not_declared", "not_found", "") or "no signed release" in _reason_low:
+            next_step = (
+                "Next step: seal a signed release record that names this decision "
+                "(epi release create), then verify again with "
+                "--release-dir <dir> --require-release"
+            )
+        else:
+            next_step = (
+                "Next step: this decision does not match its signed release record; "
+                "check it with epi release history or create a new release "
+                "(epi release create), then verify again with --require-release"
             )
     elif id_status == "LOCAL":
         # The reason already carries the exact command for the user's own
@@ -3698,7 +3745,10 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
         say("Approval: not counted, because the seal is broken")
         _pre_line, _has_human = None, False
     if _pre_line:
-        say(_pre_line)
+        if _has_human and _pre_line.startswith("Approval: "):
+            say("Pre-action " + _pre_line[0].lower() + _pre_line[1:])
+        else:
+            say(_pre_line)
     if _has_human:
         _h_status = str(_human.get("status") or "none").upper()
         _reqs = _human.get("requests") or []
@@ -4241,7 +4291,7 @@ def print_trust_report(report: dict, epi_file: Path, verbose: bool = False, org_
         if _gaps:
             content_lines.append(f"  - Known gaps:   {len(_gaps)} declared (not captured by this recording)")
             for _g in (_gaps if verbose else _gaps[:3]):
-                content_lines.append(f"      · {_rich_escape(str(_g)[:100])}")
+                content_lines.append(f"      · {_rich_escape(str(_g))}")
             if len(_gaps) > 3 and not verbose:
                 content_lines.append(f"      · … {len(_gaps) - 3} more (epi verify -v)")
 

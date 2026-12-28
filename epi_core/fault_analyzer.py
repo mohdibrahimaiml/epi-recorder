@@ -1672,16 +1672,20 @@ def _is_error_value(value: object) -> bool:
     return True
 
 
-def _review_handoff_after(steps: list[dict], after_index: int) -> bool:
+def _review_handoff_after(
+    steps: list[dict], after_index: int, *, include_current: bool = False
+) -> bool:
     """True when the run hands this decision to a person after the commitment.
 
     A threshold such as "refunds above $500 need manager review" is satisfied by
     requesting that review, not only by staying under the number. The handoff
     has to come after the commitment, so an approval recorded before the agent
-    acted still does not rescue an unapproved commitment.
+    acted still does not rescue an unapproved commitment. With
+    ``include_current`` the commitment step itself may be the handoff.
     """
     for later in steps:
-        if later.get("index", 0) <= after_index:
+        index = later.get("index", 0)
+        if index < after_index or (index == after_index and not include_current):
             continue
         kind = str(later.get("kind") or "").lower()
         if kind in ("review.handoff", "agent.approval.request"):
@@ -2267,6 +2271,11 @@ class FaultAnalyzer:
                             "policy_rule": None,
                         })
 
+            # Asking a human for approval enforces the constraint; it is not an
+            # unapproved commitment.
+            if step.get("kind") in ("agent.approval.request", "approval.request"):
+                continue
+
             # Check for commitment violations against registered constraints
             is_commitment = _content_mentions(step, _COMMITMENT_KEYWORDS)
             if not is_commitment:
@@ -2274,12 +2283,17 @@ class FaultAnalyzer:
 
             # Escalation, referral, hold, or human review decisions enforce constraints by halting automated
             # processing — they are policy successes, not unapproved commitment violations.
-            decision_str = str(
-                content.get("decision")
-                or content.get("recommendation")
-                or content.get("determination")
-                or content.get("action")
-                or ""
+            decision_str = " ".join(
+                str(content.get(key) or "")
+                for key in (
+                    "decision",
+                    "recommendation",
+                    "determination",
+                    "action",
+                    "status",
+                    "reason",
+                    "rationale",
+                )
             ).lower()
             if any(term in decision_str for term in ("flag", "escalate", "refer", "hold", "review", "pending", "sar_eval")):
                 continue
@@ -2323,7 +2337,9 @@ class FaultAnalyzer:
                 # asked for review, and the review request is in the record.
                 # Without this, the starter demo (approve $900, then hand off to
                 # a refund manager) was reported as a failed control.
-                if not policy_rule and _review_handoff_after(steps, step_idx):
+                if not policy_rule and _review_handoff_after(
+                    steps, step_idx, include_current=True
+                ):
                     continue
 
                 rule_id = policy_rule.id if policy_rule else None

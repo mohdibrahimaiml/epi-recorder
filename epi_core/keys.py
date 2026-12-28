@@ -393,13 +393,20 @@ class KeyManager:
         if os.name != "nt":
             os.chmod(self.keys_dir, 0o700)
 
-    def generate_keypair(self, name: str = "default", overwrite: bool = False) -> tuple[Path, Path]:
+    def generate_keypair(
+        self,
+        name: str = "default",
+        overwrite: bool = False,
+        *,
+        password: str | None = None,
+    ) -> tuple[Path, Path]:
         """
         Generate an Ed25519 key pair.
 
         Args:
             name: Key pair name
             overwrite: Whether to overwrite existing keys
+            password: Encryption password; defaults to EPI_KEY_PASSWORD when omitted
 
         Returns:
             tuple: (private_key_path, public_key_path)
@@ -419,7 +426,7 @@ class KeyManager:
         private_key = Ed25519PrivateKey.generate()
         public_key = private_key.public_key()
 
-        key_password = os.environ.get("EPI_KEY_PASSWORD")
+        key_password = password if password is not None else os.environ.get("EPI_KEY_PASSWORD")
         encryption = serialization.BestAvailableEncryption(key_password.encode()) if key_password else serialization.NoEncryption()
         private_pem = private_key.private_bytes(
             encoding=serialization.Encoding.PEM,

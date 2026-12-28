@@ -89,6 +89,10 @@ def test_nothing_is_loaded_before_the_click(cloud, page) -> None:  # noqa: F811
     page.goto(f"{cloud.base}/t/acme-demo/")
     page.wait_for_timeout(1000)
     assert not [url for url in asked if url.endswith((".epi", ".json"))]
+    # "This example reports nothing": not even the sign-in check may leave the page.
+    from urllib.parse import urlsplit
+
+    assert not [url for url in asked if urlsplit(url).hostname == "cloud.epilabs.org"], asked
     assert "This example reports nothing." in page.inner_text("#gate")
     assert "Example. This is what your customer or auditor sees." in page.inner_text(".rx-example")
 
@@ -101,9 +105,16 @@ def test_the_browser_finds_the_same(cloud, page) -> None:  # noqa: F811
     assert list(_checks(page).values()) == ["ok", "ok", "ok", "warn"]
     said = page.inner_text("#trustSummary")
     # Three of the decisions are in two files. Each counts once.
-    assert "2 people decided 8 times: 6 approved, 1 approved with changes and 1 refused." in said
+    assert "2 people decided 8 times: 6 approved, 1 changed deny \u2192 approve and 1 refused." in said
     assert "16 were done by the AI alone, inside limits that people had signed. 2 are planted tests" in said
-    assert "EPI Labs heard of all 24 decisions when they happened" in said
+    assert "EPI Labs heard of all 24 real decisions when they happened" in said
+    assert "2 planted tests are not real decisions and are not reported to the witness" in said
+    # The sender's internal name for the link is not shown to the recipient.
+    assert LINK["link_label"] not in page.inner_text("body")
+    # Overturning the AI's decision reads as a change, not as "approved with changes".
+    changed = page.inner_text("#file-1")
+    assert "Changed: deny \u2192 approve" in changed
+    assert "Maya Lind, Claims manager, changed the decision from deny to approve." in changed
     assert f"They would read out: {LINK['example_fingerprint']}" in said
     page.click("[data-do='confirm']")
     assert page.inner_text("#verdict") == "All 4 files check out"

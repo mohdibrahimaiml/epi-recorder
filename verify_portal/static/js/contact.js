@@ -82,7 +82,7 @@
         d.interest ? "Interested in: " + d.interest : "",
         d.message ? "\n" + d.message : ""
       ].filter(Boolean).join("\n");
-      window.location.href = "mailto:mohdibrahim@epilabs.org?subject=" +
+      window.location.href = "mailto:support@epilabs.org?subject=" +
         encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
     }
 
@@ -97,7 +97,7 @@
       if (!window.EPI_CONTACT_ENDPOINT) {
         // Honest fallback: open the visitor's mail client, prefilled.
         show("warn", "Opening your email client with the message prefilled&hellip; " +
-          "(Or write directly to <a href=\"mailto:mohdibrahim@epilabs.org\">mohdibrahim@epilabs.org</a>.)");
+          "(Or write directly to <a href=\"mailto:support@epilabs.org\">support@epilabs.org</a>.)");
         mailtoFallback(d);
         return;
       }
@@ -118,7 +118,7 @@
         // Delivery is not confirmed, so say so and hand over to email.
         show("warn", "We could not send it automatically. Opening your email client " +
           "with the message prefilled&hellip; (Or write directly to " +
-          "<a href=\"mailto:mohdibrahim@epilabs.org\">mohdibrahim@epilabs.org</a>.)");
+          "<a href=\"mailto:support@epilabs.org\">support@epilabs.org</a>.)");
         btn.disabled = false;
         btn.textContent = btnLabel;
         mailtoFallback(d);
@@ -158,8 +158,8 @@
 
       if (!window.EPI_WAITLIST_ENDPOINT) {
         // Honest fallback: no fake success. Point to direct email.
-        show("Join by email — write to <a href=\"mailto:mohdibrahim@epilabs.org?subject=Control%20Plane%20early%20access\">" +
-          "mohdibrahim@epilabs.org</a> with \u201Cearly access\u201D and you're on the list.");
+        show("Join by email — write to <a href=\"mailto:support@epilabs.org?subject=Control%20Plane%20early%20access\">" +
+          "support@epilabs.org</a> with \u201Cearly access\u201D and you're on the list.");
         return;
       }
 
@@ -181,7 +181,7 @@
         form.reset();
         show("You're on the list. One email when the pilot program opens — that's it.");
       }).catch(function () {
-        show("Could not join automatically — email <a href=\"mailto:mohdibrahim@epilabs.org?subject=Control%20Plane%20early%20access\">mohdibrahim@epilabs.org</a>.");
+        show("Could not join automatically — email <a href=\"mailto:support@epilabs.org?subject=Control%20Plane%20early%20access\">support@epilabs.org</a>.");
         btn.disabled = false;
         btn.textContent = "Join waitlist";
       });

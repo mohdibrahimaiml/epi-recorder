@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
+<script>(function(){try{var t=localStorage.getItem('epi-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Forge Any AI Audit Log in 3 Seconds — Then Try .epi | EPI Labs</title>
@@ -51,7 +52,7 @@
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
-                <a href="/records/" class="z-mega__link"><strong>Decision records</strong><span>What your AI did, in one signed file</span></a>
+                <a href="/records/" class="z-mega__link"><strong>epi-recorder</strong><span>The free open-source recorder: what your AI did, in one signed file</span></a>
                 <a href="/human-in-the-loop-test" class="z-mega__link"><strong>Two-minute test</strong><span>Would you catch the AI&rsquo;s mistakes?</span></a>
                 <a href="/ai-autonomy-calculator" class="z-mega__link"><strong>Autonomy calculator</strong><span>How many correct decisions are enough?</span></a>
               </div>
@@ -151,7 +152,7 @@
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
         <a href="/cloud" class="z-mobile-menu__sub">EPI Cloud<span>Outsiders check your records with a link</span></a>
-        <a href="/records/" class="z-mobile-menu__sub">Decision records<span>Free and open source</span></a>
+        <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
       </details>
@@ -249,12 +250,18 @@
 
           <section aria-labelledby="step2-title" style="border:1px solid var(--border-grid);padding:1.5rem;background:var(--stage)">
             <span style="font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Part 2 · Real Sealed .epi Artifact (Live WebCrypto)</span>
-            <h2 id="step2-title" class="z-h2" style="margin-top:0.4rem">Now try the exact same edit on <code class="k">/assets/sample.epi</code></h2>
+            <h2 id="step2-title" class="z-h2" style="margin-top:0.4rem">Now try the exact same edit on a real sealed file</h2>
             <p class="z-body" style="margin-top:0.65rem">
-              Click <strong>Forge &amp; Rebuild ZIP</strong> below. Your browser unzips the real sealed <code class="k">sample.epi</code>, appends a forged approval to <code class="k">steps.jsonl</code>, cleanly re-compresses the ZIP with valid CRC-32 checksums, and runs the real Ed25519 + SHA-256 verifier.
+              Click <strong>Forge the record &amp; rebuild ZIP</strong> below. Your browser opens the real sealed sample, adds a forged approval inside it, rebuilds the archive cleanly, and runs the same signature and hash check.
             </p>
+            <details style="margin-top:0.85rem">
+              <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">Technical details</summary>
+              <p class="z-body" style="margin-top:0.6rem;font-size:0.85rem">
+                The file is <code class="k">/assets/sample.epi</code>. It unzips the sealed archive, appends a forged approval to <code class="k">steps.jsonl</code>, re-compresses the ZIP with valid CRC-32 checksums, and runs the Ed25519 + SHA-256 verifier.
+              </p>
+            </details>
             <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1.1rem">
-              <button type="button" id="btnForgeEpi" class="z-btn-primary">Forge steps.jsonl &amp; Rebuild ZIP</button>
+              <button type="button" id="btnForgeEpi" class="z-btn-primary">Forge the record &amp; rebuild ZIP</button>
               <button type="button" id="btnVerifyOrig" class="z-btn-ghost">Re-Verify Original sample.epi</button>
               <button type="button" id="btnDownloadTampered" class="z-btn-ghost" disabled>Download Tampered .epi</button>
             </div>
@@ -262,6 +269,10 @@
               <div id="epiStatusTitle" style="font-family:var(--font-mono);font-size:0.86rem;font-weight:700">Loading sample.epi...</div>
               <div id="epiStatusMeta" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--text-muted);margin-top:0.35rem;word-break:break-all"></div>
               <p id="epiStatusDetail" class="z-body" style="font-size:0.83rem;margin-top:0.5rem;margin-bottom:0"></p>
+              <details id="epiTechDetails" hidden style="margin-top:0.7rem">
+                <summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">Technical details</summary>
+                <p id="epiTechMeta" class="z-body" style="font-family:var(--font-mono);font-size:0.7rem;margin-top:0.45rem;margin-bottom:0;word-break:break-word"></p>
+              </details>
             </div>
           </section>
 
@@ -302,7 +313,7 @@
           <div style="margin-top:0.75rem;display:grid;gap:0.5rem">
             <a href="/approvals" class="z-footer-col__link" style="font-size:0.8rem">EPI Approvals</a>
             <a href="/cloud" class="z-footer-col__link" style="font-size:0.8rem">EPI Cloud</a>
-            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">Free recorder</a>
+            <a href="/records/" class="z-footer-col__link" style="font-size:0.8rem">epi-recorder</a>
             <a href="/plans" class="z-footer-col__link" style="font-size:0.8rem">Pricing</a>
             <a href="/security" class="z-footer-col__link" style="font-size:0.8rem">Security</a>
             <a href="/it-guide" class="z-footer-col__link" style="font-size:0.8rem">IT guide</a>
@@ -388,7 +399,7 @@
       </div>
       <div class="z-footer-bottom" style="margin-top:2.5rem">
         <div>&copy; 2026 EPI LABS · Apache-2.0 · v4.13.2</div>
-        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:mohdibrahim@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">mohdibrahim@epilabs.org</a></div>
+        <div><a href="https://pypi.org/project/epi-recorder/" target="_blank" rel="noopener noreferrer" class="z-footer-col__link" style="font-size:0.75rem">PyPI package</a> · <a href="mailto:support@epilabs.org" class="z-footer-col__link" style="font-size:0.75rem">support@epilabs.org</a></div>
       </div>
     <!--/email_off--></footer>
     <div class="z-gutter z-gutter--right" aria-hidden="true"></div>

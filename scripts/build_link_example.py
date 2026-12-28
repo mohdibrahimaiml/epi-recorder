@@ -40,6 +40,8 @@ DIFFERENT = (
         'Do you use AI from other companies too? Ask them for a link like this one. <a href="/cloud">See what they need for it</a>',
         'Do you want to send a link like this one? <a href="/cloud">See how EPI Cloud works</a>',
     ),
+    # The example reports nothing, so it must not ask cloud.epilabs.org who is signed in.
+    ('  <script src="/js/auth-ui.js?v=5"></script>\n', ''),
 )
 
 
