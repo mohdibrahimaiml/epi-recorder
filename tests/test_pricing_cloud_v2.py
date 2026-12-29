@@ -1,8 +1,8 @@
-"""WP-PRICING-0: the public site sells one offer, not a hosted $199/$799 plan.
+"""The public site sells two paid products, not a hosted $199/$799 plan.
 
-Originally this test pinned the Design Partner Program, then a review service. Both
-are gone: the site sells EPI Approvals. The assertions moved with it, so the guard
-against hosted-verification checkout survives.
+EPI Approvals is $500 a month or $5,000 a year; EPI Cloud is $300 a month by
+invoice only, or included in EPI Approvals. The old Design Partner and review
+offers stay gone.
 """
 
 from __future__ import annotations
@@ -22,16 +22,20 @@ def test_plans_does_not_sell_hosted_199_799():
     assert "Hosted Plan" not in text
     assert "Team Plan" not in text
     assert "EPI Approvals" in text and PRICE in text
+    assert "EPI Cloud" in text and "$300 / month" in text
+    assert "by invoice only" in text
+    assert "Write to us" in text
     assert "first workflow" in text.lower()
     assert "create a free account" in text.lower()
     assert "request beta access" not in text.lower()
-    assert "EPI Cloud" in text
-    assert "id=\"tiersGrid\"" not in text
+    assert 'id="tiersGrid"' not in text
     assert "epi verify FILE --policy strict --witness-log received.jsonl --offline" in text
-    # one offer, no discount ladder and no "custom pilot" bucket
+    # two products, no discount ladder and no "custom pilot" bucket
     assert "Design Partner" not in text
     assert "Custom pilot" not in text
     assert "Founding price" not in text
+    assert "not a second priced product" not in text
+    assert "not a separate purchase" not in text
 
 
 def test_home_teaser_is_not_hosted_team_checkout():
@@ -39,10 +43,12 @@ def test_home_teaser_is_not_hosted_team_checkout():
     assert "Hosted \u00b7 Team" not in text
     assert "$199" not in text
     assert "$799" not in text
-    # One product with one price; the other offers are one click away.
+    # Two products with their prices; the other offers are one click away.
     assert "$500 a month" in text and f"{PRICE} a year" in text
+    assert "$300 a month" in text and "by invoice" in text
     assert 'href="/plans"' in text
     records = (WEBSITE / "records" / "index.html").read_text(encoding="utf-8")
     assert "Hosted \u00b7 Team" not in records and "$199" not in records and "$799" not in records
     assert "EPI Approvals" in records and "$500 a month" in records
+    assert "EPI Cloud" in records and "$300 a month" in records
     assert "free account" in records.lower()

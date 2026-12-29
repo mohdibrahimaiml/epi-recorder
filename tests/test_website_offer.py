@@ -1,4 +1,4 @@
-"""The site sells one product, at one price, without the earlier offers and overclaims."""
+"""The site sells two paid products at their own prices, without the earlier offers and overclaims."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 SITE = REPO / "website"
 PRICE = "$5,000"
 ENTERPRISE = "$20,000"
+CLOUD_PRICE = "$300"
 
 
 def _pyproject_version() -> str:
@@ -46,7 +47,7 @@ def test_insurability_claim_is_gone():
     assert not offenders, offenders
 
 
-def test_one_product_has_one_price_on_every_page_that_sells_it():
+def test_each_paid_product_has_its_price_where_it_is_sold():
     for name in (
         "index.html", "plans.html", "approvals.html", "pilot.html", "records/index.html", "decision-record/index.html",
         "checklist/index.html", "proof/index.html", "fintech.html", "banks.html", "health-insurers.html", "faq/index.html",
@@ -55,6 +56,13 @@ def test_one_product_has_one_price_on_every_page_that_sells_it():
     ):
         page = _html(name)
         assert "EPI Approvals" in page and "$500 a month" in page, name
+    cloud = _html("cloud.html")
+    assert "EPI Cloud" in cloud and "$300 a month" in cloud, "cloud.html"
+    assert "by invoice only" in cloud and "Write to us" in cloud, "cloud.html"
+    assert "No EPI Approvals licence" in cloud, "cloud.html"
+    for name in ("index.html", "plans.html", "records/index.html", "llms.txt"):
+        page = _html(name)
+        assert "EPI Cloud" in page and "$300 a month" in page, name
 
 
 def test_a_sample_leads_to_the_product_and_not_only_to_a_call():
@@ -67,29 +75,43 @@ def test_a_sample_leads_to_the_product_and_not_only_to_a_call():
         assert 'href="/approvals"' in content and 'href="https://cloud.epilabs.org/approvals"' in content, name
 
 
-def test_there_are_three_plans_and_no_fourth():
+def test_there_are_four_plans_for_two_paid_products():
     plans = _html("plans.html")
     table = plans[plans.index('id="offers"'):]
     table = table[: table.index("</table>")]
     names = [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r'<th scope="row"[^>]*>(.*?)</th>', table, re.S)]
     names = names or [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<tr[^>]*>\s*<td[^>]*>(.*?)</td>", table, re.S)]
-    assert names == ["EPI Approvals", "Enterprise", "epi-recorder (open source)"], names
-    for price in ("$0 forever", "$500 / month", f"{PRICE} / year", f"From {ENTERPRISE} / year"):
+    assert names == ["EPI Approvals", "EPI Cloud", "Enterprise", "epi-recorder (open source)"], names
+    for price in ("$0 forever", "$500 / month", f"{PRICE} / year", f"{CLOUD_PRICE} / month", f"From {ENTERPRISE} / year"):
         assert price in table, price
-    # Open Source is complete, not a trial; EPI Cloud is optional.
+    assert "by invoice only" in table
+    assert "no card or yearly price" in table.lower()
+    assert "$300 / year" not in table and "$3,000" not in table
+    # Open Source is complete, not a trial; EPI Cloud is optional and needs no Approvals licence.
     assert "not a trial" in plans.lower()
     assert "Not required to record or verify" in plans
+    assert "No EPI Approvals licence" in plans
+    # The limits table has its own row for EPI Cloud, with the same limits as EPI Approvals.
+    limits = plans[plans.index('id="cloud-plans"'):]
+    limits = limits[: limits.index("</table>")]
+    limit_names = [re.sub(r"<[^>]+>", "", cell).strip() for cell in re.findall(r"<tr[^>]*>\s*<td[^>]*>(.*?)</td>", limits, re.S)]
+    assert limit_names == ["Free account", "EPI Cloud", "EPI Approvals", "Enterprise"], limit_names
+    cloud_row = limits[limits.index("<td>EPI Cloud</td>"):]
+    cloud_row = cloud_row[: cloud_row.index("</tr>")]
+    for needed in ("3", "Every decision (Python call)", "1,000 a year; unlimited links", "Kept while subscribed"):
+        assert needed in cloud_row, needed
 
 
 RETIRED = (
     "AI vendor review service", "vendor review engagement", "readiness assessment", "full engagement", "paid engagement",
     "$16,000", "$10,000", "$40,000", "$2,000 a month", "$2,000/month", "Startup and Growth", "Startup and above",
-    "Growth, Enterprise", "Design Partner", "founding price",
+    "Growth, Enterprise", "Design Partner", "founding price", "not a second priced product", "not a separate purchase",
+    "There is one paid product",
 )
 
 
 def test_the_earlier_offers_are_gone_everywhere():
-    """We sell the product. A buyer who finds an old offer on some page asks which price is right."""
+    """We sell the products. A buyer who finds an old offer on some page asks which price is right."""
     pages = {**_all_html(), "llms.txt": _html("llms.txt")}
     for doc in [REPO / "README.md", *(REPO / "docs").glob("*.md")]:
         pages[doc.name] = doc.read_text(encoding="utf-8")
@@ -175,6 +197,34 @@ def test_search_engines_get_only_answers_that_people_can_read():
             seen += 1
             assert " ".join(html.unescape(text).split()) in visible, (name, text)
     assert seen > 150
+
+
+def _offers(page: str) -> list[dict]:
+    found: list[dict] = []
+
+    def walk(data) -> None:
+        if isinstance(data, dict):
+            if data.get("@type") == "Offer":
+                found.append(data)
+            for value in data.values():
+                walk(value)
+        elif isinstance(data, list):
+            for value in data:
+                walk(value)
+
+    for part in page.split('<script type="application/ld+json">')[1:]:
+        walk(json.loads(part.split("</script>", 1)[0]))
+    return found
+
+
+def test_the_pages_data_for_search_engines_carries_the_cloud_price():
+    for name in ("index.html", "plans.html", "cloud.html"):
+        offers = _offers(_html(name))
+        cloud = [offer for offer in offers if str(offer.get("price")) == "300"]
+        assert cloud, name
+        assert all(offer.get("priceCurrency") == "USD" for offer in cloud), name
+        assert any("invoice" in offer.get("description", "").lower() for offer in cloud), name
+    assert any(str(offer.get("price")) == "500" for offer in _offers(_html("plans.html")))
 
 
 def test_every_address_for_a_price_leads_to_the_one_page_with_prices():

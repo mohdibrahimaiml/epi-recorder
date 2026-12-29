@@ -142,7 +142,7 @@ If you prefer zero local setup for **checking** a file, use the hosted verifier 
 
 ## `epi cloud`
 
-Optional. Requires an EPI Cloud workspace (`https://cloud.epilabs.org`; free workspace, hosted witness on paid plans). Recording and `epi verify` never need this. Product rules: [CLOUD.md](./CLOUD.md).
+Optional. Requires an EPI Cloud workspace (`https://cloud.epilabs.org`; free workspace, hosted witness on paid plans). Paid EPI Cloud is $300/month by invoice only, or included in EPI Approvals. Recording and `epi verify` never need this. Product rules: [CLOUD.md](./CLOUD.md).
 
 ```bash
 epi cloud login

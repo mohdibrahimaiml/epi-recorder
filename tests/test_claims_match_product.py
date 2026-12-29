@@ -49,6 +49,10 @@ def test_refund_page_describes_the_real_plan_change_path() -> None:
     for old_name in ("Growth", "Hosted", "Team"):
         assert f"(Growth, Hosted or Team)" not in text
     assert "Growth, Hosted" not in text
+    # EPI Cloud has its own invoice-only refund section.
+    assert '<section id="epi-cloud"' in text
+    assert "EPI Cloud costs $300 a month by invoice only" in text
+    assert "ask within 14 days of your first invoice" in text
 
 
 def test_contact_form_posts_before_it_falls_back_to_email() -> None:
@@ -67,6 +71,7 @@ def test_contact_form_posts_before_it_falls_back_to_email() -> None:
 
 def test_retention_doc_names_only_current_plans() -> None:
     text = _read(DOCS / "DATA-RETENTION.md")
+    assert "| EPI Cloud | 3 | 1,000 a year | kept while subscribed | unlimited |" in text
     assert "| EPI Approvals |" in text
     assert "| Enterprise |" in text
     assert "| Startup |" not in text
@@ -81,6 +86,7 @@ def test_retention_doc_names_only_current_plans() -> None:
 def test_cloud_doc_does_not_invent_add_on_prices() -> None:
     text = _read(DOCS / "CLOUD.md")
     assert "more by agreement" in text
+    assert "| EPI Cloud | $300 / month, invoice only |" in text
     assert "+$100/month each" not in text
     assert "+$150/month each" not in text
     assert "7 years while subscribed" not in text
@@ -133,19 +139,21 @@ def test_the_stop_button_is_described_with_its_limit() -> None:
 
 def test_witness_is_a_paid_feature_and_paid_plans_keep_files_while_subscribed() -> None:
     plans = _read(SITE / "plans.html")
-    # The hosted witness is part of both paid plans, unlimited there; Free does not witness.
-    assert "Recording and verifying are unlimited and never counted, and so is witnessing on paid plans." in plans
+    # The hosted witness is part of every paid plan, unlimited there; Free does not witness.
+    assert "Recording and verifying are unlimited and never counted, and so is witnessing on every paid plan." in plans
     assert "Every decision witnessed, unlimited." not in plans
     assert ">Outside witness</th>" in plans
     records = _read(SITE / "records" / "index.html")
-    assert "the witness that we run in EPI Cloud, which comes with every paid plan" in records
+    assert "EPI Cloud is $300 a month by invoice on its own" in records
+    assert "included in EPI Approvals from $500 a month" in records
     assert "but does not witness" in records
     readme = _read(REPO / "README.md")
     assert "Free records, seals and shares but does not witness" in readme
-    # Both paid plans keep files while subscribed; no plan row says "1 year".
-    assert plans.count("Kept while subscribed") >= 2
+    # All paid plans keep files while subscribed; no plan row says "1 year".
+    assert plans.count("Kept while subscribed") >= 3
     assert '<td style="padding:0.7rem 0.6rem">1 year</td>' not in plans
     retention = _read(DOCS / "DATA-RETENTION.md")
+    assert "| EPI Cloud | 3 | 1,000 a year | kept while subscribed | unlimited |" in retention
     assert "| EPI Approvals | 3 | 1,000 a year | kept while subscribed | unlimited |" in retention
     cloud = _read(DOCS / "CLOUD.md")
     assert "| 1,000 / year | kept while subscribed |" in cloud
@@ -155,6 +163,8 @@ def test_readme_describes_the_real_checkout() -> None:
     readme = _read(REPO / "README.md")
     assert "there is no public checkout" not in readme
     assert "It is self-serve by card." in readme
+    assert "$300 a month by invoice only" in readme
+    assert "not a second priced product" not in readme
 
 
 def test_readme_release_line_does_not_go_stale_on_pypi() -> None:

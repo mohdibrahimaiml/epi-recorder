@@ -62,12 +62,13 @@ if (!buildBlog()) {
 // exclusion in scripts/sync_website.py.
 const PUBLIC_MD_ALLOWLIST = new Set(["README.md"]);
 
-// The site sells exactly one paid offer. These are the strings plans.html must
-// carry (one offer, one price), and the ones that must never come back
-// (retired tiers). tests/test_website_offer.py checks this list against the
-// real page, so the guard cannot drift away from the page again.
-const PLANS_PAGE_REQUIRED = ["EPI Approvals", "$500 / month", "$5,000 / year", "From $20,000 / year"];
-const PLANS_PAGE_RETIRED = ["Decision File pilot", "Design Partner", "Agent Evidence Sprint", "Pick your evidence plan", "AI vendor review", "Full engagement", "Readiness assessment"];
+// The site sells two paid products: EPI Approvals and EPI Cloud. These are the
+// strings plans.html must carry (both products and prices), and the ones that
+// must never come back (retired tiers and the old one-product claims).
+// tests/test_website_offer.py checks this list against the real page, so the
+// guard cannot drift away from the page again.
+const PLANS_PAGE_REQUIRED = ["EPI Approvals", "$500 / month", "$5,000 / year", "EPI Cloud", "$300 / month", "by invoice only", "Write to us", "From $20,000 / year"];
+const PLANS_PAGE_RETIRED = ["Decision File pilot", "Design Partner", "Agent Evidence Sprint", "Pick your evidence plan", "AI vendor review", "Full engagement", "Readiness assessment", "Three plans", "not a second priced product", "not a separate purchase"];
 const skipExcludedPublicMd = (src) => {
   let st;
   try {
@@ -151,7 +152,7 @@ for (const DEST of DESTINATIONS) {
     ]
       .filter(Boolean)
       .join("; ");
-    console.warn(`WARNING: ${DEST}/plans.html is not the one-offer page (${detail})`);
+    console.warn(`WARNING: ${DEST}/plans.html does not match the two-product pricing page (${detail})`);
   }
   console.log(`Cloudflare Pages build OK: copied ${SRC}/ → ${DEST}/ (index.html ${count} bytes)`);
 }
