@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Share AI decision records with a customer or auditor: EPI Cloud | EPI Labs</title>
-  <meta name="description" content="Send one link. Your customer or auditor checks in the browser who decided, that nothing was changed, and what an outside witness heard at the time.">
+  <meta name="description" content="Send one link. Your customer or auditor checks in the browser who decided, that nothing was changed, and what an outside witness heard. Free, $300 a month by card or invoice, or included in EPI Approvals.">
   <meta property="og:title" content="They ask what your AI decided. Send one link.">
   <meta property="og:description" content="Send one link. Your customer or auditor checks in the browser who decided, that nothing was changed, and what an outside witness heard at the time.">
   <meta property="og:url" content="https://epilabs.org/cloud">
@@ -28,7 +28,7 @@
   "description": "A company sends one link, and its customer or auditor checks in the browser who decided, that nothing was changed, and what an outside witness heard when it happened. No account is needed to check.",
   "featureList": [
     "Every signature is checked in the reader's own browser",
-    "An outside witness numbers and times each decision when it happens",
+    "An outside witness numbers and times each decision made through the Python call when it happens (not yet with plain web requests)",
     "The reader sees when decisions are missing",
     "A separate room for each outside party",
     "The company sees that a link was opened, and ends it when it likes"
@@ -36,19 +36,27 @@
   "offers": [
     {
       "@type": "Offer",
-      "name": "Free account",
+      "name": "Free EPI Cloud account",
       "price": "0",
       "priceCurrency": "USD",
       "url": "https://epilabs.org/cloud#cl-price",
-      "description": "One outside party, one link of up to 7 days, 10 files a year. Without the witness."
+      "description": "One outside party, one link of up to 7 days, 10 files a year, 30-day storage. Without the witness. A free account is not a paid plan."
     },
     {
       "@type": "Offer",
-      "name": "Included in EPI Approvals",
+      "name": "EPI Cloud, monthly, by card or invoice",
+      "price": "300",
+      "priceCurrency": "USD",
+      "url": "https://epilabs.org/cloud#cl-price",
+      "description": "Per month, by card through Paddle or by invoice from EPI Labs on request. Hosted witness for every decision made through the Python call (not yet with plain web requests), three outside parties, 1,000 files a year, unlimited share links, kept while subscribed. Works with the free epi-recorder; no EPI Approvals licence."
+    },
+    {
+      "@type": "Offer",
+      "name": "EPI Approvals (includes EPI Cloud)",
       "price": "500",
       "priceCurrency": "USD",
       "url": "https://epilabs.org/plans",
-      "description": "Per month, for the whole company. Three outside parties and the witness."
+      "description": "EPI Cloud is included in EPI Approvals, $500 a month or $5,000 a year for the whole company: three outside parties, 1,000 files a year, unlimited share links and the witness for every decision made through the Python call (not yet with plain web requests)."
     }
   ],
   "publisher": {
@@ -89,7 +97,7 @@
                 <svg class="z-mega__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.3 18.5a4.2 4.2 0 0 0 .5-8.4 6.1 6.1 0 0 0-11.7 1.3 3.7 3.7 0 0 0 .7 7.1Z"/><path d="m9.7 13.8 1.7 1.7 3.2-3.4"/></svg>
                 <span class="z-mega__name">EPI Cloud</span>
                 <span class="z-mega__text">Your customer or auditor opens one link and checks your records. An outside witness numbers each one.</span>
-                <span class="z-mega__where">Hosted by us, starts free</span>
+                <span class="z-mega__where">From $0, or $300 a month</span>
               </a>
               <div class="z-mega__col">
                 <p class="z-mega__head">Free and open source</p>
@@ -192,7 +200,7 @@
     <div class="z-mobile-menu__list">
       <details name="mmenu"><summary>Products<svg class="z-nav__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <a href="/approvals" class="z-mobile-menu__sub">EPI Approvals<span>People sign what your AI may do</span></a>
-        <a href="/cloud" class="z-mobile-menu__sub" aria-current="page">EPI Cloud<span>Outsiders check your records with a link</span></a>
+        <a href="/cloud" class="z-mobile-menu__sub" aria-current="page">EPI Cloud<span>Outsiders check your records. From $0, or $300 a month</span></a>
         <a href="/records/" class="z-mobile-menu__sub">epi-recorder<span>Free and open source</span></a>
         <a href="/human-in-the-loop-test" class="z-mobile-menu__sub">Two-minute test</a>
         <a href="/ai-autonomy-calculator" class="z-mobile-menu__sub">Autonomy calculator</a>
@@ -245,19 +253,19 @@
           <div class="z-blur-in z-blur-in--d1">
             <span class="z-eyebrow">EPI Cloud</span>
             <h1 class="z-h1" style="margin-top:1rem">They ask what your AI decided. <span style="color:var(--acc-witness)">Send one link.</span></h1>
-            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">Your customer, your auditor or your partner bank opens it in the browser, without an account. Their own browser checks every signature. And next to the times you give them, they see what an outside witness wrote down when it happened.</p>
+            <p class="z-body" style="margin-top:1.25rem;max-width:36rem">Your customer, your auditor or your partner bank opens it in the browser, without an account. Their own browser checks every signature. And next to the times you give them, they see what an outside witness wrote down when it happened. EPI Approvals runs inside your company. EPI Cloud is the link you send to people outside who want to check.</p>
             <div class="ap-actions">
               <a class="z-btn-primary" href="/t/acme-demo/">Open an example link</a>
               <a class="z-btn-ghost" href="https://cloud.epilabs.org/">Create a free account</a>
             </div>
-            <p class="ap-note">Included in <a href="/approvals">EPI Approvals</a> for <strong>three outside parties</strong>. Or start free with one, without the witness. Whoever checks you never pays.</p>
+            <p class="ap-note">Included in <a href="/approvals">EPI Approvals</a>, or <strong>$300 a month</strong> on its own by card or invoice for <strong>three outside parties</strong>. <a href="https://cloud.epilabs.org/cloud/buy">Subscribe by card</a> or <a href="/plans#contact">write to us</a>. Or start free with one, without the witness. Whoever checks you never pays.</p>
           </div>
           <div class="z-blur-in z-blur-in--d2">
             <div class="ap-window">
               <div class="ap-window__bar" aria-hidden="true">epilabs.org/t/acme-demo</div>
-              <picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/link-phone.webp" width="780" height="1780"><img src="/assets/cloud/link.webp" width="1200" height="1408" alt="What your customer sees. Acme Claims Demo shares 4 records with you. All 4 files check out. One thing is left for you: compare the key by phone. Nothing was changed: all 4 files are exactly as they were signed. People decided, and signed it themselves: 2 people decided 8 times, 6 approved, 1 changed deny → approve and 1 refused. An outside witness heard the same: EPI Labs heard of all 24 real decisions when they happened. The 2 planted tests are not real decisions and are not reported to the witness."></picture>
+              <picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/link-phone.webp" width="780" height="1780"><img src="/assets/cloud/link.webp" width="1200" height="1408" alt="What your customer sees in the example. Acme Claims Demo shares 4 records with you. All 4 files check out. One thing is left for you: compare the key by phone. Nothing was changed: all 4 files are exactly as they were signed. People decided, and signed it themselves: 2 people decided 8 times, 6 approved, 1 changed deny → approve and 1 refused. The page says an outside witness heard the same: EPI Labs heard of all 24 real decisions when they happened. In this example the witness lines were made for the page. The 2 planted tests are not real decisions and are not reported to the witness."></picture>
             </div>
-            <p class="ap-note">The real page. The company is made up; the signatures and every check are real. The week holds 24 real decisions, all heard by the witness, and 2 planted tests, which are never sent to it.</p>
+            <p class="ap-note">The real page, with a made-up company. The signatures are real and every check runs in your browser. The witness lines were made for this example; on a real link they come from the witness. The week holds 24 real decisions and 2 planted tests, which are never sent to the witness.</p>
           </div>
         </div>
 
@@ -275,7 +283,7 @@
               <p class="z-body" style="margin-top:1.25rem">If something is wrong or missing, the page says it first, and in plain words. That is why a clean page is worth something.</p>
               <p class="ap-more"><a href="/t/acme-demo/">Open the example and look around &rarr;</a></p>
             </div>
-            <div class="ap-shot" style="max-width:36rem"><picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/decision-phone.webp" width="684" height="2128"><img src="/assets/cloud/decision.webp" width="1104" height="1460" loading="lazy" alt="One decision as the customer sees it. Send this denial: Water damage in the kitchen? Changed: deny → approve. Exactly as it was signed, and what ran is what was approved. The witness heard the same. The decision deny is crossed out, approve stands next to it. The AI&rsquo;s reasons: stains around the pipe in the photos, and the policy does not cover slow leaks. Maya Lind, claims manager: The plumber&rsquo;s report says that the pipe burst that morning. The policy covers that. Took 6 minutes 57 seconds, opened 2 of 2 documents, signed with their own device. A table: the AI asked at 16:03:02, Maya Lind approved with changes at 16:35:09, it ran at 16:35:09. The witness&rsquo;s clock says 16:03:02, 16:35:10 and 16:35:10."></picture></div>
+            <div class="ap-shot" style="max-width:36rem"><picture><source media="(max-width: 39.99rem)" srcset="/assets/cloud/decision-phone.webp" width="684" height="2128"><img src="/assets/cloud/decision.webp" width="1104" height="1460" loading="lazy" alt="One decision as the customer sees it in the example. Send this denial: Water damage in the kitchen? Changed: deny → approve. Exactly as it was signed, and what ran is what was approved. The witness heard the same (in this example the witness lines were made for the page). The decision deny is crossed out, approve stands next to it. The AI&rsquo;s reasons: stains around the pipe in the photos, and the policy does not cover slow leaks. Maya Lind, claims manager: The plumber&rsquo;s report says that the pipe burst that morning. The policy covers that. Took 6 minutes 57 seconds, opened 2 of 2 documents, signed with their own device. A table: the AI asked at 16:03:02, Maya Lind approved with changes at 16:35:09, it ran at 16:35:09. The witness&rsquo;s clock says 16:03:02, 16:35:10 and 16:35:10."></picture></div>
           </div>
         </section>
 
@@ -326,13 +334,13 @@
 
         <section class="ap-part" aria-labelledby="cl-compare">
           <h2 id="cl-compare" class="z-h2">A PDF, the file, or a link?</h2>
-          <p class="z-body ap-lead">A link lets the buyer check your AI without asking you for anything: their browser verifies every signature, and the outside witness shows when each decision happened and whether one is missing.</p>
+          <p class="z-body ap-lead">A link lets the buyer check your AI without asking you for anything: their browser verifies every signature, and the outside witness shows when each decision happened and whether a decision it heard of is missing.</p>
           <div class="z-table-wrap ap-stack" style="margin-top:1.75rem;border:1px solid var(--border-grid)" tabindex="0" role="region" aria-labelledby="cl-compare">
             <table class="z-table">
               <thead><tr><th scope="col">Question</th><th scope="col">PDF or spreadsheet</th><th scope="col">The signed file</th><th scope="col">A link</th></tr></thead>
               <tbody>
                 <tr><td>Can they check it without trusting you?</td><td data-label="PDF or spreadsheet">No</td><td data-label="The signed file">Yes, free and offline</td><td data-label="A link">Yes, in the browser</td></tr>
-                <tr><td>Do they see when a decision is missing?</td><td data-label="PDF or spreadsheet">No</td><td data-label="The signed file">No</td><td data-label="A link">Yes, with the witness</td></tr>
+                <tr><td>Do they see when a decision the witness heard of is missing?</td><td data-label="PDF or spreadsheet">No</td><td data-label="The signed file">No</td><td data-label="A link">Yes, with the witness</td></tr>
                 <tr><td>Do they get the times from somebody else?</td><td data-label="PDF or spreadsheet">No</td><td data-label="The signed file">At most when the file was made</td><td data-label="A link">When the AI asked, when a person decided and when it ran, with the witness</td></tr>
                 <tr><td>Can they keep it?</td><td data-label="PDF or spreadsheet">Yes</td><td data-label="The signed file">Yes</td><td data-label="A link">Yes, every file can be downloaded</td></tr>
                 <tr><td>Do you see that they looked?</td><td data-label="PDF or spreadsheet">No</td><td data-label="The signed file">No</td><td data-label="A link">Yes</td></tr>
@@ -349,7 +357,8 @@
             <table class="z-table">
               <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
               <tbody>
-                <tr><td>Do we have to use it?</td><td>No. EPI Approvals runs without it, on your own server, and then nothing reaches us.</td></tr>
+                <tr><td>Do we have to use it?</td><td>No. EPI Approvals and the free epi-recorder run without it, and then nothing reaches us.</td></tr>
+                <tr><td>Do we need EPI Approvals?</td><td>No. EPI Cloud works with the free epi-recorder and needs no EPI Approvals licence.</td></tr>
                 <tr><td>What do you get?</td><td>The files you add. And if you switch the witness on: the name of each action, who decided, the decision, the times and fingerprints.</td></tr>
                 <tr><td>Can you read our files?</td><td>Technically yes. So add only what the other side may see. We do not train AI on them, and we do not sell them.</td></tr>
                 <tr><td>May patient data go in?</td><td>No. We do not offer a business associate agreement today. Send the signed file to the health plan yourself: then it never reaches us.</td></tr>
@@ -367,11 +376,21 @@
 
         <section class="ap-part" aria-labelledby="cl-price">
           <h2 id="cl-price" class="z-h2">Price</h2>
-          <div class="ap-two">
+          <div class="ap-grid ap-grid--three">
             <div class="ap-card ap-card--main">
+              <div class="ap-card__who">EPI Cloud</div>
+              <div class="ap-price">$300 <span>a month, by card or invoice</span></div>
+              <p class="z-body">The hosted witness for every decision made through the Python call (not yet with plain web requests), three outside parties, as many share links as you like and 1,000 files a year, kept while you are a customer. Works with the free <code>epi-recorder</code>. No EPI Approvals licence.</p>
+              <div class="ap-actions">
+                <a class="z-btn-primary" href="https://cloud.epilabs.org/cloud/buy">Subscribe by card</a>
+                <a class="z-btn-ghost" href="/plans#contact">Write to us</a>
+              </div>
+              <p class="ap-note">No yearly price. Card payments by Paddle; invoice orders by EPI Labs. More than three parties check you? <a href="/plans#contact">Write to us</a>.</p>
+            </div>
+            <div class="ap-card">
               <div class="ap-card__who">Included in EPI Approvals</div>
               <div class="ap-price">$500 <span>a month, or $5,000 a year</span></div>
-              <p class="z-body">The witness for every decision, three outside parties, as many links as you like and 1,000 files a year, kept while you are a customer. And <a href="/approvals">EPI Approvals</a> itself, for your whole company.</p>
+              <p class="z-body">EPI Cloud with the same limits, and <a href="/approvals">EPI Approvals</a> itself, for your whole company.</p>
               <div class="ap-actions">
                 <a class="z-btn-primary" href="https://cloud.epilabs.org/approvals">Start the free trial</a>
                 <a class="z-btn-ghost" href="/plans">Compare the plans</a>
@@ -385,7 +404,6 @@
               <div class="ap-actions">
                 <a class="z-btn-ghost" href="https://cloud.epilabs.org/">Create a free account</a>
               </div>
-              <p class="ap-note">More than three parties check you? <a href="/plans#contact">Write to us</a>.</p>
             </div>
           </div>
         </section>

@@ -213,7 +213,7 @@ On the command line `epi verify --witness-log` compares the two (for single deci
 |---|---|
 | Name of the action, who decided, the decision, the times, and fingerprints of the request, the values and the signature | The question, the values, the reasons, the documents |
 
-It is switched off until you set it. It works with the Python call, not with plain web requests yet.
+It is switched off until you set it. It works with the Python call, not yet with plain web requests.
 When the witness cannot be reached, the action still runs, and the report waits on that computer
 until `epi witness flush` sends it.
 

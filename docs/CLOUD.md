@@ -1,13 +1,15 @@
 # EPI Cloud
 
 **Product version:** 4.13.3.  
-**Status:** free self-serve account at `https://cloud.epilabs.org`. What it looks like: [epilabs.org/cloud](https://epilabs.org/cloud).  
+**Status:** free self-serve account, and a paid plan at $300 a month by card or invoice, at `https://cloud.epilabs.org`. What it looks like: [epilabs.org/cloud](https://epilabs.org/cloud).
 **Not:** a paywall on verification, a self-serve hosted-verification product, or a place that must hold every `.epi`.
+
+EPI Approvals runs inside your company. EPI Cloud is the link you send to people outside who want to check. EPI Cloud is sold on its own at $300 a month by card or invoice, and is included in EPI Approvals; a free EPI Cloud account also exists. It works with the free epi-recorder and needs no EPI Approvals licence.
 
 EPI Cloud does two things:
 
 - It is the **account** of a customer: trial, licence, install line, payment and team for [EPI Approvals](https://epilabs.org/approvals).
-- It **shows a company's records to somebody outside**: a **share link** for the files the company picks, and an **outside witness**, run by EPI Labs, that hears of every decision when it happens. The company cannot change that log afterwards.
+- It **shows a company's records to somebody outside**: a **share link** for the files the company picks, and an **outside witness**, run by EPI Labs, that hears of every decision made through the Python call when it happens (not yet with plain web requests). The company cannot change that log afterwards.
 
 Open-source `epi-recorder` needs no account. EPI Approvals works without the witness and without links.
 
@@ -27,7 +29,7 @@ The Worker never unzips an upload, never hashes a whole file in memory, and neve
 
 ## From a company to whoever checks it
 
-1. **Connect a computer.** `epi cloud login` shows a short code. Type it at `https://cloud.epilabs.org/auth/device` and pick the customer this computer records for. Saved to `~/.epi/cloud.json` (mode 0600). `epi auth login` is the same flow. On a paid plan the witness hears of every decision from then on.
+1. **Connect a computer.** `epi cloud login` shows a short code. Type it at `https://cloud.epilabs.org/auth/device` and pick the customer this computer records for. Saved to `~/.epi/cloud.json` (mode 0600). `epi auth login` is the same flow. On a paid plan the witness hears of every decision made through the Python call from then on (not yet with plain web requests).
 2. **Add the files.** Drop them into the browser under **Records**, or use `epi cloud push FILE.epi`. `epi demo` records, seals and, when logged in, uploads a sample.
 3. **Make a link.** Under **Share links** an owner makes a link for one customer and sends it. The secret part of the link is shown once.
 4. **They check.** The reviewer opens the link (nothing to install, no account). Their browser checks every file and compares each decision with what the witness heard. They can also download the files and run `epi verify` offline. An example with a made-up company: [epilabs.org/t/acme-demo](https://epilabs.org/t/acme-demo/).
@@ -50,42 +52,48 @@ never sent. `EPI_AUTO_PUSH_TIMEOUT` (default 30 s) bounds one background attempt
 
 ## Plans
 
-Public site: [epilabs.org/plans](https://epilabs.org/plans). There is one paid product,
-[EPI Approvals](https://epilabs.org/approvals), and it runs on the customer's own server. EPI Cloud is the
-account where a customer starts the trial, pays, and finds the install line. For a company that somebody outside
-checks (an auditor, a partner bank, a customer) it also shares files and runs the outside witness.
-Signing in creates a free account; there is no approval step. We never charge per person, per decision or
-per AI agent.
+Public site: [epilabs.org/plans](https://epilabs.org/plans). There are two paid products.
+[EPI Approvals](https://epilabs.org/approvals) runs on the customer's own server at $500 a month or $5,000 a year,
+and includes EPI Cloud. [EPI Cloud](https://epilabs.org/cloud) is also sold on its own at $300 a month, by card or by
+invoice on request: it is the account where a customer starts the EPI Approvals trial, pays, and finds the install line,
+and for a company that somebody outside checks (an auditor, a partner bank, a customer) it shares files and runs the
+outside witness. It works with the free epi-recorder and needs no EPI Approvals licence. Signing in creates a free
+EPI Cloud account; there is no approval step. We never charge per person, per decision or per AI agent.
 
 | Plan | Price | Customer relationships | Outside witness | Stored files | Retention | How |
 |------|-------|------------------------|---------------------|---------------------|-----------|-----|
 | Free | $0 | 1 | no | 10 / year | 30 days | self-serve, 7-day share links |
-| EPI Approvals | $500 / month or $5,000 / year | 3 (more by agreement) | every decision | 1,000 / year | kept while subscribed | card in the account, or invoice |
-| Enterprise | from $20,000 / year | as agreed | every decision | as agreed | kept while subscribed | annual contract |
+| EPI Cloud | $300 / month, card or invoice | 3 (more by agreement) | every decision (Python call) | 1,000 / year | kept while subscribed | card in the account, or invoice by request |
+| EPI Approvals | $500 / month or $5,000 / year | 3 (more by agreement) | every decision (Python call) | 1,000 / year | kept while subscribed | card in the account, or invoice; includes EPI Cloud |
+| Enterprise | from $20,000 / year | as agreed | every decision (Python call) | as agreed | kept while subscribed | annual contract |
 
 A customer relationship is one outside party that checks the company's records. EPI Approvals covers one company
 with any number of people, AIs and decisions. Enterprise adds a contract of its own, several servers or companies,
 the team gateway, the framework adapters and the guardrails.
 
-EPI Approvals is the one public name, on the website, on the payment form, on the invoice and in the API. The
-billing plan code behind it is `startup`. The earlier plan Growth (`growth`) is not sold any more. A workspace that
-has it keeps what it had.
+EPI Approvals and EPI Cloud are the two public product names, on the website, on the payment form, on the invoice
+and in the API. The billing plan code behind EPI Approvals is `startup`; behind EPI Cloud it is `cloud`. The earlier
+plan Growth (`growth`) is not sold any more. A workspace that has it keeps what it had.
 
-A trial runs in full for 14 days, then for 7 more days (21 in all) while a licence is arranged. From day 22
-EPI Approvals takes no new requests; records stay readable and can be downloaded.
+A trial of EPI Approvals runs in full for 14 days, then for 7 more days (21 in all) while a licence is arranged.
+From day 22 EPI Approvals takes no new requests; records stay readable and can be downloaded. EPI Cloud has a free
+account; paid EPI Cloud is by card or invoice and has no separate trial.
 
 The hosted witness (EPI Labs writing along as a third party) is part
-of the paid plans. A Free workspace's witness reports are refused with HTTP
+of the paid plans: EPI Cloud ($300 a month by card or invoice), EPI Approvals ($500 a month or $5,000 a year) and
+Enterprise. It works with the Python call, not yet with plain web requests. A Free workspace's witness reports are refused with HTTP
 402 `plan_required`; the CLI keeps them queued on that computer and delivers
 them after an upgrade (`epi witness flush`). Verifying a file, and the
 open-source receiver a reviewer runs themselves (`epi witness serve`), stay
 free on every plan: the reviewer never pays.
 
-Prices are USD and exclude taxes. An owner subscribes at
-[cloud.epilabs.org/approvals/buy](https://cloud.epilabs.org/approvals/buy) and pays by card in the Paddle checkout
+Prices are USD and exclude taxes. An owner subscribes to EPI Approvals at
+[cloud.epilabs.org/approvals/buy](https://cloud.epilabs.org/approvals/buy) and to EPI Cloud at
+[cloud.epilabs.org/cloud/buy](https://cloud.epilabs.org/cloud/buy), and pays by card in the Paddle checkout
 (Paddle.com is the Merchant of Record). The webhook moves the account to the plan when the payment clears.
-Invoices, the card and cancelling are under Manage billing. An order by invoice and Enterprise: write to
-mohdibrahim@epilabs.org.
+Invoices, the card and cancelling are under Manage billing. An invoice order for EPI Cloud costs $300 a month
+from EPI Labs, on request; there is no yearly price for EPI Cloud on its own. Invoice orders and Enterprise:
+write to mohdibrahim@epilabs.org.
 Limits are per workspace. A share link is a reviewer trust link and does not
 count toward the relationship limit.
 

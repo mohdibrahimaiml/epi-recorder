@@ -1,6 +1,6 @@
 # EPI Labs: how far can you trust your AI?
 
-> EPI Approvals (paid, $500 a month for a whole company) shows how often a company's AI is wrong, and lets the people responsible sign what it may do alone, with limits. EPI Recorder (free, Apache-2.0, Python 3.11+) records what an AI agent saw, decided and why, and seals each decision into one signed `.epi` file. Anyone can verify the file offline, with no account or server.
+> EPI Approvals (paid, $500 a month or $5,000 a year for a whole company) shows how often a company's AI is wrong, and lets the people responsible sign what it may do alone, with limits; it includes EPI Cloud. EPI Cloud is also sold on its own at $300 a month by card, or by invoice on request, and a free EPI Cloud account exists. EPI Recorder (free, Apache-2.0, Python 3.11+) records what an AI agent saw, decided and why, and seals each decision into one signed `.epi` file. Anyone can verify the file offline, with no account or server.
 
 A `.epi` file holds the inputs, tool calls, model requests and responses, the model version, and any human approvals for one run. It is sealed with SHA-256 hashes, an Ed25519 signature and an optional RFC 3161 timestamp. `epi verify` checks it offline and will never need an account, licence, server or network connection.
 
@@ -46,18 +46,18 @@ People approve what the AI does on their own phone or computer, with Face ID, a 
 - [Three-week plan](https://epilabs.org/pilot): what it saves with your own numbers, who does what, and how to decide
 - [Security](https://epilabs.org/security): answers for a security questionnaire, also [as CSV](https://epilabs.org/assets/epi-approvals-security-answers.csv), and what is missing (no SOC 2, no ISO 27001, no failover)
 - [IT guide](https://epilabs.org/it-guide): container, company sign-in, connections, log events, backup
-- [Plans](https://epilabs.org/plans): open source is free; EPI Approvals $500/month or $5,000/year for one whole company, with help to connect the first workflow; Enterprise from $20,000/year. Nothing is counted per person or per decision
+- [Plans](https://epilabs.org/plans): open source is free; EPI Approvals $500/month or $5,000/year for one whole company, with help to connect the first workflow and EPI Cloud included; EPI Cloud $300/month by card or by invoice on request, with the hosted witness, three outside parties, 1,000 files a year and unlimited share links, and works with the free epi-recorder; Enterprise from $20,000/year. Nothing is counted per person or per decision
 - [Free trial](https://cloud.epilabs.org/approvals)
 - Contact: sales@epilabs.org for a demo, a question, a contract or an invoice; support@epilabs.org for help; security@epilabs.org for security reports
 
-## EPI Cloud (included in EPI Approvals, optional)
+## EPI Cloud (free account, $300 a month by card or invoice, or included in EPI Approvals)
 
-For whoever checks the company from outside: a customer, an auditor, a partner bank. They get one link, open it in the browser without an account, and their own browser checks every signature. An outside witness, run by EPI Labs, hears of each decision when it happens, numbers it and notes the time by its own clock. So the reader also sees when something was changed later or when a decision is missing, which a signature alone cannot show. Neither can show a decision that was never recorded.
+EPI Approvals runs inside your company. EPI Cloud is the link you send to people outside who want to check. For whoever checks the company from outside: a customer, an auditor, a partner bank. They get one link, open it in the browser without an account, and their own browser checks every signature. An outside witness, run by EPI Labs, hears of each decision made through the Python call when it happens (not yet with plain web requests), numbers it and notes the time by its own clock. So the reader also sees when something was changed later or when a decision it heard of is missing, which a signature alone cannot show. Neither can show a decision that was never recorded.
 
 - [What it does](https://epilabs.org/cloud)
 - [Example of a shared link](https://epilabs.org/t/acme-demo/): a made-up company, real signatures, real checks
 - What the witness gets: the name of the action, who decided, the decision, the times and fingerprints. Not the question, the values, the reasons or the documents
-- What it costs: included in EPI Approvals for three outside parties, 1,000 files a year. A free account has one party, one link of up to 7 days, 10 files a year and no witness
+- What it costs: EPI Cloud is $300 a month, by card through Paddle or by invoice from EPI Labs on request (write to us), with the hosted witness, three outside parties, 1,000 files a year, unlimited share links and kept while subscribed; it works with the free epi-recorder and needs no EPI Approvals licence. It is included in EPI Approvals ($500 a month or $5,000 a year for the whole company). A free EPI Cloud account has one party, one link of up to 7 days, 10 files a year and no witness
 - What it is not for: patient data (no business associate agreement today). Send the signed file instead: it never reaches EPI Labs
 
 ## Guides (free, no email address needed)

@@ -11,7 +11,7 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 
 | Page | Role |
 |------|------|
-| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, the two products side by side (`#products`), one answer for each kind of buyer |
+| `/` (`index.html`) | The front door for a company: what EPI Approvals does, what it saves, EPI Approvals and EPI Cloud (included, or $300 a month by card or invoice) side by side (`#products`), one answer for each kind of buyer |
 | `/approvals` | EPI Approvals, the paid product: people approve what an AI does on their own phone. Real screens of a made-up company; the pictures are in `website/assets/approvals/` |
 | `/cloud` | EPI Cloud: one link for whoever checks the company, the outside witness, the account. Real screens of a made-up company; the pictures are in `website/assets/cloud/` |
 | `/t/<id>` | The page behind a share link (`website/t/app/`, `website/t/app.js`): the browser checks every file and compares each decision with the witness. `/t/acme-demo/` is a complete example with real files, made by `scripts/build_link_example.py` |
@@ -26,7 +26,7 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 | `/how-it-works`, `/trust`, `/reviewers`, `/integrations` | Explanatory pages |
 | `/decision-record` | The category page: what a Decision Record is, why not a log, ten-question checklist, real CLI output |
 | `/blog/` | Articles generated from `blog/posts/*.md` into `website/blog/`; rebuilt by `scripts/build_blog.py` on every Cloudflare build |
-| `/plans` | Pricing: leads with EPI Approvals, $500/month or $5,000/year for a whole company, with help to connect the first workflow. Three plans: open source (Apache-2.0 from 4.10.0), EPI Approvals, Enterprise from $20,000/year (adds a contract of its own, several servers or companies, the gateway, framework adapters and guardrails). `#cloud-plans` is for a company that somebody outside checks (free account: 1 customer relationship, 10 files/year, 30 days, 7-day share links). What purchasing and legal ask is in `#buying` |
+| `/plans` | Pricing: leads with EPI Approvals, $500/month or $5,000/year for a whole company, with help to connect the first workflow, and EPI Cloud, $300/month by card or invoice (subscribe online or write to us) or included in EPI Approvals. Four plans: open source (Apache-2.0 from 4.10.0), EPI Approvals, EPI Cloud, Enterprise from $20,000/year (adds a contract of its own, several servers or companies, the gateway, framework adapters and guardrails). `#cloud-plans` is for a company that somebody outside checks (Free: 1 customer relationship, 10 files/year, 30 days, 7-day share links; EPI Cloud and EPI Approvals: 3 parties, 1,000 files/year, unlimited share links, kept while subscribed). What purchasing and legal ask is in `#buying` |
 | `/login`, `/account` | Redirect / front door into EPI Cloud |
 | `/status` | Health of EPI Cloud (not Render login) |
 | `/standards` | EU AI Act Annex IV, AIUC-1, SCITT: evidence input, not a certificate |
@@ -92,7 +92,7 @@ Match these or the page is wrong:
 
 - Open-source record / seal / verify is Apache-2.0 from 4.10.0 and free (4.9.0 and earlier are MIT). No account required.
 - Verification is never charged.
-- EPI Cloud is **self-serve** (sign-in creates a workspace, no approval step), not a hosted-verification paywall. It is the customer's account: trial, install line, payment. EPI Approvals is bought there by card; Enterprise is invoiced directly. The product is called EPI Approvals on the website, payment form, invoice and API (the billing plan code is `startup`).
+- EPI Cloud is **self-serve** for its free account (sign-in creates a workspace, no approval step), not a hosted-verification paywall. It is the customer's account: trial, install line, payment. Paid EPI Cloud is $300 a month by card through Paddle, or by invoice from EPI Labs on request; EPI Approvals is $500 a month or $5,000 a year, bought by card in the account or by invoice, and includes EPI Cloud; Enterprise is invoiced directly. The product names are EPI Approvals and EPI Cloud on the website, payment form, invoice and API (billing plan codes `startup` and `cloud`).
 - Nothing is charged per person, per decision or per AI agent. EPI Cloud has limits only for customer relationships, stored files per year, retention and share links. Usage is not metered or blocked. Retention lasts while subscribed, and after cancelling the customer has 90 days to export everything.
 - The seal proves integrity **after sealing**, not completeness of capture.
 - Accounts live on EPI Cloud.

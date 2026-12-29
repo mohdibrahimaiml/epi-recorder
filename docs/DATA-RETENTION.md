@@ -13,6 +13,7 @@ wherever you put them, and `epi verify` runs offline.
 | Plan | Customers | Stored files | Retention | Share links |
 |------|-----------|-------------|-----------|-------------|
 | Free | 1 | 10 a year | 30 days | 1 (7 days) |
+| EPI Cloud | 3 | 1,000 a year | kept while subscribed | unlimited |
 | EPI Approvals | 3 | 1,000 a year | kept while subscribed | unlimited |
 | Enterprise | as agreed | as agreed | kept while subscribed | unlimited |
 

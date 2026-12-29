@@ -108,6 +108,7 @@ def test_the_nav_has_every_agreed_link_desktop_and_mobile() -> None:
             assert f'<a href="{href}" class="z-mobile-menu__sub"' in phone, href
     assert 'id="nav-auth"' in desktop and 'id="mob-nav-auth"' in phone
     assert f'<a href="{TRIAL}"' in desktop and f'<a href="{TRIAL}"' in phone
+    assert "From $0, or $300 a month" in desktop and "From $0, or $300 a month" in phone
 
 
 def test_every_link_of_the_nav_leads_to_a_page() -> None:

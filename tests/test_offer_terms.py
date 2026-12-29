@@ -17,8 +17,9 @@ TERMS = [
     "within 2 working days of payment",
     "The first payment comes back in full if you ask within 14 days",
     "There is no setup fee and no notice period",
-    "EPI Approvals is the product name on every plan",
+    "EPI Approvals and EPI Cloud are the two product names",
     "The person who built it, by email, within one business day",
+    "EPI Cloud is $300 a month by card or invoice",
 ]
 
 
@@ -30,8 +31,9 @@ def test_the_plans_page_states_the_terms():
     text = _text(PLANS)
     for term in TERMS:
         assert term in text, term
-    # One public name for the product: the old invoice alias is gone.
+    # One public name for each product: the old invoice alias is gone.
     assert "EPI Cloud Startup" not in text
+    assert "EPI Approvals is the product name on every plan" not in text
 
 
 def test_refund_terms_and_price_page_say_the_same():
@@ -42,6 +44,14 @@ def test_refund_terms_and_price_page_say_the_same():
     assert "renews automatically until cancelled" in terms
     for page in (refund, terms):
         assert "https://cloud.epilabs.org/account" in page, "cancelling is one link away"
+    # EPI Cloud can be paid by card or invoice, and has its own refund terms.
+    for page in (refund, terms):
+        assert "EPI Cloud" in page and "$300 a month" in page and "by card" in page and "by invoice" in page
+    assert "EPI Cloud costs $300 a month, by card or by invoice" in refund
+    assert "ask within 14 days of your first payment" in refund and "refund it in full" in refund
+    assert "For a card plan, cancel under Manage billing" in refund and "for an invoice plan, write to" in refund
+    assert "card subscription renews monthly until cancelled" in terms
+    assert "renews monthly until cancelled" in terms
 
 
 def test_the_sales_script_is_not_tracked():
