@@ -477,8 +477,13 @@
     var was = d.values && d.values.decision, now = d.changes && d.changes.decision;
     return was != null && now != null && String(was) !== String(now);
   }
+  /** "Approved" next to "Decline Ana's loan?" can be read as: she gets it. Say what was on the button. */
   function outcomeLabel(d) {
-    return outcome(d) === 'changed' && reversed(d) ? 'Changed: ' + shown(d.values.decision) + ' \u2192 ' + shown(d.changes.decision) : SAYS[outcome(d)];
+    var kind = outcome(d);
+    if (kind === 'changed' && reversed(d)) return 'Changed: ' + shown(d.values.decision) + ' \u2192 ' + shown(d.changes.decision);
+    if (d.buttons && kind === 'approved') return 'Yes: ' + d.buttons.approve;
+    if (d.buttons && kind === 'refused') return 'No: ' + d.buttons.deny;
+    return d.buttons && kind === 'changed' ? 'Yes, with changes' + (d.changed ? ': ' + d.changed : '') : SAYS[kind];
   }
   function chip(d) { return '<span class="rx-chip">' + esc(outcomeLabel(d) + (d.test ? ': ' + d.test : '')) + '</span>'; }
 
@@ -497,7 +502,7 @@
   function answerSentence(a, d) {
     return a.decision === 'change' && d && reversed(d)
       ? 'changed the decision from ' + shown(d.values.decision) + ' to ' + shown(d.changes.decision)
-      : (DID[a.decision] || 'answered');
+      : (DID[a.decision] || 'answered') + (d && d.buttons && Object.prototype.hasOwnProperty.call(d.buttons, a.decision) ? ' (“' + d.buttons[a.decision] + '”)' : '');
   }
 
   function answerHtml(a, d) {

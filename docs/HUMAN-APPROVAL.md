@@ -277,6 +277,10 @@ What the check does:
   arguments (`args_digest`), a nonce, the expiry, what the person was shown, their
   decision, their reason and any changed values. An approval copied to another
   request, or shown with other values, does not count.
+- **It shows what was on the button.** "Approved" next to "Decline Ana's loan?" can be read as: she
+  gets it. When the software that asked named both buttons (`review.yes` and `review.no`, at most 60
+  letters each), the report says `approved ("Decline the loan")`. The company chose those words, so
+  they never replace the report's own `approved` or `said no`. After a change it shows the change.
 - **What ran must be what was approved.** Changed arguments stop the call and are
   recorded as `approval.args_mismatch`; one approval runs once.
 - **On a phone or laptop**, the device signs only after it has checked its owner

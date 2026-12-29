@@ -61,6 +61,7 @@ def _open(request, epi: Path, folder: Path, width: int = 1200, context: dict | N
                 decisions: document.getElementById('decisions-section').innerText,
                 checks: [...document.querySelectorAll('.dec-check')].map((c) => [c.className, c.innerText]),
                 verdict: seen('verdict-section'), sign_off: seen('attestation-section'), shown: seen('decisions-section'),
+                fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
                 line_width: Math.min(...[...document.querySelectorAll('.ev-summary')].map((e) => e.offsetWidth)),
               };
             }"""
@@ -83,9 +84,67 @@ def test_the_file_opens_as_decisions_in_plain_words(signed, tmp_path, request):
     assert "Tom Becker approved with changes" in page["body"]  # the timeline is in words too
 
 
+def test_a_decision_says_what_was_on_the_button(tmp_path, request):
+    """"APPROVED" next to "Decline Ana's loan?" can be read as: she gets it."""
+    server, tom = Server(), Device("Tom Becker")
+    values, longest = {"decision": "decline", "income": 1850}, "W" * 60  # as long as EPI Approvals allows
+
+    def decided(number: int, decision: str = "approve", yes: str = "Decline the loan", **more):
+        asked = build_request(
+            tool="loan", arguments=values, request_id=f"r{number}",
+            review=review_block("Decline Ana's loan?", change=[*values], yes=yes, no="Don't decline")[0],
+        )
+        answer = tom.answer(asked, decision, server=server, **more)
+        if decision == "deny":
+            return steps(asked, answer, blocked="a person said no")
+        return steps(asked, answer, ran={**values, **more.get("changes", {})})
+
+    loans = [
+        decided(1),
+        decided(2, "deny", reason="A second job"),
+        decided(3, "change", changes={"decision": "approve"}, reason="Two jobs"),
+        decided(4, yes=longest),
+    ]
+    labels = [
+        "Yes: Decline the loan", "No: Don't decline", "Yes, with changes: decision decline → approve", f"Yes: {longest}",
+    ]
+    # Up to three are open. Of more, only the first line shows, so that line has to be right by itself.
+    for count, width in ((3, 1200), (3, 390), (4, 1200), (4, 390)):
+        path = seal(tmp_path / f"loans-{count}-{width}.epi", *loans[:count], key=server.key, card=server.team_card(tom))
+        page = _open(request, path, tmp_path, width=width)
+        shown = " ".join(page["decisions"].split())
+        for label in labels[:count]:
+            assert f"Decline Ana's loan? {label}" in shown, label
+        for words in (
+            "approved (“Decline the loan”), looked at it", "said no (“Don't decline”), looked at it",
+            "approved with changes, looked at it",
+        ):
+            assert (words in shown) is (count == 3), words
+        assert "APPROVED" not in shown and "REFUSED" not in shown
+        assert shown.count("Decline the loan") == (2 if count == 3 else 1), "never at the one that gives her the loan"
+        assert page["fits"], "nothing is wider than the screen"
+
+
 def test_text_from_the_file_is_never_run(signed, tmp_path, request):
     page = _open(request, signed[0], tmp_path)
     assert HOSTILE in page["decisions"]
+    assert page["images"] == 0 and page["title"] != "owned"
+
+
+def test_the_words_on_a_button_are_never_run(tmp_path, request):
+    server, tom = Server(), Device("Tom Becker")
+    asked = [
+        build_request(tool="loan", arguments={}, request_id=f"r{n}", review=review_block(yes=HOSTILE, no=HOSTILE)[0]) for n in range(2)
+    ]
+    path = seal(
+        tmp_path / "hostile.epi",
+        steps(asked[0], tom.answer(asked[0], server=server), ran=True),
+        steps(asked[1], tom.answer(asked[1], "deny", reason="x", server=server), blocked="a person said no"),
+        key=server.key,
+    )
+    page = _open(request, path, tmp_path)
+    for words in (f"Yes: {HOSTILE}", f"No: {HOSTILE}", f"approved (“{HOSTILE}”)", f"said no (“{HOSTILE}”)"):
+        assert words in page["decisions"], words
     assert page["images"] == 0 and page["title"] != "owned"
 
 

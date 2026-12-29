@@ -220,6 +220,17 @@ def _before_action_state(item: dict[str, Any]) -> tuple[str, str]:
     return label[:1].upper() + label[1:].lower(), "bad"
 
 
+def _in_words(item: dict[str, Any], answer: dict[str, Any]) -> str:
+    """The answer with the words of the button, or "" when the software that asked gave them no names.
+
+    "Refused" next to "Decline Ana's loan?" can be read as: she does not get it."""
+    buttons = item.get("buttons")
+    if not buttons:
+        return ""
+    words = {"approve": f"Yes: {buttons['approve']}", "change": "Yes, with changes", "deny": f"No: {buttons['deny']}"}
+    return words.get(str(answer.get("decision")), "")
+
+
 def _signer_cards(
     approvals: list[dict[str, Any]],
     reviews: list[dict[str, Any]],
@@ -242,7 +253,7 @@ def _signer_cards(
             state, action = "Signed permission for the AI to act alone", ""
         else:
             action = "" if item.get("tool") == _PLAIN_DECISION else _words(item.get("tool"))
-        said_no = str(answer.get("decision") or "").lower() in _NO
+        said_no, words = str(answer.get("decision") or "").lower() in _NO, _in_words(item, answer)
         looked = answer.get("review") if isinstance(answer.get("review"), dict) else {}
         opened = looked.get("opened")
         total = looked.get("documents_total")
@@ -264,11 +275,12 @@ def _signer_cards(
             {
                 "key": _key_fingerprint(item.get("approver_public_key")),
                 "name": " and ".join(str(a.get("approver")) for a in answers if a.get("approver")),
-                "title": "" if tone == "bad" else "Signed refusal by" if said_no else "Signed approval by",
+                "title": "" if tone == "bad" else "Signed by" if words else "Signed refusal by" if said_no else "Signed approval by",
                 "states": [(state, tone)],
                 "words": answer.get("reason") or "",
                 "unpinned": unpinned,
                 "rows": [
+                    ("Answer", "" if tone == "bad" else words),
                     ("Signed for" if answers else "Action", action),
                     ("Limits", _items(limits, "") if limits else ""),
                     ("Order", order),
@@ -350,22 +362,27 @@ def _approval_outcome(before: dict[str, Any]) -> dict[str, Any] | None:
     state, tone = _before_action_state(item)
     answer = (item.get("answers") or [{}])[0]
     said = str(answer.get("decision") or "").lower()
+    # No colour for the words on a button: a no to "Decline Ana's loan?" is good news for Ana.
+    words = _in_words(item, answer)
     if tone == "bad" or not said:
         title = state
     elif said in _NO:
-        title, tone = "Refused", "bad"
+        title, tone = (words, "") if words else ("Refused", "bad")
     elif said == "change":
         changed = answer.get("changes") if isinstance(answer.get("changes"), dict) else {}
         asked_values = item.get("arguments_shown") if isinstance(item.get("arguments_shown"), dict) else {}
         was = asked_values.get("decision")
         if "decision" in changed and was is not None and str(was) != str(changed.get("decision")):
             title, tone = f"Changed: {was} \u2192 {changed.get('decision')}", "good"
+        elif words:
+            each = ", ".join(f"{k} {_plain(asked_values.get(k))} \u2192 {_plain(v)}" for k, v in changed.items())
+            title, tone = f"{words}: {each}" if len(each) <= 60 else words, ""
         else:
             title, tone = "Approved with changes", "good"
     elif item.get("tool") == _PERMISSION_TOOL:
         title, tone = "The AI may act alone, inside limits", "good"
     else:
-        title, tone = "Approved", "good"
+        title, tone = (words, "") if words else ("Approved", "good")
     reason = answer.get("reason")
     if not answer and str(item.get("status")).startswith("allowed_by"):
         reason = "A person signed the limits for this before. The action is inside them, so nobody was asked."

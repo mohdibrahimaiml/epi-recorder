@@ -949,7 +949,8 @@ def _short_pre_action_line(info: dict) -> str | None:
         if status == "unknown_approver":
             return f"Approval: signed by {who or 'someone'}, who is not on your trusted list yet"
         if status == "approved_before_action":
-            how = "approved with changes" if changed else "approved"
+            button = "" if changed else (item.get("buttons") or {}).get("approve")
+            how = "approved with changes" if changed else f'approved ("{button}")' if button else "approved"
             return f"Approval: {who} {how} before it ran"
         if status in ("blocked_before_action", "planted_check", "allowed_by_permission") and item.get("findings"):
             return f"Approval: {item['findings'][0]}"
@@ -1040,7 +1041,7 @@ def _format_pre_action_lines(info: dict) -> list[str]:
                 continue
             from epi_core.passkey import describe
 
-            for text in describe(answer, before=item.get("arguments_shown")):
+            for text in describe(answer, before=item.get("arguments_shown"), buttons=item.get("buttons")):
                 lines.append(f"  [dim]                {_rich_escape(text)}[/dim]")
         for finding in item.get("findings") or []:
             lines.append(f"  [dim]                {_rich_escape(finding)}[/dim]")

@@ -374,7 +374,7 @@ code.k {
 .rx-card .rx-card, #dropResult .rx-card { margin-top: 1rem; }
 .rx-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .rx-card > header h3 { margin: 0; font-size: 1.125rem; font-weight: 500; line-height: 1.4; color: var(--foreground); overflow-wrap: anywhere; }
-.rx-chip { flex: 0 0 auto; padding: 0.2rem 0.6rem; border: 1px solid var(--border-ghost); font-size: 0.78125rem; line-height: 1.4; color: var(--foreground); }
+.rx-chip { flex: 0 0 auto; max-width: 100%; overflow-wrap: anywhere; padding: 0.2rem 0.6rem; border: 1px solid var(--border-ghost); font-size: 0.78125rem; line-height: 1.4; color: var(--foreground); }
 .rx-told { display: flex; gap: 0.625rem; margin: 0.875rem 0 0; font-size: 0.9375rem; }
 .rx-told > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .trust-main .rx-told.bad { color: var(--foreground); }

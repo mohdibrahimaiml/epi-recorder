@@ -1809,8 +1809,21 @@ function decisionQuestion(request) {
   return shown.question || `Allow ${String(request.tool || 'this action').replace(/_/g, ' ')}?`;
 }
 
-function decisionWord(decision) {
-  return { approve: 'approved', change: 'approved with changes', deny: 'said no' }[decision] || 'answered';
+/**
+ * What the two buttons said, by decision, when the software that asked gave both a name.
+ * "APPROVED" next to "Decline Ana's loan?" can be read as: she gets it. The company chose these words:
+ * they stand next to a yes or a no of our own, never instead of it. There are none for a change:
+ * whoever sets "decision" to approve did not press "Decline the loan".
+ */
+function decisionButtons(request) {
+  const { yes, no } = (request && request.review) || {};
+  const fits = (words) => typeof words === 'string' && words.trim() && [...words].length <= 60;
+  return fits(yes) && fits(no) ? new Map([['approve', yes], ['deny', no]]) : null;
+}
+
+function decisionWord(decision, buttons) {
+  const word = { approve: 'approved', change: 'approved with changes', deny: 'said no' }[decision] || 'answered';
+  return buttons && buttons.has(decision) ? `${word} (“${buttons.get(decision)}”)` : word;
 }
 
 /** "45s" or "2m 05s", from the number of seconds a person looked. */
@@ -1877,6 +1890,11 @@ function renderDecisions(caseData, context) {
     return v !== null && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${text(x)}`).join('; ') : String(v);
   };
 
+  const changedInWords = (before, changes) => {
+    const each = Object.keys(changes).map((name) => `${name} ${text(before[name])} → ${text(changes[name])}`).join(', ');
+    return `Yes, with changes${[...each].length <= 60 ? `: ${each}` : ''}`;
+  };
+
   const checked = context && context.authoritative && context.pre_action && Array.isArray(context.pre_action.requests)
     ? new Map(context.pre_action.requests.map((r) => [r.request_id, r])) : null;
   document.getElementById('decisions-note').textContent = checked
@@ -1889,14 +1907,17 @@ function renderDecisions(caseData, context) {
     const { request, answers } = item;
     const shown = request.review || {};
     const said = answers.map((a) => a.decision);
+    const buttons = decisionButtons(request);
+    const changes = Object.assign({}, ...answers.map((a) => a.changes || {}));
     const permission = request.tool === PERMISSION_TOOL;
     const alone = !answers.length && item.ran && item.ran.permission ? found.get(item.ran.permission) : null;
     const outcome = item.test ? 'PLANTED TEST'
-      : said.includes('deny') ? 'REFUSED'
+      : said.includes('deny') ? (buttons ? `No: ${buttons.get('deny')}` : 'REFUSED')
         : alone ? 'DONE BY THE AI ALONE'
           : !answers.length ? 'NOBODY ANSWERED'
             : permission ? 'PERMISSION TO ACT ALONE'
-              : said.includes('change') ? 'APPROVED WITH CHANGES' : 'APPROVED';
+              : said.includes('change') ? (buttons ? changedInWords(request.args_display || {}, changes) : 'APPROVED WITH CHANGES')
+                : buttons ? `Yes: ${buttons.get('approve')}` : 'APPROVED';
     const body = el('div', 'dec-body');
 
     if (shown.about) body.append(row('About', shown.about));
@@ -1906,7 +1927,6 @@ function renderDecisions(caseData, context) {
     }
     if (shown.model) body.append(row('Model', shown.model));
 
-    const changes = Object.assign({}, ...answers.map((a) => a.changes || {}));
     Object.entries(request.args_display || {}).forEach(([name, value]) => {
       const changed = Object.prototype.hasOwnProperty.call(changes, name);
       body.append(row(name, changed ? [el('s', '', text(value)), ' ', el('strong', '', text(changes[name]))] : text(value)));
@@ -1925,7 +1945,7 @@ function renderDecisions(caseData, context) {
 
     answers.forEach((a) => {
       const facts = a.review || {};
-      const how = [decisionWord(a.decision)];
+      const how = [decisionWord(a.decision, buttons)];
       if (a.review) {
         how.push(`looked at it for ${decisionTime(facts.seconds)}`);
         if (facts.documents_total) how.push(`opened ${(facts.opened || []).length} of ${facts.documents_total} documents`);
