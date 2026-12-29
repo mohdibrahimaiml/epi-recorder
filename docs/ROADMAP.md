@@ -11,7 +11,7 @@ and the standing rule for everything else.
   the same access model: a free, self-serve workspace with visible limits
   (1 customer relationship, 1 share link, 10 files a year, 30 days), an optional onboarding
   checklist, EPI Approvals sold by card in the account, and EPI Cloud sold on its own at
-  $300 a month by invoice.
+  $300 a month by card or invoice.
 - **One plan ladder.** Open source / EPI Cloud / EPI Approvals / Enterprise in `plans.ts`,
   the dashboard, `/plans`, `CLOUD.md` and `DATA-RETENTION.md`. Legacy
   workspace ids are mapped on read, never migrated in place.

@@ -240,7 +240,7 @@ regardless of any hosted service.
 Cloud has a **free self-serve workspace**. Entitlements, in customer
 relationships: Free 1; EPI Cloud 3 / 1,000 files a year (kept while
 subscribed); EPI Approvals 3 / 1,000 files a year (kept while subscribed);
-Enterprise as agreed. EPI Cloud is $300/month by invoice only and works with
+Enterprise as agreed. EPI Cloud is $300/month by card or invoice and works with
 the free epi-recorder without an EPI Approvals licence (billing plan code
 `cloud`). EPI Approvals is $500/month or $5,000/year for one company, by card
 or by invoice on request, and includes EPI Cloud (billing plan code `startup`).

@@ -235,7 +235,7 @@ from `epi witness status`.
 ## Hosted witness (EPI Cloud, M1)
 
 Instead of running your own receiver, point the vendor at a hosted inbox. The
-hosted witness is part of every paid plan (EPI Cloud at $300/month by invoice,
+hosted witness is part of every paid plan (EPI Cloud at $300/month by card or invoice,
 EPI Approvals at $500/month or $5,000/year, or Enterprise;
 [plans](https://epilabs.org/plans)). A Free workspace's witness reports are
 refused with HTTP 402 `plan_required`; the CLI keeps them queued on that

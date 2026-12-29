@@ -67,8 +67,8 @@ const PUBLIC_MD_ALLOWLIST = new Set(["README.md"]);
 // must never come back (retired tiers and the old one-product claims).
 // tests/test_website_offer.py checks this list against the real page, so the
 // guard cannot drift away from the page again.
-const PLANS_PAGE_REQUIRED = ["EPI Approvals", "$500 / month", "$5,000 / year", "EPI Cloud", "$300 / month", "by invoice only", "Write to us", "From $20,000 / year"];
-const PLANS_PAGE_RETIRED = ["Decision File pilot", "Design Partner", "Agent Evidence Sprint", "Pick your evidence plan", "AI vendor review", "Full engagement", "Readiness assessment", "Three plans", "not a second priced product", "not a separate purchase"];
+const PLANS_PAGE_REQUIRED = ["EPI Approvals", "$500 / month", "$5,000 / year", "EPI Cloud", "$300 / month", "by card or invoice", "Subscribe by card", "Write to us", "From $20,000 / year"];
+const PLANS_PAGE_RETIRED = ["Decision File pilot", "Design Partner", "Agent Evidence Sprint", "Pick your evidence plan", "AI vendor review", "Full engagement", "Readiness assessment", "Three plans", "not a second priced product", "not a separate purchase", "by invoice only", "no card or yearly price"];
 const skipExcludedPublicMd = (src) => {
   let st;
   try {

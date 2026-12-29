@@ -1,6 +1,6 @@
 # EPI - enterprise briefing (v4.13.3)
 
-**Product:** `epi-recorder` (open source) + **EPI Approvals** (paid, on the customer's own server; includes EPI Cloud) + **EPI Cloud** (paid at $300/month by invoice, or included in EPI Approvals; also a free account, witness and file sharing) + public site **epilabs.org**.
+**Product:** `epi-recorder` (open source) + **EPI Approvals** (paid, on the customer's own server; includes EPI Cloud) + **EPI Cloud** (paid at $300/month by card or invoice, or included in EPI Approvals; also a free account, witness and file sharing) + public site **epilabs.org**.
 **Container:** EPI Evidence Format (see [spec/EPI-SPEC.md](./spec/EPI-SPEC.md)).  
 **Name:** EPI = **Evidence Packaged Infrastructure**.
 
@@ -25,7 +25,7 @@ Agent workflow  →  epi-recorder (record, redact, seal)  →  recording.epi
 
 ### EPI Cloud (optional)
 
-A hosted layer at `https://cloud.epilabs.org` for vendors who need to **show a customer a run** without mailing files around. It is $300 a month by invoice on its own, or included in EPI Approvals; a free account also exists. It works with the free `epi-recorder` and needs no EPI Approvals licence:
+A hosted layer at `https://cloud.epilabs.org` for vendors who need to **show a customer a run** without mailing files around. It is $300 a month by card or invoice on its own, or included in EPI Approvals; a free account also exists. It works with the free `epi-recorder` and needs no EPI Approvals licence:
 
 - **Outside witness:** hears of every sealed run (fingerprints only) and of every decision made through the Python call (also the action, who decided and when); not yet with plain web requests. Never the content.
 - **Trust page:** a link a reviewer opens in a browser.
@@ -71,7 +71,7 @@ Say these out loud in a security review. They are product facts, not caveats hid
 - A listing in a public key registry is **not** a pin. Reviewers pin keys themselves.
 - `epi-register` without `--service` embeds a **local, self-issued** SCITT receipt, not an independent ledger entry.
 - Browser viewer crypto checks integrity/signature in-page; RFC 3161 timestamp **validation** is done by `epi verify`, not by the viewer (the viewer says so).
-- EPI Cloud has a **free self-serve workspace**: anyone can sign in and create one. EPI Approvals ($500/month or $5,000/year for one company) is bought by card or by invoice and includes EPI Cloud; EPI Cloud is also $300/month by invoice only; Enterprise (from $20,000/year) is arranged directly.
+- EPI Cloud has a **free self-serve workspace**: anyone can sign in and create one. EPI Approvals ($500/month or $5,000/year for one company) is bought by card or by invoice and includes EPI Cloud; EPI Cloud is also $300/month by card or invoice on request; Enterprise (from $20,000/year) is arranged directly.
 - `record()` timestamps are taken on the signed repack, so they bind the signing key and attest that **the contents, sealed by that key, existed no later than T** (`imprinted_public_key` present). Pre-change seals (`imprinted_public_key` null) attest contents-only existence ([KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md)).
 
 ---
@@ -136,7 +136,7 @@ Then create a **customer-scoped** share/trust link on the Cloud dashboard. The r
 
 The witness receives no content ([WITNESS.md](./WITNESS.md#reports-about-decisions)). Full files in EPI Cloud are only what the vendor uploaded. Customer-bucket credentials never go to EPI Cloud ([STORAGE.md](./STORAGE.md), [CLOUD.md](./CLOUD.md)).
 
-Free Cloud plan: **1 customer relationship, 10 stored files a year, 30 days of storage, one 7-day share link**. EPI Cloud ($300/month by invoice only): 3 customers / 1,000 files a year / kept while subscribed, works with the free epi-recorder and needs no EPI Approvals licence. EPI Approvals ($500/month or $5,000/year for one company): 3 customers / 1,000 files a year / kept while subscribed, includes EPI Cloud. Enterprise (from $20,000/year): as agreed, with the gateway, the adapters and the guardrails. Verification is not metered. EPI Approvals is bought by card, or by invoice on request; EPI Cloud is by invoice only.
+Free Cloud plan: **1 customer relationship, 10 stored files a year, 30 days of storage, one 7-day share link**. EPI Cloud ($300/month by card or invoice): 3 customers / 1,000 files a year / kept while subscribed, works with the free epi-recorder and needs no EPI Approvals licence. EPI Approvals ($500/month or $5,000/year for one company): 3 customers / 1,000 files a year / kept while subscribed, includes EPI Cloud. Enterprise (from $20,000/year): as agreed, with the gateway, the adapters and the guardrails. Verification is not metered. EPI Approvals and EPI Cloud are bought by card, or by invoice on request.
 
 ---
 

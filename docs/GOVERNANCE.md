@@ -1,7 +1,7 @@
 # Governance (how this project is run)
 
 **Status:** founder-led. The paid products are EPI Approvals, which runs on the
-customer's own server, and EPI Cloud, sold at $300 a month by invoice or included in EPI Approvals.
+customer's own server, and EPI Cloud, sold at $300 a month by card or invoice or included in EPI Approvals.
 EPI Cloud also has a free workspace (storage and sharing). All paid plans (EPI Cloud, EPI Approvals
 and Enterprise) include the hosted witness. Verifying a file is free on every plan. This page states
 the current reality, not an aspiration. It changes when reality does.
@@ -11,7 +11,7 @@ the current reality, not an aspiration. It changes when reality does.
 - **Maintainer:** mohdibrahimaiml (repo owner). Final say on scope, releases,
   and security.
 - **Paid plans:** EPI Cloud, EPI Approvals and Enterprise. EPI Approvals is bought by card or by invoice;
-  EPI Cloud is $300 a month by invoice only; Enterprise is arranged directly. Free is self-serve
+  EPI Cloud is $300 a month by card or invoice; Enterprise is arranged directly. Free is self-serve
   ([plans page](https://epilabs.org/plans)).
   Partners get founding terms and direct feedback calls; they advise, they
   do not vote.

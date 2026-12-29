@@ -58,11 +58,14 @@ def test_each_paid_product_has_its_price_where_it_is_sold():
         assert "EPI Approvals" in page and "$500 a month" in page, name
     cloud = _html("cloud.html")
     assert "EPI Cloud" in cloud and "$300 a month" in cloud, "cloud.html"
-    assert "by invoice only" in cloud and "Write to us" in cloud, "cloud.html"
+    assert "by card or invoice" in cloud and "Subscribe by card" in cloud and "Write to us" in cloud, "cloud.html"
+    assert "https://cloud.epilabs.org/cloud/buy" in cloud, "cloud.html"
     assert "No EPI Approvals licence" in cloud, "cloud.html"
     for name in ("index.html", "plans.html", "records/index.html", "llms.txt"):
         page = _html(name)
         assert "EPI Cloud" in page and "$300 a month" in page, name
+    assert "https://cloud.epilabs.org/cloud/buy" in _html("index.html")
+    assert "https://cloud.epilabs.org/cloud/buy" in _html("plans.html")
 
 
 def test_a_sample_leads_to_the_product_and_not_only_to_a_call():
@@ -84,8 +87,9 @@ def test_there_are_four_plans_for_two_paid_products():
     assert names == ["EPI Approvals", "EPI Cloud", "Enterprise", "epi-recorder (open source)"], names
     for price in ("$0 forever", "$500 / month", f"{PRICE} / year", f"{CLOUD_PRICE} / month", f"From {ENTERPRISE} / year"):
         assert price in table, price
-    assert "by invoice only" in table
-    assert "no card or yearly price" in table.lower()
+    assert "by card or invoice" in table
+    assert "Subscribe by card" in table
+    assert "no yearly price" in table.lower()
     assert "$300 / year" not in table and "$3,000" not in table
     # Open Source is complete, not a trial; EPI Cloud is optional and needs no Approvals licence.
     assert "not a trial" in plans.lower()
@@ -223,7 +227,7 @@ def test_the_pages_data_for_search_engines_carries_the_cloud_price():
         cloud = [offer for offer in offers if str(offer.get("price")) == "300"]
         assert cloud, name
         assert all(offer.get("priceCurrency") == "USD" for offer in cloud), name
-        assert any("invoice" in offer.get("description", "").lower() for offer in cloud), name
+        assert any("card" in offer.get("description", "").lower() and "invoice" in offer.get("description", "").lower() for offer in cloud), name
     assert any(str(offer.get("price")) == "500" for offer in _offers(_html("plans.html")))
 
 

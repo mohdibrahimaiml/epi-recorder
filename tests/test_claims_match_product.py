@@ -51,8 +51,8 @@ def test_refund_page_describes_the_real_plan_change_path() -> None:
     assert "Growth, Hosted" not in text
     # EPI Cloud has its own invoice-only refund section.
     assert '<section id="epi-cloud"' in text
-    assert "EPI Cloud costs $300 a month by invoice only" in text
-    assert "ask within 14 days of your first invoice" in text
+    assert "EPI Cloud costs $300 a month, by card or by invoice" in text
+    assert "ask within 14 days of your first payment" in text and "refund it in full" in text
 
 
 def test_contact_form_posts_before_it_falls_back_to_email() -> None:
@@ -86,7 +86,7 @@ def test_retention_doc_names_only_current_plans() -> None:
 def test_cloud_doc_does_not_invent_add_on_prices() -> None:
     text = _read(DOCS / "CLOUD.md")
     assert "more by agreement" in text
-    assert "| EPI Cloud | $300 / month, invoice only |" in text
+    assert "| EPI Cloud | $300 / month, card or invoice |" in text
     assert "+$100/month each" not in text
     assert "+$150/month each" not in text
     assert "7 years while subscribed" not in text
@@ -144,7 +144,7 @@ def test_witness_is_a_paid_feature_and_paid_plans_keep_files_while_subscribed() 
     assert "Every decision witnessed, unlimited." not in plans
     assert ">Outside witness</th>" in plans
     records = _read(SITE / "records" / "index.html")
-    assert "EPI Cloud is $300 a month by invoice on its own" in records
+    assert "EPI Cloud is $300 a month by card or invoice on its own" in records
     assert "included in EPI Approvals from $500 a month" in records
     assert "but does not witness" in records
     readme = _read(REPO / "README.md")
@@ -163,7 +163,7 @@ def test_readme_describes_the_real_checkout() -> None:
     readme = _read(REPO / "README.md")
     assert "there is no public checkout" not in readme
     assert "It is self-serve by card." in readme
-    assert "$300 a month by invoice only" in readme
+    assert "$300 a month by card, or by invoice on request" in readme
     assert "not a second priced product" not in readme
 
 
