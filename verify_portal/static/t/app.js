@@ -477,8 +477,13 @@
     var was = d.values && d.values.decision, now = d.changes && d.changes.decision;
     return was != null && now != null && String(was) !== String(now);
   }
+  /** "Approved" next to "Decline Ana's loan?" can be read as: she gets it. Say what was on the button. */
   function outcomeLabel(d) {
-    return outcome(d) === 'changed' && reversed(d) ? 'Changed: ' + shown(d.values.decision) + ' \u2192 ' + shown(d.changes.decision) : SAYS[outcome(d)];
+    var kind = outcome(d);
+    if (kind === 'changed' && reversed(d)) return 'Changed: ' + shown(d.values.decision) + ' \u2192 ' + shown(d.changes.decision);
+    if (d.buttons && kind === 'approved') return 'Yes: ' + d.buttons.approve;
+    if (d.buttons && kind === 'refused') return 'No: ' + d.buttons.deny;
+    return d.buttons && kind === 'changed' ? 'Yes, with changes' + (d.changed ? ': ' + d.changed : '') : SAYS[kind];
   }
   function chip(d) { return '<span class="rx-chip">' + esc(outcomeLabel(d) + (d.test ? ': ' + d.test : '')) + '</span>'; }
 
@@ -497,7 +502,7 @@
   function answerSentence(a, d) {
     return a.decision === 'change' && d && reversed(d)
       ? 'changed the decision from ' + shown(d.values.decision) + ' to ' + shown(d.changes.decision)
-      : (DID[a.decision] || 'answered');
+      : (DID[a.decision] || 'answered') + (d && d.buttons && Object.prototype.hasOwnProperty.call(d.buttons, a.decision) ? ' (“' + d.buttons[a.decision] + '”)' : '');
   }
 
   function answerHtml(a, d) {
@@ -534,6 +539,7 @@
     var facts = valuesHtml(d) +
       (d.says ? '<p class="rx-small">The AI’s proposal: ' + esc(d.says) + '</p>' : '') +
       (d.because.length ? '<p class="rx-small">' + (d.permission ? 'What the numbers said: ' : d.because.length === 1 ? 'The AI’s reason: ' : 'The AI’s reasons: ') + esc(d.because.join('; ')) + '</p>' : '') +
+      (d.facts.length ? '<p class="rx-small">The company’s own system said: ' + esc(d.facts.join('; ')) + '</p>' : '') +
       (d.permission ? '<ul class="rx-plain">' + d.permission.map(function (l, i) { return '<li>' + esc(i ? sentence(l) : l) + '</li>'; }).join('') + '</ul>' : '') +
       (d.alone ? '<p>Nobody looked at this one. ' + esc(d.alone) + ' had signed on ' + esc(day(d.allowed.from)) + ' that the AI may do this alone, inside written limits.</p>' : '') +
       (d.test ? '<p class="rx-small">The right answer was known beforehand. Nothing ran.</p>' : '') +

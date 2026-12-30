@@ -404,7 +404,7 @@ code, pre { font-family: var(--mono); }
 .dec-question { font-size: 17px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .dec-question::before { content: "\25B8\00A0"; color: var(--text-muted); }
 .dec[open] .dec-question::before { content: "\25BE\00A0"; }
-.dec-outcome { flex-shrink: 0; padding-top: 2px; font-weight: 500; }
+.dec-outcome { flex-shrink: 0; max-width: 50%; padding-top: 2px; font-weight: 500; overflow-wrap: anywhere; }
 .dec-body { padding: 4px 20px 16px; }
 .dec-row { display: flex; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border-light); font-size: 15px; }
 .dec-name { width: 170px; flex-shrink: 0; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -457,6 +457,7 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border
   .ev-expand-hint { margin-left: auto; }
   .ev-summary { flex: 1 0 100%; order: 1; }
   .dec-head, .dec-row { flex-direction: column; gap: 2px; }
+  .dec-outcome { max-width: none; }
   .dec-name { width: auto; font-size: 14px; }
 }
 

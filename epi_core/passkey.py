@@ -461,7 +461,9 @@ def spent(seconds: Any) -> str:
     return f"{total // 3600}h {total % 3600 // 60:02d}m"
 
 
-def describe(answer: dict[str, Any], *, before: dict[str, Any] | None = None) -> list[str]:
+def describe(
+    answer: dict[str, Any], *, before: dict[str, Any] | None = None, buttons: dict[str, str] | None = None
+) -> list[str]:
     """Plain lines about one approval: who, how, how long, what they opened."""
     who = str(answer.get("approver") or "Someone")
     decision = str(answer.get("decision") or "")
@@ -480,6 +482,8 @@ def describe(answer: dict[str, Any], *, before: dict[str, Any] | None = None) ->
         did = {"approve": "approved", "change": "approved with changes", "deny": "said no"}.get(
             decision, "answered"
         )
+        if button := (buttons or {}).get(decision):
+            did += f' ("{button}")'
     lines = [f"{who} {did}, signed on their own device (Face ID, fingerprint or PIN)"]
     facts = answer.get("review") or {}
     if facts:

@@ -367,6 +367,38 @@ def test_a_decision_shows_both_clocks(cloud, page, made) -> None:
     assert "It did not run" in refused.inner_text() and "heard of no run" in refused.inner_text()
 
 
+def test_a_decision_says_what_was_on_the_button(cloud, page, made) -> None:
+    """"Approved" next to "Decline Ana's loan?" can be read as: she gets it."""
+    loan = {"question": "Decline Ana's loan?", "yes": "Decline the loan", "no": "Don't decline"}
+    both = [
+        decision(made.server, made.tom, "7", 1850, **loan),
+        decision(made.server, made.tom, "8", 1850, "deny", reason="She has a second job", **loan),
+        decision(made.server, made.tom, "9", 1850, new=2850, reason="Two jobs", **loan),  # the words fit a yes, not a change
+    ]
+    page.set_viewport_size({"width": 390, "height": 844})
+    _open(page, cloud.share("sh_loan", *[made.file(f"loan {n}", d.record) for n, d in enumerate(both)], witness=told(*both)))
+    shown = [page.locator(f"#file-{n}") for n in range(3)]
+    assert [one.locator(".rx-chip").inner_text() for one in shown] == [
+        "Yes: Decline the loan", "No: Don't decline", "Yes, with changes: amount 1850 → 2850",
+    ]
+    assert "Tom Becker, Support lead, approved (“Decline the loan”)." in shown[0].inner_text()
+    assert "Tom Becker, Support lead, said no (“Don't decline”)." in shown[1].inner_text()
+    assert "Tom Becker, Support lead, approved with changes." in shown[2].inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_the_ai_and_the_company_are_told_apart(cloud, page, made) -> None:
+    """"The customer paid 160" came from the shop. As a reason of the AI it says the opposite of what it wants."""
+    paid = "The customer paid 160 EUR"
+    said = {"ai_says": "Refund 480 EUR", "because": ["The parcel is lost", paid], "facts": [paid]}
+    now = decision(made.server, made.tom, "7", 480, new=160, reason="He paid 160", **said)
+    before = decision(made.server, made.tom, "8", 160, because=[paid])  # software that does not send facts yet
+    _open(page, cloud.share("sh_said", *[made.file(f"said {n}", d.record) for n, d in enumerate((now, before))], witness=told(now, before)))
+    lines = lambda n: page.locator(f"#file-{n} .rx-body p.rx-small").all_inner_texts()  # noqa: E731
+    assert lines(0)[:3] == ["The AI’s proposal: Refund 480 EUR", "The AI’s reason: The parcel is lost", f"The company’s own system said: {paid}"]
+    assert lines(1)[0] == f"The AI’s reason: {paid}" and "own system" not in page.inner_text("#file-1")
+
+
 def test_the_witness_can_contradict_a_file(cloud, page, made) -> None:
     """A file alone cannot show this: only somebody outside who wrote it down when it happened."""
     one, two, three = made.decisions
@@ -510,18 +542,25 @@ def test_a_file_that_does_not_load_is_said_and_can_be_tried_again(cloud, page, m
 def test_nothing_in_a_file_or_from_the_cloud_becomes_markup(cloud, page, made, tmp_path) -> None:
     evil = "<img src=x onerror=window.hit=1>"
     server, person = Server(), Device(evil)
-    block, _note = review_block(evil, change=[evil], because=[evil], ai_says=evil)
-    request = build_request(tool=evil, arguments={evil: evil}, review=block, request_id="aprq_evil")
-    answer = person.answer(request, "change", server=server, reason=evil, changes={evil: evil + "2"}, role=evil)
-    file = seal(tmp_path / "evil.epi", steps(request, answer, ran=True), key=server.key).read_bytes()
+    block, _note = review_block(evil, change=[evil], because=[evil, evil + "3"], facts=[evil + "3"], ai_says=evil, yes=evil, no=evil)
+    asked = [build_request(tool=evil, arguments={evil: evil}, review=block, request_id=f"aprq_evil{n}") for n in range(3)]
+    answers = [
+        steps(asked[0], person.answer(asked[0], "change", server=server, reason=evil, changes={evil: evil + "2"}, role=evil), ran=True),
+        steps(asked[1], person.answer(asked[1], server=server, reason=evil, role=evil), ran=True),
+        steps(asked[2], person.answer(asked[2], "deny", server=server, reason=evil, role=evil), blocked=evil),
+    ]
+    file = seal(tmp_path / "evil.epi", *answers, key=server.key).read_bytes()
     keys = [{"fingerprint": key_fingerprint(server.public), "label": evil, "valid_from": evil, "revoked_at": "2026-03-01", "revoke_reason": evil}]
     _open(page, cloud.share("sh_evil", (evil, file), vendor=evil, link_label=evil, keys=keys))
     page.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
     page.set_input_files("#fileInput", files=[{"name": f"{evil}.epi", "mimeType": "application/zip", "buffer": file}])
-    page.wait_for_selector("#dropResult .rx-values")
+    page.wait_for_selector("#dropResult .rx-values", state="attached")
+    chips = page.locator("#file-0 .rx-chip").all_inner_texts()
+    assert {f"Yes: {evil}", f"No: {evil}"} <= set(chips), chips
     assert page.locator("#main-content img").count() == 0
     assert page.evaluate("() => window.hit") is None
     assert page.inner_text("#file-0").count(evil) >= 7  # question, name and value, reasons, person, role
+    assert f"The company’s own system said: {evil}3" in page.inner_text("#file-0")
 
 
 # --- records and long files ---------------------------------------------------------------------------------

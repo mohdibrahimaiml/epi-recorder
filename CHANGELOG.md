@@ -4,6 +4,19 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **A proof says what was on the button that a person pressed.** "Approved" next to "Decline Ana's
+  loan?" can be read as: Ana gets the loan. When the software that asked gave both buttons a name,
+  `epi verify`, the page inside the file, the one-page record and
+  [epilabs.org/verify](https://epilabs.org/verify/) show it next to a yes or a no of their own:
+  `approved ("Decline the loan")` or "No: Don't decline". If the person changed a value first, they
+  show the change: "Yes, with changes: amount 480 → 320". The names are part of what was signed.
+  Files without them read as before.
+- **A proof keeps the AI's words apart from the company's.** "The customer paid 160 EUR" came from the
+  shop, but stood among the reasons of the AI. When the software that asked marks such lines as `facts`,
+  the page inside the file and the proof page show them as "The company's own system said". Older
+  versions of EPI show them among the reasons, as before.
+
 ## [4.13.3] - 2026-12-28
 
 A small release that fixes bugs. Update if you use `--require-pre-action-approval`, or

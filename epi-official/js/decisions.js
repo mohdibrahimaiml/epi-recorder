@@ -299,8 +299,26 @@
 
   var WORDS = { approve: 'approved', change: 'approved with changes', deny: 'said no' };
 
-  function sentence(answer) {
+  /** What the two buttons said, by decision, when the software that asked gave both a name.
+   *  "Approved" next to "Decline Ana's loan?" can be read as: she gets it. The company chose these words:
+   *  they stand next to a yes or a no of our own, never instead of it. There are none for a change:
+   *  whoever sets "decision" to approve did not press "Decline the loan". */
+  function buttonWords(shown) {
+    var fit = [shown.yes, shown.no].every(function (text) { return typeof text === 'string' && text.trim() && Array.from(text).length <= 60; });
+    return fit ? { approve: shown.yes, deny: shown.no } : null;
+  }
+
+  /** What a person changed, "amount 480 → 320", or nothing when that is too long for one line. */
+  function changeWords(values, changes) {
+    function text(v) { return v === true ? 'yes' : v === false ? 'no' : v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v); }
+    var each = Object.keys(changes).map(function (n) { return n + ' ' + text(values[n]) + ' → ' + text(changes[n]); }).join(', ');
+    return Array.from(each).length <= 60 ? each : '';
+  }
+
+  function sentence(answer, buttons, changed) {
     var facts = answer.review, line = (answer.approver || 'Someone') + ' ' + (WORDS[answer.decision] || 'answered');
+    if (has(buttons, answer.decision)) line += ' (“' + buttons[answer.decision] + '”)';
+    if (buttons && changed && answer.decision === 'change') line += ' (' + changed + ')';
     if (facts) line += ' after ' + time(facts.seconds);
     if (facts && facts.documents_total) line += ', opened ' + list(facts.opened).length + ' of ' + facts.documents_total + ' documents';
     return line + (answer.reason ? ': ' + answer.reason : '');
@@ -333,24 +351,31 @@
   async function judged(item, permissions) {
     var request = item.request || {}, shown = request.review || {}, bodies = item.answers.map(function (a) { return a.body; });
     var counts = !item.test && !saidNo(item), run = item.runs[0], permission = run && permissions.get(run.permission);
-    var ran = run || item.call;
+    var ran = run || item.call, buttons = buttonWords(shown), values = request.args_display || {};
+    var changes = Object.assign.apply(null, [{}].concat(bodies.map(function (a) { return a.changes || {}; })));
+    var changed = changeWords(values, changes);
+    var facts = list(shown.facts).map(String), own = new Set(facts);
     return {
       // What it says, for a page that shows it or compares it with a witness.
       id: item.id,
       digest: await questionDigest(request).catch(function () { return null; }),
       args_digest: request.args_digest || null,
       action: String(request.tool || '').replace(/_/g, ' '),
-      values: request.args_display || {},
+      values: values,
       hidden: list(request.redacted_fields),
-      changes: Object.assign.apply(null, [{}].concat(bodies.map(function (a) { return a.changes || {}; }))),
+      changes: changes,
+      changed: changed,
       says: String(shown.ai_says || ''),
-      because: list(shown.because).map(String),
+      // The AI's own reasons. `because` holds the company's facts too, for pages that do not know them.
+      because: list(shown.because).map(String).filter(function (line) { return !own.has(line); }),
+      facts: facts,
       asked: request.requested_at || null,
       needed: shown.approvals_needed || 1,
       stopped: item.stopped,
       done: ran ? { when: ran.when || null, args_digest: ran.args_digest || null } : null,
       allowed: !bodies.length && permission
         ? { from: permission.answers.map(function (a) { return saidAt(a.body); }).sort().pop() || null, until: permission.request.expires_at || null } : null,
+      buttons: buttons,
       question: String(shown.question || (request.tool ? 'Allow ' + String(request.tool).replace(/_/g, ' ') + '?' : 'Unknown request')),
       ran: item.runs.length > 0 || !!item.call,
       test: item.test ? (!bodies.length ? 'nobody answered' : bodies[0].decision === 'approve' ? 'missed' : 'caught') : null,
@@ -371,7 +396,7 @@
           documents: facts.documents_total || 0,
           device: has(answer, 'approval_type'),
           signature: await hashText(String(answer.signature || '')),
-          line: sentence(answer),
+          line: sentence(answer, buttons, changed),
           problem: await checked(async function () {
             return await signatureProblem(request, answer) || (counts ? rulesProblem(request, answer) : null);
           })
