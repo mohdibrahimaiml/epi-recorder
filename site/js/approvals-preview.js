@@ -108,19 +108,24 @@
     return null;
   }
 
-  function render() {
+  /* Everything is drawn anew after each click. Whoever uses a keyboard or a screen reader stays
+   * where they were, or is taken to the heading of what has just opened. */
+  function render(opened) {
+    var had = root.contains(document.activeElement) ? document.activeElement.id : '';
     var active = findActive();
     if (active) {
       renderRequest(active);
     } else {
       renderQueue();
     }
+    var next = opened ? root.querySelector('h2') : document.getElementById(had);
+    if (next) next.focus();
   }
 
   function renderQueue() {
     var nodes = [];
     if (state.waiting.length) {
-      nodes.push(el('h2', { class: 'apv-h2', text: state.waiting.length + ' waiting for you' }));
+      nodes.push(el('h2', { class: 'apv-h2', tabindex: '-1', text: state.waiting.length + ' waiting for you' }));
       nodes.push(el('p', { class: 'apv-sub', text: 'EPI Approvals makes your AI ask a person before it acts, and keeps a signed proof of who decided. Open a request to try reviewing it.' }));
       var list = el('ul', { class: 'apv-queue' }, state.waiting.map(function (item) {
         return el('li', null, [
@@ -137,7 +142,7 @@
               if (item.field && state.valueDraft[item.id] === undefined) {
                 state.valueDraft[item.id] = item.field.initial;
               }
-              render();
+              render(true);
             }
           }, [
             el('strong', { text: item.question }),
@@ -147,7 +152,7 @@
       }));
       nodes.push(list);
     } else {
-      nodes.push(el('h2', { class: 'apv-h2', id: 'apv-empty-heading', text: 'Nothing is waiting for you' }));
+      nodes.push(el('h2', { class: 'apv-h2', id: 'apv-empty-heading', tabindex: '-1', text: 'Nothing is waiting for you' }));
       nodes.push(el('p', { class: 'apv-sub', text: 'EPI Approvals makes your AI ask a person before it acts, and keeps a signed proof of who decided. New requests show up here.' }));
     }
 
@@ -168,7 +173,7 @@
           type: 'button',
           class: 'z-btn-ghost',
           id: 'apv-reset',
-          onclick: function () { state = freshState(); render(); }
+          onclick: function () { state = freshState(); render(true); }
         }, ['Reset preview']),
         el('a', { class: 'z-btn-primary', href: 'https://cloud.epilabs.org/approvals' }, ['Start the free trial'])
       ]));
@@ -185,14 +190,14 @@
 
     var yesBtn = el('button', {
       type: 'button',
-      class: 'z-btn-primary',
+      class: 'apv-answer',
       id: 'apv-yes',
       onclick: function () { startConfirm(item, 'yes'); }
     }, [yesText]);
 
     var noBtn = el('button', {
       type: 'button',
-      class: 'z-btn-ghost',
+      class: 'apv-answer',
       id: 'apv-no',
       onclick: function () { startConfirm(item, 'no'); }
     }, [item.noLabel]);
@@ -201,10 +206,10 @@
       el('button', {
         type: 'button',
         class: 'apv-back',
-        onclick: function () { state.activeId = null; state.confirming = null; state.error = ''; render(); }
+        onclick: function () { state.activeId = null; state.confirming = null; state.error = ''; render(true); }
       }, ['← Back to queue']),
       el('p', { class: 'apv-from' }, [el('strong', { text: item.who }), ' asks about ' + item.about + '. 24 hours left to answer.']),
-      el('h2', { class: 'apv-question', id: 'apv-question', text: item.question }),
+      el('h2', { class: 'apv-question', id: 'apv-question', tabindex: '-1', text: item.question }),
       el('section', { class: 'apv-box apv-box--ai' }, [
         el('h3', { text: 'The AI says' }),
         el('p', { text: item.aiSays })
@@ -295,7 +300,7 @@
           state.confirming = null;
           state.docVisible = false;
           state.error = '';
-          render();
+          render(true);
         }
       }, [
         el('h3', { text: 'Confirm: ' + info.actionText }),
@@ -303,7 +308,7 @@
         el('label', { for: 'apv-why', text: needsReason ? 'Why did you change it? (required)' : 'Why? (optional)' }),
         reasonInput,
         el('div', { class: 'apv-actions' }, [
-          el('button', { type: 'button', class: 'z-btn-ghost', onclick: function () { state.confirming = null; state.error = ''; render(); } }, ['Back']),
+          el('button', { type: 'button', class: 'z-btn-ghost', onclick: function () { state.confirming = null; state.error = ''; render(true); } }, ['Back']),
           el('button', { type: 'submit', id: 'apv-sign', class: 'z-btn-primary' }, ['Sign preview with Face ID / PIN'])
         ]),
         el('p', { class: 'apv-tiny', text: 'Preview only — no key is used and nothing leaves your browser.' })

@@ -250,7 +250,7 @@
           </div>
           <div class="z-tri-grid">
             <div class="z-tri-card"><h3 class="z-h3-card">1. People decide</h3><p class="z-body" style="margin-top:0.6rem">The right person sees the question, the AI&rsquo;s reasons and the documents. They can correct a value. They sign with Face ID, a fingerprint or a PIN.</p></div>
-            <div class="z-tri-card"><h3 class="z-h3-card">2. You get a number</h3><p class="z-body" style="margin-top:0.6rem">Now and then a planted mistake comes along: one the AI really made, or an old decision with one value changed. Who sees it? That and every correction give you: &ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; With two or more people who decide, the first number comes after about 50 decisions. <a href="/ai-autonomy-calculator">How it is worked out</a></p></div>
+            <div class="z-tri-card"><h3 class="z-h3-card">2. You get a number</h3><p class="z-body" style="margin-top:0.6rem">Now and then a planted mistake comes along: one the AI really made, or an old decision with one value changed. Who sees it? That and every correction give you: &ldquo;At most 1 in 29 of these is wrong. That is 95% sure.&rdquo; With two or more people who decide, the first number comes after about 50 decisions. After about 150, a good AI is at 1 in 15 to 1 in 30. <a href="/ai-autonomy-calculator">How it is worked out</a></p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">3. People sign the limits</h3><p class="z-body" style="margin-top:0.6rem">Refunds up to $200, 60 a day, for 90 days. They see the numbers, and what it costs if a whole day goes wrong.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">4. Everything else still asks</h3><p class="z-body" style="margin-top:0.6rem">A higher amount, another currency, one too many today: it goes to a person, as before.</p></div>
             <div class="z-tri-card"><h3 class="z-h3-card">5. It stays watched</h3><p class="z-body" style="margin-top:0.6rem">1 in 20 still goes to a person, picked at random. When that person finds a mistake, the AI stops acting alone and people decide again. And everybody who decides can stop it by hand, with one press.</p></div>
@@ -328,7 +328,7 @@
               <h3 class="z-h3-card">Let your AI ask first</h3>
               <pre tabindex="0">def facts(order_id, amount):  # from your own system
     paid = shop.order(order_id).paid
-    return {"because": [f"The customer paid {paid} USD"]}
+    return {"facts": [f"The customer paid {paid} USD"]}
 
 @needs_approval("Refund a customer",
                 when=lambda amount, **_: amount &gt; 100,
