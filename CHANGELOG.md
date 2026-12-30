@@ -4,6 +4,12 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.4] - 2026-12-30
+
+Companion release to `epi-enterprise` 1.5.6. Update if you verify approvals signed by EPI Approvals
+1.5.6 or want proofs to show the exact words on the button a person pressed and keep company system
+facts separate from the AI's words.
+
 ### Changed
 - **A proof says what was on the button that a person pressed.** "Approved" next to "Decline Ana's
   loan?" can be read as: Ana gets the loan. When the software that asked gave both buttons a name,
@@ -16,6 +22,7 @@ All notable changes to EPI Recorder are documented here.
   shop, but stood among the reasons of the AI. When the software that asked marks such lines as `facts`,
   the page inside the file and the proof page show them as "The company's own system said". Older
   versions of EPI show them among the reasons, as before.
+- Relaxed the `typer` dependency ceiling from `<0.30.0` to `<0.31.0` (#511).
 
 ## [4.13.3] - 2026-12-28
 

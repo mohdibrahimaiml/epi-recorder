@@ -1,4 +1,4 @@
-# EPI - enterprise briefing (v4.13.3)
+# EPI - enterprise briefing (v4.13.4)
 
 **Product:** `epi-recorder` (open source) + **EPI Approvals** (paid, on the customer's own server; includes EPI Cloud) + **EPI Cloud** (paid at $300/month by card or invoice, or included in EPI Approvals; also a free account, witness and file sharing) + public site **epilabs.org**.
 **Container:** EPI Evidence Format (see [spec/EPI-SPEC.md](./spec/EPI-SPEC.md)).  

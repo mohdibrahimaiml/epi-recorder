@@ -1,6 +1,6 @@
 # Share One Failure With `.epi`
 
-**Product version:** 4.13.3.
+**Product version:** 4.13.4.
 
 Use `.epi` as the bug-report artifact for AI systems: one file another engineer can open, verify, and inspect without reconstructing your environment first.
 

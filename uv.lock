@@ -1108,7 +1108,7 @@ wheels = [
 
 [[package]]
 name = "epi-recorder"
-version = "4.13.3"
+version = "4.13.4"
 source = { editable = "." }
 dependencies = [
     { name = "asn1crypto" },
@@ -1180,6 +1180,13 @@ pdf = [
 pkcs11 = [
     { name = "python-pkcs11" },
 ]
+portal = [
+    { name = "fastapi" },
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-sdk" },
+    { name = "python-multipart" },
+    { name = "uvicorn" },
+]
 test = [
     { name = "agentrust-trace" },
     { name = "agentrust-trace-tests" },
@@ -1220,6 +1227,7 @@ requires-dist = [
     { name = "click", specifier = ">=8.1.0,<9.0.0" },
     { name = "cryptography", specifier = ">=41.0.0,<52" },
     { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.167.0,<1" },
+    { name = "fastapi", marker = "extra == 'portal'", specifier = ">=0.167.0,<1" },
     { name = "fastapi", marker = "extra == 'test'", specifier = ">=0.167.0,<1" },
     { name = "fpdf2", marker = "extra == 'pdf'", specifier = ">=2.8.0" },
     { name = "google-cloud-kms", marker = "extra == 'gcp-kms'", specifier = ">=3.0.0" },
@@ -1240,8 +1248,10 @@ requires-dist = [
     { name = "openai", marker = "extra == 'all'", specifier = ">=1.0.0" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=1.0.0" },
     { name = "opentelemetry-api", marker = "extra == 'dev'", specifier = ">=1.25.0,<1.47" },
+    { name = "opentelemetry-api", marker = "extra == 'portal'", specifier = ">=1.25.0,<1.47" },
     { name = "opentelemetry-api", marker = "extra == 'test'", specifier = ">=1.25.0,<1.47" },
     { name = "opentelemetry-sdk", marker = "extra == 'dev'", specifier = ">=1.25.0,<1.47" },
+    { name = "opentelemetry-sdk", marker = "extra == 'portal'", specifier = ">=1.25.0,<1.47" },
     { name = "opentelemetry-sdk", marker = "extra == 'test'", specifier = ">=1.25.0,<1.47" },
     { name = "pandas", marker = "extra == 'all'", specifier = ">=1.5.0" },
     { name = "pandas", marker = "extra == 'analytics'", specifier = ">=1.5.0" },
@@ -1258,19 +1268,21 @@ requires-dist = [
     { name = "pytest-playwright", marker = "extra == 'test'", specifier = ">=0.5.0" },
     { name = "pytest-timeout", marker = "extra == 'test'", specifier = ">=2.3.1" },
     { name = "python-multipart", marker = "extra == 'dev'", specifier = ">=0.0.20" },
+    { name = "python-multipart", marker = "extra == 'portal'", specifier = ">=0.0.20" },
     { name = "python-multipart", marker = "extra == 'test'", specifier = ">=0.0.20" },
     { name = "python-pkcs11", marker = "extra == 'pkcs11'", specifier = ">=0.7.0" },
     { name = "regex", specifier = ">=2024.11.6" },
     { name = "rfc8785", specifier = ">=0.1.4,<1.0" },
     { name = "rich", specifier = ">=13.0.0,<16" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.3.0" },
-    { name = "typer", specifier = ">=0.16.0,<0.30.0" },
+    { name = "typer", specifier = ">=0.16.0,<0.31.0" },
     { name = "uvicorn", marker = "extra == 'dev'", specifier = ">=0.30.0,<1" },
+    { name = "uvicorn", marker = "extra == 'portal'", specifier = ">=0.30.0,<1" },
     { name = "uvicorn", marker = "extra == 'test'", specifier = ">=0.30.0,<1" },
     { name = "wrapt", marker = "extra == 'dev'", specifier = ">=1.16.0" },
     { name = "wrapt", marker = "extra == 'test'", specifier = ">=1.16.0" },
 ]
-provides-extras = ["ai", "openai", "anthropic", "langchain", "analytics", "pdf", "pkcs11", "aws-kms", "gcp-kms", "mcp", "all", "dev", "test"]
+provides-extras = ["ai", "openai", "anthropic", "langchain", "analytics", "pdf", "pkcs11", "aws-kms", "gcp-kms", "portal", "mcp", "all", "dev", "test"]
 
 [[package]]
 name = "fastapi"
