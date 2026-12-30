@@ -10,6 +10,9 @@ All notable changes to EPI Recorder are documented here.
   and only security fixes in between. 4.13 gets security fixes until 31 December 2027, even after 4.14
   comes out. `SECURITY.md`, the patch policy and the security questionnaire now say the same; the last
   two still named 4.12.
+- **The files for security reviewers no longer say that the Windows installer is
+  Authenticode-signed.** It is not signed that way yet. The questionnaire (DEV-05) and
+  the security overview now say what the installer has and what is missing.
 
 ## [4.13.4] - 2026-12-30
 

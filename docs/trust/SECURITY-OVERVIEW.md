@@ -116,7 +116,7 @@ Every workflow is in `.github/workflows/`. The ones that bear on security:
 | `sbom.yml` | CycloneDX SBOM for the release |
 | `release-gate.yml` | Files sealed by HEAD must verify on the last released tag |
 | `publish-pypi.yml` | PyPI Trusted Publishing (OIDC, no tokens) with PEP 740 attestations |
-| `build-windows-installer.yml` | Authenticode signing of the installer and inner `epi.exe`, via SignPath for open source |
+| `build-windows-installer.yml` | Builds the Windows installer with SHA-256 checksums and a Sigstore signature. Authenticode signing (via SignPath) is prepared, but not switched on yet |
 | `key-custody.yml` | Tests external signers against SoftHSM (a software PKCS#11 token) |
 | `standalone-verifier.yml`, `storage-interop.yml`, `witness-mirror.yml`, `production-smoke.yml` | Verifier, storage and witness interop checks |
 

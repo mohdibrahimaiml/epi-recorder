@@ -127,3 +127,20 @@ def test_the_security_questionnaire_gives_the_same_version_rule():
     with zipfile.ZipFile(trust / "SECURITY-QUESTIONNAIRE.xlsx") as book:
         excel = "".join(book.read(name).decode("utf-8") for name in book.namelist() if name.endswith(".xml"))
     assert answer in excel, "rebuild it with scripts/build_trust_pack.py"
+
+
+def test_the_windows_installer_signing_story_agrees_everywhere():
+    """Until signing is switched on, the FAQ, questionnaire and overview say so together."""
+    faq = _read(REPO_ROOT / "website" / "faq" / "index.html")
+    overview = _read(REPO_ROOT / "docs" / "trust" / "SECURITY-OVERVIEW.md")
+    with (REPO_ROOT / "docs" / "trust" / "SECURITY-QUESTIONNAIRE.csv").open(encoding="utf-8-sig", newline="") as fh:
+        dev05 = next(row for row in csv.DictReader(fh) if row["ID"] == "DEV-05")
+    states = {
+        "website FAQ says unsigned until SignPath approval": "unsigned until SignPath approval" in faq,
+        "questionnaire says Partial with no Authenticode signature yet": (
+            dev05["Answer (Yes / No / Partial / N/A / FILL)"] == "Partial"
+            and "no Authenticode signature yet" in dev05["Explanation"]
+        ),
+        "security overview says signing is not switched on yet": "not switched on yet" in overview,
+    }
+    assert len(set(states.values())) == 1, f"installer signing answers disagree: {states}"
