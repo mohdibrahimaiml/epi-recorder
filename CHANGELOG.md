@@ -4,6 +4,13 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Docs / CI
+
+- **A clear rule for new versions.** From 1 January 2027 there is at most one new version a month,
+  and only security fixes in between. 4.13 gets security fixes until 31 December 2027, even after 4.14
+  comes out. `SECURITY.md`, the patch policy and the security questionnaire now say the same; the last
+  two still named 4.12.
+
 ## [4.13.4] - 2026-12-30
 
 Companion release to `epi-enterprise` 1.5.6. Update if you verify approvals signed by EPI Approvals

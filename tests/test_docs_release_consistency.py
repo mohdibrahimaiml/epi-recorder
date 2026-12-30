@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import csv
+import re
+import zipfile
 from pathlib import Path
 
 from epi_core import __version__ as core_version
@@ -71,3 +74,56 @@ def test_current_flagship_doc_has_no_mojibake():
     )
 
     assert not any(marker in text for marker in mojibake_markers)
+
+
+SUPPORT_PAGES = [
+    REPO_ROOT / "SECURITY.md",
+    REPO_ROOT / "docs" / "trust" / "VULNERABILITY-MANAGEMENT.md",
+]
+
+
+def _version_rule(path: Path) -> dict:
+    """What a page says under "Supported versions": the table, the rule and the update command."""
+    section = re.search(r"^## [^\n]*supported versions\n(.*?)(?=^## )", _read(path), re.I | re.M | re.S)
+    assert section, f"{path.name} has no section 'Supported versions'"
+    text = section.group(1)
+    return {
+        "versions": dict(re.findall(r"^\| ((?:< )?4\.\d+(?:\.x)?) +\| (?:[✅❌] )?(.+?) \|$", text, re.M)),
+        "rule": re.findall(r"^- (.+)$", text, re.M),
+        "update": re.findall(r"^pip install .+$", text, re.M),
+    }
+
+
+def test_both_security_pages_give_the_same_version_rule():
+    """In 4.13.0 one page moved on and the other still called 4.12 supported."""
+    security, patch_policy = (_version_rule(page) for page in SUPPORT_PAGES)
+
+    assert security == patch_policy
+    assert security["versions"] and security["rule"] and security["update"]
+
+
+def test_the_current_version_is_in_the_supported_table():
+    line = ".".join(core_version.split(".")[:2])
+
+    for page in SUPPORT_PAGES:
+        answer = _version_rule(page)["versions"].get(f"{line}.x", "missing")
+        assert answer.startswith("Security fixes until "), f"{page.name}: {line}.x is {answer}"
+
+
+def test_the_security_questionnaire_gives_the_same_version_rule():
+    """Reviewers get this file on its own, so it must not name an older version."""
+    trust = REPO_ROOT / "docs" / "trust"
+    with (trust / "SECURITY-QUESTIONNAIRE.csv").open(encoding="utf-8-sig", newline="") as fh:
+        answer = next(row["Explanation"] for row in csv.DictReader(fh) if row["ID"] == "VUL-06")
+    until = {
+        name: text.removeprefix("Security fixes until ")
+        for name, text in _version_rule(SUPPORT_PAGES[0])["versions"].items()
+        if text.startswith("Security fixes until ")
+    }
+
+    assert until
+    for name, date in until.items():
+        assert f"{name} gets security fixes until {date}" in answer
+    with zipfile.ZipFile(trust / "SECURITY-QUESTIONNAIRE.xlsx") as book:
+        excel = "".join(book.read(name).decode("utf-8") for name in book.namelist() if name.endswith(".xml"))
+    assert answer in excel, "rebuild it with scripts/build_trust_pack.py"

@@ -40,8 +40,20 @@ repository, if it is enabled.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 4.13.x  | ✅ Active support  |
+| 4.13.x  | ✅ Security fixes until 31 December 2027 |
 | < 4.13  | ❌ No longer supported |
+
+From 1 January 2027 this is the rule for new versions:
+
+- At most one new version of `epi-recorder` a month.
+- In between, only security fixes.
+- 4.13 gets security fixes until 31 December 2027, even after 4.14 comes out.
+
+To update and stay on 4.13:
+
+```bash
+pip install --upgrade "epi-recorder>=4.13,<4.14"
+```
 
 ## 🔐 Security Features
 

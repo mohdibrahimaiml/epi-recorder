@@ -55,7 +55,7 @@ VUL-02,Vulnerability management,Are patch timelines defined by severity?,Yes,"Cr
 VUL-03,Vulnerability management,Has an independent penetration test been done?,No,None has been completed.,docs/THREAT_MODEL.md,Schedule one before a large bank deal.
 VUL-04,Vulnerability management,Is there a paid bug bounty?,No,The public challenge is credit-only.,CHALLENGE.md,
 VUL-05,Vulnerability management,Are security advisories published?,Yes,GitHub security advisories are the route once a fix exists.,docs/trust/VULNERABILITY-MANAGEMENT.md,
-VUL-06,Vulnerability management,Are supported versions defined?,Yes,4.12.x is supported; older lines are not.,SECURITY.md,
+VUL-06,Vulnerability management,Are supported versions defined?,Yes,"4.13.x gets security fixes until 31 December 2027; older versions are no longer supported. At most one new version a month from January 2027, and only security fixes in between.",SECURITY.md,
 LOG-01,Logging and monitoring,Are security-relevant events logged?,Partial,"EPI Cloud logs sign-ins, files, links, keys, people, plan changes and deletions. CI logs are retained by GitHub. Customers cannot read the audit log themselves yet.",docs/trust/SECURITY-OVERVIEW.md,Show the audit log to the customer.
 LOG-02,Logging and monitoring,Are logs protected against tampering?,Yes,The witness log is append-only and hash-chained with daily checkpoints.,docs/WITNESS.md,
 LOG-03,Logging and monitoring,Is log retention defined?,Partial,Witness and audit retention are described per plan. Operational log retention is not.,docs/DATA-RETENTION.md,State the retention for operational logs.

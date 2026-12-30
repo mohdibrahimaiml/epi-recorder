@@ -235,7 +235,7 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
      "GitHub security advisories are the route once a fix exists.",
      "docs/trust/VULNERABILITY-MANAGEMENT.md", ""),
     ("VUL-06", "Vulnerability management", "Are supported versions defined?", "Yes",
-     "4.12.x is supported; older lines are not.",
+     "4.13.x gets security fixes until 31 December 2027; older versions are no longer supported. At most one new version a month from January 2027, and only security fixes in between.",
      "SECURITY.md", ""),
 
     # Logging and monitoring
