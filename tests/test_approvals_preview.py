@@ -49,3 +49,43 @@ def test_approvals_preview_flow_runs_locally(site, browser) -> None:  # noqa: F8
         assert sent == [], "preview must not send anything off the browser"
     finally:
         ctx.close()
+
+
+def test_nobody_is_pushed_to_say_yes(site, browser) -> None:  # noqa: F811
+    """In the product both buttons look the same. The preview has to show it the same way."""
+    look = "e => [getComputedStyle(e), e].map((s, i) => i ? [s.offsetWidth, s.offsetHeight]"
+    look += " : [s.color, s.backgroundColor, s.border, s.font, s.textTransform, s.letterSpacing]).join('|')"
+    for width in (390, 1280):
+        ctx = browser.new_context(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+        pg = ctx.new_page()
+        try:
+            _stub_probe(pg, site, '{"signed_in":false}')
+            pg.goto(site + "/approvals-preview.html", wait_until="networkidle")
+            for asked in ("refund-10482", "loan-ana"):
+                pg.locator(f"[data-open='{asked}']").click()
+                assert pg.locator("#apv-no").evaluate(look) == pg.locator("#apv-yes").evaluate(look)
+                pg.locator(".apv-back").click()
+        finally:
+            ctx.close()
+
+
+def test_the_preview_works_with_a_keyboard(site, browser) -> None:  # noqa: F811
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    pg = ctx.new_page()
+    here = lambda: pg.evaluate("document.activeElement.id || document.activeElement.textContent")  # noqa: E731
+
+    def press(selector: str) -> str:
+        pg.locator(selector).focus()
+        pg.keyboard.press("Enter")
+        return here()
+
+    try:
+        _stub_probe(pg, site, '{"signed_in":false}')
+        pg.goto(site + "/approvals-preview.html", wait_until="networkidle")
+        assert press("[data-open='loan-ana']") == "apv-question"
+        assert press("#apv-yes") == "apv-yes", "the document is not open yet"
+        assert press("#apv-doc") == "apv-doc"
+        assert press("#apv-yes") == "apv-why"
+        assert press("#apv-sign") == "1 waiting for you"
+    finally:
+        ctx.close()

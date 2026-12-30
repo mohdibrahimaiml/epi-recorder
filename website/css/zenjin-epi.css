@@ -3108,6 +3108,9 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
 .apv-error { margin-top: 0.9rem; color: var(--bad); font-size: 0.88rem; font-weight: 520; }
 .apv-actions { margin-top: 1.15rem; display: flex; flex-wrap: wrap; gap: 0.65rem; }
 .apv-actions button { flex: 1 1 10rem; }
+/* Both answers look the same, as in the product: nobody is pushed to say yes. */
+.apv-answer { min-height: 3.25rem; padding: 0.6rem 1rem; border: 1.5px solid var(--foreground); border-radius: 0.5rem; background: var(--surface-elevated); color: var(--foreground); font: inherit; font-weight: 560; cursor: pointer; }
+.apv-answer:hover { background: var(--surface-hover); }
 .apv-confirm { margin-top: 1.1rem; padding: 1rem; border: 1px solid var(--acc-envelope); background: var(--surface-elevated); display: grid; gap: 0.55rem; }
 .apv-confirm h3 { font-size: 1rem; color: var(--foreground); font-weight: 560; }
 .apv-confirm-note { font-size: 0.88rem; color: var(--text-secondary); }

@@ -275,7 +275,7 @@ holds   Pay after the last day, and write an earlier
 
 def facts(amount, payee, **_):   # from your own system
     price = price_list(payee)
-    return {"because": [f"Their price list says {price} USD"]}
+    return {"facts": [f"Their price list says {price} USD"]}
 
 @needs_approval("Pay for a data service",
                 model="buying-agent 2.1",
