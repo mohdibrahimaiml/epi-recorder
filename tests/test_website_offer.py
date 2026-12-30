@@ -68,6 +68,15 @@ def test_each_paid_product_has_its_price_where_it_is_sold():
     assert "https://cloud.epilabs.org/cloud/buy" in _html("plans.html")
 
 
+def test_approvals_can_be_bought_by_card_from_its_page_and_home():
+    approvals = _html("approvals.html")
+    assert approvals.count('href="https://cloud.epilabs.org/approvals/buy"') >= 2, "approvals.html"
+    assert "Buy by card" in approvals, "approvals.html"
+    index = _html("index.html")
+    assert 'href="https://cloud.epilabs.org/approvals/buy"' in index, "index.html"
+    assert "Buy by card" in index, "index.html"
+
+
 def test_a_sample_leads_to_the_product_and_not_only_to_a_call():
     for name in (
         "health/sample-prior-authorization-record/index.html", "insurance/sample-claim-record/index.html",

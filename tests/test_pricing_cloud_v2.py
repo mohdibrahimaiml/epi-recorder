@@ -50,7 +50,12 @@ def test_home_teaser_is_not_hosted_team_checkout():
     assert "$500 a month" in text and f"{PRICE} a year" in text
     assert "$300 a month" in text and "by card or invoice" in text
     assert "https://cloud.epilabs.org/cloud/buy" in text
+    assert "https://cloud.epilabs.org/approvals/buy" in text
+    assert "Buy by card" in text
     assert 'href="/plans"' in text
+    approvals = (WEBSITE / "approvals.html").read_text(encoding="utf-8")
+    assert "https://cloud.epilabs.org/approvals/buy" in approvals
+    assert "Buy by card" in approvals
     records = (WEBSITE / "records" / "index.html").read_text(encoding="utf-8")
     assert "Hosted \u00b7 Team" not in records and "$199" not in records and "$799" not in records
     assert "EPI Approvals" in records and "$500 a month" in records
