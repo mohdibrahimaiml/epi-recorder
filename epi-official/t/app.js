@@ -539,6 +539,7 @@
     var facts = valuesHtml(d) +
       (d.says ? '<p class="rx-small">The AI’s proposal: ' + esc(d.says) + '</p>' : '') +
       (d.because.length ? '<p class="rx-small">' + (d.permission ? 'What the numbers said: ' : d.because.length === 1 ? 'The AI’s reason: ' : 'The AI’s reasons: ') + esc(d.because.join('; ')) + '</p>' : '') +
+      (d.facts.length ? '<p class="rx-small">The company’s own system said: ' + esc(d.facts.join('; ')) + '</p>' : '') +
       (d.permission ? '<ul class="rx-plain">' + d.permission.map(function (l, i) { return '<li>' + esc(i ? sentence(l) : l) + '</li>'; }).join('') + '</ul>' : '') +
       (d.alone ? '<p>Nobody looked at this one. ' + esc(d.alone) + ' had signed on ' + esc(day(d.allowed.from)) + ' that the AI may do this alone, inside written limits.</p>' : '') +
       (d.test ? '<p class="rx-small">The right answer was known beforehand. Nothing ran.</p>' : '') +

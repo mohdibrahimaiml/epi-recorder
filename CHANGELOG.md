@@ -12,6 +12,10 @@ All notable changes to EPI Recorder are documented here.
   `approved ("Decline the loan")` or "No: Don't decline". If the person changed a value first, they
   show the change: "Yes, with changes: amount 480 → 320". The names are part of what was signed.
   Files without them read as before.
+- **A proof keeps the AI's words apart from the company's.** "The customer paid 160 EUR" came from the
+  shop, but stood among the reasons of the AI. When the software that asked marks such lines as `facts`,
+  the page inside the file and the proof page show them as "The company's own system said". Older
+  versions of EPI show them among the reasons, as before.
 
 ## [4.13.3] - 2026-12-28
 

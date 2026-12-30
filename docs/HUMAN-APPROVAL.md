@@ -281,6 +281,11 @@ What the check does:
   gets it. When the software that asked named both buttons (`review.yes` and `review.no`, at most 60
   letters each), the report says `approved ("Decline the loan")`. The company chose those words, so
   they never replace the report's own `approved` or `said no`. After a change it shows the change.
+- **It keeps the AI's words apart from the company's.** What the AI proposed and why is `review.ai_says`
+  and `review.because`. Lines that came from the company's own system, such as "The customer paid 160",
+  are also in `review.facts`. The page inside the file and the proof page show those under their own
+  heading. It is what the company says about itself: the signature proves that the person was shown it,
+  not that it is true.
 - **What ran must be what was approved.** Changed arguments stop the call and are
   recorded as `approval.args_mismatch`; one approval runs once.
 - **On a phone or laptop**, the device signs only after it has checked its owner

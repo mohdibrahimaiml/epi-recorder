@@ -354,6 +354,7 @@
     var ran = run || item.call, buttons = buttonWords(shown), values = request.args_display || {};
     var changes = Object.assign.apply(null, [{}].concat(bodies.map(function (a) { return a.changes || {}; })));
     var changed = changeWords(values, changes);
+    var facts = list(shown.facts).map(String), own = new Set(facts);
     return {
       // What it says, for a page that shows it or compares it with a witness.
       id: item.id,
@@ -365,7 +366,9 @@
       changes: changes,
       changed: changed,
       says: String(shown.ai_says || ''),
-      because: list(shown.because).map(String),
+      // The AI's own reasons. `because` holds the company's facts too, for pages that do not know them.
+      because: list(shown.because).map(String).filter(function (line) { return !own.has(line); }),
+      facts: facts,
       asked: request.requested_at || null,
       needed: shown.approvals_needed || 1,
       stopped: item.stopped,

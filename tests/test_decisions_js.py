@@ -84,6 +84,9 @@ def _records(server, tom, priya, alice, chromium) -> dict[str, list]:
     planted, opened_note = ask(test="deny")
     slow, _ = ask(rules={"min_seconds": 60})
     why, _ = ask(rules={"reason_required": ["approve"]})
+    paid = "The customer paid 160"
+    voices, _ = ask(ai_says="Refund 480", because=["It is lost", paid], facts=[paid])
+    odd_facts, _ = ask(because="one line", facts={"not": "a list"})
     old = build_request(tool="pay", arguments=VALUES)
     odd = build_request(
         tool="pay",
@@ -98,6 +101,8 @@ def _records(server, tom, priya, alice, chromium) -> dict[str, list]:
         "approved": steps(request, yes, ran=True),
         "approved on Windows": steps(request, priya.answer(request, server=server), ran=True),
         "changed": steps(request, fewer, ran=True),
+        "the AI and the company": steps(voices, tom.answer(voices, server=server), ran=True),
+        "facts that are no lines": steps(odd_facts, tom.answer(odd_facts, server=server), ran=True),
         "refused": steps(request, no, blocked="a person said no"),
         "nobody answered": steps(request, blocked="nobody answered in time"),
         "two people": steps(two, *both, ran=True),
@@ -198,6 +203,7 @@ def test_what_the_page_says(judged):
         "changed": "amount 480 → 320",
         "says": "",
         "because": [],
+        "facts": [],
         "asked": request["requested_at"],
         "needed": 1,
         "stopped": False,
@@ -228,6 +234,9 @@ def test_what_the_page_says(judged):
         "caught",
         "nobody answered",
     ]
+    both = page["the AI and the company"][0]
+    assert (both["says"], both["because"], both["facts"]) == ("Refund 480", ["It is lost"], ["The customer paid 160"])
+    assert (page["facts that are no lines"][0]["because"], page["facts that are no lines"][0]["facts"]) == ([], [])
     assert page["! ran after a no"][0]["problem"] == "a person said no and it ran anyway"
     assert page["key file"][0]["question"] == "Allow pay?"
 

@@ -77,10 +77,10 @@ def later(iso: str, seconds: float) -> str:
 
 def decision(
     server: Server, person: Device, number: str, amount: int, answer: str = "approve",
-    *, new: int | None = None, reason: str = "", question: str = "Refund a lost parcel?", **buttons: str,
+    *, new: int | None = None, reason: str = "", question: str = "Refund a lost parcel?", **shown: Any,
 ) -> SimpleNamespace:
     """One decision as EPI Approvals writes it, and the reports about it with the time they arrived."""
-    block, _note = review_block(question, change=["amount"], because=["No scan for 21 days"], **buttons)
+    block, _note = review_block(question, change=["amount"], **{"because": ["No scan for 21 days"], **shown})
     request = build_request(
         tool="refund", arguments={"order": f"A-{number}", "amount": amount}, review=block, request_id=f"aprq_{number}"
     )

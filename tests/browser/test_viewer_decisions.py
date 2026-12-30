@@ -24,7 +24,7 @@ def signed(tmp_path):
     server, tom = Server(), Device("Tom Becker")
     block, _ = review_block(
         documents={"Order.txt": b"3 items", f"{HOSTILE}.txt": b"x"}, change=["amount"], ai_says=HOSTILE,
-        because=["No movement for 21 days"], about="order 10482",
+        because=["No movement for 21 days", "Ana paid 480 EUR", HOSTILE], facts=["Ana paid 480 EUR", HOSTILE], about="order 10482",
     )
     request = build_request(tool="refund", arguments={"amount": 480, HOSTILE: HOSTILE}, review=block)
     changed = tom.answer(request, "change", changes={"amount": 320}, reason=f"1 of 3 arrived {HOSTILE}", server=server)
@@ -60,6 +60,8 @@ def _open(request, epi: Path, folder: Path, width: int = 1200, context: dict | N
                 body: document.getElementById('document-root').innerText,
                 decisions: document.getElementById('decisions-section').innerText,
                 checks: [...document.querySelectorAll('.dec-check')].map((c) => [c.className, c.innerText]),
+                said: [...document.querySelectorAll('.dec-row')].map((r) => [...r.children].map((c) => c.innerText.trim()))
+                  .filter(([name]) => /said$|^Because$/.test(name)),
                 verdict: seen('verdict-section'), sign_off: seen('attestation-section'), shown: seen('decisions-section'),
                 fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
                 line_width: Math.min(...[...document.querySelectorAll('.ev-summary')].map((e) => e.offsetWidth)),
@@ -82,6 +84,21 @@ def test_the_file_opens_as_decisions_in_plain_words(signed, tmp_path, request):
     ):
         assert words in " ".join(page["decisions"].split()), words
     assert "Tom Becker approved with changes" in page["body"]  # the timeline is in words too
+    assert page["said"] == [
+        ["The AI said", HOSTILE], ["Because", "No movement for 21 days"],
+        ["The company’s own system said", f"Ana paid 480 EUR\n{HOSTILE}"],
+    ], "the AI is not credited with what the company knows"
+
+
+def test_reasons_from_older_software_stay_where_they_were(tmp_path, request):
+    """It does not say which lines came from the company, so the page does not guess."""
+    server, tom = Server(), Device("Tom Becker")
+    asked = [
+        build_request(tool="refund", arguments={}, request_id=f"r{n}", review=review_block(because=because, facts=facts)[0])
+        for n, (because, facts) in enumerate([(["Ana paid 480 EUR"], None), ("not a list", 5)])
+    ]
+    path = seal(tmp_path / "old.epi", *[steps(a, tom.answer(a, server=server), ran=True) for a in asked], key=server.key)
+    assert _open(request, path, tmp_path)["said"] == [["Because", "Ana paid 480 EUR"]]
 
 
 def test_a_decision_says_what_was_on_the_button(tmp_path, request):

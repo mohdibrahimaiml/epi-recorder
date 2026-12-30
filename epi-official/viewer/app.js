@@ -1921,10 +1921,13 @@ function renderDecisions(caseData, context) {
     const body = el('div', 'dec-body');
 
     if (shown.about) body.append(row('About', shown.about));
+    // `because` holds the lines from the company's own system too, for checkers that do not know `facts`.
+    const [because, facts] = [shown.because, shown.facts].map((lines) => (Array.isArray(lines) ? lines.map(String) : []));
+    const own = new Set(facts), reasons = because.filter((line) => !own.has(line));
+    const lines = (all) => el('ul', '', all.map((line) => el('li', '', line)));
     if (shown.ai_says) body.append(row('The AI said', shown.ai_says));
-    if (Array.isArray(shown.because) && shown.because.length) {
-      body.append(row('Because', el('ul', '', shown.because.map((line) => el('li', '', String(line))))));
-    }
+    if (reasons.length) body.append(row('Because', lines(reasons)));
+    if (facts.length) body.append(row('The company’s own system said', lines(facts)));
     if (shown.model) body.append(row('Model', shown.model));
 
     Object.entries(request.args_display || {}).forEach(([name, value]) => {
