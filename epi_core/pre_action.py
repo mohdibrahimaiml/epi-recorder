@@ -606,6 +606,19 @@ def _approved_received(entries: list[dict[str, Any]], needed: int) -> str | None
     return times[min(needed, len(times)) - 1] if times else None
 
 
+def button_words(request: Any) -> dict[str, str] | None:
+    """What the two buttons said, by decision, when the software that asked gave both a name.
+
+    "Approved" next to "Decline Ana's loan?" can be read as: she gets it. So these are shown too. The
+    company chose them: they stand next to a yes or a no of our own, never instead of it. There are
+    none for a change: whoever sets "decision" to approve did not press "Decline the loan"."""
+    shown = request.get("review") if isinstance(request, dict) else None
+    words = (shown.get("yes"), shown.get("no")) if isinstance(shown, dict) else ()
+    if not words or not all(isinstance(text, str) and text.strip() and len(text) <= 60 for text in words):
+        return None
+    return dict(zip(("approve", "deny"), words))
+
+
 def _answer_of(response: dict[str, Any], registry: Any) -> dict[str, Any]:
     """What one person did, for display. The signature is judged by the status."""
     from epi_core import passkey
@@ -781,7 +794,8 @@ def _status_of(
         if execution_item is not None:
             findings.append(f"{who} said no and the action ran anyway")
             return DENIED_BUT_EXECUTED
-        findings.append(f"{who} said no; nothing ran")
+        buttons = button_words(request)
+        findings.append(f"{who} said no" + (f' ("{buttons["deny"]}")' if buttons else "") + "; nothing ran")
         if not signed:
             findings.append(f"the no itself is not proven: {signer_why}")
         return BLOCKED
@@ -1146,6 +1160,7 @@ def analyze(
                 **({"permission_signed_by": permission["signed_by"]} if permission else {}),
                 **({"witness": witnessed} if witnessed else {}),
                 "arguments_shown": request.get("args_display"),
+                **({"buttons": buttons} if (buttons := button_words(request)) else {}),
                 "approver_public_key": (
                     (response_item["content"].get("response") or {}).get("public_key")
                     if response_item
