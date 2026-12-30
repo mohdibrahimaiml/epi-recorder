@@ -8,42 +8,30 @@ Found by comparing what the page displayed with what was true in the file:
   complete"; it actually measures call/response pairing.
 - Times were the reader's local time with no zone.
 - Declared gaps were only in a hover tooltip, and only the first five.
+
+The page inside the file cannot check itself (see tests/helpers/browser.py), so what a
+check finds is tested on the page ``epi export-html`` writes, which holds the sealed file.
 """
 
 from __future__ import annotations
 
-import glob
 import json
-import os
-import re
 import tempfile
 import zipfile
 from pathlib import Path
 
 import pytest
 
+from tests.helpers.browser import exported_page, open_viewer, page_in_file
+
+pytestmark = pytest.mark.browser
+
 REPO = Path(__file__).resolve().parent.parent
 
 
-def _chromium():
-    hits = glob.glob("/opt/pw-browsers/chromium-*/chrome-linux/chrome")
-    return os.environ.get("EPI_TEST_CHROMIUM") or (hits[0] if hits else None)
-
-
 def _render(html: str, tmp_path: Path) -> dict:
-    sync_api = pytest.importorskip("playwright.sync_api")
-    exe = _chromium()
-    if not exe:
-        pytest.skip("no chromium available")
-    page_path = tmp_path / "v.html"
-    page_path.write_text(html, encoding="utf-8")
-    with sync_api.sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
-        page = browser.new_page()
-        page.goto(page_path.as_uri())
-        # The viewer hides its boot overlay after verification; the
-        # diagnostics section is what every assertion below reads.
-        page.locator("#boot-overlay").wait_for(state="hidden", timeout=20000)
+    with open_viewer(html, tmp_path) as page:
+        # The diagnostics section is what every assertion below reads.
         page.wait_for_function(
             "() => { const el = document.querySelector('#diag-chain'); "
             "return !!el && el.innerText.trim().length > 0; }",
@@ -58,7 +46,7 @@ def _render(html: str, tmp_path: Path) -> dict:
             el = page.query_selector(sel)
             return (el.get_attribute("title") or "") if el else None
 
-        out = {
+        return {
             "body": page.inner_text("body"),
             "chain": txt("#diag-chain"),
             "chain_title": title("#diag-chain"),
@@ -71,8 +59,6 @@ def _render(html: str, tmp_path: Path) -> dict:
             "gaps": [li.inner_text() for li in page.query_selector_all("#capture-gaps-list li")],
             "labels": [el.inner_text().strip().lower() for el in page.query_selector_all(".diag-label")],
         }
-        browser.close()
-    return out
 
 
 def _seal(monkeypatch, tmp_path, events, goal="Section test"):
@@ -80,7 +66,7 @@ def _seal(monkeypatch, tmp_path, events, goal="Section test"):
     from epi_mcp.records import seal_record
 
     r = seal_record(events, goal=goal)
-    return zipfile.ZipFile(r["epi_path"]).read("viewer.html").decode("utf-8"), r
+    return page_in_file(r["epi_path"]), r
 
 
 EVENTS = [
@@ -92,18 +78,17 @@ EVENTS = [
 
 
 def test_intact_record_shows_computed_chain_and_pairing_and_utc(monkeypatch, tmp_path):
-    html, _ = _seal(monkeypatch, tmp_path, EVENTS)
-    r = _render(html, tmp_path)
+    _, rec = _seal(monkeypatch, tmp_path, EVENTS)
+    r = _render(exported_page(rec["epi_path"], tmp_path), tmp_path)
     assert r["chain"] == "OK" and "Recomputed in this page" in r["chain_title"]
     assert r["pairing"] == "OK"
-    assert "call/response pairing" in r["labels"]
+    assert "every call has an answer" in r["labels"]
     assert "completeness" not in r["labels"]
     assert r["created"].endswith("UTC")
     assert r["tz_note"] and "UTC" in r["tz_note"]
-    files = r["files"].lower()
-    assert re.search(r"\d+ checked / 0 mismatches", files)
-    # a listed file this page cannot re-hash (the viewer's own HTML) is stated, not silently counted
-    assert "not checkable here" in files
+    # the page holds the sealed file, so it hashed every file the manifest lists, and says how many
+    listed = json.loads(zipfile.ZipFile(rec["epi_path"]).read("manifest.json"))["file_manifest"]
+    assert r["files"].lower() == f"{len(listed)} checked / 0 mismatches"
 
 
 def test_broken_chain_is_reported_as_broken_and_fails_integrity(monkeypatch, tmp_path):
@@ -126,14 +111,16 @@ def test_broken_chain_is_reported_as_broken_and_fails_integrity(monkeypatch, tmp
     EPIContainer.pack(work, ManifestModel(goal="Loan"), out,
                       signer_function=lambda m: sign_manifest(m, key, "evil"),
                       generate_analysis=False, preserve_generated=True)
-    r = _render(zipfile.ZipFile(out).read("viewer.html").decode("utf-8"), tmp_path)
+    r = _render(exported_page(out, tmp_path), tmp_path)
     assert r["chain"] == "BROKEN"
     assert "INTEGRITY FAILED" in r["body"] and "INTEGRITY VERIFIED" not in r["body"]
+    # the page inside the file once said OK here; it does not check, so it must not say so
+    assert _render(page_in_file(out), tmp_path)["chain"] == "NOT CHECKED HERE"
 
 
 def test_unanswered_tool_call_is_shown_as_a_pairing_gap(monkeypatch, tmp_path):
-    html, _ = _seal(monkeypatch, tmp_path, EVENTS[:2])  # tool.call with no response
-    r = _render(html, tmp_path)
+    _, rec = _seal(monkeypatch, tmp_path, EVENTS[:2])  # tool.call with no response
+    r = _render(exported_page(rec["epi_path"], tmp_path), tmp_path)
     assert r["pairing"].startswith("GAPS")
     assert "no matching tool.response" in r["pairing_title"]
 
@@ -181,35 +168,42 @@ def _seal_identity(monkeypatch, tmp_path, identity):
     monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
     from epi_mcp.records import seal_record
 
-    r = seal_record(EVENTS, goal="Identity", identity=identity)
-    return zipfile.ZipFile(r["epi_path"]).read("viewer.html").decode("utf-8")
+    return seal_record(EVENTS, goal="Identity", identity=identity)["epi_path"]
+
+
+def test_page_inside_the_file_claims_no_check_and_names_no_one(monkeypatch, tmp_path):
+    r = _render(page_in_file(_seal_identity(monkeypatch, tmp_path, IDENTITY)), tmp_path)
+    assert r["chain"] == "NOT CHECKED HERE" and r["pairing"] == "NOT CHECKED HERE"
+    assert r["files"].startswith("NOT VERIFIED HERE")
+    assert "signed in as" not in r["pills"].lower()
 
 
 def test_signed_in_identity_is_shown_for_a_verified_file(monkeypatch, tmp_path):
-    r = _render(_seal_identity(monkeypatch, tmp_path, IDENTITY), tmp_path)
+    r = _render(exported_page(_seal_identity(monkeypatch, tmp_path, IDENTITY), tmp_path), tmp_path)
     pills = r["pills"].lower()
     assert "signed in as alice@corp.example" in pills and "accounts.google.com" in pills
     assert "signer not verified" in pills  # a name never upgrades the signer to trusted
 
 
 def test_anonymous_seal_shows_no_identity(monkeypatch, tmp_path):
-    r = _render(_seal_identity(monkeypatch, tmp_path, None), tmp_path)
+    r = _render(exported_page(_seal_identity(monkeypatch, tmp_path, None), tmp_path), tmp_path)
+    assert "signature valid" in r["pills"].lower()  # a page that would show a name if there was one
     assert "signed in as" not in r["pills"].lower()
 
 
 def test_editing_the_page_cannot_forge_who_sealed_it(monkeypatch, tmp_path):
     """Swapping the name in the page's own copy must not change what is displayed."""
-    html = _seal_identity(monkeypatch, tmp_path, IDENTITY)
+    html = exported_page(_seal_identity(monkeypatch, tmp_path, IDENTITY), tmp_path)
     assert "alice@corp.example" in html
     r = _render(html.replace("alice@corp.example", "ceo@victim.example"), tmp_path)
     pills = r["pills"].lower()
-    assert "ceo@victim.example" not in pills
+    assert "signed in as alice@corp.example" in pills and "ceo@victim.example" not in pills
 
 
 def test_github_username_is_shown_as_a_handle(monkeypatch, tmp_path):
     gh = {"method": "github", "verified_by": "github.com", "account_id": "abcd1234efgh5678",
           "username": "octocat", "profile_url": "https://github.com/octocat", "email_verified": False}
-    r = _render(_seal_identity(monkeypatch, tmp_path, gh), tmp_path)
+    r = _render(exported_page(_seal_identity(monkeypatch, tmp_path, gh), tmp_path), tmp_path)
     assert "signed in as @octocat" in r["pills"].lower()
 
 
