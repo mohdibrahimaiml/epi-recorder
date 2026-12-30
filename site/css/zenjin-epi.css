@@ -3067,3 +3067,48 @@ html[data-theme="light"] .ap-art .z-hero-scrim-t { background: linear-gradient(t
   .ap-hero, .ap-part { padding: 1.25rem 0; }
   .ap-card, .ap-stack tr, .z-tri-card { break-inside: avoid; }
 }
+
+/* Interactive no-install preview on /approvals-preview */
+.apv-shell { border: 1px solid var(--border-card); background: var(--stage); padding: 1.5rem; min-width: 0; }
+.apv-h2 { font-size: 1.35rem; font-weight: 560; line-height: 1.25; color: var(--foreground); }
+.apv-h3 { margin-top: 1.4rem; font-size: 0.9rem; font-weight: 560; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.apv-sub { margin-top: 0.55rem; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.55; }
+.apv-queue { margin-top: 1.1rem; display: grid; gap: 0.7rem; list-style: none; padding: 0; }
+.apv-card-btn { width: 100%; text-align: left; display: block; padding: 0.95rem 1.05rem; border: 1px solid var(--border-card); border-left: 4px solid var(--acc-envelope); background: var(--surface-elevated); color: var(--foreground); cursor: pointer; }
+.apv-card-btn:hover { border-color: var(--acc-envelope); }
+.apv-card-btn strong { display: block; font-size: 1rem; font-weight: 560; }
+.apv-card-btn span { display: block; margin-top: 0.25rem; font-size: 0.85rem; color: var(--text-muted); }
+.apv-done { margin-top: 0.65rem; display: grid; gap: 0.55rem; list-style: none; padding: 0; }
+.apv-done li { padding: 0.75rem 0.9rem; border: 1px solid var(--border-grid); background: var(--surface-elevated); display: grid; gap: 0.25rem; }
+.apv-done strong { font-size: 0.95rem; color: var(--foreground); font-weight: 520; }
+.apv-done small { font-size: 0.82rem; color: var(--text-muted); }
+.apv-pill { display: inline-block; width: fit-content; font-size: 0.78rem; padding: 0.12rem 0.5rem; border: 1px solid var(--border-grid); color: var(--text-secondary); }
+.apv-pill--yes, .apv-pill--change { border-color: var(--verified); color: var(--verified); }
+.apv-pill--no { border-color: var(--bad); color: var(--bad); }
+.apv-back { background: none; border: 0; padding: 0; color: var(--text-muted); font-size: 0.85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.apv-from { margin-top: 0.9rem; font-size: 0.88rem; color: var(--text-muted); }
+.apv-from strong { color: var(--foreground); }
+.apv-question { margin-top: 0.35rem; font-size: 1.3rem; font-weight: 560; line-height: 1.3; color: var(--foreground); }
+.apv-box { margin-top: 0.95rem; padding: 0.75rem 0.95rem; background: var(--surface-elevated); border-left: 3px solid var(--border-faq); }
+.apv-box--facts { border-left-color: var(--verified); }
+.apv-box h3 { font-size: 0.75rem; font-weight: 560; color: var(--text-muted); }
+.apv-box--facts h3 { color: var(--verified); }
+.apv-box p { margin-top: 0.25rem; color: var(--foreground); font-size: 0.95rem; }
+.apv-box ul { margin: 0.3rem 0 0; padding-left: 1.15rem; color: var(--foreground); font-size: 0.92rem; line-height: 1.5; }
+.apv-field { margin-top: 1rem; display: grid; gap: 0.25rem; }
+.apv-field label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 520; }
+.apv-field input, .apv-confirm textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border-faq); background: var(--surface-elevated); color: var(--foreground); font: inherit; }
+.apv-field small, .apv-tiny { font-size: 0.8rem; color: var(--text-muted); }
+.apv-docs { margin-top: 1rem; }
+.apv-docs h3 { font-size: 0.8rem; color: var(--text-muted); font-weight: 560; margin-bottom: 0.35rem; }
+.apv-doc-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.65rem 0.85rem; border: 1px solid var(--border-grid); background: var(--surface-elevated); color: var(--foreground); cursor: pointer; font: inherit; font-size: 0.9rem; }
+.apv-doc-btn small { color: var(--text-muted); font-size: 0.8rem; }
+.apv-doc-btn .apv-opened { color: var(--verified); font-weight: 560; }
+.apv-doc-note { margin-top: 0.45rem; padding: 0.65rem 0.8rem; border: 1px dashed var(--border-grid); font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+.apv-error { margin-top: 0.9rem; color: var(--bad); font-size: 0.88rem; font-weight: 520; }
+.apv-actions { margin-top: 1.15rem; display: flex; flex-wrap: wrap; gap: 0.65rem; }
+.apv-actions button { flex: 1 1 10rem; }
+.apv-confirm { margin-top: 1.1rem; padding: 1rem; border: 1px solid var(--acc-envelope); background: var(--surface-elevated); display: grid; gap: 0.55rem; }
+.apv-confirm h3 { font-size: 1rem; color: var(--foreground); font-weight: 560; }
+.apv-confirm-note { font-size: 0.88rem; color: var(--text-secondary); }
+.apv-confirm label { font-size: 0.84rem; color: var(--text-secondary); margin-top: 0.2rem; }
