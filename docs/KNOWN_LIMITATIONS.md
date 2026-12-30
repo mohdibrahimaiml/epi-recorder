@@ -1,6 +1,6 @@
 # Known Limitations
 
-Current release line: **4.13.3**.
+Current release line: **4.13.4**.
 Published on PyPI: **4.13.3** (28 Dec 2026, UTC).
 Docs map: [README.md](./README.md).
 

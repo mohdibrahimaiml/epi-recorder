@@ -1,5 +1,13 @@
 # Releasing epi-recorder
 
+**4.13.4 status (30 Dec 2026): preparing.** Companion patch release to
+`epi-enterprise` 1.5.6: proofs show the exact words on the button a person
+pressed and keep company system facts separate from the AI's words (#508);
+`typer` ceiling relaxed to `<0.31.0` (#511); website adds the
+`/approvals-preview` interactive preview (#510) and `From your system` label on
+`/human-in-the-loop-test` (#509). Tag `v4.13.4` to be created by **Cut release**
+after this PR merges, followed by PyPI Trusted Publishing.
+
 **4.13.3 status (28 Dec 2026): published.** Bug-fix release:
 `epi verify --require-pre-action-approval` fails when no approval is recorded
 (affected 4.10.0 to 4.13.2), asking a person for approval is no longer reported
