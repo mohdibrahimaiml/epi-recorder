@@ -12,7 +12,8 @@
       question: 'Refund $480 to Ana Ruiz for a lost parcel?',
       aiSays: 'Refund the full amount on the order.',
       facts: [
-        'Customer paid: $160.00 (2 of 3 items delivered)',
+        'Customer paid: $480.00 (3 items at $160 each)',
+        'Order status: 2 of 3 items delivered; 1 item ($160) missing',
         'Previous refunds: none'
       ],
       field: { name: 'amount', label: 'Amount ($)', initial: '480', type: 'number' },
