@@ -9,7 +9,7 @@ All notable changes to EPI Recorder are documented here.
   text: over 650,000 characters for a chat of two messages, while Claude accepts about 150,000. And the
   file went to a temporary folder for 24 hours, not to the folder that you chose at install time. Now a
   server on your own computer saves every sealed file in that folder, keeps it there, and answers in about
-  2,500 characters with the exact place. If you keep the suggested folder, the setting can arrive with an
+  3,000 characters with the exact place. If you keep the suggested folder, the setting can arrive with an
   unfilled `${HOME}` in it; the server fills it in, so the files do not end up in a folder of that name. A
   file is found by its id also after Claude Desktop restarts and after you rename it. The chat no longer
   stays behind as plain text in the temporary folder. A program that needs the file as text can still ask
