@@ -4,6 +4,14 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **The `.epi` viewer and the exported Decision Record have the 4.12.12 design again.** `epi view` and
+  the page inside each sealed file are the Official Forensic Record viewer: white paper, Audit_Index
+  sidebar, numbered sections and monospace type. `epi export-summary` writes the cream-paper Decision
+  Record again. Everything added since 4.13.0 is still shown in both: signed decisions and permissions
+  (including the words on the buttons), company facts kept apart from the AI's words, `--witness-log`
+  and pre-action approval checks.
+
 ### Fixed
 - **Sealing in Claude Desktop works, and the file is in your folder.** The answer carried the whole file as
   text: over 650,000 characters for a chat of two messages, while Claude accepts about 150,000. And the

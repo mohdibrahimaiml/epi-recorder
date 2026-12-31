@@ -1,9 +1,9 @@
 """The readable Decision Record: one self-contained HTML page for one .epi file.
 
-Written for the person who receives it. The order is the order they ask in: what
-was decided, who signed it and was that before the action, why, what happened,
-which checks ran, and how to check it all without us. Everything technical is
-folded away at the end. Dark on screen like epilabs.org, white paper when printed.
+Written for the person who receives it, in the 4.12.12 cream-paper card design:
+what was decided, who signed it and whether that was before the action, why, what
+happened, which checks ran, and how to check it all without us. Everything
+technical is folded away at the end. It prints cleanly and works without JavaScript.
 
 Rules for this page:
 - it says only what the file says; a field that is not in the file is left out,
@@ -41,78 +41,256 @@ LOGO = "data:image/webp;base64,UklGRlwWAABXRUJQVlA4WAoAAAAQAAAA7gAAYgAAQUxQSHsVA
 
 STYLE = """
   :root {
-    color-scheme: dark;
-    --bg: #000; --panel: #0a0b0e; --ink: #fafafa; --text: #d4d4d8; --soft: #a1a1aa;
-    --line: rgba(255,255,255,.12); --good: #10b981; --warn: #f59e0b; --bad: #fb7185;
-    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: light;
+    --bg: #f5f1ea;
+    --paper: #fffdf8;
+    --ink: #1f2430;
+    --muted: #5a6170;
+    --line: #d7cdbf;
+    --approved: #dff1e8;
+    --approved-ink: #0d5b3f;
+    --warning: #fff0cf;
+    --warning-ink: #8a5b00;
+    --rejected: #f8dfd9;
+    --rejected-ink: #8b2414;
+    --neutral: #edf0f5;
+    --neutral-ink: #334155;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
-  .page { width: min(1040px, 100% - 48px); margin: 0 auto; padding: 28px 0 56px; overflow-wrap: anywhere; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-  .top img { display: block; width: 120px; height: auto; margin-left: -4px; }
-  .label { font: 500 12px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
-  h1 { font-size: clamp(36px, 7vw, 64px); font-weight: 400; line-height: 1.05; letter-spacing: -.035em; color: var(--ink); margin: 12px 0 16px; }
-  h2 { font-size: 26px; font-weight: 400; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); margin-bottom: 20px; }
-  h3 { font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--ink); }
-  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); } .soft { color: var(--soft); }
-  .notice { border: 1px solid var(--warn); border-left-width: 4px; padding: 12px 16px; margin-top: 20px; color: var(--ink); font-size: 15px; }
-  .notice.stop { border-color: var(--bad); font-weight: 600; }
-  .hero { padding: 48px 0 40px; }
-  .hero p { max-width: 720px; }
-  .hero .goal { font-size: 19px; color: var(--ink); }
-  .hero .note { margin-top: 12px; font-size: 14px; color: var(--soft); }
-  .facts { display: flex; flex-wrap: wrap; border: solid var(--line); border-width: 1px 0 0 1px; }
-  .facts > div { flex: 1 1 200px; padding: 18px 20px; border: solid var(--line); border-width: 0 1px 1px 0; }
-  .facts { color: var(--ink); }
-  .facts p + p { margin-top: 6px; font-size: 15px; line-height: 1.45; }
-  section { padding: 40px 0; border-bottom: 1px solid var(--line); }
-  .cards { display: grid; gap: 16px; }
-  .card { background: var(--panel); border: 1px solid var(--line); padding: 22px 24px; }
-  .card.good-edge { border-left: 3px solid var(--good); } .card.warn-edge { border-left: 3px solid var(--warn); } .card.bad-edge { border-left: 3px solid var(--bad); }
-  .card.good-edge, .card.warn-edge, .card.bad-edge { color: var(--text); }
-  .state { font-size: 15px; font-weight: 600; margin-top: 4px; }
-  blockquote { margin: 14px 0 4px; color: var(--ink); font-size: 17px; line-height: 1.55; max-width: 760px; }
-  dl { display: grid; grid-template-columns: 210px minmax(0, 1fr); margin-top: 14px; }
-  dt, dd { padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
-  dt { color: var(--soft); padding-right: 16px; }
-  dd { color: var(--ink); }
-  .list { list-style: none; }
-  code, pre, .mono { font-family: var(--mono); font-size: 13.5px; }
-  ol.events { list-style: none; border: 1px solid var(--line); }
-  ol.events li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 16px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Aptos", "Segoe UI", sans-serif;
+    line-height: 1.55;
+  }
+  .page {
+    width: min(1080px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 28px 0 48px;
+  }
+  .record-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 18px 40px rgba(44, 37, 20, 0.06);
+  }
+  .cover { display: grid; gap: 16px; }
+  .cover-top { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  h1, h2, h3 {
+    margin: 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", serif;
+    letter-spacing: -0.02em;
+  }
+  h1 { font-size: 2.6rem; }
+  h2 { font-size: 1.6rem; margin-bottom: 14px; }
+  h3 { font-size: 1.15rem; margin-bottom: 10px; }
+  p { margin: 0; }
+  .cover-copy { color: var(--muted); max-width: 760px; font-size: 1rem; }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border: 1px solid transparent;
+  }
+  .tone-approved { background: var(--approved); color: var(--approved-ink); }
+  .tone-warning { background: var(--warning); color: var(--warning-ink); }
+  .tone-rejected { background: var(--rejected); color: var(--rejected-ink); }
+  .tone-neutral { background: var(--neutral); color: var(--neutral-ink); }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .summary-tile {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    background: #fffaf3;
+  }
+  .summary-tile strong { display: block; margin-top: 8px; font-size: 1.05rem; }
+  .section-copy { color: var(--muted); margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td {
+    border-bottom: 1px solid var(--line);
+    padding: 12px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .timeline-item {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    background: #fffaf3;
+    margin-bottom: 12px;
+  }
+  .timeline-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .detail-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+  }
+  .detail-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .detail-row dt {
+    color: var(--muted);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
+  }
+  .detail-row dd { margin: 0; font-weight: 600; }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px 16px;
+    background: #fffaf3;
+  }
+  details summary { cursor: pointer; font-weight: 700; }
+  pre {
+    margin: 14px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #f6f1e9;
+    border-radius: 14px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 0.88rem;
+  }
+  .proof-list { display: grid; gap: 12px; }
+  .footnote { margin-top: 12px; color: var(--muted); font-size: 0.92rem; }
+  .summary-tile strong, .detail-row dd, td { overflow-wrap: anywhere; }
+
+  /* Newer decision content shown in the same paper card style. */
+  .label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .notice {
+    border: 2px solid var(--rejected-ink);
+    background: var(--rejected);
+    color: var(--rejected-ink);
+    border-radius: 18px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    font-weight: 700;
+  }
+  .cards { display: grid; gap: 12px; margin-bottom: 16px; }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    background: #fffaf3;
+  }
+  .card.good-edge { border-left: 4px solid var(--approved-ink); }
+  .card.warn-edge { border-left: 4px solid var(--warning-ink); }
+  .card.bad-edge { border-left: 4px solid var(--rejected-ink); }
+  .card h3 { font-family: "Aptos", "Segoe UI", sans-serif; font-weight: 700; }
+  .state { font-size: 0.92rem; font-weight: 700; color: var(--muted); margin: 4px 0; }
+  .state.good { color: var(--approved-ink); }
+  .state.warn { color: var(--warning-ink); }
+  .state.bad { color: var(--rejected-ink); }
+  .good { color: var(--approved-ink); }
+  .warn { color: var(--warning-ink); }
+  .bad { color: var(--rejected-ink); }
+  .soft { color: var(--muted); }
+  blockquote {
+    margin: 12px 0 8px;
+    padding: 12px 16px;
+    background: #fffaf3;
+    border-left: 3px solid var(--line);
+    border-radius: 8px;
+    font-family: "Iowan Old Style", "Palatino Linotype", serif;
+    font-size: 1.1rem;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+    gap: 0 18px;
+    margin: 12px 0 0;
+  }
+  dt, dd { padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
+  dt { color: var(--muted); }
+  dd { color: var(--ink); overflow-wrap: anywhere; }
+  .list { margin: 0; padding-left: 18px; }
+  .list.mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.88rem; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88rem; overflow-wrap: anywhere; }
+  ol.events {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  ol.events li {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--line);
+    background: #fffaf3;
+    font-size: 0.95rem;
+  }
   ol.events li:first-child { border-top: 0; }
-  ol.events time { font: 400 13px/1.8 var(--mono); color: var(--soft); }
+  ol.events time { color: var(--muted); font-size: 0.82rem; }
+  ol.events .state { margin: 0; text-align: right; }
   ol.checks li { grid-template-columns: minmax(0, 1fr) auto; }
-  ol.events .state { margin: 0; font-weight: 500; font-size: 14px; text-align: right; }
-  pre { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; margin: 12px 0; color: var(--ink); line-height: 1.7; }
-  a { color: var(--good); text-underline-offset: 3px; }
-  details { margin-top: 28px; border: 1px solid var(--line); padding: 14px 20px; }
-  summary { cursor: pointer; color: var(--ink); font-weight: 500; }
-  footer { padding-top: 24px; font-size: 14px; color: var(--soft); }
+
   @media (max-width: 760px) {
-    .page { width: calc(100% - 32px); padding-top: 18px; }
-    .hero { padding: 32px 0 28px; }
-    section { padding: 30px 0; }
-    .card { padding: 18px; }
+    .page { width: calc(100% - 24px); padding: 12px 0 32px; }
+    .record-card { padding: 18px; border-radius: 18px; }
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.35rem; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .detail-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .cover-top { flex-direction: column-reverse; }
+    table { display: block; overflow-x: auto; }
+    .timeline-top { flex-wrap: wrap; }
     dl { grid-template-columns: minmax(0, 1fr); }
-    dt { padding-bottom: 0; } dd { border-top: 0; padding-top: 2px; }
-    ol.events li { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 16px; }
+    ol.events li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     ol.events .state { text-align: left; }
   }
+  @media (max-width: 420px) {
+    .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  }
   @media print {
-    :root { color-scheme: light; --bg: #fff; --panel: #fff; --ink: #000; --text: #222; --soft: #555; --line: #ccc; --good: #047857; --warn: #92400e; --bad: #9f1239; }
-    body { font-size: 11pt; }
-    .page { width: auto; padding: 0; }
-    .top img { filter: invert(1); }
-    .hero { padding: 24px 0 20px; } h1 { font-size: 34pt; } h2 { font-size: 16pt; margin-bottom: 12px; break-after: avoid; }
-    section { padding: 20px 0; }
-    .facts > div, .card, ol.events li, pre { break-inside: avoid; }
-    details:not([open]) { display: none; }
+    body { background: white; }
+    .page { width: auto; margin: 0; padding: 0; }
+    .record-card {
+      box-shadow: none;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      page-break-inside: avoid;
+    }
+    details { break-inside: avoid; }
   }
 """
-
 
 def _e(value: Any) -> str:
     return _html.escape(str(value))
@@ -638,6 +816,7 @@ def _render_reasons(
     )
 
 
+
 def build_record_page(
     *,
     epi_path: Path,
@@ -652,10 +831,16 @@ def build_record_page(
     witness_log: str | None = None,
     signer_pinned: bool = False,
 ) -> str:
-    """The whole page. ``before_action`` is what ``epi verify`` found about it."""
+    """The whole page, in the 4.12.12 cream-card Decision Record design.
+
+    ``before_action`` is what ``epi verify`` found about it. All newer decision
+    content (signed approvals, permissions, button words, witness log) uses the
+    same paper cards so nothing is lost when the old look is restored.
+    """
     from epi_cli import export_summary as facts
 
     analysis = context.get("analysis") or {}
+    policy = context.get("policy") or {}
     evaluation = context.get("policy_evaluation") or {}
     review = context.get("review") or {}
     reviews = review.get("reviews") if isinstance(review.get("reviews"), list) else []
@@ -677,53 +862,143 @@ def build_record_page(
     if only_approval:
         outcome, tone = only_approval["title"], only_approval["tone"]
         decision["rationale"] = decision.get("rationale") or only_approval["reason"]
+
     cards = _signer_cards(approvals, reviews, before_action, steps)
     signers = _render_signers(cards, approval.get("agent_reported"))
     if review and not approvals:
         signers += _render_unsigned_review(review)
     events = _events(steps, approvals, before_action)
 
-    case = str(getattr(manifest, "case_id", None) or "")
-    if case.startswith("aprq_"):  # an internal request number is no case name
-        case = ""
-    sealed_at = _when(manifest.created_at)
-    sha256 = facts._archive_sha256(epi_path)
-    fingerprint = _key_fingerprint(getattr(manifest, "public_key", None))
-    model = facts._model_line(decision)
-
-    notices = "".join(
-        f'<p class="notice{" stop" if line.startswith("INVALID") or "REVOKED" in line else ""}">{_e(line)}</p>' for line in banner or []
-    )
-    if cards:
-        names = [str(c["name"]) for c in cards if c["name"]] or ["No person"]
-        who = names[0].split(" (")[0]
-        more = f" and {len(names) - 1} more" if len(names) > 1 else ""
-        signed_words = f"{who}{more}"
-        signed_tone = "bad" if any(t == "bad" for c in cards for _s, t in c["states"]) else ""
-        first_state = cards[0]["states"][0][0]
-        if len(names) < len(cards):
-            signed_words += ", the limits for the AI"
-        elif first_state == "Signed before the action":
-            signed_words += ", before the action"
-    else:
-        signed_words, signed_tone = "No person signed this", "warn"
+    # ── the old cover page's labels ───────────────────────────────────────
+    outcome_tone = {"good": "tone-approved", "bad": "tone-rejected", "warn": "tone-warning"}.get(tone or "", "tone-neutral")
     if not integrity_ok:
-        whole = ("Integrity check failed", "bad")
-    elif signature_valid is True:
-        whole = ("Record has not been modified", "good")
-    elif signature_valid is False:
-        whole = ("The seal does not match the file", "bad")
+        integrity_label = "Integrity check failed"
+        integrity_tone = "tone-rejected"
     else:
-        whole = ("Not signed: nobody vouches for it", "warn")
-    cells = [
-        ("Signed by", signed_words, signed_tone),
-        ("Recorded", sealed_at, ""),
-        ("AI model", model if model != "Not recorded" else "", ""),
-        ("The file", *whole),
-    ]
-    facts_html = "".join(
-        f'<div><p class="label">{_e(label)}</p><p class="{cell_tone}">{_e(value)}</p></div>' for label, value, cell_tone in cells if value
+        integrity_label = "Record has not been modified"
+        integrity_tone = "tone-approved"
+    if signature_valid is True:
+        signature_label = "Verified signature"
+    elif signature_valid is False:
+        signature_label = "Invalid signature"
+    else:
+        signature_label = "Unsigned record"
+
+    model_label = facts._model_line(decision)
+    if decision.get("tool"):
+        raw_args = decision.get("tool_args")
+        if isinstance(raw_args, (dict, list)):
+            raw_args = json.dumps(raw_args, ensure_ascii=False, sort_keys=True)
+        tool_label = f"{decision.get('tool')}({facts._safe_excerpt(raw_args, 200)})"
+    else:
+        tool_label = "Recorded decision"
+    approval_label = facts._approval_headline(approval)
+    approval_fingerprint = approval.get("fingerprint") or "Not recorded"
+    basis_label = (
+        facts._basis_text(decision.get("basis") or {})
+        if decision.get("basis")
+        else facts._policy_basis_text(evaluation)
     )
+    archive_sha = facts._archive_sha256(epi_path)
+    policy_eval = evaluation
+    latest_review = reviews[-1] if reviews else {}
+    approval_step = facts._extract_latest_approval(steps)
+    decision_step = facts._extract_decision_step(steps)
+    human_signed = any(a.get("classification") == "human_signed" for a in approvals)
+
+    # ── policy table, as in 4.12.12 ───────────────────────────────────────
+    policy_results = policy_eval.get("results") if isinstance(policy_eval.get("results"), list) else []
+    control_rows = []
+    for result in policy_results[:8]:
+        status = facts._titleize(result.get("status"))
+        if result.get("status") == "passed":
+            tone_cls = "tone-approved"
+        elif result.get("status") == "not_checked":
+            tone_cls = "tone-warning"
+        else:
+            tone_cls = "tone-rejected"
+        control_rows.append(
+            f"""
+            <tr>
+              <td>{_html.escape(str(result.get("rule_id") or ""))}</td>
+              <td>{_html.escape(str(result.get("say") or result.get("rule_name") or result.get("name") or ""))}</td>
+              <td>{_html.escape(facts._rule_type_label(result.get("rule_type")))}</td>
+              <td><span class="status-pill {tone_cls}">{_html.escape(status)}</span></td>
+              <td>{_html.escape(str(result.get("plain_english") or ""))}</td>
+            </tr>
+            """
+        )
+    if not control_rows:
+        control_rows.append(
+            """
+            <tr>
+              <td colspan="5">No embedded policy evaluation was found in this case file.</td>
+            </tr>
+            """
+        )
+
+    # ── timeline rows, as in 4.12.12, filled from the newer event view ────
+    timeline_items = []
+    for at, what, state_text, event_tone in events:
+        when = facts._format_ts(at) if at else ""
+        state_html = f'<p class="state {"" if event_tone == "strong" else event_tone}">{_html.escape(state_text)}</p>' if state_text else ""
+        timeline_items.append(
+            f"""
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>{_html.escape(what)}</strong>
+            <span>{_html.escape(when)}</span>
+          </div>
+          {state_html}
+        </article>
+        """
+        )
+    if not timeline_items:
+        for step in facts._material_steps(steps):
+            timeline_items.append(
+                f"""
+        <article class="timeline-item">
+          <div class="timeline-top">
+            <strong>{_html.escape(facts._describe_step(step))}</strong>
+            <span>{_html.escape(facts._format_ts(step.get("timestamp")))}</span>
+          </div>
+          <p>{_html.escape(str(step.get("kind") or ""))}</p>
+        </article>
+        """
+            )
+    timeline_html = "".join(timeline_items)
+
+    # ── appendix, as in 4.12.12 ───────────────────────────────────────────
+    appendix_items = [
+        ("Workflow ID", manifest.workflow_id),
+        ("Created at", facts._format_ts(manifest.created_at.isoformat() if manifest.created_at else None)),
+        ("Signer", signer_name or "No signer recorded"),
+        ("Analysis status", getattr(manifest, "analysis_status", None) or "Not recorded"),
+        ("Analysis error", getattr(manifest, "analysis_error", None) or "None"),
+        ("Files sealed in manifest", len(manifest.file_manifest)),
+        ("Policy profile", policy.get("profile_id") or "Not recorded"),
+        ("Rule count", len(policy.get("rules") or [])),
+        ("Primary finding", facts._analysis_headline(analysis)),
+    ]
+    appendix_html = "".join(
+        f'<div class="detail-row"><dt>{_html.escape(str(label))}</dt><dd>{_html.escape(facts._render_value(value))}</dd></div>'
+        for label, value in appendix_items
+    )
+    technical_payload = {
+        "manifest": json.loads(manifest.model_dump_json()),
+        "analysis_summary": analysis.get("summary"),
+        "policy_evaluation": {
+            "controls_evaluated": policy_eval.get("controls_evaluated"),
+            "controls_failed": policy_eval.get("controls_failed"),
+            "controls_not_checked": facts._controls_not_checked(policy_eval),
+            "artifact_review_required": policy_eval.get("artifact_review_required"),
+        },
+        "latest_review": latest_review or None,
+        "decision": decision_step.get("content") if decision_step else None,
+    }
+    technical_json = _html.escape(json.dumps(technical_payload, indent=2, ensure_ascii=False))
+
+    banner_html = "".join(f'<p class="notice">{_html.escape(line)}</p>' for line in banner or [])
 
     command = f"epi verify {epi_path.name}"
     if witness_log:
@@ -733,81 +1008,206 @@ def build_record_page(
     if witness_log and before_action.get("requests"):
         command += " --require-pre-action-approval"
     witness_hint = (
-        "<p>To check yourself that the signature came before the action, add your own witness log: "
-        "<code>--witness-log received.jsonl --require-pre-action-approval</code></p>"
+        '<p class="footnote">To check yourself that the signature came before the action, add your own '
+        "witness log: <code>--witness-log received.jsonl --require-pre-action-approval</code></p>"
         if before_action.get("requests") and not witness_log
         else ""
     )
-    sealed_by = _Raw("")
-    if fingerprint:
-        say = "pinned: this key was confirmed before" if signer_pinned else "compare it with the sender before you rely on it"
-        sealed_by = _Raw(f"<code>{_e(_grouped(fingerprint))}</code> <span class=\"{'good' if signer_pinned else 'warn'}\">{say}</span>")
-    release = getattr(manifest, "release_ref", None)
-    release = release if isinstance(release, dict) else json.loads(release.model_dump_json()) if hasattr(release, "model_dump_json") else {}
+    if witness_log and before_action.get("requests"):
+        witness_block = (
+            '<div class="detail-row"><dt>Witness log</dt><dd>'
+            f"{_html.escape(Path(witness_log).name)} was checked against the signed record.</dd></div>"
+        )
+    else:
+        witness_block = ""
 
-    payload = {
-        "manifest": json.loads(manifest.model_dump_json()),
-        "analysis_summary": analysis.get("summary"),
-        "policy_evaluation": {
-            key: evaluation.get(key) for key in ("controls_evaluated", "controls_failed", "artifact_review_required")
-        }
-        | {"controls_not_checked": facts._controls_not_checked(evaluation)},
-        "latest_review": reviews[-1] if reviews else None,
-        "decision": (facts._extract_decision_step(steps) or {}).get("content"),
-    }
-    summary = facts._analysis_headline(analysis)
-    technical = _rows(
-        [
-            ("File", epi_path.name),
-            ("Workflow ID", _code(manifest.workflow_id)),
-            ("Files sealed inside", len(manifest.file_manifest)),
-            ("Steps recorded", len(steps)),
-            ("Sealed with", f"epi-recorder {manifest.producer_version}" if getattr(manifest, "producer_version", None) else ""),
-            ("Software release", _code(release.get("release_id"))),
-            ("Signature", {True: "Verified signature", False: "Invalid signature"}.get(signature_valid, "Unsigned record") + (f" ({signer_name})" if signer_name else "")),
-            ("Pattern check", "" if summary == "Not recorded" else summary),
-            ("Pattern check error", getattr(manifest, "analysis_error", None)),
-        ]
+    approved_by = approval.get("name")
+    if not approved_by and latest_review:
+        approved_by = latest_review.get("reviewer") or review.get("reviewed_by")
+    review_outcome = (
+        facts._review_outcome_label(
+            latest_review.get("outcome"), human_signed=human_signed, signed=approval["signed"]
+        )
+        if latest_review
+        else "No final review record attached"
     )
-    how = _Raw(f"<pre>pip install epi-recorder\n{_e(command)}</pre>{witness_hint}")
-    goal = str(manifest.goal or "")
-    title = " · ".join(part for part in ("EPI Decision Record", epi_path.stem) if part)
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{_e(title)}</title>
-<style>{STYLE}</style>
+<title>EPI Decision Record - {_html.escape(epi_path.stem)}</title>
+<style>
+{STYLE}
+</style>
 </head>
 <body>
-<div class="page">
-  <header class="top"><img src="{LOGO}" alt="EPI Labs" width="240" height="99"><p class="label">EPI Decision Record</p></header>
-  {notices}
-  <div class="hero">
-    <p class="label">{_e(case) if case else "Decision"}</p>
-    <h1 class="{tone}">{_e(outcome)}</h1>
-    {f'<p class="goal">{_e(goal)}</p>' if goal else ''}
-    {f'<p class="note">{_e(manifest.notes)}</p>' if getattr(manifest, "notes", None) else ''}
+  <div class="page">
+    {banner_html}
+    <section class="record-card cover">
+      <div class="cover-top">
+        <div>
+          <p class="eyebrow">EPI Decision Record</p>
+          <h1>{_html.escape(outcome)}</h1>
+          <p class="cover-copy">
+            This document summarizes one sealed AI decision record in plain business language.
+            It includes the outcome, the controls that were evaluated, the human review trail,
+            and the cryptographic proof needed to verify the record later.
+          </p>
+        </div>
+        <span class="status-pill {outcome_tone}">{_html.escape(outcome)}</span>
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-tile">
+          <p class="eyebrow">Workflow</p>
+          <strong>{_html.escape(facts._render_value(manifest.workflow_id))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Created</p>
+          <strong>{_html.escape(facts._format_ts(manifest.created_at.isoformat() if manifest.created_at else None))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Analysis</p>
+          <strong>{_html.escape(getattr(manifest, "analysis_status", None) or "Not recorded")}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Trust</p>
+          <strong>{_html.escape(integrity_label)}</strong>
+        </article>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Case Overview</h2>
+      <p class="section-copy">A short business summary of the case and the result that was sealed into the artifact.</p>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Goal</dt><dd>{_html.escape(facts._render_value(manifest.goal))}</dd></div>
+        <div class="detail-row"><dt>Notes</dt><dd>{_html.escape(facts._render_value(manifest.notes))}</dd></div>
+        <div class="detail-row"><dt>Decision</dt><dd>{_html.escape(outcome)}</dd></div>
+        <div class="detail-row"><dt>Headline</dt><dd>{_html.escape(facts._analysis_headline(analysis))}</dd></div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Decision and Reasons</h2>
+      <p class="section-copy">What the AI decided, the principal reasons it gave, and the data and rules it relied on. This is the part a customer, regulator or affected person reads.</p>
+      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
+        <article class="summary-tile">
+          <p class="eyebrow">Outcome</p>
+          <strong><span class="status-pill {outcome_tone}">{_html.escape(outcome)}</span></strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Model</p>
+          <strong>{_html.escape(model_label)}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Decision action</p>
+          <strong>{_html.escape(facts._safe_excerpt(tool_label, 120))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Human approval</p>
+          <strong>{_html.escape(approval_label)}</strong>
+        </article>
+      </div>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Principal reasons</dt><dd>{_html.escape(str(decision.get("rationale") or "Not recorded"))}</dd></div>
+        <div class="detail-row"><dt>Data and rules relied on</dt><dd>{_html.escape(basis_label)}</dd></div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Policy Compliance Summary</h2>
+      <p class="section-copy">These are the control results embedded in the artifact at the time it was sealed.</p>
+      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
+        <article class="summary-tile">
+          <p class="eyebrow">Policy</p>
+          <strong>{_html.escape(str(policy_eval.get("policy_id") or "No embedded policy evaluation"))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Evaluated</p>
+          <strong>{_html.escape(facts._render_value(policy_eval.get("controls_evaluated")))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Failed</p>
+          <strong>{_html.escape(facts._render_value(policy_eval.get("controls_failed")))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Controls Not Checked</p>
+          <strong>{_html.escape(facts._render_value(facts._controls_not_checked(policy_eval)))}</strong>
+        </article>
+        <article class="summary-tile">
+          <p class="eyebrow">Human Review Needed</p>
+          <strong>{_html.escape(facts._render_value(policy_eval.get("artifact_review_required")))}</strong>
+        </article>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Name</th>
+            <th>Business Label</th>
+            <th>Status</th>
+            <th>What It Means</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(control_rows)}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="record-card">
+      <h2>Key Decision Steps</h2>
+      <p class="section-copy">Only the material steps are shown here so a reviewer can follow the decision path quickly.</p>
+      {timeline_html}
+    </section>
+
+    <section class="record-card">
+      <h2>Human Review and Approval</h2>
+      <p class="section-copy">This section records the human approval and any later attached review notes.</p>
+      <div class="cards">{signers}</div>
+      <div class="detail-list">
+        <div class="detail-row"><dt>Human approval</dt><dd>{_html.escape(approval_label)}</dd></div>
+        <div class="detail-row"><dt>Approver</dt><dd>{_html.escape(facts._render_value(approval.get("name")))}</dd></div>
+        <div class="detail-row"><dt>Approver key fingerprint</dt><dd>{_html.escape(facts._render_value(approval_fingerprint))}</dd></div>
+        <div class="detail-row"><dt>Signed at</dt><dd>{_html.escape(facts._render_value(approval.get("signed_at")))}</dd></div>
+        <div class="detail-row"><dt>Independent time</dt><dd>{_html.escape(facts._render_value((approval.get("timestamp") or {}).get("status")))} {_html.escape(str((approval.get("timestamp") or {}).get("gen_time") or ""))}</dd></div>
+        <div class="detail-row"><dt>Agent-reported step</dt><dd>{_html.escape(approval.get("agent_reported") or "None")}</dd></div>
+        <div class="detail-row"><dt>Review outcome</dt><dd>{_html.escape(review_outcome)}</dd></div>
+        <div class="detail-row"><dt>Reviewer</dt><dd>{_html.escape(facts._render_value(latest_review.get("reviewer") or review.get("reviewed_by") or ((approval_step or {}).get("content") or {}).get("reviewer")))}</dd></div>
+        <div class="detail-row"><dt>Review notes</dt><dd>{_html.escape(facts._render_value(latest_review.get("notes") or ((approval_step or {}).get("content") or {}).get("reason") or ((approval_step or {}).get("content") or {}).get("reviewer_note")))}</dd></div>
+      </div>
+    </section>
+
+    <section class="record-card">
+      <h2>Cryptographic Proof and Verification</h2>
+      <p class="section-copy">Anyone can verify this record later and detect whether it was changed after the decision was made.</p>
+      <div class="proof-list">
+        <div class="detail-row"><dt>Integrity</dt><dd><span class="status-pill {integrity_tone}">{_html.escape(integrity_label)}</span></dd></div>
+        <div class="detail-row"><dt>Signature</dt><dd>{_html.escape(signature_label)}{_html.escape(f' - {signer_name}' if signer_name else '')}</dd></div>
+        <div class="detail-row"><dt>Archive SHA-256</dt><dd><code>{_html.escape(archive_sha)}</code></dd></div>
+        <div class="detail-row"><dt>Verify locally</dt><dd>{_html.escape(command)}</dd></div>
+        <div class="detail-row"><dt>Verify in browser</dt><dd>https://epilabs.org/verify</dd></div>
+        <div class="detail-row"><dt>Approver key to pin</dt><dd>{_html.escape(approval_fingerprint)}</dd></div>
+        {witness_block}
+      </div>
+      {witness_hint}
+      <p class="footnote">The raw execution record in <code>steps.jsonl</code> remains the ground truth. This Decision Record is a readable summary of the sealed artifact.</p>
+    </section>
+
+    <section class="record-card">
+      <h2>Appendix</h2>
+      <p class="section-copy">Technical detail for engineering, audit, or legal review when deeper inspection is needed.</p>
+      <div class="detail-list">
+        {appendix_html}
+      </div>
+      <details>
+        <summary>Open technical payload</summary>
+        <pre>{technical_json}</pre>
+      </details>
+    </section>
   </div>
-  <div class="facts">{facts_html}</div>
-  <section><h2>Who signed it</h2><div class="cards">{signers}</div></section>
-  {_render_reasons(decision, steps, outcome, evaluation, only_approval["asked"] if only_approval else {})}
-  {_render_events(events)}
-  {_render_checks(evaluation)}
-  <section>
-    <h2>Check it yourself</h2>
-    <p>You need the signed file <code>{_e(epi_path.name)}</code>. This page is a readable copy; the file is the proof. One changed letter in the file and the check fails.</p>
-    {_rows([
-        ("In a browser", _Raw('<a href="https://epilabs.org/verify">https://epilabs.org/verify</a> Free, no account, the file stays on your computer')),
-        ("On your computer", how),
-        ("Sealed by", sealed_by),
-        ("Archive SHA-256", _code(sha256)),
-    ])}
-    <details><summary>Technical details</summary>{technical}<pre>{_e(json.dumps(payload, indent=2, ensure_ascii=False))}</pre></details>
-  </section>
-  <footer>A record shows what was written down and signed. It does not show that the decision was right.</footer>
-</div>
 </body>
-</html>
-"""
+</html>"""

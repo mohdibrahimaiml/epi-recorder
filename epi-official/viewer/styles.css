@@ -29,6 +29,16 @@
   --mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", "Roboto Mono", monospace;
 
   --sidebar-w: 180px;
+
+  /* Names newer viewer scripts use, mapped to this stylesheet's palette. */
+  --color-warn: var(--warn);
+  --text-primary: var(--text);
+  --border-color: var(--border-light);
+  --ink: var(--text);
+  --ink-soft: var(--text-muted);
+  --panel: var(--doc-bg);
+  --accent-glow: var(--diag-bg);
+  --accent-line: var(--border-light);
 }
 
 /* ── Reset ──────────────────────────────────────────────── */
@@ -516,6 +526,18 @@ body {
   letter-spacing: 0.5px;
 }
 
+/* Provenance line under the verdict: whose claim, attested or not. */
+.verdict-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+  flex-wrap: wrap;
+}
+
 .verdict-analysis-note {
   text-align: right;
   font-size: 11px;
@@ -712,6 +734,12 @@ body {
   background: var(--warn-bg);
 }
 
+/* Not checked is amber, never the green passed treatment. */
+.policy-item.not-checked {
+  border-left-color: var(--amber);
+  background: var(--warn-bg);
+}
+
 .policy-item-header {
   display: flex;
   justify-content: space-between;
@@ -735,6 +763,7 @@ body {
 
 .policy-item-status.passed { color: var(--pass); }
 .policy-item-status.failed { color: var(--fail); }
+.policy-item-status.not-checked { color: var(--amber); }
 
 .policy-item-desc {
   margin-top: 6px;
@@ -770,6 +799,16 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: var(--pass);
+}
+
+/* Advisory-only findings: must never wear the green all-clear. */
+.noted-block {
+  border-left-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.noted-block .fault-block-title {
+  color: var(--warn);
 }
 
 .secondary-flags { margin-top: 14px; }
@@ -1123,4 +1162,109 @@ footer {
   .ev-kind { min-width: 100px; }
 
   .ev-row-main { gap: 10px; }
+}
+
+/* ── Signed decisions (newer data, same forensic look) ──── */
+.box-title {
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-faint);
+  margin-bottom: 12px;
+}
+
+.sub-block {
+  margin-top: 20px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 18px;
+}
+
+.org { font-weight: 700; }
+
+.dec-note {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+.dec {
+  border: 1.5px solid var(--border-light);
+  background: var(--doc-bg);
+  margin-bottom: 12px;
+}
+
+.dec-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.dec-head::-webkit-details-marker { display: none; }
+
+.dec-question {
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dec-question::before { content: "\25B8\00A0"; color: var(--text-muted); }
+.dec[open] .dec-question::before { content: "\25BE\00A0"; }
+
+.dec-outcome {
+  flex-shrink: 0;
+  max-width: 50%;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  overflow-wrap: anywhere;
+}
+
+.dec-body { padding: 2px 16px 14px; }
+
+.dec-row {
+  display: flex;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-light);
+}
+
+.dec-name {
+  width: 170px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.dec-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.dec-value ul { padding-left: 18px; }
+.dec-hash, .dec-small { font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
+.dec-hash { font-family: var(--mono); }
+.dec-reason { color: var(--text); font-weight: 600; }
+.dec-check { font-weight: 700; }
+.dec-check.pass { color: var(--pass); }
+.dec-check.warn { color: var(--warn); }
+.dec-check.fail { color: var(--fail); }
+
+@media (max-width: 780px) {
+  .dec-head, .dec-row { flex-direction: column; gap: 2px; }
+  .dec-outcome { max-width: none; }
+  .dec-name { width: auto; }
+  /* Keep the evidence timeline readable on a phone: full width for the summary. */
+  .ev-row-main { flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; }
+  .ev-ts, .ev-kind { min-width: 0; width: auto; }
+  .ev-ts-delta, .ev-chain { display: none; }
+  .ev-summary { flex: 1 0 100%; order: 1; min-width: 0; overflow-wrap: anywhere; }
 }

@@ -20,7 +20,7 @@ def test_decision_record_template_stacks_on_phones() -> None:
     from epi_cli.record_page import STYLE
 
     assert "@media (max-width: 760px)" in STYLE
-    assert ".facts { display: flex; flex-wrap: wrap;" in STYLE
+    assert ".record-card { padding: 18px; border-radius: 18px; }" in STYLE
     assert "overflow-wrap: anywhere" in STYLE
 
 

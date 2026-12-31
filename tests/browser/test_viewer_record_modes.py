@@ -111,7 +111,7 @@ def test_connector_sealed_record_reads_as_what_it_is(tmp_path, request, monkeypa
 
     assert info["errors"] == []
     _assert_not_green(info)
-    assert "SEALED RECORD" in info["label"].upper(), info["label"]
+    assert "SEALED_RECORD" in info["label"].upper(), info["label"]
     assert "SUPPLIED BY THE CALLER" in info["label"].upper(), info["label"]
     assert "FORENSIC" not in info["label"].upper(), info["label"]
 
@@ -144,7 +144,7 @@ def test_recorder_record_keeps_its_verdict_and_sign_off(tmp_path, request):
 
     assert info["errors"] == []
     _assert_not_green(info)
-    assert "SEALED RECORD" not in info["label"].upper(), info["label"]
+    assert "SEALED_RECORD" not in info["label"].upper(), info["label"]
     ids = [sid for sid, _ in info["sections"]]
     assert "verdict-section" in ids and "attestation-section" in ids, ids
     _assert_contents_list_the_shown_sections(info)

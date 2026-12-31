@@ -3343,6 +3343,7 @@ async function init() {
     renderAppendix(caseData);
     renderDecisions(caseData, context);
     applyRecordMode(caseData, context);
+    renumberSections();
     setupSidebarHighlight();
   });
 }
@@ -3355,9 +3356,9 @@ async function init() {
 function applyRecordMode(caseData, context) {
   if (!isCallerProvided(caseData)) return;
   const label = document.querySelector('#doc-header .doc-label');
-  if (label && label.textContent.indexOf('EPI record') === 0) {
+  if (label && label.textContent.indexOf('Official_Forensic_Record') === 0) {
     label.textContent = label.textContent.replace(
-      'EPI record', 'Sealed record (contents supplied by the caller, not observed by EPI)');
+      'Official_Forensic_Record', 'Sealed_Record (contents supplied by the caller, not observed by EPI)');
   }
   const steps = caseData.steps || [];
   const decisionKinds = ['agent.decision', 'policy.check', 'agent.approval.request', 'agent.approval.response'];
@@ -3382,6 +3383,20 @@ function hideSection(sectionId) {
   if (sec) sec.classList.add('hidden');
   const nav = document.querySelector(`#forensic-index a[href="#${sectionId}"]`);
   if (nav) nav.classList.add('hidden');
+}
+
+/** Number the numbered sections in the order they are actually shown. */
+function renumberSections() {
+  let n = 0;
+  document.querySelectorAll('#document-root section[id]').forEach((sec) => {
+    const label = sec.querySelector('.section-label');
+    if (!label || !/^\d+\.0 /.test(label.textContent)) return;
+    if (sec.classList.contains('hidden')) return;
+    n += 1;
+    label.textContent = label.textContent.replace(/^\d+\.0 /, `${n}.0 `);
+    const nav = document.querySelector(`#forensic-index a[href="#${sec.id}"]`);
+    if (nav) nav.textContent = nav.textContent.replace(/^\u00a7\d+/, `\u00a7${n}`);
+  });
 }
 
 // ── Bootstrap ─────────────────────────────────────────────────
