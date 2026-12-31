@@ -46,7 +46,7 @@ DEV-01,Secure development,Is code reviewed before merge?,Yes,Changes go through 
 DEV-02,Secure development,Is static analysis run?,Yes,"CodeQL, bandit and ruff run in CI.",".github/workflows/codeql.yml, .github/workflows/security-audit.yml",
 DEV-03,Secure development,Are dependencies scanned?,Yes,pip-audit and npm audit run in CI.,.github/workflows/security-audit.yml,
 DEV-04,Secure development,Is secret scanning run?,Yes,"gitleaks runs over full history, and CI fails if a private key or .env is tracked.",.github/workflows/security-audit.yml,
-DEV-05,Secure development,Are releases signed and attested?,Yes,"PyPI uses Trusted Publishing with PEP 740 attestations, and the Windows installer is Authenticode-signed.",".github/workflows/publish-pypi.yml, .github/workflows/build-windows-installer.yml",
+DEV-05,Secure development,Are releases signed and attested?,Partial,"PyPI uses Trusted Publishing with PEP 740 attestations. The Windows installer has SHA-256 checksums and a Sigstore signature, but no Authenticode signature yet, so Windows shows an unknown publisher.",".github/workflows/publish-pypi.yml, .github/workflows/build-windows-installer.yml",Switch on Authenticode signing once SignPath approves the project (docs/WINDOWS-DISTRIBUTION.md).
 DEV-06,Secure development,Is an SBOM produced?,Yes,A CycloneDX SBOM is built for releases.,.github/workflows/sbom.yml,
 DEV-07,Secure development,Is there a security test suite?,Yes,A dedicated security test suite runs in CI alongside the unit tests.,".github/workflows/security-audit.yml, tests/",
 DEV-08,Secure development,Is infrastructure configuration reviewed?,Partial,"wrangler, render and railway configs are in the repo, but the main Cloud Worker is not public.","wrangler.toml, render.yaml, railway.toml",State where the Worker source and review live.
@@ -55,7 +55,7 @@ VUL-02,Vulnerability management,Are patch timelines defined by severity?,Yes,"Cr
 VUL-03,Vulnerability management,Has an independent penetration test been done?,No,None has been completed.,docs/THREAT_MODEL.md,Schedule one before a large bank deal.
 VUL-04,Vulnerability management,Is there a paid bug bounty?,No,The public challenge is credit-only.,CHALLENGE.md,
 VUL-05,Vulnerability management,Are security advisories published?,Yes,GitHub security advisories are the route once a fix exists.,docs/trust/VULNERABILITY-MANAGEMENT.md,
-VUL-06,Vulnerability management,Are supported versions defined?,Yes,4.12.x is supported; older lines are not.,SECURITY.md,
+VUL-06,Vulnerability management,Are supported versions defined?,Yes,"4.13.x gets security fixes until 31 December 2027; older versions are no longer supported. At most one new version a month from January 2027, and only security fixes in between.",SECURITY.md,
 LOG-01,Logging and monitoring,Are security-relevant events logged?,Partial,"EPI Cloud logs sign-ins, files, links, keys, people, plan changes and deletions. CI logs are retained by GitHub. Customers cannot read the audit log themselves yet.",docs/trust/SECURITY-OVERVIEW.md,Show the audit log to the customer.
 LOG-02,Logging and monitoring,Are logs protected against tampering?,Yes,The witness log is append-only and hash-chained with daily checkpoints.,docs/WITNESS.md,
 LOG-03,Logging and monitoring,Is log retention defined?,Partial,Witness and audit retention are described per plan. Operational log retention is not.,docs/DATA-RETENTION.md,State the retention for operational logs.

@@ -21,9 +21,11 @@ from __future__ import annotations
 import csv
 import html
 import math
+import posixpath
 import re
 import tempfile
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -33,6 +35,7 @@ import markdown as md
 ROOT = Path(__file__).resolve().parent.parent
 TRUST = ROOT / "docs" / "trust"
 PDF_DIR = TRUST / "pdf"
+PUBLIC_DOC_BASE = "https://github.com/mohdibrahimaiml/epi-recorder/blob/main/"
 
 HEADERS = [
     "ID",
@@ -205,9 +208,9 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
     ("DEV-04", "Secure development", "Is secret scanning run?", "Yes",
      "gitleaks runs over full history, and CI fails if a private key or .env is tracked.",
      ".github/workflows/security-audit.yml", ""),
-    ("DEV-05", "Secure development", "Are releases signed and attested?", "Yes",
-     "PyPI uses Trusted Publishing with PEP 740 attestations, and the Windows installer is Authenticode-signed.",
-     ".github/workflows/publish-pypi.yml, .github/workflows/build-windows-installer.yml", ""),
+    ("DEV-05", "Secure development", "Are releases signed and attested?", "Partial",
+     "PyPI uses Trusted Publishing with PEP 740 attestations. The Windows installer has SHA-256 checksums and a Sigstore signature, but no Authenticode signature yet, so Windows shows an unknown publisher.",
+     ".github/workflows/publish-pypi.yml, .github/workflows/build-windows-installer.yml", "Switch on Authenticode signing once SignPath approves the project (docs/WINDOWS-DISTRIBUTION.md)."),
     ("DEV-06", "Secure development", "Is an SBOM produced?", "Yes",
      "A CycloneDX SBOM is built for releases.",
      ".github/workflows/sbom.yml", ""),
@@ -235,7 +238,7 @@ QUESTIONS: list[tuple[str, str, str, str, str, str, str]] = [
      "GitHub security advisories are the route once a fix exists.",
      "docs/trust/VULNERABILITY-MANAGEMENT.md", ""),
     ("VUL-06", "Vulnerability management", "Are supported versions defined?", "Yes",
-     "4.12.x is supported; older lines are not.",
+     "4.13.x gets security fixes until 31 December 2027; older versions are no longer supported. At most one new version a month from January 2027, and only security fixes in between.",
      "SECURITY.md", ""),
 
     # Logging and monitoring
@@ -665,10 +668,37 @@ COMPACT_CSS = """
 """
 
 
+def public_doc_url(md_path: Path, href: str) -> str:
+    """Resolve a relative Markdown link to the page in the public repository."""
+    parts = urlsplit(href)
+    if parts.scheme or parts.netloc or not parts.path:
+        return href
+    folder = md_path.parent.relative_to(ROOT).as_posix()
+    target = posixpath.normpath(posixpath.join(folder, parts.path))
+    url = PUBLIC_DOC_BASE + quote(target, safe="/")
+    if parts.query:
+        url += "?" + parts.query
+    if parts.fragment:
+        url += "#" + parts.fragment
+    return url
+
+
+LINK_HREF_RE = re.compile(r'(<a\s[^>]*?href=")([^"]+)(")')
+
+
+def public_links(body: str, md_path: Path) -> str:
+    """Rewrite local Markdown links so PDF readers get public URLs, not a temp folder."""
+    def repl(match: re.Match[str]) -> str:
+        href = public_doc_url(md_path, html.unescape(match.group(2)))
+        return match.group(1) + html.escape(href, quote=True) + match.group(3)
+
+    return LINK_HREF_RE.sub(repl, body)
+
+
 def render_pdf(md_path: Path, out_pdf: Path, *, compact: bool = False) -> None:
     text = md_path.read_text(encoding="utf-8")
     text = MERMAID_RE.sub('\n<div class="diagram">' + DIAGRAM + "</div>\n", text)
-    body = md.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "attr_list"])
+    body = public_links(md.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "attr_list"]), md_path)
     font = (ROOT / "website" / "fonts" / "inter-latin-wght-normal.woff2").as_uri()
     doc = HTML_TEMPLATE.format(
         title=html.escape(md_path.stem),

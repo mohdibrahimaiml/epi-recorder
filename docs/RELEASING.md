@@ -397,6 +397,13 @@ an installer build; cutting one per fix means paying all of that repeatedly and
 publishing half-tested intermediate versions. Accumulate fixes on `main` and
 release when the batch is ready.
 
+**At most one new version a month.** From 1 January 2027 this is a promise in
+[SECURITY.md](../SECURITY.md) and in the
+[patch policy](./trust/VULNERABILITY-MANAGEMENT.md). In between, cut a version
+only for a security fix, with nothing else in it. 4.13 gets security fixes until
+31 December 2027, also after 4.14 is out. **Cut release** runs only on `main`
+today, so before 4.14 is cut it must learn to cut 4.13.x from its own branch.
+
 **Tag only when the full check set is green on the release commit,** including
 `Installer environment (dev extra)`. That job exists because the release gate
 uses the `test` extra while the Windows installer builds in the `dev` extra; a
