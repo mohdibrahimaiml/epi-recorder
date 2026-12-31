@@ -19,11 +19,12 @@ URLs, tokens, or key names.
 
 - `epi_seal_record(events, goal?, include_bytes?)` — seal events into a
   signed `.epi` file. Returns `artifact_id`, an expiring **download URL**
-  (it carries its own secret, so it opens in a browser; 24 h), filename,
-  SHA-256, a seal self-check, a **fidelity** report and **warnings**, and
-  (unless `include_bytes=false`) the file as base64. The server path is
-  meaningless outside the host. If the link has expired or the server
-  restarted, the base64 bytes are the fallback.
+  (it carries its own secret, so it opens in a browser; at most 24 h, less if
+  the server restarts), filename, SHA-256, a seal self-check, a **fidelity**
+  report and **warnings**. When the server runs on the user's own computer
+  there is no URL: the file is in their folder and `saved_to` says where.
+  Leave `include_bytes` out. It returns the whole file as base64, over 650,000
+  characters even for a short chat, which is more than a chat accepts.
 - `epi_verify(epi_path)` — verify integrity, signature, identity, trust.
   Accepts the `artifact_id` from a seal.
 - `epi_export_summary(epi_path, max_steps?)` — read back the timeline

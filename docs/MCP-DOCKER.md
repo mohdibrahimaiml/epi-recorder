@@ -55,8 +55,10 @@ JSON (Claude Desktop, Cursor, and most others):
 }
 ```
 
-To keep sealed artifacts and the signing key across container runs, add a
-volume for the keys directory:
+That is enough to look around, but the container is thrown away with everything in
+it. To keep your sealed files and the signing key, connect a folder of your own
+(here `/Users/you/Documents/EPI`; it must exist, and on Linux the container's user
+10001 must be allowed to write to it) and a volume for the keys:
 
 ```json
 {
@@ -65,6 +67,7 @@ volume for the keys directory:
       "command": "docker",
       "args": [
         "run", "-i", "--rm",
+        "-v", "/Users/you/Documents/EPI:/home/app/Documents/EPI",
         "-v", "epi-mcp-keys:/home/app/.epi/keys",
         "epi-recorder-mcp"
       ]
@@ -95,7 +98,8 @@ hosted HTTP transport (`epi-mcp-http`); the stdio server ignores them apart from
   (`EPI_MCP_TOKEN`) and a public hostname; it is not what this container runs.
 - One client per container. stdio is a single-connection transport; run one
   container per client.
-- Sealing writes the key to `EPI_MCP_KEYS_DIR` and the sealed file to a
-  temporary directory inside the container. Without a mounted volume both are
-  lost when the container is removed — the tool returns the file bytes, the
-  SHA-256 and the links, so the record itself is not lost.
+- Sealing writes the key to `EPI_MCP_KEYS_DIR` and the sealed file to
+  `/home/app/Documents/EPI` (or `EPI_MCP_OUTPUT_DIR`) inside the container. Without
+  the two mounts above **both are lost when the container is removed**. A client
+  program can ask for the file itself with `include_bytes: true`; a chat cannot,
+  because the answer would be too long for it.

@@ -16,7 +16,7 @@ Remote hosts (ChatGPT): ``epi-mcp-http`` (Streamable HTTP at /mcp).
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Annotated, Any
 
 from epi_core._version import get_version as _get_version
 
@@ -49,6 +49,7 @@ def _server_icons():
 
 
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 try:
     from mcp.server.mcpserver.exceptions import ToolError
@@ -84,7 +85,9 @@ SEAL_GUIDE = (
     "6. The user gets the view link (view_url: opens the sealed record in the "
     "browser, nothing to install), the download link (download_url: expires, "
     "and the server removes its copy then), the SHA-256 and any warnings. "
-    "share_text holds the links and hash exactly as they work. A "
+    "share_text holds the links and hash exactly as they work. When this "
+    "server runs on the user's own computer there are no links: the file is "
+    "in their folder, and saved_to says where. A "
     "seal shows the record was not altered, not that it is complete."
 )
 
@@ -155,8 +158,10 @@ def _one_ref(epi_path: str | None, artifact_id: str | None) -> str:
         "(content: result), artifact.attached or artifact.produced (content: "
         "filename, sha256), or redaction.omitted (content: text naming what was "
         "left out and why). fidelity is verbatim, summary or hash_only. "
-        "timestamp is ISO-8601 when the chat shows one. Returns view_url, "
-        "download_url, the SHA-256, a seal self-check, and warnings. " + SCOPE_NOTE
+        "timestamp is ISO-8601 when the chat shows one. Returns view_url and "
+        "download_url (or saved_to, the place of the file, when this server runs "
+        "on the user's own computer), the SHA-256, a seal self-check, and "
+        "warnings. " + SCOPE_NOTE
     ),
     title="Seal a conversation or run",
     # Writes one new file on our own server and deletes nothing. The only outside call is a hash
@@ -176,14 +181,27 @@ def _one_ref(epi_path: str | None, artifact_id: str | None) -> str:
 def epi_seal_record(
     events: list[dict[str, Any]],
     goal: str = "MCP caller-provided record",
-    output_path: str | None = None,
-    include_bytes: bool = True,
+    output_path: Annotated[
+        str | None,
+        Field(
+            description="Leave out, unless the user asks for a certain file name. Then only the "
+            "name, for example invoice-8812.epi. A hosted server ignores it."
+        ),
+    ] = None,
+    include_bytes: Annotated[
+        bool | None,
+        Field(
+            description="Leave out. true returns the whole file as text, over 650,000 characters "
+            "even for a short chat, which is too long for a chat."
+        ),
+    ] = None,
 ) -> dict[str, Any]:
     from epi_mcp.tools import _current_subject as _subject_var
 
     # Over HTTP the server has already identified the caller; keep that identity. Only a local
     # stdio run, where nobody has been identified, is the server operator.
-    token = _subject_var.set("operator") if _subject_var.get() is None else None
+    local = _subject_var.get() is None
+    token = _subject_var.set("operator") if local else None
     try:
         return _run_tool(
             epi_seal_record_tool,
@@ -191,6 +209,7 @@ def epi_seal_record(
             goal=goal,
             output_path=output_path,
             include_bytes=include_bytes,
+            local=local,
         )
     finally:
         if token is not None:
@@ -275,7 +294,8 @@ def epi_compare_runs(
         "Delete the server's copy of a sealed file before its retention window "
         "ends. Use it when the user asks to delete, remove or erase a sealed "
         "record early. Only the caller who sealed it can delete it, and a copy "
-        "the user already downloaded is unaffected."
+        "the user already downloaded is unaffected. When this server runs on the "
+        "user's own computer, this deletes the file in their folder."
     ),
     title="Delete a sealed file early",
     # Removes a file on our own server. Destructive on purpose, so the host can

@@ -4,8 +4,27 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **Sealing in Claude Desktop works, and the file is in your folder.** The answer carried the whole file as
+  text: over 650,000 characters for a chat of two messages, while Claude accepts about 150,000. And the
+  file went to a temporary folder for 24 hours, not to the folder that you chose at install time. Now a
+  server on your own computer saves every sealed file in that folder, keeps it there, and answers in about
+  2,500 characters with the exact place. If you keep the suggested folder, the setting can arrive with an
+  unfilled `${HOME}` in it; the server fills it in, so the files do not end up in a folder of that name. A
+  file is found by its id also after Claude Desktop restarts and after you rename it. The chat no longer
+  stays behind as plain text in the temporary folder. A program that needs the file as text can still ask
+  for it with `include_bytes: true`. The self-test of every release now calls the tool as Claude does.
+- **The online MCP server keeps an open chat connected when it restarts.** Every change to `main` restarts
+  it, and free hosting puts it to sleep. A chat that was already connected then got "Session not found"
+  until the person reconnected. The server no longer keeps sessions in memory, so the chat goes on.
+- **The online MCP server says honestly how long it keeps a file:** at most 24 hours, and less if it
+  restarts. It promised 24 hours, but a restart ends the links and removes the files. The answer in the
+  chat, the pages and the guides now say: download it now.
+
 ### Docs / CI
 
+- **The daily check now looks at the online MCP server too,** and shows how long the first answer took.
+  Claude allows 10 seconds for each step of the sign-in.
 - **A clear rule for new versions.** From 1 January 2027 there is at most one new version a month,
   and only security fixes in between. 4.13 gets security fixes until 31 December 2027, even after 4.14
   comes out. `SECURITY.md`, the patch policy and the security questionnaire now say the same; the last

@@ -174,7 +174,7 @@ holding the export can match it, along with the title of the conversation you ch
 What this proves is that the text is unchanged since sealing, not that it came from Claude or
 ChatGPT. Limits: 30 MB for the zip and 80 MB of conversations after unzipping (the server is
 small; split or paste a single conversation if yours is larger), 3 MB for pasted text, 10 seals
-an hour per connection, files kept 24 hours.
+an hour per connection, files kept for at most 24 hours (less if the server restarts).
 
 ### Viewing the sealed file (nothing to install)
 

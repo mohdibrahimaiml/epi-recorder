@@ -8,8 +8,8 @@ its tools and prompts differ from the ones the manifest advertises.
 Usage:
     python scripts/smoke_mcpb.py path/to/epi-recorder-mcp-X.Y.Z.mcpb [--seal]
 
-``--seal`` also calls epi_seal_record with a two-message record and checks that
-a signed file comes back.
+``--seal`` also seals a two-message record exactly as Claude does it, and checks that
+the answer is short enough for Claude and that the file is in the folder for sealed files.
 
 Needs ``uv`` on PATH and network access to PyPI (uv installs the pinned
 ``epi-recorder`` release into a fresh environment on first run).
@@ -31,6 +31,7 @@ from pathlib import Path
 
 STARTUP_TIMEOUT_S = 600  # first run downloads Python packages
 CALL_TIMEOUT_S = 120
+MAX_ANSWER_CHARS = 100_000  # claude.ai and Claude Desktop accept about 150,000 per tool answer
 
 
 class StdioClient:
@@ -150,6 +151,8 @@ def main() -> int:
         keys = Path(tmp) / "keys"
         keys.mkdir()
         env["EPI_KEYS_DIR"] = str(keys)  # a throwaway signing key, not the real one
+        folder = Path(tmp) / "sealed"
+        env["EPI_MCP_OUTPUT_DIR"] = str(folder)  # "Folder for sealed files", chosen at install time
 
         client = StdioClient(_command(manifest, bundle_dir), bundle_dir, env)
         try:
@@ -189,13 +192,15 @@ def main() -> int:
                 )
 
             if opts.seal:
+                # Only what Claude sends: the messages and a goal. This check once passed
+                # include_bytes=False, which Claude does not, and so never saw that the normal
+                # answer was four times larger than Claude accepts.
                 result = client.request(
                     "tools/call",
                     {
                         "name": "epi_seal_record",
                         "arguments": {
                             "goal": "mcpb smoke test",
-                            "include_bytes": False,
                             "events": [
                                 {"kind": "user.message", "content": {"text": "Is the bundle working?"}},
                                 {"kind": "assistant.message", "content": {"text": "Yes."}},
@@ -215,6 +220,14 @@ def main() -> int:
                 print(f"sealed: sha256={payload.get('sha256')}")
                 if not payload.get("sha256"):
                     raise SystemExit(f"FAIL: no sha256 in seal result: {json.dumps(result)[:500]}")
+                size = len(json.dumps(result))
+                print(f"answer: {size} characters")
+                if size > MAX_ANSWER_CHARS:
+                    raise SystemExit(f"FAIL: the answer has {size} characters; Claude accepts about 150,000")
+                saved = Path(payload.get("saved_to") or payload.get("epi_path") or "")
+                print(f"saved to: {saved}")
+                if not saved.is_file() or saved.parent.resolve() != folder.resolve():
+                    raise SystemExit(f"FAIL: the sealed file is not in the chosen folder {folder}: {saved}")
         finally:
             client.close()
 

@@ -33,10 +33,36 @@ EVENTS = [
 ]
 
 
-@pytest.fixture
-def live(monkeypatch, tmp_path):
-    from epi_mcp import tools
+def _start(port):
     from epi_mcp.http import build_app
+
+    server = uvicorn.Server(uvicorn.Config(
+        build_app(), host="127.0.0.1", port=port, log_level="error", timeout_graceful_shutdown=2))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.1)
+    assert server.started
+    return server, thread
+
+
+def _stop(server, thread):
+    server.should_exit = True
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+
+
+@pytest.fixture
+def running():
+    """The live server, in a list so that a test can replace it: running[0] is (server, thread)."""
+    return []
+
+
+@pytest.fixture
+def live(monkeypatch, tmp_path, running):
+    from epi_mcp import tools
 
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -46,17 +72,9 @@ def live(monkeypatch, tmp_path):
     monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
     monkeypatch.setenv("EPI_MCP_PUBLIC_URL", base)
     monkeypatch.delenv("EPI_IDP_ISSUER", raising=False)
-    server = uvicorn.Server(uvicorn.Config(build_app(), host="127.0.0.1", port=port, log_level="error"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    for _ in range(100):
-        if server.started:
-            break
-        time.sleep(0.1)
-    assert server.started
+    running.append(_start(port))
     yield base
-    server.should_exit = True
-    thread.join(timeout=10)
+    _stop(*running[0])
     tools.purge_expired_artifacts(now=10**12)
 
 
@@ -157,6 +175,39 @@ def test_chatgpt_connects_lists_and_seals_over_oauth(live):
     assert fresh["access_token"]
     again = asyncio.run(_use(fresh["access_token"]))[1]
     assert again["seal_check"]["signature_valid"] is True
+
+
+def test_an_open_chat_keeps_working_when_the_server_restarts(live, running):
+    """Every merge to main restarts the hosted server, and free hosting puts it to sleep.
+
+    A chat that was already connected must go on. It used to get "Session not found"
+    until the person reconnected, because the session lived in the old process.
+    """
+    base = live
+    access = _connect_like_chatgpt(base)[3]["access_token"]
+    from mcp.client.session import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    def _restart():
+        _stop(*running[0])
+        running[0] = _start(urlparse(base).port)
+
+    async def _chat():
+        async with httpx.AsyncClient(headers={"Authorization": f"Bearer {access}"}, timeout=30) as http:
+            async with streamable_http_client(f"{base}/mcp", http_client=http) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    owners = []
+                    for restart in (False, True):
+                        if restart:
+                            await asyncio.to_thread(_restart)
+                        out = await session.call_tool(
+                            "epi_seal_record", {"events": EVENTS, "goal": "restart", "include_bytes": False})
+                        owners.append(json.loads(out.content[0].text)["sealed_for_subject"])
+                    return owners
+
+    before, after = asyncio.run(_chat())
+    assert before == after  # still the same person, with the same signer
 
 
 def test_a_redirect_uri_the_client_did_not_register_is_refused(live):

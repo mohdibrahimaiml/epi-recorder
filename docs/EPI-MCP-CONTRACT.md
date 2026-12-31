@@ -31,17 +31,17 @@ Annotations: `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=fals
 | --- | --- | --- |
 | `events` | array of objects, required | See section 3. At most 5000 events and 8 MiB. |
 | `goal` | string, optional | Free text title of the record. |
-| `include_bytes` | boolean, default true | Ignored for network callers when links exist; the file is not returned as text. |
-| `output_path` | string or null | Local operator only. Ignored over the network. Must resolve inside the server's output directory (`EPI_MCP_OUTPUT_DIR`; when unset, `$EPI_HOME/output` if `EPI_HOME` is set, else the fixed `~/Documents/EPI` — never the start-up working directory), end in `.epi`, and contain no symlinked component; anything else is refused. The `.mcpb` bundle asks for this folder at install time (“Folder for sealed files”) and overrides the default. |
+| `include_bytes` | boolean or null, default null | Leave it out. The file then comes as text only when a network server has no links to offer. As text, even a chat of two messages is over 650,000 characters, and Claude accepts about 150,000 per answer. Ignored for network callers when links exist. |
+| `output_path` | string or null | Local operator only. Ignored over the network. Without it, a server on the user's own computer (stdio) saves the file as `sealed-<date>-<time>.epi` in its output directory, and it stays there. Must resolve inside the server's output directory (`EPI_MCP_OUTPUT_DIR`; when unset, `$EPI_HOME/output` if `EPI_HOME` is set, else the fixed `~/Documents/EPI` — never the start-up working directory), end in `.epi`, and contain no symlinked component; anything else is refused. The `.mcpb` bundle asks for this folder at install time (“Folder for sealed files”) and overrides the default. |
 
-Result (fields that matter): `sha256`, `artifact_id`, `steps_sealed`, `scope` (`caller-provided`), `scope_note`, `fidelity` (`events`, `by_fidelity`, `caller_timestamps`, `server_assigned_timestamps`, `distinct_timestamps`, `warnings`), `seal_check` (`integrity_ok`, `signature_valid`, `trust_level`), `sealer_identity`, `view_url`, `download_url`, `share_text`, `download_expires_in_seconds`, `retention`, `warnings`, `summary_counts`, `signer_stability`, `how_to_verify`, `not_captured`, `sealed_at`.
+Result (fields that matter): `sha256`, `artifact_id`, `steps_sealed`, `scope` (`caller-provided`), `scope_note`, `fidelity` (`events`, `by_fidelity`, `caller_timestamps`, `server_assigned_timestamps`, `distinct_timestamps`, `warnings`), `seal_check` (`integrity_ok`, `signature_valid`, `trust_level`), `sealer_identity`, `view_url`, `download_url`, `saved_to` (only from a server on the user's own computer: where the file is; the two links are then null), `share_text`, `download_expires_in_seconds`, `retention`, `warnings`, `summary_counts`, `signer_stability`, `how_to_verify`, `not_captured`, `sealed_at`.
 
 Errors (plain text, nothing is sealed): `events must be a non-empty list`; `event N must be an object`; `Too many events (N > 5000)`; `Record too large`; `Storage quota reached for this caller`; `The server's temporary storage is full`.
 
 ### `epi_verify` (read-only)
 
 Parameters: `artifact_id` (preferred) or `epi_path` (accepts the same id). Result: `integrity_ok`, `signature_valid`, `signer`, `verify_message`, `identity_status`, `trust_level`, `trust_message`, `mismatches` (map of file to problem).
-Errors: `Pass the artifact_id returned by epi_seal_record`; `That sealed file is no longer on the server` (the hosted server adds "(files are kept for 24 hours)" to that wording).
+Errors: `Pass the artifact_id returned by epi_seal_record`; `That sealed file is no longer on the server` (the hosted server adds "(files are kept for at most 24 hours, and less if the server restarts)" to that wording; a local server adds that you can pass the file's path. A local server finds its files by `artifact_id` also after a restart and after you rename them, as long as they stay in the folder unchanged).
 
 ### `epi_export_summary` (read-only) — inspect and read back
 
@@ -97,7 +97,7 @@ An *agent run* uses the same events (`tool.call`, `tool.response`, `agent.decisi
 
 ## 5. Delivery and verification
 
-- Delivery is by link: `view_url` (browser view, nothing to install) and `download_url`. Both carry an unguessable capability after `#k=` and stop working after 24 hours; the server then deletes its copy. The `#k=` part is a URL fragment, so a browser never sends it to a server: the landing page posts it once for an HttpOnly cookie and then loads the record from a URL with no secret in it. That keeps the token out of access logs, proxy logs and `Referer` headers. `share_text` holds the links and hash exactly as they work. A plugin should show them verbatim and must not rebuild a link from the SHA-256.
+- Delivery is by link: `view_url` (browser view, nothing to install) and `download_url`. Both carry an unguessable capability after `#k=` and stop working after 24 hours; the server then deletes its copy. A restart of the server ends both earlier, so a plugin should tell the person to download the file now. The `#k=` part is a URL fragment, so a browser never sends it to a server: the landing page posts it once for an HttpOnly cookie and then loads the record from a URL with no secret in it. That keeps the token out of access logs, proxy logs and `Referer` headers. `share_text` holds the links and hash exactly as they work. A plugin should show them verbatim and must not rebuild a link from the SHA-256.
 - A sealed file verifies offline with `epi verify record.epi` or at `https://epilabs.org/verify`. No EPI server is needed.
 - Verification on the server is a separate call. The seal result already contains a self-check (`seal_check`), but a plugin that wants an independent confirmation should call `epi_verify` with the `artifact_id`.
 - Verify reports integrity and signature, not "37 messages, 14 tool calls". Counts come from `summary_counts` in the seal result and from `epi_export_summary`.
@@ -105,6 +105,7 @@ An *agent run* uses the same events (`tool.call`, `tool.response`, `agent.decisi
 ## 6. Authentication
 
 - MCP endpoint: `https://epi-mcp.onrender.com/mcp` (Streamable HTTP).
+- The server keeps no MCP session: it sends no `Mcp-Session-Id`, and `GET` or `DELETE` on `/mcp` answers `405`. An open connection goes on after the server restarts.
 - An unauthenticated request gets `401` with `WWW-Authenticate` pointing to `/.well-known/oauth-protected-resource`.
 - Protected resource: `/.well-known/oauth-protected-resource` (also the `/mcp` suffixed form). Authorization server: `/.well-known/oauth-authorization-server` (also suffixed).
 - Dynamic client registration: `POST /oauth/register`. Clients are public (`token_endpoint_auth_method: none`).

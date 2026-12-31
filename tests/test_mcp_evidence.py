@@ -1208,7 +1208,7 @@ def test_deleted_id_message_for_network_subject_is_unchanged():
     try:
         with pytest.raises(
             ValueError,
-            match=r"That sealed file is no longer on the server \(files are kept for 24 hours\)\.",
+            match=r"no longer on the server \(files are kept for at most 24 hours, and less if the server restarts\)\.",
         ):
             epi_verify_tool("0123456789abcdef")
         with pytest.raises(ValueError, match="Pass the artifact_id returned by epi_seal_record"):

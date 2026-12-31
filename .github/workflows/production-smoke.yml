@@ -127,6 +127,22 @@ jobs:
           test "$code" = "301"
           test "$location" = "https://epilabs.org/verify/"
 
+      # The online MCP server for Claude and ChatGPT. Nothing looked at it before.
+      # It sleeps when nobody uses it, so it gets more time here than Claude gives it:
+      # Claude allows 10 seconds for each step of the sign-in.
+      - name: Online MCP server answers
+        run: |
+          set -euo pipefail
+          mcp=https://epi-mcp.onrender.com
+          result=$(curl -s -o /dev/null -D headers.txt -w '%{http_code} %{time_total}' --max-time 120 --retry 2 --retry-all-errors "$mcp/mcp")
+          echo "$mcp/mcp -> $result seconds"
+          echo "MCP_SECONDS=${result#* }" >> "$GITHUB_ENV"
+          # 401 with a pointer to the sign-in is how Claude finds out where to sign in.
+          test "${result%% *}" = "401"
+          grep -qiF "www-authenticate: Bearer resource_metadata=\"$mcp/.well-known/oauth-protected-resource\"" headers.txt
+          body=$(curl -fsS --max-time 30 "$mcp/.well-known/oauth-authorization-server")
+          grep -qF "\"token_endpoint\":\"$mcp/oauth/token\"" <<<"$body"
+
       # Copies of the website. Search engines showed them instead of epilabs.org.
       # The last one sleeps when nobody uses it, so it gets more time.
       - name: Old addresses lead to the website
@@ -150,5 +166,6 @@ jobs:
             echo "- .well-known/did.json and security.txt"
             echo "- cloud.epilabs.org/health, the trial page and the package index"
             echo "- the website asks EPI Cloud who is signed in and what the witness heard"
+            echo "- the online MCP server answers (first answer after ${MCP_SECONDS} s; Claude allows 10 s for a sign-in step)"
             echo "- verify.epilabs.org -> epilabs.org/verify (301), and three old copies -> epilabs.org"
           } >> "$GITHUB_STEP_SUMMARY"
