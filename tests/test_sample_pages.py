@@ -21,9 +21,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import make_sample_pages  # noqa: E402
 
 DEMO = ROOT / "website" / "assets" / "demo"
-# The cream paper, the serif and the tiles of the page before 4.14, and the
-# grey terminal look of the viewer before it.
-OLD_LOOK = ("#f5f1ea", "Iowan Old Style", "Aptos", "summary-tile", "Official_Forensic_Record", "Audit_Index", "#00ff00")
+# The restored 4.12.12 look: cream paper, serif and tiles for the exported
+# Decision Record, and the grey terminal look of the viewer.
+OLD_LOOK = ("#f5f1ea", "Iowan Old Style", "Aptos", "summary-tile")
+VIEWER_LOOK = ("Official_Forensic_Record", "Audit_Index", "#00ff00")
 
 
 @pytest.mark.parametrize("name", make_sample_pages.PAGES)
@@ -53,21 +54,16 @@ def test_the_check_link_of_every_sample_opens_that_file():
         assert re.search(rf'"?{page["demo"]}"?: "{re.escape(page["file"])}"', script)
 
 
-def test_nothing_keeps_the_old_look():
-    files = [
-        *(ROOT / "website").rglob("*.html"),
-        *(ROOT / "website").rglob("*.css"),
-        *(ROOT / "web_viewer").glob("*.*"),
-        ROOT / "epi_cli" / "record_page.py",
-        ROOT / "epi_cli" / "export_summary.py",
-    ]
-    found = [
-        f"{path.relative_to(ROOT)}: {mark}"
-        for path in files
-        for mark in OLD_LOOK
-        if mark in path.read_text(encoding="utf-8", errors="ignore")
-    ]
-    assert not found, found
+def test_the_restored_look_is_in_the_product():
+    viewer_index = (ROOT / "web_viewer" / "index.html").read_text(encoding="utf-8")
+    viewer_css = (ROOT / "web_viewer" / "styles.css").read_text(encoding="utf-8")
+    record_page = (ROOT / "epi_cli" / "record_page.py").read_text(encoding="utf-8")
+    for mark in ("Official_Forensic_Record", "Audit_Index"):
+        assert mark in viewer_index
+    for mark in ("#00ff00", "JetBrains Mono"):
+        assert mark in viewer_css
+    for mark in OLD_LOOK:
+        assert mark in record_page
 
 
 @pytest.mark.parametrize("name", ["naic-claim-override.epi", "decision-example.epi", "prior-auth/prior-auth-record.epi"])
@@ -93,8 +89,10 @@ def test_no_picture_on_the_website_shows_a_white_interface(folder):
         assert light < 0.25, f"{picture.name} is {light:.0%} light"
 
 
-def test_the_old_record_template_is_gone_from_the_website():
-    for page in (ROOT / "website").rglob("*.html"):
-        text = page.read_text(encoding="utf-8")
-        for old in ("Policy Compliance Summary", "record-card", "Case investigation"):
-            assert old not in text, f"{page.relative_to(ROOT)} still has {old!r}"
+def test_the_sample_records_use_the_restored_record_template():
+    for name in make_sample_pages.PAGES:
+        text = (DEMO / name).read_text(encoding="utf-8")
+        for mark in OLD_LOOK:
+            assert mark in text, f"{name}: {mark}"
+        for mark in ("Policy Compliance Summary", "record-card", "Cryptographic Proof and Verification"):
+            assert mark in text, f"{name}: {mark}"
