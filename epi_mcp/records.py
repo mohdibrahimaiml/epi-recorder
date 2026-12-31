@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -447,6 +448,10 @@ def seal_record(
         generate_analysis=False,
     )
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
+    if out.parent != workdir:
+        # The sealed file has its own place. The work folder still holds the whole
+        # conversation as plain text, so it must not stay behind in the temp directory.
+        shutil.rmtree(workdir, ignore_errors=True)
     return {
         "epi_path": str(out),
         "sha256": digest,

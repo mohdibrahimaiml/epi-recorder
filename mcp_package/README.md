@@ -29,14 +29,18 @@ Five tools:
 - `epi_export_summary` — read back a sealed timeline.
 - `epi_compare_runs` — compare two sealed timelines: step deltas, decisions
   and the first point where they diverge.
-- `epi_delete_artifact` — delete the server's copy of a file you sealed before
-  its retention window ends.
+- `epi_delete_artifact` — delete a sealed file. On your own computer that is the
+  file in your folder; a hosted server deletes its copy.
 
 Every check is offline. No account, no licence, no server, no network.
 
-Environment: `EPI_MCP_OUTPUT_DIR` sets the directory the local operator's
-`epi_seal_record` `output_path` must stay inside. When it is unset the
-server uses `$EPI_HOME/output` if `EPI_HOME` is set, otherwise the fixed
+Every sealed file is saved in your folder for sealed files, as
+`sealed-<date>-<time>.epi`, and stays there. Ask for a file name if you want another
+one. The answer says where the file is; it does not repeat the file as text, unless a
+client asks for it with `include_bytes: true`.
+
+Environment: `EPI_MCP_OUTPUT_DIR` sets that folder. `output_path` must stay inside
+it. When it is unset the server uses `$EPI_HOME/output` if `EPI_HOME` is set, otherwise the fixed
 `~/Documents/EPI` (created on first use) — never the start-up working
 directory, which MCP clients choose arbitrarily (the `.mcpb` bundle
 folder, `/`, your home). The one-click Claude Desktop bundle asks for

@@ -70,7 +70,7 @@ Claude and ChatGPT do not tell the connector who the user is. The optional sign-
 ## Data handling
 
 - The connector receives only the messages and tool calls Claude sends when you ask it to seal. It cannot read your other chats, files or accounts.
-- Sealed files are kept on EPI Labs' server for **24 hours after sealing, or until you ask for one to be deleted** (`epi_delete_artifact`). Download yours.
+- Sealed files are kept on EPI Labs' server for **at most 24 hours after sealing, or until you ask for one to be deleted** (`epi_delete_artifact`). They are gone earlier if the server restarts, so download yours right away.
 - View and download links contain a secret and stop working at expiry. Treat them like the conversation itself.
 - To add a trusted time, only a hash of the file's step list — never the content — is sent to public timestamp services (FreeTSA and DigiCert). When the OpenTimestamps tool is available, that same hash also goes to the public OpenTimestamps calendars.
 - Optional GitHub sign-in records your public GitHub username in the sealed file as the signer, plus your verified email only if you tick "Also include my verified GitHub email".
@@ -88,10 +88,10 @@ Full text: https://epi-mcp.onrender.com/privacy
 
 | What you see | What to do |
 | --- | --- |
-| The first request after a quiet period is slow | The service runs on free hosting and sleeps when idle. Open https://epi-mcp.onrender.com/support, wait up to a minute, then retry. |
+| Adding the connector fails, or the first request after a quiet period is slow | The service runs on free hosting and sleeps after 15 quiet minutes. Waking up can take a minute, but Claude allows only [10 seconds](https://claude.com/docs/connectors/building/authentication.md#endpoint-latency) for each step of the sign-in. Open https://epi-mcp.onrender.com/support, wait until the page appears, then try again. |
 | "Session expired" | Reconnect the connector or start a new chat. |
 | Claude says sealing failed | Nothing was sealed. Retry, or use "Seal your last answer". |
-| The view link says it is expired or not valid | Use the exact link Claude returned, including everything after `#k=`. After 24 hours files are removed; upload the file you downloaded at https://epilabs.org/verify. |
+| The view link says it is expired or not valid | Use the exact link Claude returned, including everything after `#k=`. Files are removed after 24 hours, and earlier if the server restarts; upload the file you downloaded at https://epilabs.org/verify. |
 | Claude wrote a Markdown file instead | A Markdown or text file is not a signed record. Ask again: "Seal this chat with the EPI Evidence Sealer." |
 
 ## Support

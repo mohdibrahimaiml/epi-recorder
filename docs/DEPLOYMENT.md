@@ -33,8 +33,8 @@ target; pick the surface below.
 ## Daily checks
 
 `.github/workflows/production-smoke.yml` runs at 06:17 UTC and checks the live
-Pages pages, the trust anchors, Cloud health, and the `verify.epilabs.org`
-redirect. A failure is a real outage signal, not a build warning.
+Pages pages, the trust anchors, Cloud health, the online MCP server, and the
+`verify.epilabs.org` redirect. A failure is a real outage signal, not a build warning.
 
 ## Checking what is deployed
 

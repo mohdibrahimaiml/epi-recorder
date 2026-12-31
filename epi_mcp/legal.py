@@ -168,7 +168,8 @@ def support_html() -> str:
 <ul>
 <li><strong>How do I use it?</strong> Switch the connector on in your chat and say "Seal this chat with the
 EPI Evidence Sealer." You get a view link, a download link and a SHA-256.</li>
-<li><strong>The link stopped working.</strong> Files are deleted {h} hours after sealing. Download yours.</li>
+<li><strong>The link stopped working.</strong> Files are deleted {h} hours after sealing, and earlier
+if the server restarts. Download yours right away.</li>
 <li><strong>My chat assistant would not seal.</strong> Use <a href="/seal">/seal</a>: upload your chat export
 zip (no connector or model involved).</li>
 <li><strong>How do I check a saved file?</strong> Upload it at

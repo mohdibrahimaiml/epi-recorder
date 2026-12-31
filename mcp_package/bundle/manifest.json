@@ -34,7 +34,7 @@
     "output_dir": {
       "type": "directory",
       "title": "Folder for sealed files",
-      "description": "Folder the server may write sealed .epi files to when you ask it to save to a specific path. Created if it does not exist.",
+      "description": "Sealed .epi files are saved in this folder. Created if it does not exist.",
       "required": false,
       "default": "${HOME}/Documents/EPI"
     }
@@ -44,7 +44,7 @@
     {"name": "epi_verify", "description": "Verify a sealed .epi file: integrity, signature validity, signer identity status and trust level."},
     {"name": "epi_export_summary", "description": "Read back the sealed timeline of a sealed file."},
     {"name": "epi_compare_runs", "description": "Compare two sealed timelines: step deltas, kind coverage, decisions and first divergence."},
-    {"name": "epi_delete_artifact", "description": "Delete the server's copy of a sealed file before its retention window ends."}
+    {"name": "epi_delete_artifact", "description": "Delete a sealed file from your folder."}
   ],
   "prompts": [
     {"name": "seal_this_conversation", "description": "Seal this whole conversation into a signed .epi file and give me the download link.", "text": "Seal this conversation with the EPI Evidence Sealer and give me the view link, the download link and the SHA-256."},

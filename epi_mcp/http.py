@@ -378,7 +378,7 @@ _UNLOCK_JS = r"""
     if (!r.ok) { throw new Error('expired'); }
     location.replace(here);
   }).catch(function () {
-    out.textContent = 'This link has expired or is not valid. Sealed files are kept for 24 hours.';
+    out.textContent = 'This link has expired or is not valid. Sealed files are kept for at most 24 hours, and less if the server restarts.';
   });
 })();
 """
@@ -436,7 +436,8 @@ def _seal_form(message: str = "", extra: str = "") -> str:
         '<p><button type="submit">Seal it</button></p></form>'
         '<div class="note"><strong>What this proves.</strong> The sealed file holds exactly what you gave us, and any '
         "later change to it is detectable. EPI does not check that the text really came from Claude or ChatGPT. "
-        "Files are kept for 24 hours, so download yours. Anyone can check a saved file at "
+        "Files are kept for at most 24 hours, and less if the server restarts, so download yours now. "
+        "Anyone can check a saved file at "
         '<a href="https://epilabs.org/verify">epilabs.org/verify</a>.</div>'
     )
 
@@ -545,7 +546,7 @@ async def _seal_post(request: Request):
         f"<p>{sealed['steps_sealed']} items {how}. "
         f"({counts.get('user.message', 0)} from you, {counts.get('assistant.message', 0)} from the assistant.)</p>"
         f'<p><a href="{_html.escape(view, quote=True)}"><strong>View it now</strong></a> &nbsp;·&nbsp; '
-        f'<a href="{_html.escape(dl, quote=True)}">Download the .epi file</a> (kept for 24 hours)</p>'
+        f'<a href="{_html.escape(dl, quote=True)}">Download the .epi file</a> now (kept for at most 24 hours, less if the server restarts)</p>'
         f"<p>SHA-256: <code>{_html.escape(sealed['sha256'])}</code></p>"
         + (f"<p>Things to know:</p><ul>{warns}</ul>" if warns else "")
         + '<div class="note">Anyone can check a saved file at <a href="https://epilabs.org/verify">'
@@ -921,7 +922,13 @@ def build_app() -> Starlette:
     token = (os.environ.get("EPI_MCP_TOKEN") or "").strip()
     _start_purge_thread()
     inner = server.streamable_http_app(
-        streamable_http_path="/mcp", transport_security=_transport_security()
+        streamable_http_path="/mcp",
+        transport_security=_transport_security(),
+        # Keep no sessions in memory. Every merge to main restarts the hosted server and
+        # free hosting puts it to sleep; a remembered session died with the process, and a
+        # chat that was still open got "Session not found" until the person reconnected.
+        # Each request carries its own credential, so nothing here needs a session.
+        stateless_http=True,
     )
     routes = list(inner.routes) + [
         Route("/artifacts/{artifact_id}", _download_artifact),

@@ -109,16 +109,25 @@ _SEAL_DIR_PREFIX = "epi_mcp_seal_"
 _OUTPUT_ROOT: Path | None = None
 
 
+def _output_dir() -> Path:
+    """The folder for sealed files. It may not exist yet."""
+    env = os.environ.get("EPI_MCP_OUTPUT_DIR") or ""
+    # Someone who keeps the suggested folder in Claude Desktop can arrive here as the bare text
+    # "${HOME}/Documents/EPI": Anthropic's bundle library does not fill in a placeholder that is
+    # part of a default. Taken as it is, that is a folder called "${HOME}" inside the extension.
+    if "${HOME}" in env:
+        env = env.replace("${HOME}", str(Path.home()))
+    if env and "${" not in env:
+        return Path(env).expanduser().resolve()
+    if _OUTPUT_ROOT is not None:
+        return Path(_OUTPUT_ROOT).expanduser().resolve()
+    if os.environ.get("EPI_HOME"):
+        return (Path(os.environ["EPI_HOME"]).expanduser() / "output").resolve()
+    return (Path.home() / "Documents" / "EPI").resolve()
+
+
 def _output_root() -> Path:
-    env = os.environ.get("EPI_MCP_OUTPUT_DIR")
-    if env:
-        root = Path(env).expanduser().resolve()
-    elif _OUTPUT_ROOT is not None:
-        root = Path(_OUTPUT_ROOT).expanduser().resolve()
-    elif os.environ.get("EPI_HOME"):
-        root = (Path(os.environ["EPI_HOME"]).expanduser() / "output").resolve()
-    else:
-        root = (Path.home() / "Documents" / "EPI").resolve()
+    root = _output_dir()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     return root
 
@@ -159,6 +168,27 @@ def _validate_output_path(output_path: str) -> Path:
     if resolved.exists() and (resolved.is_symlink() or not resolved.is_file()):
         raise ValueError(f"output_path {output_path!r} exists and is not a regular file.")
     return resolved
+
+
+def _new_file_in_folder() -> str:
+    """A new name in the person's folder for sealed files. OSError when that folder is not usable."""
+    import tempfile
+    from datetime import datetime
+
+    with tempfile.TemporaryFile(dir=_output_root()):
+        pass  # find out now, before anything is sealed
+    return str(_validate_output_path(f"sealed-{datetime.now():%Y-%m-%d-%H%M%S}.epi"))
+
+
+def _sealed_file_in_folder(artifact_id: str) -> str | None:
+    """Find a file in the folder by its id, which is the start of the file's SHA-256."""
+    try:
+        for path in _output_dir().glob("*.epi"):
+            if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()[:16] == artifact_id:
+                return str(path)
+    except (OSError, RuntimeError):
+        pass
+    return None
 
 
 def purge_expired_artifacts(now: float | None = None) -> int:
@@ -320,6 +350,8 @@ def epi_delete_artifact_tool(artifact_id: str) -> dict[str, Any]:
     owner = hashlib.sha256(subject.encode("utf-8")).hexdigest()[:16]
     record = _ARTIFACT_OWNER.get(aid)
     path = ARTIFACTS.get(aid)
+    if record is None and subject == "operator" and not (path and Path(path).is_file()):
+        path = _sealed_file_in_folder(aid)  # sealed before the last restart, or renamed since
     if path is None and record is None:
         raise ValueError("That sealed file is no longer on the server.")
     if record is not None:
@@ -334,11 +366,11 @@ def epi_delete_artifact_tool(artifact_id: str) -> dict[str, Any]:
         raise ValueError("That sealed file is no longer on the server.")
 
     target = Path(path) if path else None
-    if target is not None:
-        if target.parent.name.startswith(_SEAL_DIR_PREFIX):
-            shutil.rmtree(target.parent)
-        else:
-            target.unlink(missing_ok=True)
+    own_file = target is not None and not target.parent.name.startswith(_SEAL_DIR_PREFIX)
+    if own_file:
+        target.unlink(missing_ok=True)
+    elif target is not None:
+        shutil.rmtree(target.parent)
     ARTIFACTS.pop(aid, None)
     _ARTIFACT_EXPIRY.pop(aid, None)
     _ARTIFACT_OWNER.pop(aid, None)
@@ -346,7 +378,9 @@ def epi_delete_artifact_tool(artifact_id: str) -> dict[str, Any]:
         "deleted": True,
         "artifact_id": aid,
         "note": (
-            "The server's copy is gone. A copy you already downloaded is yours and is unaffected."
+            "The file is deleted from this computer. If you made no other copy, it is gone."
+            if own_file
+            else "The server's copy is gone. A copy you already downloaded is yours and is unaffected."
         ),
     }
 
@@ -367,17 +401,27 @@ def _resolve_epi_path(epi_path: str) -> str:
     cannot be pointed at other files on the host.
     """
     key = epi_path.strip()
-    if key in ARTIFACTS:
+    if key in ARTIFACTS and Path(ARTIFACTS[key]).is_file():
         return ARTIFACTS[key]
     if get_current_subject() in (None, "operator"):
         if re.fullmatch(r"[0-9a-f]{16}", key) and not Path(epi_path).is_file():
-            raise ValueError("That sealed file is no longer on the server.")
+            # Claude Desktop starts this server anew each time, and people rename files.
+            # The file is then still in their folder, only this process does not know it.
+            found = _sealed_file_in_folder(key)
+            if found:
+                ARTIFACTS[key] = found
+                return found
+            raise ValueError(
+                "That sealed file is no longer on the server. If the file is on this computer, "
+                "pass its path as epi_path."
+            )
         if not Path(epi_path).is_file():
             raise ValueError(f"No .epi file at {epi_path}.")
         return epi_path
     if re.fullmatch(r"[0-9a-f]{16}", key):
         raise ValueError(
-            "That sealed file is no longer on the server (files are kept for 24 hours)."
+            "That sealed file is no longer on the server (files are kept for at most 24 hours, "
+            "and less if the server restarts)."
         )
     raise ValueError(
         "Pass the artifact_id returned by epi_seal_record. File paths are not accepted over the network."
@@ -435,9 +479,15 @@ def epi_seal_record_tool(
     events: list[dict[str, Any]],
     goal: str = "MCP caller-provided record",
     output_path: str | None = None,
-    include_bytes: bool = True,
+    include_bytes: bool | None = None,
+    *,
+    local: bool = False,
 ) -> dict[str, Any]:
-    """Seal caller-provided observable events. Returns file bytes + verdicts.
+    """Seal caller-provided observable events. Returns the file or where it is, + verdicts.
+
+    ``local`` means that the server runs on the person's own computer (stdio, for example
+    Claude Desktop). There is nothing to download from, so the file goes into the person's
+    folder for sealed files and stays there.
 
     Sealing requires an authenticated caller: the seal is bound to the
     caller's subject via a per-subject key (auto-created on first use),
@@ -460,8 +510,24 @@ def epi_seal_record_tool(
         # Choosing where the server writes is for the local operator. A caller over the network
         # gets a server-managed file (which is also what the quota and retention apply to).
         output_path = None
+    if include_bytes is None:
+        # As text, even a chat of two messages is over 650,000 characters. Claude accepts about
+        # 150,000 per answer, so sealing looked broken in Claude Desktop. The file is in the
+        # person's folder there, so nobody needs it as text.
+        include_bytes = not local
+    folder_problem = ""
     if output_path is not None:
         output_path = str(_validate_output_path(output_path))
+    elif local:
+        try:
+            output_path = _new_file_in_folder()
+        except (OSError, RuntimeError) as exc:
+            reason = getattr(exc, "strerror", None) or exc
+            folder_problem = (
+                f"The folder for sealed files could not be used ({reason}). The file is in a "
+                "temporary folder instead and is deleted after "
+                f"{DOWNLOAD_TTL_SECONDS // 3600} hours: copy it to a folder of your own now."
+            )
     owner = hashlib.sha256(subject.encode("utf-8")).hexdigest()[:16]
     purge_expired_artifacts()
     if output_path is None:
@@ -518,14 +584,15 @@ def epi_seal_record_tool(
 
         _ARTIFACT_EXPIRY[sealed["artifact_id"]] = _time.time() + DOWNLOAD_TTL_SECONDS
         _ARTIFACT_OWNER[sealed["artifact_id"]] = (owner, _epi.stat().st_size)
-        sealed["retention"] = (
+        sealed["retention"] = folder_problem or (
             "The server deletes this file when the download link expires "
             f"({DOWNLOAD_TTL_SECONDS // 3600} h). Download it now; after that only your copy exists."
         )
-    sealed["download_path"] = f"/artifacts/{sealed['artifact_id']}"
+    if not local:
+        sealed["download_path"] = f"/artifacts/{sealed['artifact_id']}"
     import os as _os
 
-    _public = (_os.environ.get("EPI_MCP_PUBLIC_URL") or "").strip().rstrip("/")
+    _public = "" if local else (_os.environ.get("EPI_MCP_PUBLIC_URL") or "").strip().rstrip("/")
     if _public:
         token = _issue_download_token(sealed["artifact_id"])
         # The capability rides in the URL fragment, not the query string: a
@@ -540,7 +607,8 @@ def epi_seal_record_tool(
             f"View: {sealed['view_url']}\n"
             f"Download: {sealed['download_url']}\n"
             f"SHA-256: {sealed['sha256']}\n"
-            f"Expires in {DOWNLOAD_TTL_SECONDS // 3600} hours."
+            f"Download it now: the server keeps it for at most {DOWNLOAD_TTL_SECONDS // 3600} hours, "
+            "and less if it restarts."
         )
         sealed["how_to_view"] = (
             "Open view_url in any browser to read and check the sealed record now; nothing "
@@ -551,7 +619,19 @@ def epi_seal_record_tool(
     else:
         sealed["download_url"] = None
         sealed["view_url"] = None
+    if local:
+        sealed["saved_to"] = sealed["epi_path"]
+        sealed["share_text"] = (
+            f"Saved on this computer: {sealed['saved_to']}\nSHA-256: {sealed['sha256']}"
+        )
+        sealed["how_to_view"] = (
+            "There is no link: the file is on the user's own computer, at saved_to. To read and "
+            "check it, open https://epilabs.org/verify and choose the file. The check runs in the "
+            "browser and nothing is uploaded. Anyone who gets the file can do the same."
+        )
     sealed["warnings"] = list(sealed.get("fidelity", {}).get("warnings", []))
+    if folder_problem:
+        sealed["warnings"].insert(0, folder_problem)
     if _no_trusted_timestamp(sealed["epi_path"]):
         sealed["warnings"].append(
             "No trusted timestamp: the public time-stamp service did not answer in time, so this record "
@@ -566,7 +646,7 @@ def epi_seal_record_tool(
         "disk is reset, so pinning it will not last. Set EPI_OAUTH_SECRET or EPI_SIGNING_SEED."
     )
     sealed["how_to_verify"] = (
-        "Independent check, no connector needed: download the file and run "
+        f"Independent check, no connector needed: {'' if local else 'download the file and '}run "
         f"`epi verify {sealed['filename']}`. Editing any byte makes it fail."
         if "filename" in sealed
         else "Download the file and run `epi verify <file>.epi`."

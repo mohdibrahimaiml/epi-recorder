@@ -96,6 +96,21 @@ def test_escape_message_names_env_and_folder(fake_home, tmp_path, monkeypatch):
     assert "Documents" in message and "EPI" in message
 
 
+@pytest.mark.parametrize("value", ["${HOME}/Documents/EPI", "${user_config.output_dir}", ""])
+def test_a_placeholder_nobody_filled_in_is_not_a_folder(fake_home, tmp_path, monkeypatch, value):
+    """Anthropic's bundle library hands our default over as the bare text "${HOME}/Documents/EPI"
+    when the person never changed the setting. Files must not go into a folder called "${HOME}"."""
+    start = tmp_path / "extension"
+    start.mkdir()
+    monkeypatch.setenv("EPI_MCP_OUTPUT_DIR", value)
+    monkeypatch.chdir(start)
+
+    resolved = _validate_output_path("claim.epi")
+
+    assert resolved == (fake_home / "Documents" / "EPI" / "claim.epi").resolve()
+    assert not list(start.iterdir())
+
+
 def test_bundle_manifest_exposes_output_dir_user_config():
     manifest = json.loads(
         (REPO / "mcp_package" / "bundle" / "manifest.json").read_text(encoding="utf-8")
