@@ -21,9 +21,11 @@ from __future__ import annotations
 import csv
 import html
 import math
+import posixpath
 import re
 import tempfile
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -33,6 +35,7 @@ import markdown as md
 ROOT = Path(__file__).resolve().parent.parent
 TRUST = ROOT / "docs" / "trust"
 PDF_DIR = TRUST / "pdf"
+PUBLIC_DOC_BASE = "https://github.com/mohdibrahimaiml/epi-recorder/blob/main/"
 
 HEADERS = [
     "ID",
@@ -665,10 +668,37 @@ COMPACT_CSS = """
 """
 
 
+def public_doc_url(md_path: Path, href: str) -> str:
+    """Resolve a relative Markdown link to the page in the public repository."""
+    parts = urlsplit(href)
+    if parts.scheme or parts.netloc or not parts.path:
+        return href
+    folder = md_path.parent.relative_to(ROOT).as_posix()
+    target = posixpath.normpath(posixpath.join(folder, parts.path))
+    url = PUBLIC_DOC_BASE + quote(target, safe="/")
+    if parts.query:
+        url += "?" + parts.query
+    if parts.fragment:
+        url += "#" + parts.fragment
+    return url
+
+
+LINK_HREF_RE = re.compile(r'(<a\s[^>]*?href=")([^"]+)(")')
+
+
+def public_links(body: str, md_path: Path) -> str:
+    """Rewrite local Markdown links so PDF readers get public URLs, not a temp folder."""
+    def repl(match: re.Match[str]) -> str:
+        href = public_doc_url(md_path, html.unescape(match.group(2)))
+        return match.group(1) + html.escape(href, quote=True) + match.group(3)
+
+    return LINK_HREF_RE.sub(repl, body)
+
+
 def render_pdf(md_path: Path, out_pdf: Path, *, compact: bool = False) -> None:
     text = md_path.read_text(encoding="utf-8")
     text = MERMAID_RE.sub('\n<div class="diagram">' + DIAGRAM + "</div>\n", text)
-    body = md.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "attr_list"])
+    body = public_links(md.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "attr_list"]), md_path)
     font = (ROOT / "website" / "fonts" / "inter-latin-wght-normal.woff2").as_uri()
     doc = HTML_TEMPLATE.format(
         title=html.escape(md_path.stem),

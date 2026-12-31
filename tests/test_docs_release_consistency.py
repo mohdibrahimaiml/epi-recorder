@@ -144,3 +144,30 @@ def test_the_windows_installer_signing_story_agrees_everywhere():
         "security overview says signing is not switched on yet": "not switched on yet" in overview,
     }
     assert len(set(states.values())) == 1, f"installer signing answers disagree: {states}"
+
+
+def test_the_trust_pack_pdfs_link_to_public_pages():
+    """PDF readers must get working web links, never the build machine's temp folder."""
+    trust = REPO_ROOT / "docs" / "trust" / "pdf"
+    expected_counts = {"security-overview.pdf": 15, "zero-data-deployment.pdf": 6}
+    base = "https://github.com/mohdibrahimaiml/epi-recorder/blob/main/"
+    for name, expected in expected_counts.items():
+        data = (trust / name).read_bytes()
+        uris = [uri.decode("utf-8") for uri in re.findall(rb"/URI \((.*?)\)", data)]
+        assert len(uris) == expected, f"{name}: expected {expected} links, found {len(uris)}"
+        assert all(uri.startswith("https://") for uri in uris), f"{name}: local or broken link remains: {uris}"
+        assert all("file:" not in uri and "C:" not in uri for uri in uris), f"{name}: local path remains: {uris}"
+    security = (trust / "security-overview.pdf").read_bytes()
+    for target in (
+        "docs/trust/ZERO-DATA-DEPLOYMENT.md",
+        "docs/VERIFICATION_CONTRACT.md",
+        "docs/KEY-CUSTODY.md",
+        "docs/AUDITORS-GUIDE.md",
+        "docs/HUMAN-APPROVAL.md",
+        "SECURITY.md",
+        "CHALLENGE.md",
+    ):
+        assert f"{base}{target}".encode() in security, f"security-overview.pdf is missing the link to {target}"
+    zero = (trust / "zero-data-deployment.pdf").read_bytes()
+    for target in ("docs/WITNESS.md", "docs/CLOUD.md", "docs/STORAGE.md", "docs/THREAT_MODEL.md", "docs/FILE-SAFETY.md"):
+        assert f"{base}{target}".encode() in zero, f"zero-data-deployment.pdf is missing the link to {target}"
