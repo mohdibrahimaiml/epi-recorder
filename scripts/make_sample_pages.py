@@ -9,6 +9,7 @@ fails when they do not.
 The demo keys are confirmed first, as the receiver of a real record would do.
 
     python scripts/make_sample_pages.py
+    python scripts/make_sample_pages.py --pictures   # the two previews as well; needs Playwright
 """
 
 from __future__ import annotations
@@ -49,6 +50,12 @@ PAGES = {
         "demo": "denial",
         "description": "Sample Decision Record: an AI denies a claim, and a person signs before the denial is carried out. Invented data.",
     },
+}
+
+#: page -> the picture of its top that the website shows. Make them again when the look changes.
+PICTURES = {
+    "naic-claim-override.html": "naic-claim-override-preview.jpg",
+    "prior-auth/prior-auth-record.html": "prior-auth/prior-auth-preview.jpg",
 }
 
 BAR_STYLE = """
@@ -138,9 +145,38 @@ def write_page(name: str) -> Path:
     return path
 
 
+def write_pictures() -> None:
+    """The top of a record, without the website's bar: 1600 x 1150, in the website's fonts."""
+    import functools
+    import http.server
+    import threading
+
+    from playwright.sync_api import sync_playwright
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_args: object) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT / "website"))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        page = browser.new_page(viewport={"width": 1000, "height": 720}, device_scale_factor=1.6)
+        for name, picture in PICTURES.items():
+            page.goto(f"http://127.0.0.1:{server.server_port}/assets/demo/{name}")
+            page.add_style_tag(content=".site-bar { display: none !important; }")
+            page.evaluate("document.fonts.ready")
+            page.screenshot(path=DEMO / picture, type="jpeg", quality=90, clip={"x": 0, "y": 0, "width": 1000, "height": 719})
+            print(f"wrote {(DEMO / picture).relative_to(ROOT)}")
+        browser.close()
+    server.shutdown()
+
+
 def main() -> int:
     for name in PAGES:
         write_page(name)
+    if "--pictures" in sys.argv[1:]:
+        write_pictures()
     return 0
 
 

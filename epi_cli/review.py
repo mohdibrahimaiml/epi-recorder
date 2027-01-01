@@ -152,10 +152,10 @@ def _print_review_trust_summary(report: dict) -> None:
     if report["trust_level"] == "HIGH":
         status = "[green]Signed[/green]"
         guidance = "This artifact is cryptographically verified and safe to review."
-    elif report["trust_level"] == "MEDIUM" and report.get("signature_valid") is True:
+    elif report["trust_level"] in ("MEDIUM", "LOW") and report.get("signature_valid") is True:
         status = "[yellow]Signed, signer not pinned[/yellow]"
         guidance = "Integrity and signature check out, but the signing key is not pinned for this sender. Review the content; pin the sender's key (epi keys trust) to prove who sealed it."
-    elif report["trust_level"] == "MEDIUM":
+    elif report["trust_level"] in ("MEDIUM", "LOW"):
         status = "[yellow]Unsigned[/yellow]"
         guidance = "Integrity is intact, but there is no signature. Review the content, but do not treat origin as cryptographically proven."
     else:
@@ -177,7 +177,7 @@ def _print_review_trust_summary(report: dict) -> None:
             f"({ids}) — not a pass, even though the evidence above may be green.[/yellow]"
         )
     border = "yellow" if not_checked else (
-        "green" if report["trust_level"] == "HIGH" else ("yellow" if report["trust_level"] == "MEDIUM" else "red")
+        "green" if report["trust_level"] == "HIGH" else ("yellow" if report["trust_level"] in ("MEDIUM", "LOW") else "red")
     )
     console.print(
         Panel(

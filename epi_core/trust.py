@@ -1037,6 +1037,8 @@ def create_verification_report(
     }
 
     # 3. Summary Layer (Unified state for quick lookup)
+    # Swapped or missing steps are a changed file too, whatever the file hashes say.
+    as_sealed = bool(integrity_ok and sequence_ok and chain_ok)
     _completeness_issues = list(gaps)
     if not completeness_ok and not _completeness_issues and forensic_reason:
         _completeness_issues = [forensic_reason]
@@ -1044,9 +1046,7 @@ def create_verification_report(
         # Integrity is about the sealed bytes (hashes, sequence, chain).
         # Completeness — gaps in the recorded evidence — is reported
         # separately below and never makes an intact file read FAILED.
-        "integrity": (
-            "VALID" if (integrity_ok and sequence_ok and chain_ok) else "FAILED"
-        ),
+        "integrity": "VALID" if as_sealed else "FAILED",
         "completeness": "COMPLETE" if completeness_ok else "GAPS",
         "completeness_issues": _completeness_issues if not completeness_ok else [],
         "trust": (
@@ -1072,22 +1072,22 @@ def create_verification_report(
         report["trust_level"] = "FAIL"  # Active impersonation attack detected
     elif identity_status == "REVOKED":
         report["trust_level"] = "INVALID"
-    elif integrity_ok and signature_valid is True and identity_status == "KNOWN":
+    elif as_sealed and signature_valid is True and identity_status == "KNOWN":
         report["trust_level"] = "HIGH"
-    elif integrity_ok and signature_valid is True and identity_status == "LOCAL":
+    elif as_sealed and signature_valid is True and identity_status == "LOCAL":
         # Sealer key is on this machine; not an org registry pin
         report["trust_level"] = "MEDIUM"
     elif (
-        integrity_ok and signature_valid is True
+        as_sealed and signature_valid is True
         and transparency_ok is True and scitt_service_trusted is True
     ):
         # Valid sig + unknown identity + SCITT verified against a *pinned*
         # service = upgraded from LOW. An unpinned service's receipt never
         # upgrades trust (anyone can mint one with their own key).
         report["trust_level"] = "MEDIUM"
-    elif integrity_ok and signature_valid is True:
+    elif as_sealed and signature_valid is True:
         report["trust_level"] = "LOW"  # Valid signature but unknown identity
-    elif integrity_ok and signature_valid is None:
+    elif as_sealed and signature_valid is None:
         report["trust_level"] = "LOW"  # Unsigned ranks LOW, not above valid-unknown
     else:
         report["trust_level"] = "NONE"
@@ -1106,7 +1106,7 @@ def create_verification_report(
         report["trust_message"] = "Identity revoked - do not trust"
     elif report["trust_level"] == "HIGH":
         report["trust_message"] = "Cryptographically verified and integrity intact"
-    elif identity_status == "LOCAL" and signature_valid is True and integrity_ok:
+    elif report["trust_level"] == "MEDIUM" and identity_status == "LOCAL":
         report["trust_message"] = (
             "Seal OK; sealer matches a key on this computer (not org-pinned)"
         )
@@ -1407,7 +1407,7 @@ def apply_policy(report: dict, policy: VerificationPolicy = VerificationPolicy.S
     if not facts["integrity_ok"]:
         decision["reason"] = "Integrity compromised (file tampering detected)"
     elif not facts["sequence_ok"]:
-        decision["reason"] = "Audit failure (sequence gap detected)"
+        decision["reason"] = "Audit failure (steps missing or out of order)"
     elif facts["signature_valid"] is False:
         decision["reason"] = "Invalid signature"
     elif (

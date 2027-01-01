@@ -106,7 +106,8 @@ Frontend (static/index.html)
     ▼ POST /api/verify  (multipart/form-data)
 Backend (verify_portal/main.py)
     │
-    ├── epi_core.container.EPIContainer.verify_integrity()
+    ├── epi_core.container.EPIContainer.verify_members()
+    ├── epi_core.container.EPIContainer.check_steps()
     ├── epi_core.trust.verify_embedded_manifest_signature()
     ├── epi_core.aiuc1_mapping.map_verification_to_aiuc1()
     └── Sign attestation with Ed25519 key

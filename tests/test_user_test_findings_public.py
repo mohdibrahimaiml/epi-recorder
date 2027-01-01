@@ -8,6 +8,7 @@ P6 capture-scope contradictions, P7 abandoned streams.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -167,6 +168,19 @@ def _tamper(path: Path) -> None:
             z.writestr(zi, data[info.filename])
 
 
+def _relink(lines: list[str], spec_version: str) -> list[str]:
+    """Join the steps again. A forger who seals a file anew does that too."""
+    from epi_core.schemas import StepModel
+    from epi_core.serialize import canonical_format_for, hash_normalized_dict, model_dict_for_hash
+
+    fmt, before, out = canonical_format_for(spec_version), "CHAIN_START", []
+    for line in lines:
+        step = StepModel(**{**json.loads(line), "prev_hash": before})
+        before = hash_normalized_dict(model_dict_for_hash(step), fmt)
+        out.append(step.model_dump_json())
+    return out
+
+
 def _resign_with(source: Path, target: Path, key_name: str) -> None:
     """Re-seal the (tampered) contents under a different key."""
     from epi_core.container import EPIContainer
@@ -179,12 +193,10 @@ def _resign_with(source: Path, target: Path, key_name: str) -> None:
     km.generate_keypair(key_name, overwrite=True)
     workspace = target.parent / f"ws-{target.stem}"
     EPIContainer.unpack(source, workspace)
-    steps = workspace / "steps.jsonl"
-    steps.write_text(
-        steps.read_text(encoding="utf-8").replace("APPROVE", "DENY"),
-        encoding="utf-8",
-    )
     manifest = EPIContainer.read_manifest(source)
+    steps = workspace / "steps.jsonl"
+    changed = steps.read_text(encoding="utf-8").replace("APPROVE", "DENY").splitlines()
+    steps.write_text("\n".join(_relink(changed, manifest.spec_version)) + "\n", encoding="utf-8")
     EPIContainer.pack(
         workspace,
         manifest,

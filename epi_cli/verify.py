@@ -30,6 +30,7 @@ from epi_core.operation_identity import (
     compatibility_completeness_ok,
 )
 from epi_core.review import verify_review_trust
+from epi_core.step_checks import StepCheck, links_present, verify_links
 from epi_core.trust import (
     TrustRegistry,
     VerificationPolicy,
@@ -434,96 +435,25 @@ def _warn_legacy_canonicalizer_dispatch(spec_version: str | None) -> None:
 
 
 def _verify_step_chain(steps: list[dict], spec_version: str | None = None) -> tuple[bool, list[str]]:
+    """Verify the prev_hash links between the steps, and print a note when the file is an old one.
+
+    The check itself is :func:`epi_core.step_checks.verify_links`.
     """
-    Verify the prev_hash cryptographic chain in a list of steps.
+    ok, breaks = verify_links(steps, spec_version)
+    _note_old_format(steps, spec_version, ok)
+    return ok, breaks
 
-    Dispatch by manifest spec_version via serialize.canonical_format_for —
-    the same function the sign path uses. No trial, one path per artifact.
-    Emits a visible warning when legacy path is used, even if the chain loop does not run.
 
-    Genesis contract (strict): index 0 must carry None or "CHAIN_START" —
-    there is no previous step to link to. A genesis marker at index > 0
-    means the chain was restarted (possible truncation) and is reported as
-    a break. Steps without any hash are skipped ONLY for pre-chain
-    artifacts where no step carries a verifiable link at all.
-    """
-    from epi_core.serialize import canonical_format_for
-
-    fmt = canonical_format_for(spec_version)
+def _note_old_format(steps: list[dict], spec_version: str | None, links_ok: bool) -> None:
+    """Say aloud what an old file cannot prove, instead of letting it pass silently."""
     _warn_legacy_canonicalizer_dispatch(spec_version)
-
-    if not steps:
-        return True, []
-
-    if len(steps) == 1:
-        # A single step has no link to check. Read the raw dict (no model
-        # parse: minimal producers like the browser pack script omit fields
-        # such as kind) and enforce only the genesis contract.
-        first = steps[0] if isinstance(steps[0], dict) else {}
-        if first.get("prev_hash") not in (None, "CHAIN_START"):
-            return False, ["step 0: invalid genesis marker (expected CHAIN_START)"]
-        return True, []
-
-    try:
-        from epi_core.schemas import StepModel
-        from epi_core.serialize import hash_normalized_dict, model_dict_for_hash
-
-        chain_breaks: list[str] = []
-        step_models = [StepModel(**s) for s in steps]
-
-        if step_models[0].prev_hash not in (None, "CHAIN_START"):
-            chain_breaks.append("step 0: invalid genesis marker (expected CHAIN_START)")
-
-        markers_present = any(m.prev_hash == "CHAIN_START" for m in step_models)
-        hashes_present = any(m.prev_hash not in (None, "CHAIN_START") for m in step_models)
-        if not markers_present and not hashes_present:
-            # Pre-chain artifact: no step carries any link at all. Nothing
-            # to check — pass loudly rather than silently.
-            warnings.warn(
-                "steps carry no prev_hash links (pre-chain artifact); chain check passes vacuously",
-                UserWarning,
-                stacklevel=3,
-            )
-            return len(chain_breaks) == 0, chain_breaks
-
-        for i in range(1, len(step_models)):
-            claimed_prev = step_models[i].prev_hash
-            if claimed_prev in (None, "CHAIN_START"):
-                chain_breaks.append(
-                    f"step {i}: chain restarted with genesis marker (possible truncation)"
-                )
-                continue
-            expected = hash_normalized_dict(model_dict_for_hash(step_models[i - 1]), fmt)
-            if claimed_prev != expected:
-                chain_breaks.append(f"step {i}: prev_hash mismatch")
-        return len(chain_breaks) == 0, chain_breaks
-    except (ValueError, TypeError) as exc:
-        # Malformed steps must fail loudly — a silent True here would let a
-        # corrupted steps.jsonl verify clean. (Old CBOR-hash mismatches surface
-        # as normal "prev_hash mismatch" breaks above, not as exceptions.)
-        return False, [f"chain verification error: malformed step ({exc})"]
-    except Exception as exc:  # noqa: BLE001
-        # Unexpected error: do not silently pass — report it as a chain break
-        # so operators are aware something went wrong during chain validation.
-        return False, [f"chain verification error: {exc}"]
-
-
-def _chain_links_present(steps: list[dict]) -> bool:
-    """True when the steps carry at least one prev_hash link.
-
-    A file with no links at all is a *pre-chain* artifact: the chain check
-    passes vacuously, so nothing in it proves the recorded order. Fewer than
-    two steps cannot be reordered, so there is nothing to prove either way.
-    """
-    if len(steps) < 2:
-        return True
-    for s in steps:
-        if not isinstance(s, dict):
-            continue
-        prev = s.get("prev_hash")
-        if prev not in (None, "CHAIN_START"):
-            return True
-    return False
+    if links_ok and not links_present(steps):
+        # Pre-chain artifact: no step carries any link at all, so there was nothing to check.
+        warnings.warn(
+            "steps carry no prev_hash links (pre-chain artifact); chain check passes vacuously",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def _human_answered_approval_ids(
@@ -699,7 +629,7 @@ def _members_match_manifest(epi_file: Path) -> bool:
     try:
         from epi_core.container import EPIContainer
 
-        ok, _mismatches = EPIContainer.verify_integrity(epi_file)
+        ok, _mismatches = EPIContainer.verify_members(epi_file)
         return bool(ok)
     except Exception:
         # Fail closed: an unreadable file is not a re-package.
@@ -2254,7 +2184,8 @@ def verify_command(
         if verbose:
             console.print("\n[bold]Step 2: Integrity Checks (Facts)[/bold]")
 
-        integrity_ok, mismatches = EPIContainer.verify_integrity(epi_file)
+        # Only the parts here: what is wrong with the steps is told one by one below.
+        integrity_ok, mismatches = EPIContainer.verify_members(epi_file)
 
         if verbose:
             # Coverage honesty: name what integrity does NOT cover. Review
@@ -2300,67 +2231,38 @@ def verify_command(
         # Moved forward as these are objective 'facts'
         if verbose:
             console.print("\n[bold]Step 3: Forensic Audit (Facts)[/bold]")
-        sequence_ok = True
         completeness_ok = True
-        steps_hash_ok = True
-        chain_ok = True
-        chain_breaks = []
-        chain_present = True
         seq_comp_gaps = []
         event_audit: dict = {}
-        step_count_ok = True  # AUD-CO-02: safe default for old artifacts
-        step_count_legacy_miscount = False
-        _steps_raw_bytes: bytes | None = None
         steps: list[dict] = []
-        actual_step_count = 0
         claimed_step_count = manifest.total_steps
         audit_result = {}
 
+        # 1. Links, order, hash and number of the steps: the same check as everywhere else.
         try:
-            import hashlib as _hashlib
-
             steps = EPIContainer.read_steps(epi_file)
-            spec_ver = getattr(manifest, "spec_version", None) if manifest else None
-            chain_ok, chain_breaks = _verify_step_chain(steps, spec_version=spec_ver)
-            chain_present = _chain_links_present(steps)
+            step_check = EPIContainer.check_steps(epi_file, manifest)
+        except Exception as _e:
+            # Fail closed: a check that could not run is not a pass.
+            step_check = StepCheck(link_breaks=(f"forensic audit could not run: {_e}",))
+        chain_ok, chain_breaks = step_check.links_ok, list(step_check.link_breaks)
+        chain_present = step_check.links_present
+        sequence_ok = step_check.in_order
+        steps_hash_ok = step_check.hash_ok
+        step_count_ok = step_check.number_ok
+        step_count_legacy_miscount = step_check.old_miscount
+        actual_step_count = len(steps)
+        _note_old_format(steps, getattr(manifest, "spec_version", None), chain_ok)
+
+        try:
             if steps:
 
-                    # 1. Index Sequence Audit (Monotonicity, anchored at 0).
-                    # A truncated prefix ([5,6,7]) is monotonic but not complete.
-                    indices = [s.get("index", 0) for s in steps]
-                    sequence_ok = (
-                        (indices[0] == 0)
-                        and all(indices[i] == indices[i - 1] + 1 for i in range(1, len(indices)))
-                        if indices
-                        else True
-                    )
-
-                    # 2. Timestamp Monotonicity Audit
-                    # Check both OTel-style ns and standard ISO timestamps
-                    times = []
-                    for s in steps:
-                        t_ns = s.get("content", {}).get("timestamp_ns")
-                        if t_ns is not None:
-                            times.append(t_ns)
-                        else:
-                            # Fallback to ISO timestamp string comparison (safe for monotonicity)
-                            times.append(s.get("timestamp", ""))
-
-                    is_time_monotonic = (
-                        all(times[i] >= times[i - 1] for i in range(1, len(times)))
-                        if times
-                        else True
-                    )
-                    sequence_ok = sequence_ok and is_time_monotonic
-
-                    # 3. Semantic Completeness Audit
+                    # 2. Semantic Completeness Audit
                     # Only applies to guardrails-style recordings; passes when none present.
                     iteration_steps = [
                         s for s in steps if s.get("content", {}).get("subtype") == "guardrails"
                     ]
-                    completeness_ok = len(iteration_steps) == 0 or all(
-                        len(s.get("content", {}).get("validators", [])) > 0 for s in iteration_steps
-                    )
+                    completeness_ok = all(s["content"].get("validators") for s in iteration_steps)
 
                     # AUD-CO-01: Step Sequence Completeness Audit. A person signs
                     # off after sealing, so a bound human-signed approval answers
@@ -2414,24 +2316,7 @@ def verify_command(
                     except Exception:
                         pass
 
-                    # 4. Steps Hash Verification
-                    execution_data = {}
-                    try:
-                        execution_data = EPIContainer.read_member_json(epi_file, "execution.json")
-                    except Exception:
-                        execution_data = {}  # unreadable: fall back to the signed manifest.trust steps_hash below
-
-                    claimed_hash = execution_data.get("steps_hash") or (manifest.trust or {}).get(
-                        "steps_hash"
-                    )
-                    if claimed_hash:
-                        _steps_raw_bytes = EPIContainer.read_member_bytes(epi_file, "steps.jsonl")
-                        actual_hash = _hashlib.sha256(_steps_raw_bytes).hexdigest()
-                        steps_hash_ok = actual_hash == claimed_hash
-
-                    # 5. prev_hash chain: dispatched above even when steps is empty
-
-                                        # 5.5 AUD-CO-05: Verification Class Classification
+                    # 3. AUD-CO-05: Verification Class Classification
                     # Classify steps as recomputable (deterministic, verifiable by re-execution)
                     # or attested_only (non-deterministic, must trust the recorder).
                     recomputable_count = 0
@@ -2459,50 +2344,14 @@ def verify_command(
                         "summary": vc_summary,
                     }
 
-                    # 6. AUD-CO-02: Step Count Attestation
-                    # Compare actual step count against the signed manifest.total_steps.
-                    # Only checked when the manifest has total_steps set (new artifacts).
-                    # Old artifacts without total_steps are silently skipped.
-                    claimed_step_count = manifest.total_steps
-                    actual_step_count = len(steps)
-                    if claimed_step_count is not None:
-                        step_count_ok = actual_step_count == claimed_step_count
-                        if not step_count_ok and steps_hash_ok:
-                            # Legacy miscount (pre-QA-009 writers): the signed
-                            # total_steps was computed with str.splitlines(),
-                            # which also splits on U+2028/U+2029/U+0085 inside
-                            # step text. steps.jsonl is hash-covered above, so
-                            # the legacy count is a fixed function of signed
-                            # bytes — accepting an exact match cannot hide
-                            # added/removed steps.
-                            if _steps_raw_bytes is None:
-                                _steps_raw_bytes = EPIContainer.read_member_bytes(
-                                    epi_file, "steps.jsonl"
-                                )
-                            _legacy_count = sum(
-                                1
-                                for _l in _steps_raw_bytes.decode(
-                                    "utf-8", errors="replace"
-                                ).splitlines()
-                                if _l.strip()
-                            )
-                            if _legacy_count == claimed_step_count:
-                                step_count_ok = True
-                                step_count_legacy_miscount = True
-
         except Exception as _e:
-            # Fail closed. A forensic pass that could not run is not a pass:
-            # leaving chain_ok/step_count_ok at their optimistic defaults
-            # would let a malformed steps.jsonl verify cleanly.
+            # Fail closed: an audit that could not run is not a pass. What the check above said
+            # about the steps stays, or a file nobody touched would be called altered here only.
             if not json_output:
                 console.print(
                     f"  [yellow]![/yellow] Forensic audit failed (fail-closed): {_e}"
                 )
-            chain_ok = False
-            step_count_ok = False
             completeness_ok = False
-            steps_hash_ok = False
-            chain_breaks = [f"forensic audit could not run: {_e}"]
             seq_comp_gaps = [f"forensic audit could not run: {_e}"]
 
         if not event_audit:
@@ -2719,7 +2568,7 @@ def verify_command(
         elif not chain_ok and chain_breaks:
             forensic_reason = chain_breaks[0]
         elif not sequence_ok:
-            forensic_reason = "step sequence invalid"
+            forensic_reason = step_check.problem
         elif not completeness_ok:
             forensic_reason = "step sequence incomplete (e.g. tool.call without tool.response)"
         elif content_truncated is True:
@@ -2774,10 +2623,10 @@ def verify_command(
             report["enforcement_downgrade_count"] = _cap_downgrade_n
             if _cap_downgrade_n > 0:
                 # Top-line warning-level flag — never render identically to fully-enforced.
-                report["summary"]["integrity"] = (
-                    f"VERIFIED (enforcement downgraded for {_cap_downgrade_n} events)"
-                    if integrity_ok else report["summary"].get("integrity", "FAILED")
-                )
+                if report["summary"]["integrity"] == "VALID":
+                    report["summary"]["integrity"] = (
+                        f"VERIFIED (enforcement downgraded for {_cap_downgrade_n} events)"
+                    )
         else:
             report["capture_manifest"] = None
             report["capture_manifest_present"] = False
@@ -3590,7 +3439,9 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     identity = report.get("identity", {})
     decision = report.get("decision", {})
 
-    integrity_ok = bool(facts.get("integrity_ok"))
+    # The files are right and the steps are not: no intact file either.
+    in_order = facts.get("sequence_ok") is not False
+    integrity_ok = bool(facts.get("integrity_ok")) and in_order
     signature_valid = facts.get("signature_valid")
     status = str(decision.get("status") or "FAIL").upper()
     reason = str(decision.get("reason") or "").strip()
@@ -3602,7 +3453,9 @@ def print_short_verification(report: dict, epi_file: Path) -> None:
     _pre = report.get("pre_action_approval") or {}
     _rel_hdr = report.get("release") if isinstance(report.get("release"), dict) else {}
 
-    if not integrity_ok:
+    if facts.get("integrity_ok") and not in_order:
+        verdict = "✘ Steps missing or out of order — do not rely on it"
+    elif not integrity_ok:
         verdict = "✘ Changed after sealing — do not rely on it"
     elif signature_valid is False:
         verdict = "✘ Signature invalid — do not rely on it"

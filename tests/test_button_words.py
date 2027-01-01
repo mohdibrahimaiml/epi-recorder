@@ -75,7 +75,7 @@ def test_the_command_line_and_the_record_page_say_it(answered, tmp_path, how, sh
     done = CliRunner().invoke(app, ["export-summary", "summary", str(answered.seal(record)), "--out", str(page)])
     assert done.exit_code == 0, done.output
     source = page.read_text(encoding="utf-8")
-    assert [html.unescape(h) for h in re.findall(r"<h1[^>]*>(.*?)</h1>", source)] == [title]
+    assert [html.unescape(h) for h in re.findall(r'<p class="verdict-text[^"]*">(.*?)</p>', source)] == [title]
     text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", source.split("<body", 1)[1])).split())
     assert f"Answer {answer} " in text and "Signed by Tom Becker" in text
     assert "refusal" not in text and "Refused" not in text, "nobody refused Ana anything"

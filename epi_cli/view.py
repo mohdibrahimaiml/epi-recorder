@@ -443,16 +443,19 @@ def _cleanup_after_delay(temp_dir: Path, delay_seconds: float = 30.0) -> None:
 def _build_viewer_context(epi_path: Path) -> dict:
     """Build verification context for the extracted viewer."""
     manifest = EPIContainer.read_manifest(epi_path)
-    integrity_ok, mismatches = EPIContainer.verify_integrity(epi_path)
+    # In two parts, because the page has a line of its own for the steps.
+    parts_ok, mismatches = EPIContainer.verify_members(epi_path)
+    step_check = EPIContainer.check_steps(epi_path, manifest)
 
     signature_valid, signer_name, _sig_message = verify_embedded_manifest_signature(manifest)
 
     report = create_verification_report(
-        integrity_ok=integrity_ok,
+        integrity_ok=parts_ok and step_check.fit_the_seal,
         signature_valid=signature_valid,
         signer_name=signer_name,
         mismatches=mismatches,
         manifest=manifest,
+        **step_check.facts(),
     )
     report["viewer_version"] = getattr(manifest, "viewer_version", None)
     # This context comes from the CLI's own verification of the file on disk,
@@ -539,12 +542,16 @@ def _build_viewer_context(epi_path: Path) -> dict:
     return report
 
 
+def _as_sealed(context: dict) -> bool:
+    """The answer of ``epi verify``: parts, links, number and order of the steps are right."""
+    return (context.get("summary") or {}).get("integrity") == "VALID"
+
+
 def _print_seal_verdict(epi_path: Path, context: dict) -> bool:
     """One honest line about the seal; never a fixed "Seal OK"."""
     facts = context.get("facts") or {}
-    integrity_ok = facts.get("integrity_ok", context.get("integrity_ok"))
     signature_valid = facts.get("signature_valid", context.get("signature_valid"))
-    if integrity_ok is not True:
+    if not _as_sealed(context):
         console.print(
             "[bold red][FAIL] This file was ALTERED after it was sealed — "
             "do not rely on what the viewer shows.[/bold red]"
@@ -1124,8 +1131,7 @@ def export_html(
     except Exception as e:
         console.print(f"[red][X] Could not verify the file before export:[/red] {e}")
         raise typer.Exit(1)
-    _facts = _ctx.get("facts") or {}
-    if _facts.get("integrity_ok") is not True or _facts.get("signature_valid") is False:
+    if not _as_sealed(_ctx) or (_ctx.get("facts") or {}).get("signature_valid") is False:
         console.print(
             "[bold red][FAIL] Not exported: this file was altered after sealing "
             "or its signature is invalid.[/bold red]"

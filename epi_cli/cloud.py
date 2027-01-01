@@ -254,13 +254,13 @@ def local_seal_check(path: Path) -> tuple[bool, str]:
 
     The server never unzips, so its "Seal" answer covers the manifest
     signature only: a file whose steps were edited after sealing still has a
-    valid manifest signature. This is the same integrity + signature check
-    `epi verify` starts with; push refuses anything that fails it.
+    valid manifest signature. This is the integrity (files and steps) and
+    signature check of `epi verify`; push refuses anything that fails it.
 
     Returns (ok, reason). An unsigned file passes with a reason (the server
     reports it as unsigned); a bad signature or any changed member fails.
     """
-    from epi_core.container import EPIContainer
+    from epi_core.container import EPIContainer, mismatch_summary
     from epi_core.trust import verify_embedded_manifest_signature
 
     try:
@@ -269,6 +269,8 @@ def local_seal_check(path: Path) -> tuple[bool, str]:
         signature_valid, _signer, message = verify_embedded_manifest_signature(manifest)
     except Exception as exc:
         return False, f"could not be checked ({str(exc).splitlines()[0][:160] if str(exc) else exc.__class__.__name__})"
+    if set(mismatches) == {"__steps__"}:
+        return False, f"does not fit its seal: {mismatch_summary(mismatches)}"
     if not integrity_ok:
         changed = ", ".join(sorted(k for k in mismatches if not k.startswith("__"))[:3])
         detail = f" ({changed})" if changed else ""

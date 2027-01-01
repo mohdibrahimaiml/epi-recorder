@@ -321,6 +321,16 @@ def describe_fidelity(steps: list[dict[str, Any]]) -> dict[str, Any]:
         )
     if total > 1 and distinct_ts == 1:
         warnings.append("All events share one timestamp.")
+    told = [
+        _parse_ts(st["timestamp"]) or ""
+        for st in steps
+        if st["content"]["_epi_provenance"]["timestamp_source"] == "caller"
+    ]
+    if told != sorted(told):
+        warnings.append(
+            "The caller timestamps do not run in order: an event has an earlier time than one "
+            "before it. The events are sealed in the order they were supplied."
+        )
     # A redaction.omitted note describes what was left out; it has no text to label as verbatim or summary.
     unlabelled = sum(
         1

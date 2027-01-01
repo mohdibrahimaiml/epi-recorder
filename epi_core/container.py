@@ -39,6 +39,7 @@ from epi_core.manifest_members import (
 )
 from epi_core.jsonl import iter_jsonl_lines
 from epi_core.schemas import ManifestModel
+from epi_core.step_checks import StepCheck, check_steps
 from epi_core.viewer_assets import inline_viewer_assets, load_viewer_assets
 
 # One TSA-unreachable warning per process: a batch of seals must not repeat it.
@@ -184,6 +185,14 @@ class ContainerError(ValueError):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+def mismatch_summary(mismatches: dict[str, str]) -> str:
+    """What :meth:`EPIContainer.verify_integrity` found, short enough for brackets in a sentence."""
+    if set(mismatches) == {"__steps__"}:
+        why = mismatches["__steps__"]
+        return why[:1].lower() + why[1:]
+    return f"{len(mismatches)} mismatch" + ("" if len(mismatches) == 1 else "es")
 
 
 def _for_the_reader(exc: Exception) -> str:
@@ -2640,7 +2649,10 @@ class EPIContainer:
             raw_steps = EPIContainer.read_member_text(epi_path, "steps.jsonl")
         except ValueError:
             return []
+        return EPIContainer._parse_steps(raw_steps)
 
+    @staticmethod
+    def _parse_steps(raw_steps: str) -> list[dict[str, Any]]:
         steps: list[dict[str, Any]] = []
         for line in iter_jsonl_lines(raw_steps):
             line = line.strip()
@@ -2745,6 +2757,45 @@ class EPIContainer:
 
     @staticmethod
     def verify_integrity(epi_path: Path) -> tuple[bool, dict[str, str]]:
+        """Is this file what was sealed? The same yes or no as ``epi verify``.
+
+        Checks the whole file: every part of it (:meth:`verify_members`) and the steps
+        (:meth:`check_steps`). The second value says what is wrong, by the name of the part.
+        The signature is a question of its own, see ``trust.verify_embedded_manifest_signature``.
+        """
+        _ok, mismatches = EPIContainer.verify_members(epi_path)
+        if "__container__" not in mismatches:
+            problem = EPIContainer.check_steps(epi_path).problem
+            if problem:
+                mismatches["__steps__"] = problem
+        return not mismatches, mismatches
+
+    @staticmethod
+    def check_steps(epi_path: Path, manifest: ManifestModel | None = None) -> StepCheck:
+        """Are the steps of this file the ones that were sealed, all of them and in order?"""
+        manifest = manifest or EPIContainer.read_manifest(epi_path)
+        with EPIContainer.open_validated_zip(epi_path) as archive:
+            EPIContainer._check_expansion_budget(archive)
+            present = set(archive.namelist())
+            raw = archive.read("steps.jsonl") if "steps.jsonl" in present else None
+            told = archive.read("execution.json") if "execution.json" in present else b"{}"
+        try:
+            steps = EPIContainer._parse_steps((raw or b"").decode("utf-8"))
+        except UnicodeDecodeError:
+            steps = []  # as read_steps does
+        try:
+            execution = json.loads(told)
+        except ValueError:
+            execution = {}  # unreadable: the hash in the signed manifest.trust still counts
+        return check_steps(manifest, steps, raw, execution)
+
+    @staticmethod
+    def verify_members(epi_path: Path) -> tuple[bool, dict[str, str]]:
+        """Is every part of the file the one that was sealed? This does not look into the steps.
+
+        Not enough to call a file intact: ask :meth:`verify_integrity`. Only for a caller that
+        shows the check of the steps by itself, or that asks about the parts and nothing else.
+        """
         if not epi_path.exists():
             raise FileNotFoundError(f"EPI file not found: {epi_path}")
 

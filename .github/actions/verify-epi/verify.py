@@ -3,7 +3,8 @@
 EPI Verify — GitHub Action verification script.
 
 This runs the same checks as ``epi verify`` (container/mimetype validation,
-per-file hashes, step hash chain, completeness, step count, and signature).
+per-file hashes, step hash chain, step order, completeness, step count, and
+signature).
 A green result here must mean the CLI would also pass: this script deliberately
 does not re-implement verification, it calls the same ``epi_core`` /
 ``epi_cli.verify`` helpers.
@@ -126,9 +127,12 @@ def verify_single(epi_path: Path, trusted_keys_dir: Path | None = None) -> dict:
 
         manifest = EPIContainer.read_manifest(epi_path)
 
+        # The whole file: every part of it, and the links, order and number of the steps.
         integrity_ok, mismatches = EPIContainer.verify_integrity(epi_path)
         result["integrity_ok"] = bool(integrity_ok)
-        if mismatches:
+        if set(mismatches) == {"__steps__"}:
+            result["error"] = mismatches["__steps__"]
+        elif mismatches:
             result["error"] = "Integrity mismatch: " + ", ".join(sorted(mismatches)[:5])
 
         steps = EPIContainer.read_steps(epi_path)
@@ -147,7 +151,11 @@ def verify_single(epi_path: Path, trusted_keys_dir: Path | None = None) -> dict:
         result["completeness_gaps"] = list(gaps)
 
         claimed = manifest.total_steps
-        result["step_count_ok"] = claimed is None or len(steps) == claimed
+        if hasattr(EPIContainer, "check_steps"):
+            # Also knows the number that older versions counted wrong.
+            result["step_count_ok"] = EPIContainer.check_steps(epi_path, manifest).number_ok
+        else:  # epi-recorder up to 4.13.4
+            result["step_count_ok"] = claimed is None or len(steps) == claimed
         if not result["step_count_ok"] and not result["error"]:
             result["error"] = (
                 f"Step count mismatch: manifest claims {claimed}, archive has {len(steps)}"

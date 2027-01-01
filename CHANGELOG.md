@@ -7,12 +7,49 @@ All notable changes to EPI Recorder are documented here.
 ### Changed
 - **The `.epi` viewer and the exported Decision Record have the 4.12.12 design again.** `epi view` and
   the page inside each sealed file are the Official Forensic Record viewer: white paper, Audit_Index
-  sidebar, numbered sections and monospace type. `epi export-summary` writes the cream-paper Decision
-  Record again. Everything added since 4.13.0 is still shown in both: signed decisions and permissions
-  (including the words on the buttons), company facts kept apart from the AI's words, `--witness-log`
-  and pre-action approval checks.
+  sidebar, numbered sections and monospace type. Everything added since 4.13.0 is still shown in both:
+  signed decisions and permissions (including the words on the buttons), company facts kept apart from
+  the AI's words, `--witness-log` and pre-action approval checks.
+- **The Decision Record looks like the page inside the file.** `epi export-summary` writes one white
+  document with a black frame, black section labels and the same typeface and colours. The cream page
+  and the black page are gone. Its title is the case, and the decision stands below it in large letters.
+  A detail that is not in the file gets no line: "Approver: Not recorded" and "Analysis error: None" told
+  the reader nothing. A record with thousands of steps shows the first and the last ones and says how many
+  are in the file: 10,000 steps made a page of 1.8 MB, now it is 33 KB. The sample records on the website
+  and their pictures show the new page, and the picture in the README is white again.
 
 ### Fixed
+- **Every place that says a `.epi` file is intact now gives the same answer as `epi verify`.** Before, `epi ls`,
+  the check after `epi run`, `epi review`, `epi share`, the push to Cloud, `epi policy init --from`,
+  `epi refresh-viewer`, `epi release`, the chat connector, the challenge check and
+  `EPIContainer.verify_integrity()` (which the paid add-on calls) accepted files whose steps were changed,
+  swapped, missing, linked wrong, counted wrong or out of order. Some of them also passed `epi export-summary`,
+  `epi analyze`, the GitHub Action and the website pages. `epi verify` itself accepted a file whose steps
+  were all removed. All of them now refuse such a file.
+- **If a computer's clock is set back during a recording, the file is refused.** `epi verify` already did
+  this; now every place does.
+- **`epi view` and the Decision Record no longer call a broken file unaltered.** `epi verify` refused some
+  files, while the page and the record said that nothing was changed: a step was changed, moved, added or left
+  out by the person who sealed the file, or the number or the hash of the steps was wrong. They now make
+  the same checks. `epi export-summary` refuses such a file, and a copy made with
+  `--allow-invalid` shows nothing green about its signature. A damaged file gets a clear sentence, not a
+  Python error.
+- **Genuine chat records and imported logs pass again.** `epi verify` mixed two clocks: the time a server
+  gave a message that arrived without one, and the time a caller wrote on the next message. It called the
+  clock backwards. Chat records with such a message, imported logs whose events are out of order or only
+  partly dated, and conversation exports (Claude and ChatGPT) sealed through the chat connector were
+  refused; they pass now. The record says when the times do not run in order.
+- **`epi review` no longer calls a good file with an unpinned signer "Tampered or invalid".** It now says
+  "Signed, signer not pinned" as the other places do.
+- **The Decision Record no longer says two things about one approval.** It could say "No signed approval
+  attached" above a signed approval, call an answer signed although its signature does not hold, and say
+  that a key was confirmed when nobody had confirmed it. A file with many decisions was named after one of
+  them; now it counts them. Good answers of tools, such as "verified" and "settled", were red. The command
+  under the record now passes on that file.
+- **Every word on the page inside the file can be read.** On a phone, "NOT TRUSTED HERE" was cut off at the
+  edge; now it goes on in the next line. The smallest text was 9 pixels in pale grey; now it is 11 pixels and
+  dark enough. Section 2.1 no longer stands before section 2.0. The footer under a failed file no longer says
+  "Verified by EPI".
 - **Sealing in Claude Desktop works, and the file is in your folder.** The answer carried the whole file as
   text: over 650,000 characters for a chat of two messages, while Claude accepts about 150,000. And the
   file went to a temporary folder for 24 hours, not to the folder that you chose at install time. Now a

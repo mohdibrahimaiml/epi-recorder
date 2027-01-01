@@ -504,6 +504,10 @@ def import_steps(
             f" {assumed} step(s) carried no timestamp: import time was assumed "
             "and is declared in each step's _epi_import block."
         )
+    told = [s.timestamp for s in steps if not s.content["_epi_import"].get("timestamp_assumed")]
+    out_of_order = told != sorted(told)
+    if out_of_order:
+        notes += " The timestamps do not run in order; the steps are in the order of the log."
 
     manifest = ManifestModel(
         cli_command=f"epi import steps {input_path.name}",
@@ -545,6 +549,11 @@ def import_steps(
         if assumed
         else ""
     )
+    if out_of_order:
+        assumed_line += (
+            "[bold]Order:[/bold] the timestamps do not run in order; the steps are in the order "
+            "of the log\n"
+        )
     console.print("")
     console.print(
         Panel(

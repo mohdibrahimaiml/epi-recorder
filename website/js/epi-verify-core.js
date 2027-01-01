@@ -709,6 +709,11 @@
     if (foreign['page in front'] && !viewer.fail) viewer = { fail: true, detail: foreign['page in front'], note: null };
     if (viewer.fail) mismatches.push('viewer (outer polyglot HTML): ' + viewer.detail);
     Object.keys(foreign).forEach(function (what) { if (what !== 'page in front') mismatches.push(what + ': ' + foreign[what]); });
+    var steps = await globalThis.epiCheckSteps(zip, manifest);
+    // Said by itself when nothing else is wrong: a file can be sealed with wrong steps, so "it was
+    // changed" would not be true.
+    var stepsProblem = mismatches.length ? '' : steps.problem;
+    if (steps.problem) mismatches.push('steps.jsonl: ' + steps.problem);
     var integrity = mismatches.length === 0 && listedFiles > 0;
     var sigResult = await verifyManifestSignature(manifest, rawManifest);
     var fileHash = await sha256Hex(ab);
@@ -721,7 +726,7 @@
       message = 'This file was changed after it was sealed: its embedded viewer (display layer) no longer matches the seal';
     } else if (!integrity) {
       trust_level = 'NONE';
-      message = 'Integrity failed - do not trust';
+      message = (stepsProblem || 'Integrity failed') + ' - do not trust';
     } else if (sigResult.valid === false) {
       trust_level = 'NONE';
       message = 'Signature invalid - do not trust';
@@ -742,9 +747,10 @@
       structure: true,
       manifest: true,
       integrity: integrity,
-      // The step hash chain is NOT recomputed in this browser core, so a
-      // null (not checked) must never read as verified.
-      hashChain: null,
+      // null: the steps carry no links (an old file), so there was nothing to check.
+      // It must never read as verified.
+      hashChain: steps.links_ok && !steps.links_present ? null : steps.links_ok,
+      steps_problem: stepsProblem,
       signature: sigResult.valid,
       hash: fileHash,
       trust_level: trust_level,
@@ -773,3 +779,239 @@
     window.epiVerifyPolyglotViewer = verifyPolyglotViewer;
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* steps: begin
+ * The steps of a file, against what was sealed about them. The same questions as in
+ * epi_core/step_checks.py, which says why each of them is asked: do the links fit, are the steps
+ * in order, are they the ones that were hashed, and are they all there?
+ *
+ * What cannot be read here the way Python reads it is a failed check, not a pass: no page may call
+ * a file whole that `epi verify` refuses.
+ *
+ * This part needs nothing from the scripts around it. It lives in website/js/epi-verify-core.js,
+ * and scripts/sync_viewer_mirrors.py copies it into epi_viewer_static/crypto.js, for the page
+ * inside every .epi. Change it only there. */
+(function () {
+  'use strict';
+
+  // In the content of a step whose time somebody else told: a sealed chat, an imported log.
+  var TOLD_BY_OTHERS = ['_epi_provenance', '_epi_import'];
+
+  // A number is read as { [NUMBER]: its text }, so that 900.0 and a counter of 19 digits stay what
+  // they are. The name is new on every page, so nobody can write it into a file.
+  var NUMBER = 'number ' + Math.random();
+  var STRINGS_AND_NUMBERS = /"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+
+  // What str.strip() of Python takes off a line. The trim() of JavaScript takes a few others.
+  var BLANKS = '[\\t-\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+';
+  BLANKS = new RegExp('^' + BLANKS + '|' + BLANKS + '$', 'g');
+
+  function absent(value) { return value === undefined || value === null; }
+
+  function isObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value) && value[NUMBER] === undefined;
+  }
+
+  function isLink(hash) { return !absent(hash) && hash !== 'CHAIN_START'; }
+
+  async function sha256(bytes) {
+    var sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(sum, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  // Lines that are not JSON are left out, as Python leaves them out: the number of steps shows it.
+  function readSteps(bytes) {
+    var text, steps = [];
+    try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch (_e) { return steps; }
+    text.split('\n').forEach(function (line) {
+      line = line.replace(BLANKS, '');
+      try { JSON.parse(line); } catch (_e) {
+        if (/NaN|Infinity/.test(line)) throw new Error('a browser cannot read one of them, run epi verify');
+        return;
+      }
+      var step = JSON.parse(line.replace(STRINGS_AND_NUMBERS, function (part) {
+        return part[0] === '"' ? part : '{"' + NUMBER + '":"' + part + '"}';
+      }));
+      if (isObject(step)) steps.push(step);
+    });
+    return steps;
+  }
+
+  // A time in microseconds since 1970. One without a zone is UTC, as the recorder writes it.
+  function moment(stamp) {
+    if (stamp === '') return -Infinity;
+    var m = /^(\d{4}-\d\d-(\d\d))[T ]((?:[01]\d|2[0-3]):\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/i.exec(stamp);
+    var zone = m && m[6] ? m[6].toUpperCase().replace(/^(.\d\d)(\d\d)$/, '$1:$2') : 'Z';
+    var ms = m && !/^0000/.test(m[1]) ? Date.parse(m[1] + 'T' + m[3] + ':' + (m[4] || '00') + zone) : NaN;
+    // Years 1 to 9999, as in Python, and no 30 February, which Date.parse takes for 2 March.
+    if (!(ms >= -62135596800000 && ms < 253402300800000) || new Date(m[1]).getUTCDate() !== Number(m[2])) {
+      throw new Error('the time of a step cannot be read');
+    }
+    return ms * 1000 + Number(((m[5] || '') + '000000').slice(0, 6));
+  }
+
+  function isLess(a, b) {
+    if (typeof a === 'string' && typeof b === 'string') return a < b;
+    a = a[NUMBER]; b = b[NUMBER];
+    if (absent(a) || absent(b)) throw new Error('two times cannot be compared');
+    try { return BigInt(a) < BigInt(b); } catch (_e) { return Number(a) < Number(b); }
+  }
+
+  function orderProblem(steps) {
+    var i, lastTime, lastCount, earlier;
+    for (i = 0; i < steps.length; i++) {
+      var index = steps[i].index;
+      if (index === undefined ? i !== 0 : absent(index) || Number(index[NUMBER]) !== i) {
+        return 'The steps are not numbered 0, 1, 2 and so on: a step is missing or in another place';
+      }
+    }
+    for (i = 0; i < steps.length; i++) {
+      var content = steps[i].content === undefined ? {} : steps[i].content;
+      if (!isObject(content)) throw new Error('the content of a step is not an object');
+      if (TOLD_BY_OTHERS.some(function (mark) { return content[mark] !== undefined; })) continue;
+      var count = content.timestamp_ns, stamp = steps[i].timestamp || '';
+      if (!absent(count)) {
+        earlier = lastCount !== undefined && isLess(count, lastCount);
+        lastCount = count;
+      } else {
+        earlier = lastTime !== undefined && isLess(stamp, lastTime) && moment(stamp) < moment(lastTime);
+        lastTime = stamp;
+      }
+      if (earlier) return 'Step ' + i + ' has an earlier time than a step before it';
+    }
+    return '';
+  }
+
+  // Python reads every step as a StepModel before it looks at the links, and stops at a bad one.
+  function assertReadable(step) {
+    var texts = [step.trace_id, step.span_id, step.parent_span_id, step.prev_hash];
+    if (step.index === undefined || !step.kind || typeof step.kind !== 'string' ||
+        !texts.every(function (v) { return absent(v) || typeof v === 'string'; }) ||
+        !(absent(step.governance) || isObject(step.governance)) ||
+        !(absent(step.source_type) || ['user', 'tool', 'reasoning', 'system'].indexOf(step.source_type) >= 0) ||
+        !(absent(step.verification_class) || ['recomputable', 'attested_only'].indexOf(step.verification_class) >= 0)) {
+      throw new Error('a step is not what a step looks like');
+    }
+    if (step.timestamp !== undefined) moment(step.timestamp || 'no time');
+  }
+
+  // What the link of the next step was made of: hash_normalized_dict(model_dict_for_hash(step)).
+  function stepHash(step, old) {
+    var write = function (value) {
+      if (Array.isArray(value)) return '[' + value.map(write).join(',') + ']';
+      if (isObject(value)) {
+        return '{' + Object.keys(value).sort(old ? byCodePoint : undefined).map(function (key) {
+          return write(key) + ':' + write(value[key]);
+        }).join(',') + '}';
+      }
+      if (typeof value === 'object' && value) return old ? pythonNumber(value[NUMBER]) : jcsNumber(value[NUMBER]);
+      if (/[\ud800-\udfff]/u.test(value)) throw new Error('one of them holds half a character');
+      return JSON.stringify(value);
+    };
+    var orNull = function (value) { return value === undefined ? null : value; };
+    var second = new Date(Math.floor(moment(step.timestamp) / 1e6) * 1000).toISOString().slice(0, 19) + 'Z';
+    return sha256(new TextEncoder().encode(write({
+      index: Number(step.index[NUMBER]), timestamp: second, kind: step.kind,
+      content: step.content === undefined ? {} : step.content, trace_id: orNull(step.trace_id),
+      span_id: orNull(step.span_id), parent_span_id: orNull(step.parent_span_id),
+      prev_hash: orNull(step.prev_hash), governance: orNull(step.governance)
+    })));
+  }
+
+  // The order in which Python sorts names. JavaScript, and JCS with it, puts an emoji before U+E000.
+  function byCodePoint(a, b) {
+    var i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return (i < a.length ? a.codePointAt(i) : -1) - (i < b.length ? b.codePointAt(i) : -1);
+  }
+
+  // JCS, from 4.4.1: 900.0 is written 900. Whole numbers that a double cannot hold are refused.
+  function jcsNumber(raw) {
+    var n = Number(raw), whole = /^-?\d+$/.test(raw);
+    if (!isFinite(n) || (whole && !Number.isSafeInteger(n))) throw new Error('a number is too large');
+    return whole ? String(n) : JSON.stringify(n);
+  }
+
+  // Before that, the way Python prints it: 900.0 stays 900.0, and 1e-05 has two digits.
+  function pythonNumber(raw) {
+    if (/^-?\d+$/.test(raw)) return raw === '-0' ? '0' : raw;
+    var n = Number(raw);
+    if (!isFinite(n)) throw new Error('a number is too large');
+    if (n === 0) return 1 / n < 0 ? '-0.0' : '0.0';
+    var parts = Math.abs(n).toExponential().split('e'), digits = parts[0].replace('.', ''), power = Number(parts[1]);
+    var sign = n < 0 ? '-' : '';
+    if (power < -4 || power > 15) {
+      return sign + digits[0] + (digits.length > 1 ? '.' + digits.slice(1) : '') +
+        'e' + (power < 0 ? '-' : '+') + ('0' + Math.abs(power)).slice(Math.abs(power) > 99 ? 1 : -2);
+    }
+    if (power < 0) return sign + '0.' + '0'.repeat(-power - 1) + digits;
+    digits += '0'.repeat(Math.max(0, power + 1 - digits.length));
+    return sign + digits.slice(0, power + 1) + '.' + (digits.slice(power + 1) || '0');
+  }
+
+  // canonical_format_for in epi_core/serialize.py. Version 1 was not written as JSON.
+  function writtenThePythonWay(spec) {
+    var version = /^v?(\d+)\.(\d+)(?:\.(\d+)(?:-.*)?)?$/.exec(spec), jcs = [4, 4, 1];
+    if (!version || Number(version[1]) < 2) throw new Error('a browser cannot check the links of this version, run epi verify');
+    for (var i = 0; i < 3; i++) {
+      var part = Number(version[i + 1] || 0);
+      if (part !== jcs[i]) return part < jcs[i];
+    }
+    return false;
+  }
+
+  async function linkProblem(steps, spec) {
+    if (steps.length && isLink(steps[0].prev_hash)) return 'step 0: invalid genesis marker (expected CHAIN_START)';
+    if (steps.length < 2) return '';
+    steps.forEach(assertReadable);
+    if (steps.every(function (step) { return absent(step.prev_hash); })) return '';
+    var old = writtenThePythonWay(spec);
+    for (var i = 1; i < steps.length; i++) {
+      var claimed = steps[i].prev_hash;
+      if (!isLink(claimed)) return 'step ' + i + ': chain restarted with genesis marker (possible truncation)';
+      if (claimed !== await stepHash(steps[i - 1], old)) return 'step ' + i + ': prev_hash mismatch';
+    }
+    return '';
+  }
+
+  /* `zip` is the opened archive of the file, `manifest` its manifest.json. Returns { links_ok,
+   * links_present, in_order, hash_ok, number_ok, old_miscount, links, problem }: what StepCheck in
+   * epi_core/step_checks.py says, and how many links fit. `problem` is one sentence, or ''. */
+  globalThis.epiCheckSteps = async function (zip, manifest) {
+    var found = {
+      links_ok: false, links_present: true, in_order: true, hash_ok: false, number_ok: false, old_miscount: false,
+      links: 0, problem: ''
+    };
+    try {
+      var member = zip.file('steps.jsonl'), told = zip.file('execution.json'), execution = {};
+      var bytes = member ? await member.async('uint8array') : null;
+      if (told) { try { execution = JSON.parse(await told.async('string')); } catch (_e) { execution = {}; } }
+      if (!isObject(execution)) throw new Error('execution.json is not an object');
+      var steps = readSteps(bytes || new Uint8Array(0)), total = manifest.total_steps;
+      var broken = await linkProblem(steps, manifest.spec_version), disorder = orderProblem(steps);
+
+      var claimed = execution.steps_hash || (manifest.trust || {}).steps_hash;
+      found.hash_ok = !claimed || (!!bytes && await sha256(bytes) === claimed);
+      found.number_ok = absent(total) || steps.length === total;
+      if (!found.number_ok && found.hash_ok && bytes) {
+        // Until 4.9 the lines were counted with splitlines(), which also ends a line at these.
+        var lines = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes).split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/);
+        found.old_miscount = lines.filter(function (line) { return line.replace(BLANKS, ''); }).length === total;
+        found.number_ok = found.old_miscount;
+      }
+      found.links_ok = !broken;
+      found.links_present = steps.length < 2 || steps.some(function (step) { return isLink(step.prev_hash); });
+      found.links = broken || !found.links_present ? 0 : Math.max(0, steps.length - 1);
+      found.in_order = !disorder;
+      if (!found.number_ok) found.problem = 'The seal counts ' + Number(total) + ' steps, and the file has ' + steps.length;
+      else if (!found.hash_ok) found.problem = 'The steps are not the ones that were sealed: their hash is different';
+      else if (broken) found.problem = 'The steps do not follow from each other (' + broken + ')';
+      else found.problem = disorder;
+    } catch (e) {
+      found.links_ok = found.hash_ok = found.number_ok = false;
+      found.problem = 'The steps could not be checked (' + (e && e.message ? e.message : e) + ')';
+    }
+    return found;
+  };
+})();
+/* steps: end */

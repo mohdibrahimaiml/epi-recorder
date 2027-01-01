@@ -10,7 +10,7 @@ from __future__ import annotations
 import dataclasses
 from pathlib import Path
 
-from epi_core.container import EPI_LEGACY_MIMETYPE, EPIContainer
+from epi_core.container import EPI_LEGACY_MIMETYPE, EPIContainer, mismatch_summary
 from epi_core.schemas import ManifestModel
 from epi_core.trust import verify_embedded_manifest_signature
 
@@ -54,7 +54,7 @@ def inspect_artifact(epi_path: Path) -> ArtifactInspectionResult:
     - valid legacy ZIP artifact or EPI envelope
     - mimetype file present and correct in the embedded ZIP payload
     - manifest.json present and schema-valid
-    - steps.jsonl present
+    - steps.jsonl present when the manifest lists it (release records have none)
     - integrity intact
     - signature either valid or absent (unsigned)
     """
@@ -72,8 +72,6 @@ def inspect_artifact(epi_path: Path) -> ArtifactInspectionResult:
             )
         if "manifest.json" not in names:
             raise ArtifactInspectionError("Missing manifest.json in .epi archive")
-        if "steps.jsonl" not in names:
-            raise ArtifactInspectionError("Missing steps.jsonl in .epi archive")
         steps_count = EPIContainer.count_steps(epi_path)
     except ValueError as exc:
         raise ArtifactInspectionError(str(exc)) from exc
@@ -113,8 +111,7 @@ def ensure_shareable_artifact(epi_path: Path) -> ArtifactInspectionResult:
     result = inspect_artifact(epi_path)
     if not result.integrity_ok:
         raise ArtifactInspectionError(
-            f"Integrity check failed ({len(result.mismatches)} mismatch"
-            f"{'' if len(result.mismatches) == 1 else 'es'})"
+            f"Integrity check failed ({mismatch_summary(result.mismatches)})"
         )
     if result.signature_valid is False:
         raise ArtifactInspectionError(result.signature_message)
