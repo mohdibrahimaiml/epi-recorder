@@ -26,6 +26,11 @@ All notable changes to EPI Recorder are documented here.
   swapped, missing, linked wrong, counted wrong or out of order. Some of them also passed `epi export-summary`,
   `epi analyze`, the GitHub Action and the website pages. `epi verify` itself accepted a file whose steps
   were all removed. All of them now refuse such a file.
+- **The MCP server on your own computer no longer loses records that are sealed at the same moment.** Two
+  chats or tool calls that sealed in the same second got the same file name, and the last one replaced the
+  others, although each was reported as saved. Now each gets its own file (`-2`, `-3` and so on). A seal that
+  fails leaves no empty file behind. The first seals on a new computer no longer fail when they come at
+  the same moment.
 - **If a computer's clock is set back during a recording, the file is refused.** `epi verify` already did
   this; now every place does.
 - **`epi view` and the Decision Record no longer call a broken file unaltered.** `epi verify` refused some
