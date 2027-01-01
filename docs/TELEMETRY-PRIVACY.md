@@ -1,6 +1,6 @@
 # EPI Telemetry Privacy
 
-**Product version:** 4.13.4.
+**Product version:** 4.13.5.
 
 Telemetry in EPI Recorder is opt-in.
 

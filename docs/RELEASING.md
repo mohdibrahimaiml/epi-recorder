@@ -1,12 +1,25 @@
 # Releasing epi-recorder
 
-**4.13.4 status (30 Dec 2026): preparing.** Companion patch release to
+**4.13.5 status (1 Jan 2027): preparing.** Bug-fix release, the one version of
+January 2027: every place that says a file is intact now makes the checks of
+`epi verify` (#518); the MCP server works in Claude Desktop, keeps sealed files
+in the user's folder (#516) and keeps every record when several are sealed at
+once (#520); the viewer and the Decision Record have the 4.12.12 design again
+(#517). It is a patch and not 4.14: no format, command or API changed. Tag
+`v4.13.5` to be created by **Cut release** after the release PR merges, followed
+by PyPI Trusted Publishing.
+
+**4.13.4 status (30 Dec 2026): published.** Companion patch release to
 `epi-enterprise` 1.5.6: proofs show the exact words on the button a person
 pressed and keep company system facts separate from the AI's words (#508);
-`typer` ceiling relaxed to `<0.31.0` (#511); website adds the
-`/approvals-preview` interactive preview (#510) and `From your system` label on
-`/human-in-the-loop-test` (#509). Tag `v4.13.4` to be created by **Cut release**
-after this PR merges, followed by PyPI Trusted Publishing.
+`typer` ceiling relaxed to `<0.31.0` (#511). Tag `v4.13.4` on `b3763981`;
+`epi-recorder` 4.13.4 and `epi-recorder-mcp` 4.13.4 are on PyPI through Trusted
+Publishing, and both files of each package return 200 at their provenance
+address. The SBOM, `epi-recorder-mcp-4.13.4.mcpb` and the Windows installer
+`epi-setup-4.13.4.exe` with `SHA256SUMS.txt` and the Sigstore bundles of both are
+attached. The MCP Registry listed 4.13.4 as latest, with a bundle SHA-256 that
+matches the release asset. The **User journey** workflow was not run for this
+version.
 
 **4.13.3 status (28 Dec 2026): published.** Bug-fix release:
 `epi verify --require-pre-action-approval` fails when no approval is recorded

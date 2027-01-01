@@ -1,6 +1,6 @@
 # Using `.epi` artifacts for AI evidence preparation
 
-**Product version:** 4.13.4.
+**Product version:** 4.13.5.
 
 This guide is for teams that need durable evidence for AI workflows.
 

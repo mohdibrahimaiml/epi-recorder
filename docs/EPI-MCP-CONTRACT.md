@@ -1,6 +1,6 @@
 # EPI Evidence Sealer: MCP contract
 
-**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.13.4.
+**Legacy hosted MCP on Render — not EPI Cloud.** Product version 4.13.5.
 
 For anyone building a plugin, app or skill on top of `https://epi-mcp.onrender.com/mcp`. Every statement here is taken from the server code (`epi_mcp/`, `epi_core/`). Where something is not built, it says so. This is **not** the EPI Cloud Worker at `cloud.epilabs.org`.
 
@@ -34,7 +34,7 @@ Annotations: `readOnlyHint=false`, `destructiveHint=false`, `idempotentHint=fals
 | `include_bytes` | boolean or null, default null | Leave it out. The file then comes as text only when a network server has no links to offer. As text, even a chat of two messages is over 650,000 characters, and Claude accepts about 150,000 per answer. Ignored for network callers when links exist. |
 | `output_path` | string or null | Local operator only. Ignored over the network. Without it, a server on the user's own computer (stdio) saves the file as `sealed-<date>-<time>.epi` in its output directory, and it stays there. Must resolve inside the server's output directory (`EPI_MCP_OUTPUT_DIR`; when unset, `$EPI_HOME/output` if `EPI_HOME` is set, else the fixed `~/Documents/EPI` — never the start-up working directory), end in `.epi`, and contain no symlinked component; anything else is refused. The `.mcpb` bundle asks for this folder at install time (“Folder for sealed files”) and overrides the default. |
 
-Result (fields that matter): `sha256`, `artifact_id`, `steps_sealed`, `scope` (`caller-provided`), `scope_note`, `fidelity` (`events`, `by_fidelity`, `caller_timestamps`, `server_assigned_timestamps`, `distinct_timestamps`, `warnings`), `seal_check` (`integrity_ok`, `signature_valid`, `trust_level`), `sealer_identity`, `view_url`, `download_url`, `saved_to` (only from a server on the user's own computer: where the file is; the two links are then null), `share_text`, `download_expires_in_seconds`, `retention`, `warnings`, `summary_counts`, `signer_stability`, `how_to_verify`, `not_captured`, `sealed_at`.
+Result (fields that matter): `sha256`, `artifact_id`, `steps_sealed`, `redactions` (secrets that the server itself replaced), `scope` (`caller-provided`), `scope_note`, `fidelity` (`events`, `by_fidelity`, `caller_timestamps`, `server_assigned_timestamps`, `distinct_timestamps`, `warnings`), `seal_check` (`integrity_ok`, `signature_valid`, `trust_level`), `sealer_identity`, `view_url`, `download_url`, `saved_to` (only from a server on the user's own computer: where the file is; the two links are then null), `share_text`, `download_expires_in_seconds`, `retention`, `warnings`, `summary_counts`, `signer_stability`, `how_to_verify`, `not_captured`, `sealed_at`.
 
 Errors (plain text, nothing is sealed): `events must be a non-empty list`; `event N must be an object`; `Too many events (N > 5000)`; `Record too large`; `Storage quota reached for this caller`; `The server's temporary storage is full`.
 
@@ -70,7 +70,7 @@ An event is `{kind, content, timestamp?, fidelity?}`. The server keeps `content`
 | Tool calls and results | `tool.call` (`tool`, `input`), `tool.response` (`result`) |
 | Files in or out | `artifact.attached`, `artifact.produced` (`filename`, `sha256`). Bytes are not embedded. Send the hash. |
 | System or developer instructions | Not part of the model-visible chat, so not captured. If left out on purpose, add a `redaction.omitted` event saying what and why. |
-| Secrets | Replace with `[REDACTED]`. The server counts the marker in `summary_counts.redactions`. It does not detect secrets for you. |
+| Secrets | Replace with `[REDACTED]`. `summary_counts.redactions` counts the markers you sent. As a second line of defence the server also replaces card numbers, API keys and similar patterns that it recognises, counts them in `redactions`, and adds a `security.redaction` step. Patterns miss things, so do not rely on it. |
 | Images and large payloads | Send `fidelity: hash_only` with a `sha256`. |
 | Model or provider, ids, retries, errors | No dedicated fields. Put them in `content` of an event (for example `custom` kinds); they are sealed as sent. |
 | Intermediate reasoning | Not requested and not stored. |

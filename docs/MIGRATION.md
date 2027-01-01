@@ -1,9 +1,32 @@
 # Migration guide (old `.epi` files and old recorders)
 
-**Product version:** 4.13.4. Old files still verify — this page says what
+**Product version:** 4.13.5. Old files still verify — this page says what
 verdicts to expect and what changed, so a legacy artifact never surprises
 you. Background: [KNOWN_LIMITATIONS](./KNOWN_LIMITATIONS.md),
 [spec/EPI-SPEC](./spec/EPI-SPEC.md).
+
+## Upgrading to 4.13.5
+
+A bug-fix release. The file format, the commands and the Python API are the same.
+
+- **Update if anything but `epi verify` decides for you whether a file is intact.** Up to
+  4.13.4, `epi ls`, `epi share`, `epi review`, `epi export-summary`, the GitHub Action, the
+  chat connector and `EPIContainer.verify_integrity()` could accept a file whose steps were
+  changed, swapped or missing. `epi verify` refused those files, except one: a file whose
+  steps were all removed.
+- **A file that passed before can fail now.** If `epi verify` refused it, that was right and
+  the other places now agree. Check files that you accepted without `epi verify` again.
+- **Some files that failed before pass now:** chat records with a message that had no time,
+  imported logs that are out of order, and sealed Claude and ChatGPT exports. Their steps
+  were never changed; the check mixed two clocks.
+- **MCP server on your own computer:** sealed files go to your folder and stay there. The
+  answer says where (`saved_to`) and no longer holds the file as text. A program that needs
+  the text asks with `include_bytes: true`. Records sealed at the same moment no longer
+  replace each other; earlier versions could lose one, and it cannot be brought back.
+- **The viewer and the Decision Record look as they did in 4.12.12.** Files sealed earlier keep the
+  page they were sealed with. `epi refresh-viewer` gives a file that you sealed the new page
+  and signs it again with your key.
+- **`epi-enterprise` 1.5.7 works with it unchanged.**
 
 ## Upgrading to 4.13.3
 

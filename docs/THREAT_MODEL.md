@@ -1,6 +1,6 @@
 # EPI Threat Model
 
-**Product version:** 4.13.4. Product map: [README.md](./README.md).
+**Product version:** 4.13.5. Product map: [README.md](./README.md).
 
 ## What This Document Is
 
@@ -346,8 +346,9 @@ seal a plausible file and sign it with their own key.
 
 **What to do instead of opening it:**
 
-- **Do not trust rendering.** The in-file viewer paints its own verdict (see
-  R1) and its scripts run in your browser. Verify **before** you render — or
+- **Do not trust rendering.** Since 4.12.11 a genuine page inside the file gives no
+  verdict, but a forged one can say anything (see R1), and its scripts run in
+  your browser. Verify **before** you render — or
   never render: `epi verify` parses the ZIP members in memory and never
   executes the file's HTML or JavaScript. The CLI needs no browser and no
   network (Tier 1 offline).
