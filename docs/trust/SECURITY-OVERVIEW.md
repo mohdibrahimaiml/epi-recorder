@@ -1,6 +1,6 @@
 # Security overview
 
-**Product version:** 4.13.4. For a bank CISO or a vendor-risk reviewer. Every
+**Product version:** 4.13.5. For a bank CISO or a vendor-risk reviewer. Every
 statement about the recorder is checkable in the public repository
 (`mohdibrahimaiml/epi-recorder`) or by running a command. The source of EPI Cloud
 is not public. Where something is not in place, it says so.

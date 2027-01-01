@@ -1,6 +1,6 @@
 # EPI Cloud
 
-**Product version:** 4.13.4.  
+**Product version:** 4.13.5.  
 **Status:** free self-serve account, and a paid plan at $300 a month by card or invoice, at `https://cloud.epilabs.org`. What it looks like: [epilabs.org/cloud](https://epilabs.org/cloud).
 **Not:** a paywall on verification, a self-serve hosted-verification product, or a place that must hold every `.epi`.
 

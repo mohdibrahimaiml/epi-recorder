@@ -1,7 +1,7 @@
 # Known Limitations
 
-Current release line: **4.13.4**.
-Published on PyPI: **4.13.3** (28 Dec 2026, UTC).
+Current release line: **4.13.5**.
+Before it on PyPI: **4.13.4** (30 Dec 2026, UTC).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
@@ -13,9 +13,9 @@ a current boundary. No implied promises — just what's true right now.
 EPI seals whatever was written into the file and proves nobody changed it
 afterwards. It does **not** prove everything important was recorded, that the
 signer is who they claim (until you pin their key), or that any regulation is
-satisfied. A signed file from an unknown key is math, not trust. The viewer
-inside the file paints its own verdict — verify with `epi verify`, never with
-the in-file colours. Files from untrusted senders deserve HTML-attachment
+satisfied. A signed file from an unknown key is math, not trust. The page
+inside the file gives no verdict of its own (since 4.12.11), and a forged page can
+say anything — verify with `epi verify`, never with what that page shows. Files from untrusted senders deserve HTML-attachment
 caution; a data-only form exists when the clickable shell is unwanted
 (`epi migrate case.epi --out case-data.epi --legacy-zip`, plus JSON/text
 exports — see [FILE-SAFETY.md](./FILE-SAFETY.md) §7).

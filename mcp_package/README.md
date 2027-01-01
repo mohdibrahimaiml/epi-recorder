@@ -24,7 +24,7 @@ not this server.
 Five tools:
 
 - `epi_seal_record` — seal caller-provided observable events into a signed
-  `.epi` file and return the bytes with their verdicts.
+  `.epi` file, and say where it is and what its self-check found.
 - `epi_verify` — verify a `.epi` file: integrity, signature, identity, trust.
 - `epi_export_summary` — read back a sealed timeline.
 - `epi_compare_runs` — compare two sealed timelines: step deltas, decisions
@@ -32,7 +32,9 @@ Five tools:
 - `epi_delete_artifact` — delete a sealed file. On your own computer that is the
   file in your folder; a hosted server deletes its copy.
 
-Every check is offline. No account, no licence, no server, no network.
+Every check is offline. No account, no licence, no server. Sealing works offline too; when
+there is a network, a hash of the steps (never their content) goes to public time-stamp
+services, so the file can prove when it existed. `EPI_NOTARIZE=0` turns that off.
 
 Every sealed file is saved in your folder for sealed files, as
 `sealed-<date>-<time>.epi`, and stays there. Ask for a file name if you want another

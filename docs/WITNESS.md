@@ -1,6 +1,6 @@
 # Customer witness
 
-**Product version:** 4.13.4. Cloud product claims: [CLOUD.md](./CLOUD.md).
+**Product version:** 4.13.5. Cloud product claims: [CLOUD.md](./CLOUD.md).
 
 How a vendor reports seals and decisions to its customer, and how the
 customer keeps and checks those reports. A report about a sealed file is

@@ -1,6 +1,6 @@
 # Zero-data deployment: what leaves your environment
 
-**Product version:** 4.13.4. Code references name the file and the function, so a
+**Product version:** 4.13.5. Code references name the file and the function, so a
 reviewer can check them against the public repository.
 
 Related: [WITNESS.md](../WITNESS.md), [CLOUD.md](../CLOUD.md),

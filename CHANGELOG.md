@@ -4,6 +4,15 @@ All notable changes to EPI Recorder are documented here.
 
 ## [Unreleased]
 
+## [4.13.5] - 2027-01-01
+
+Bug-fix release. **Update if anything but `epi verify` decides for you whether a file is intact, or if
+you use the MCP server on your own computer.** Other commands, the GitHub Action, the chat connector and
+`EPIContainer.verify_integrity()` accepted files whose steps were changed; and two records sealed at the
+same moment could end up as one. The file format, the commands and the Python API are the same, and
+`epi-enterprise` 1.5 works with it unchanged. What to expect from old files:
+[docs/MIGRATION.md](docs/MIGRATION.md#upgrading-to-4135).
+
 ### Changed
 - **The `.epi` viewer and the exported Decision Record have the 4.12.12 design again.** `epi view` and
   the page inside each sealed file are the Official Forensic Record viewer: white paper, Audit_Index
@@ -82,6 +91,10 @@ All notable changes to EPI Recorder are documented here.
 
 ### Docs / CI
 
+- **Guides that were out of date are corrected.** They said that the page inside a file shows a verdict of its
+  own (it has given none since 4.12.11), that the MCP server does not look for secrets (it replaces card
+  numbers and keys that it recognises), and that sealing with it never uses the network (it asks public
+  time-stamp services, with a hash only).
 - **The daily check now looks at the online MCP server too,** and shows how long the first answer took.
   Claude allows 10 seconds for each step of the sign-in.
 - **A clear rule for new versions.** From 1 January 2027 there is at most one new version a month,

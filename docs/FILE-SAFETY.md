@@ -1,6 +1,6 @@
 # File safety — is a `.epi` file safe to open?
 
-**Product version:** 4.13.4. Docs map: [README.md](./README.md).
+**Product version:** 4.13.5. Docs map: [README.md](./README.md).
 
 This page answers one question a bank, hospital, or insurer asks before it
 lets a vendor's evidence file through the email gateway: **"Is this `.epi`
@@ -163,13 +163,13 @@ check never ranks above it for the same bytes.
 
 This is the single most important rule for a receiver.
 
-The "VERIFIED / PASS" colours you see when you double-click a `.epi` are
-painted by HTML and JavaScript **that live inside the file itself**. An
-attacker can craft a file whose viewer *says* "VERIFIED" regardless of the
-truth. So:
+The page you see when you double-click a `.epi` is HTML and JavaScript **that
+live inside the file itself**. Since 4.12.11 a genuine page says "not verified
+here" and gives no verdict. Older files could show a green "VERIFIED", and an
+attacker can craft a page that *says* "VERIFIED" regardless of the truth. So:
 
-- **The verdict chrome inside the file is not proof.** The colours are a
-  convenience preview. `epi verify` (or the hosted verifier, where *you* chose
+- **Nothing that page says about itself is proof.** It is there to read the
+  record. `epi verify` (or the hosted verifier, where *you* chose
   the file) is the check.
 - Genuine **4.6.3** files bind the outer viewer to the **signed**
   `file_manifest` entry (`viewer.html`), so editing the display layer makes
@@ -314,7 +314,7 @@ authoritative check.
   installer, no macro.
 - The shipped 4.6.3 viewer makes **zero external/network calls** (§2, with a
   reproduction script). Verification is **fully offline** (§3).
-- **Do not trust the in-file verdict** — trust `epi verify`, and pin the
+- **Do not trust a verdict inside the file** — trust `epi verify`, and pin the
   sender's key (§3, §4).
 - Open files from **untrusted** senders with normal HTML-attachment caution;
   the viewer has a CSP but no third-party pen-test yet (§5, issue #153).
