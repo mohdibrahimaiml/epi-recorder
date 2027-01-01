@@ -166,3 +166,72 @@ def test_a_caller_over_the_network_never_writes_into_the_folder(local, monkeypat
         tools._current_subject.reset(token)
     assert "saved_to" not in sealed and sealed["view_url"] and sealed["download_url"]
     assert temp in Path(sealed["epi_path"]).parents and not chosen.exists()
+
+
+def _in_parallel(tools, count, **kwargs):
+    """Seal ``count`` different records at the same moment, as parallel tool calls do."""
+    import contextvars
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    start = Barrier(count)
+
+    def seal(number):
+        events = [{"kind": "user.message", "content": {"text": f"record {number}"}}]
+        start.wait()
+        return tools.epi_seal_record_tool(events, local=True, **kwargs)
+
+    with ThreadPoolExecutor(count) as pool:
+        jobs = [pool.submit(contextvars.copy_context().run, seal, n) for n in range(count)]
+        return [job.result() for job in jobs]
+
+
+@pytest.mark.parametrize("name", [None, "invoice.epi"], ids=["no name given", "the same name given"])
+def test_records_sealed_at_the_same_moment_are_all_kept(local, name):
+    import hashlib
+
+    tools, chosen, _ = local
+    answers = _in_parallel(tools, 6, **({"output_path": name} if name else {}))
+
+    on_disk = {hashlib.sha256(f.read_bytes()).hexdigest() for f in chosen.glob("*.epi")}
+    assert len(on_disk) == 6
+    assert {a["sha256"] for a in answers} == on_disk
+    assert len({a["saved_to"] for a in answers}) == 6
+    signers = {tools.epi_verify_tool(epi_path=a["saved_to"])["signer"] for a in answers}
+    assert len(signers) == 1  # the key is made once, also when these are the first seals
+    told = set()
+    for answer in answers:
+        assert hashlib.sha256(Path(answer["saved_to"]).read_bytes()).hexdigest() == answer["sha256"]
+        assert tools.epi_verify_tool(epi_path=answer["saved_to"])["integrity_ok"]
+        timeline = tools.epi_export_summary_tool(epi_path=answer["saved_to"])["timeline"]
+        told.add(timeline[0]["content"]["text"])
+    assert told == {f"record {n}" for n in range(6)}
+
+
+def test_a_seal_that_fails_leaves_no_empty_file_and_touches_no_other(local, monkeypatch):
+    from epi_mcp import records
+
+    tools, chosen, _ = local
+    first = tools.epi_seal_record_tool(EVENTS, output_path="invoice.epi", local=True)
+
+    def broken(*_args, **_kwargs):
+        raise OSError("the disk is full")
+
+    monkeypatch.setattr(records.EPIContainer, "pack", broken)
+    with pytest.raises(OSError, match="disk is full"):
+        tools.epi_seal_record_tool(EVENTS, output_path="invoice.epi", local=True)
+    assert [f.name for f in chosen.glob("*.epi")] == ["invoice.epi"]
+    assert tools.epi_verify_tool(epi_path=first["saved_to"])["integrity_ok"]
+
+
+def test_a_record_without_a_chosen_place_holds_only_its_own_files(tmp_path, monkeypatch):
+    """The hosted server seals in the work folder, and everything in that folder goes into the record."""
+    from epi_core.container import EPIContainer
+    from epi_mcp import records
+
+    monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
+    monkeypatch.setenv("EPI_NOTARIZE", "0")
+    sealed = records.seal_record(EVENTS)
+    listed = EPIContainer.read_manifest(Path(sealed["epi_path"])).file_manifest
+    assert "steps.jsonl" in listed
+    assert not [name for name in listed if name.endswith(".epi")]

@@ -68,13 +68,26 @@ def derived_signing_key(key_name: str):
     return Ed25519PrivateKey.from_private_bytes(raw)
 
 
-def _server_private_key():
+def _key_manager_with(key_name: str) -> KeyManager:
+    """The key manager, with this key made if it did not exist.
+
+    Only one caller makes it. Before, the first seals on a new computer all made one when they
+    came at the same moment: some failed, and a record could be signed with a replaced key.
+    """
     km = _key_manager()
-    if not km.has_key(_SERVER_KEY_NAME):
+    if not km.has_key(key_name):
+        from epi_core.filelock import FileLock
         from epi_core.keys import reject_auto_key_generation
 
-        reject_auto_key_generation(_SERVER_KEY_NAME)
-        km.generate_keypair(_SERVER_KEY_NAME)
+        reject_auto_key_generation(key_name)
+        with FileLock(km.keys_dir / f"{key_name}.key"):
+            if not km.has_key(key_name):
+                km.generate_keypair(key_name)
+    return km
+
+
+def _server_private_key():
+    km = _key_manager_with(_SERVER_KEY_NAME)
     return km.load_private_key(_SERVER_KEY_NAME), km
 
 
@@ -217,28 +230,32 @@ def _normalize_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 _REDACTED_PLACEHOLDER = "[REDACTED]"
 
 
-def _unique_epi_path(path: Path) -> Path:
-    """Never replace existing evidence, and never write a non-.epi target.
+def _claim_epi_path(path: Path) -> tuple[Path, bool]:
+    """Take a free name for a new file. Returns the path, and whether we created it.
 
-    Same rule as the CLI: a taken name becomes ``name-2.epi`` (``-3`` ...).
-    An MCP caller names the path, so this is also what stops a prompt-injected
-    client from overwriting an arbitrary existing file the tool can reach.
+    Never replaces existing evidence, and never gives a non-.epi target. Same rule as the
+    CLI: a taken name becomes ``name-2.epi`` (``-3`` ...). An MCP caller names the path, so
+    this is also what stops a prompt-injected client from overwriting an arbitrary existing
+    file the tool can reach.
+
+    The name is taken by creating the file, which only one caller can do. Looking for a free
+    name is not enough: sealing takes seconds, and everybody who looked in the meantime found
+    the same one, so the last record replaced the others. An empty file counts as taken for
+    the same reason: it can be the name of a record that is being sealed right now.
     """
     if path.suffix.lower() != ".epi":
         path = path.with_suffix(".epi")
     if os.getenv("EPI_OVERWRITE", "").strip().lower() in ("1", "true", "yes"):
-        return path
-    try:
-        if not path.exists() or path.stat().st_size == 0:
-            return path
-    except OSError:
-        return path
-    n = 2
+        return path, False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    candidate, n = path, 2
     while True:
-        candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
-        if not candidate.exists():
-            return candidate
-        n += 1
+        try:
+            os.close(os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
+            return candidate, True
+        except FileExistsError:
+            candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
+            n += 1
 
 
 def _redact_steps(steps: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
@@ -438,25 +455,28 @@ def seal_record(
 
     private_key = derived_signing_key(key_name)
     if private_key is None:
-        km = _key_manager()
-        if not km.has_key(key_name):
-            from epi_core.keys import reject_auto_key_generation
+        private_key = _key_manager_with(key_name).load_private_key(key_name)
 
-            reject_auto_key_generation(key_name)
-            km.generate_keypair(key_name)
-        private_key = km.load_private_key(key_name)
+    if output_path:
+        out, ours = _claim_epi_path(Path(output_path))
+    else:
+        # This folder is new and nobody else has it. A file made here now would also be sealed
+        # into the record, because everything in the folder is.
+        out, ours = workdir / "record.epi", False
 
-    out = Path(output_path) if output_path else workdir / "record.epi"
-    out = _unique_epi_path(out)
-
-    EPIContainer.pack(
-        workdir,
-        manifest,
-        out,
-        signer_function=lambda m: sign_manifest(m, private_key, key_name),
-        preserve_generated=True,
-        generate_analysis=False,
-    )
+    try:
+        EPIContainer.pack(
+            workdir,
+            manifest,
+            out,
+            signer_function=lambda m: sign_manifest(m, private_key, key_name),
+            preserve_generated=True,
+            generate_analysis=False,
+        )
+    except BaseException:
+        if ours:  # nothing was sealed: do not leave an empty file that looks like a record
+            out.unlink(missing_ok=True)
+        raise
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     if out.parent != workdir:
         # The sealed file has its own place. The work folder still holds the whole
