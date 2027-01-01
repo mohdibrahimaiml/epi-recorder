@@ -10,7 +10,7 @@ Bug-fix release. **Update if anything but `epi verify` decides for you whether a
 you use the MCP server on your own computer.** Other commands, the GitHub Action, the chat connector and
 `EPIContainer.verify_integrity()` accepted files whose steps were changed; and two records sealed at the
 same moment could end up as one. The file format, the commands and the Python API are the same, and
-`epi-enterprise` 1.5 works with it unchanged. What to expect from old files:
+`epi-enterprise` 1.5.7 works with it unchanged. What to expect from old files:
 [docs/MIGRATION.md](docs/MIGRATION.md#upgrading-to-4135).
 
 ### Changed

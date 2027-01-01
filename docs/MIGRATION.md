@@ -26,7 +26,7 @@ A bug-fix release. The file format, the commands and the Python API are the same
 - **The viewer and the Decision Record look as they did in 4.12.12.** Files sealed earlier keep the
   page they were sealed with. `epi refresh-viewer` gives a file that you sealed the new page
   and signs it again with your key.
-- **`epi-enterprise` 1.5 works with it unchanged.**
+- **`epi-enterprise` 1.5.7 works with it unchanged.**
 
 ## Upgrading to 4.13.3
 
