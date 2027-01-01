@@ -12,9 +12,7 @@ Found by comparing what the page displayed with what was true in the file:
 
 from __future__ import annotations
 
-import glob
 import json
-import os
 import re
 import tempfile
 import zipfile
@@ -22,23 +20,17 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.viewer_page import launch_chromium, page_of_epi_view
+
 REPO = Path(__file__).resolve().parent.parent
-
-
-def _chromium():
-    hits = glob.glob("/opt/pw-browsers/chromium-*/chrome-linux/chrome")
-    return os.environ.get("EPI_TEST_CHROMIUM") or (hits[0] if hits else None)
 
 
 def _render(html: str, tmp_path: Path) -> dict:
     sync_api = pytest.importorskip("playwright.sync_api")
-    exe = _chromium()
-    if not exe:
-        pytest.skip("no chromium available")
     page_path = tmp_path / "v.html"
     page_path.write_text(html, encoding="utf-8")
     with sync_api.sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+        browser = launch_chromium(p)
         page = browser.new_page()
         page.goto(page_path.as_uri())
         # The viewer hides its boot overlay after verification; the
@@ -80,7 +72,7 @@ def _seal(monkeypatch, tmp_path, events, goal="Section test"):
     from epi_mcp.records import seal_record
 
     r = seal_record(events, goal=goal)
-    return zipfile.ZipFile(r["epi_path"]).read("viewer.html").decode("utf-8"), r
+    return page_of_epi_view(r["epi_path"]), r
 
 
 EVENTS = [
@@ -102,8 +94,16 @@ def test_intact_record_shows_computed_chain_and_pairing_and_utc(monkeypatch, tmp
     assert r["tz_note"] and "UTC" in r["tz_note"]
     files = r["files"].lower()
     assert re.search(r"\d+ checked / 0 mismatches", files)
-    # a listed file this page cannot re-hash (the viewer's own HTML) is stated, not silently counted
-    assert "not checkable here" in files
+    # this page holds the whole file, so every listed file is checked
+    assert "not checkable here" not in files
+
+
+def test_the_page_inside_the_file_says_it_checked_nothing(monkeypatch, tmp_path):
+    """Anybody who holds the file can edit that page, so it must not show a result of its own."""
+    _, sealed = _seal(monkeypatch, tmp_path, EVENTS)
+    r = _render(zipfile.ZipFile(sealed["epi_path"]).read("viewer.html").decode("utf-8"), tmp_path)
+    assert r["chain"] == r["pairing"] == "NOT CHECKED HERE"
+    assert "NOT VERIFIED HERE" in r["files"]
 
 
 def test_broken_chain_is_reported_as_broken_and_fails_integrity(monkeypatch, tmp_path):
@@ -126,7 +126,7 @@ def test_broken_chain_is_reported_as_broken_and_fails_integrity(monkeypatch, tmp
     EPIContainer.pack(work, ManifestModel(goal="Loan"), out,
                       signer_function=lambda m: sign_manifest(m, key, "evil"),
                       generate_analysis=False, preserve_generated=True)
-    r = _render(zipfile.ZipFile(out).read("viewer.html").decode("utf-8"), tmp_path)
+    r = _render(page_of_epi_view(out), tmp_path)
     assert r["chain"] == "BROKEN"
     assert "INTEGRITY FAILED" in r["body"] and "INTEGRITY VERIFIED" not in r["body"]
 
@@ -182,7 +182,7 @@ def _seal_identity(monkeypatch, tmp_path, identity):
     from epi_mcp.records import seal_record
 
     r = seal_record(EVENTS, goal="Identity", identity=identity)
-    return zipfile.ZipFile(r["epi_path"]).read("viewer.html").decode("utf-8")
+    return page_of_epi_view(r["epi_path"])
 
 
 def test_signed_in_identity_is_shown_for_a_verified_file(monkeypatch, tmp_path):

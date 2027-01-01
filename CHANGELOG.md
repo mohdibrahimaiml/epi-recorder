@@ -31,6 +31,8 @@ All notable changes to EPI Recorder are documented here.
   others, although each was reported as saved. Now each gets its own file (`-2`, `-3` and so on). A seal that
   fails leaves no empty file behind. The first seals on a new computer no longer fail when they come at
   the same moment.
+- **The online MCP server no longer promises 24 hours in one of its answers.** `retention` now says what the
+  links and the help pages already said: at most 24 hours, and less if the server restarts.
 - **If a computer's clock is set back during a recording, the file is refused.** `epi verify` already did
   this; now every place does.
 - **`epi view` and the Decision Record no longer call a broken file unaltered.** `epi verify` refused some

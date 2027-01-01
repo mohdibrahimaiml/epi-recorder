@@ -585,8 +585,9 @@ def epi_seal_record_tool(
         _ARTIFACT_EXPIRY[sealed["artifact_id"]] = _time.time() + DOWNLOAD_TTL_SECONDS
         _ARTIFACT_OWNER[sealed["artifact_id"]] = (owner, _epi.stat().st_size)
         sealed["retention"] = folder_problem or (
-            "The server deletes this file when the download link expires "
-            f"({DOWNLOAD_TTL_SECONDS // 3600} h). Download it now; after that only your copy exists."
+            f"The server keeps this file for at most {DOWNLOAD_TTL_SECONDS // 3600} hours, and then deletes this "
+            "file. It is gone earlier if the server restarts, which can be within the hour. "
+            "Download it now; after that only your copy exists."
         )
     if not local:
         sealed["download_path"] = f"/artifacts/{sealed['artifact_id']}"
