@@ -7,13 +7,13 @@ bytes it hashed and a valid signature was shown as INVALID.
 
 from __future__ import annotations
 
-import glob
-import os
 import re
 import zipfile
 from pathlib import Path
 
 import pytest
+
+from tests.helpers.viewer_page import launch_chromium, page_of_epi_view
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -33,17 +33,9 @@ def test_viewer_mirrors_match_canonical():
             assert p.read_bytes() == canonical, rel
 
 
-def _chromium():
-    hits = glob.glob("/opt/pw-browsers/chromium-*/chrome-linux/chrome")
-    return os.environ.get("EPI_TEST_CHROMIUM") or (hits[0] if hits else None)
-
-
 @pytest.mark.parametrize("goal", ["plain ascii goal", "goal with an em dash — here", "Café ✓ 日本語"])
 def test_browser_viewer_shows_valid_signature_for_non_ascii_goal(goal, monkeypatch, tmp_path):
     sync_api = pytest.importorskip("playwright.sync_api")
-    exe = _chromium()
-    if not exe:
-        pytest.skip("no chromium available")
     monkeypatch.setenv("EPI_MCP_KEYS_DIR", str(tmp_path / "keys"))
     from epi_mcp.records import seal_record
 
@@ -52,9 +44,9 @@ def test_browser_viewer_shows_valid_signature_for_non_ascii_goal(goal, monkeypat
         goal=goal,
     )
     html = tmp_path / "viewer.html"
-    html.write_bytes(zipfile.ZipFile(r["epi_path"]).read("viewer.html"))
+    html.write_text(page_of_epi_view(r["epi_path"]), encoding="utf-8")
     with sync_api.sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+        browser = launch_chromium(p)
         page = browser.new_page()
         page.goto(html.as_uri())
         page.locator("#boot-overlay").wait_for(state="hidden", timeout=20000)
@@ -66,13 +58,10 @@ def test_browser_viewer_shows_valid_signature_for_non_ascii_goal(goal, monkeypat
 
 def _render(html_bytes, tmp_path):
     sync_api = pytest.importorskip("playwright.sync_api")
-    exe = _chromium()
-    if not exe:
-        pytest.skip("no chromium available")
     html = tmp_path / "v.html"
     html.write_bytes(html_bytes)
     with sync_api.sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+        browser = launch_chromium(p)
         page = browser.new_page()
         page.goto(html.as_uri())
         # A clean file legitimately has no #evidence-notice, so wait for the

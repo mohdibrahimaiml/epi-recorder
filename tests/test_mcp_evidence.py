@@ -720,6 +720,7 @@ def test_sealed_file_is_deleted_when_retention_ends(monkeypatch, tmp_path):
     aid = sealed["artifact_id"]
     f = Path(sealed["epi_path"])
     assert f.exists() and "deletes this file" in sealed["retention"]
+    assert "if the server restarts" in sealed["retention"]  # 24 hours is the most, not a promise
     assert get_artifact_path(aid) is not None
     assert purge_expired_artifacts() == 0 and f.exists()            # not yet
     tools._ARTIFACT_EXPIRY[aid] = 0.0                                 # retention over

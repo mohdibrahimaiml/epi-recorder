@@ -38,6 +38,9 @@ on:
       - "epi_cli/dev.py"
       - "epi_core/review.py"
       - "tests/browser/**"
+      - "tests/helpers/viewer_page.py"
+      - "tests/test_viewer_*.py"
+      - "tests/test_mcp_view.py"
       - "tests/test_demo_human_approval.py"
       - "tests/test_verify_ux.py"
       - "conftest.py"
@@ -72,6 +75,9 @@ on:
       - "epi_cli/dev.py"
       - "epi_core/review.py"
       - "tests/browser/**"
+      - "tests/helpers/viewer_page.py"
+      - "tests/test_viewer_*.py"
+      - "tests/test_mcp_view.py"
       - "tests/test_demo_human_approval.py"
       - "tests/test_verify_ux.py"
       - "conftest.py"
@@ -106,6 +112,9 @@ jobs:
       # Fails, not skips, if Chromium is missing (EPI_REQUIRE_BROWSER).
       - name: Render the verdict box
         run: python -m pytest tests/browser tests/test_demo_human_approval.py tests/test_approval_labels_browser.py tests/test_verify_drop.py tests/test_verify_witness.py -q --maxfail=5
+
+      - name: What the record page says about a file, changed or not
+        run: python -m pytest tests/test_viewer_display_tamper.py tests/test_viewer_sections.py tests/test_viewer_utf8_manifest.py tests/test_mcp_view.py -q --maxfail=5
 
       - name: The website's menu, trial button and two-minute test
         run: python -m pytest tests/test_nav_signed_in.py tests/test_guides_browser.py -q --maxfail=5

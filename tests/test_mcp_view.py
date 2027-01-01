@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import glob
-import os
 import socket
 import threading
 import time
 
 import pytest
+
+from tests.helpers.viewer_page import launch_chromium
 
 pytest.importorskip("starlette.testclient")
 from starlette.testclient import TestClient  # noqa: E402
@@ -141,18 +141,10 @@ def test_view_after_retention_purge_is_a_friendly_404(sealed):
     assert r.status_code == 404 and "no longer on the server" in r.text
 
 
-def _chromium():
-    hits = glob.glob("/opt/pw-browsers/chromium-*/chrome-linux/chrome")
-    return os.environ.get("EPI_TEST_CHROMIUM") or (hits[0] if hits else None)
-
-
 def test_view_link_renders_the_verified_record_in_a_real_browser_with_nothing_installed(monkeypatch, tmp_path):
     """Real server, real browser, no credentials: the person only has the link."""
     sync_api = pytest.importorskip("playwright.sync_api")
     uvicorn = pytest.importorskip("uvicorn")
-    exe = _chromium()
-    if not exe:
-        pytest.skip("no chromium available")
 
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -182,7 +174,7 @@ def test_view_link_renders_the_verified_record_in_a_real_browser_with_nothing_in
     assert server.started
     try:
         with sync_api.sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+            browser = launch_chromium(p)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
