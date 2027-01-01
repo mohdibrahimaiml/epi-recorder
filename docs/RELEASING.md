@@ -1,13 +1,21 @@
 # Releasing epi-recorder
 
-**4.13.5 status (1 Jan 2027): preparing.** Bug-fix release, the one version of
+**4.13.5 status (1 Jan 2027): published.** Bug-fix release, the one version of
 January 2027: every place that says a file is intact now makes the checks of
 `epi verify` (#518); the MCP server works in Claude Desktop, keeps sealed files
 in the user's folder (#516) and keeps every record when several are sealed at
 once (#520); the viewer and the Decision Record have the 4.12.12 design again
 (#517). It is a patch and not 4.14: no format, command or API changed. Tag
-`v4.13.5` to be created by **Cut release** after the release PR merges, followed
-by PyPI Trusted Publishing.
+`v4.13.5` on `f9a0982f`, created by **Cut release** (not signed with the
+maintainer key). `epi-recorder` 4.13.5 and `epi-recorder-mcp` 4.13.5 are on PyPI
+through Trusted Publishing, both files of each package return 200 at their
+provenance address, and the published `epi-recorder` files hold exactly what was
+tested. The SBOM, `epi-recorder-mcp-4.13.5.mcpb` and the Windows installer
+`epi-setup-4.13.5.exe` with `SHA256SUMS.txt` and the Sigstore bundles of both are
+attached. The MCP Registry lists 4.13.5 as latest, with a bundle SHA-256 that
+matches the release asset. The user journey passed against PyPI 4.13.5
+(`install=pypi`) on Ubuntu, Windows and macOS. `epi-enterprise` 1.5.7 works with
+it unchanged.
 
 **4.13.4 status (30 Dec 2026): published.** Companion patch release to
 `epi-enterprise` 1.5.6: proofs show the exact words on the button a person

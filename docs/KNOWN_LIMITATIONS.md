@@ -1,7 +1,7 @@
 # Known Limitations
 
 Current release line: **4.13.5**.
-Published on PyPI: **4.13.4** (30 Dec 2026, UTC); the 4.13.5 upload is pending.
+Published on PyPI: **4.13.5** (1 Jan 2027, UTC).
 Docs map: [README.md](./README.md).
 
 This file tracks gaps between what the product can do and what a user might
