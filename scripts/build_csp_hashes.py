@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the script-src hash list for website/_headers (WP-SEC-3).
 
-Every executable inline <script> block (no src=) is hashed over its exact
+Every inline <script> block that a browser runs (no src=) is hashed over its exact
 served bytes; the hashes go into the script-src directive of the enforcing
 Content-Security-Policy line. Mirrors pick the file up via
 scripts/sync_website.py; Cloudflare Pages serves it as HTTP headers.
@@ -27,9 +27,16 @@ HEADERS = WEBSITE / "_headers"
 
 PLACEHOLDER = "__SCRIPT_SRC_HASHES__"
 
-# Script types the browser executes (CSP applies). Data blocks
-# (application/json, text/plain, templates) are not executed.
-EXECUTABLE_TYPES = {None, "text/javascript", "module", "application/ld+json"}
+# Script types the browser executes (CSP applies). Data blocks (application/json,
+# application/ld+json, text/plain, templates) are never executed, so they need no
+# hash: Chromium, Firefox and WebKit report no violation for them. 36 hashes of
+# ld+json blocks once made the line too long for Cloudflare (see MAX_LINE).
+EXECUTABLE_TYPES = {None, "text/javascript", "module"}
+
+# Cloudflare Pages takes at most 2,000 characters in one line of _headers, and says
+# nothing about a longer one: the site just has no policy.
+# https://developers.cloudflare.com/pages/platform/limits/
+MAX_LINE = 2000
 
 SCRIPT_RE = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
 TYPE_RE = re.compile(r'type\s*=\s*["\']?([^"\'\s>]+)', re.I)
@@ -88,6 +95,14 @@ def main() -> int:
     ]
     if stray or PLACEHOLDER in text:
         print(f"ERROR: corrupt _headers after build (stray={stray})", file=sys.stderr)
+        return 1
+    longest = max(len(line) for line in text.splitlines())
+    if longest > MAX_LINE:
+        print(
+            f"ERROR: a line of _headers would have {longest} characters. Cloudflare drops a header "
+            f"with more than {MAX_LINE}, and the site would have no policy. Move inline scripts to files.",
+            file=sys.stderr,
+        )
         return 1
     HEADERS.write_text(text, encoding="utf-8")
     print(f"{len(hashes)} distinct hashes over {sum(per_file.values())} blocks")

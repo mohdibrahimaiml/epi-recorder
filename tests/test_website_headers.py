@@ -8,6 +8,8 @@ Requires:
   3. Every executable inline <script> block's sha256 hash is allowlisted in
      the enforcing CSP (hashes are computed over the exact served bytes).
   4. _headers is synced byte-identical into the deploy mirrors.
+  5. No line of _headers is longer than Cloudflare takes. The policy once was,
+     and the site sent none for a week while every test here passed.
 
 The policy used to ship a Report-Only twin because jszip's `new Function`
 polyfill was assumed to need 'unsafe-eval', and because the ~100 font-src
@@ -19,6 +21,7 @@ policy to quietly drift. These tests fail if one comes back.
 
 import base64
 import hashlib
+import importlib.util
 import pathlib
 import re
 
@@ -27,9 +30,12 @@ WEBSITE = REPO / "website"
 HEADERS = WEBSITE / "_headers"
 MIRRORS = [REPO / "site", REPO / "epi-official", REPO / "verify_portal" / "static"]
 
-# Script types the browser executes (CSP applies). Data blocks
-# (application/json, text/plain, templates) are not executed.
-EXECUTABLE_TYPES = {None, "text/javascript", "module", "application/ld+json"}
+# Script types the browser executes (CSP applies). Data blocks (application/json,
+# application/ld+json, text/plain, templates) are not executed and need no hash.
+EXECUTABLE_TYPES = {None, "text/javascript", "module"}
+
+# https://developers.cloudflare.com/pages/platform/limits/
+CLOUDFLARE_MAX_LINE = 2000
 
 REQUIRED_DIRECTIVES = (
     "default-src 'self'",
@@ -160,6 +166,53 @@ def test_every_inline_script_hash_allowlisted():
         "inline scripts without a CSP hash (add the hash or move to a file):\n"
         + "\n".join(missing)
     )
+
+
+def test_no_line_is_too_long_for_cloudflare():
+    """A header that is too long is dropped without a word, and the site has no policy."""
+    for path in [HEADERS, *(mirror / "_headers" for mirror in MIRRORS)]:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            assert len(line) <= CLOUDFLARE_MAX_LINE, (
+                f"{path.relative_to(REPO)}:{number} has {len(line)} characters, Cloudflare takes "
+                f"{CLOUDFLARE_MAX_LINE}. Move inline scripts to files."
+            )
+
+
+def test_no_hash_without_a_script():
+    """Left-over hashes, and hashes of data blocks, are what made the line too long."""
+    allowed = set(re.findall(r"'sha256-([A-Za-z0-9+/=]+)'", HEADERS.read_text(encoding="utf-8")))
+    used = {
+        base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
+        for path in WEBSITE.rglob("*.html")
+        for stype, body in inline_scripts(path)
+        if stype in EXECUTABLE_TYPES
+    }
+    assert allowed == used, "run python scripts/build_csp_hashes.py && python scripts/sync_website.py"
+
+
+def test_the_builder_refuses_a_line_that_is_too_long(tmp_path, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("build_csp_hashes", REPO / "scripts" / "build_csp_hashes.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    for number in range(60):
+        (tmp_path / f"page{number}.html").write_text(f"<script>var n = {number};</script>", encoding="utf-8")
+    headers = tmp_path / "_headers"
+    headers.write_text("/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'\n", encoding="utf-8")
+    before = headers.read_bytes()
+    monkeypatch.setattr(builder, "WEBSITE", tmp_path)
+    monkeypatch.setattr(builder, "HEADERS", headers)
+    assert builder.main() == 1
+    assert "Cloudflare drops a header" in capsys.readouterr().err
+    assert headers.read_bytes() == before, "the old policy stays"
+
+
+def test_the_daily_check_asks_the_live_site_for_the_policy():
+    """Only the live site shows whether Cloudflare sends what this file says."""
+    smoke = (REPO / ".github" / "workflows" / "production-smoke.yml").read_text(encoding="utf-8")
+    step = smoke.split("- name: The website sends its security policy", 1)[1].split("- name:", 1)[0]
+    assert "content-security-policy" in step and "script-src" in step
+    for page in ("https://epilabs.org/", "https://epilabs.org/verify/", "https://epilabs.org/t/acme-demo/"):
+        assert page in step, page
 
 
 def test_fonts_are_self_hosted():

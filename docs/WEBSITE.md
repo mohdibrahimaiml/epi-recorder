@@ -42,10 +42,16 @@ This is the marketing and in-browser verify surface. It is **not** a substitute 
 
 The GitHub Pages workflow (`deploy-website.yml`) is gone. It uploaded
 `website/` to a second host where `_headers` is inert, so that copy had no CSP
-and no HSTS, and it was never the `epilabs.org` DNS origin. Checked live:
-`epilabs.org` answers with `server: cloudflare` and the `_headers` policy, so
-Cloudflare Pages is the publisher and the GitHub Pages copy was dead weight
-that could only ever have served a weaker site.
+and no HSTS, and it was never the `epilabs.org` DNS origin. Cloudflare Pages is
+the publisher (`epilabs.org` answers with `server: cloudflare`), and the GitHub
+Pages copy was dead weight that could only ever have served a weaker site.
+
+Cloudflare takes at most 2,000 characters in one line of `_headers` and says
+nothing about a longer one. From 25 December 2026 to 1 January 2027 the policy was
+longer, and the site sent none. `build_csp_hashes.py` and
+`tests/test_website_headers.py` now refuse such a line, and the daily smoke run
+asks the live site for the policy. Put a new script into a file of its own: then
+it needs no entry at all.
 
 ### One address
 

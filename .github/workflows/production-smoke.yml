@@ -78,6 +78,21 @@ jobs:
           check https://epilabs.org/.well-known/did.json '"id"'
           check https://epilabs.org/.well-known/security.txt "Contact:"
 
+      # Cloudflare drops a header that is too long and says nothing. For a week the
+      # website had no policy, and nobody noticed: only the live answer shows it.
+      - name: The website sends its security policy
+        run: |
+          set -euo pipefail
+          for page in https://epilabs.org/ https://epilabs.org/verify/ https://epilabs.org/t/acme-demo/; do
+            headers=$(curl -fsSI --max-time 30 "$page")
+            policy=$(grep -i "^content-security-policy:" <<<"$headers" || true)
+            if ! grep -qF "script-src 'self'" <<<"$policy"; then
+              echo "FAIL: $page sends no Content-Security-Policy. Is a line of website/_headers longer than 2,000 characters?" >&2
+              exit 1
+            fi
+            echo "ok: $page sends its policy"
+          done
+
       # A page that a search engine cannot read is a page nobody finds. One
       # switch at Cloudflare is enough to lock them out.
       - name: Search engines may read the website
@@ -162,6 +177,7 @@ jobs:
           {
             echo "### Production smoke passed"
             echo "- epilabs.org, /approvals, /cloud, the example link, /pilot, /security, /it-guide, /verify, /plans, /reviewers, the four pages for buyers and the guides"
+            echo "- the pages send their security policy"
             echo "- Google, Bing and ChatGPT search may read the pages"
             echo "- .well-known/did.json and security.txt"
             echo "- cloud.epilabs.org/health, the trial page and the package index"

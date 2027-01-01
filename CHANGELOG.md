@@ -66,6 +66,13 @@ All notable changes to EPI Recorder are documented here.
   restarts. It promised 24 hours, but a restart ends the links and removes the files. The answer in the
   chat, the pages and the guides now say: download it now.
 
+### Security
+- **The website sends its Content-Security-Policy again.** The policy tells a browser which scripts may run.
+  Cloudflare takes at most 2,000 characters for one header and says nothing about a longer one. The policy had
+  grown to 2,649, so `epilabs.org` sent none from 25 December 2026 on. 36 of its 42 entries were for data blocks
+  that no browser runs; without them it has 705 characters and allows the same scripts. The build, the tests
+  and the daily check of the live site now notice a policy that is too long or missing.
+
 ### Docs / CI
 
 - **The daily check now looks at the online MCP server too,** and shows how long the first answer took.
