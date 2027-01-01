@@ -61,7 +61,8 @@ def test_viewer_loads_offline_and_shows_decision_evidence_policy_and_trust(
     assert "evidence" in body_lower
     assert "policy" in body_lower
     assert "review" in body_lower
-    assert "verified by epi" in body_lower
+    assert "epi viewer + create evidence files at epilabs.org" in body_lower
+    assert "verified by epi" not in body_lower, "the footer stands under failed files as well"
     assert "it does not show that the decision was right" in body_lower
     assert external_requests == []
 
@@ -84,5 +85,5 @@ def test_printable_decision_record_html_loads_in_browser(tmp_path: Path, request
         manager.__exit__(None, None, None)
 
     assert "EPI Decision Record".lower() in body.lower()
-    assert "Policy Compliance Summary".lower() in body.lower()
-    assert "Cryptographic Proof and Verification".lower() in body.lower()
+    assert "Policy_Compliance_Summary".lower() in body.lower()
+    assert "Cryptographic_Proof_and_Verification".lower() in body.lower()

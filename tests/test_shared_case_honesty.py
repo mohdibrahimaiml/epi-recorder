@@ -10,8 +10,8 @@ Browser rules pinned here (same honesty bar as the CLI):
      not a pin", name escaped) — never KNOWN / IDENTITY PINNED / HIGH.
   4. home-verify.js: the WebCrypto error is stored raw and escaped once at
      render (no double-escaping).
-  5. epi-verify-core.js: hashChain is null ("not checked in browser"),
-     never a hard-coded true; non-object manifests are rejected.
+  5. epi-verify-core.js: hashChain is true or false, and null only for an old
+     file whose steps carry no links; non-object manifests are rejected.
   6. cases/index.html: no plain "Verified case" green; unpinned-but-valid
      shows the signer-not-pinned caveat, unverified shows the strict CLI
      command (amber), never green.
@@ -101,9 +101,38 @@ def test_webcrypto_error_stored_raw():
     assert "esc(i.detail)" in HOME_VERIFY, "reportDOM must escape the detail line"
 
 
-def test_core_hashchain_honest():
-    assert "hashChain: true" not in EPI_CORE
-    assert "hashChain: null" in EPI_CORE
+def test_core_hashchain_honest(tmp_path):
+    from tests.test_one_answer_about_a_file import _changed_link, _seal, _steps
+
+    good = _seal(tmp_path / "good.epi", _steps(), 4)
+    old_rows = _steps()
+    for row in old_rows:
+        row["prev_hash"] = None
+    old = _seal(tmp_path / "old.epi", old_rows, 4)
+    bad = _seal(tmp_path / "bad.epi", _changed_link(_steps()), 4)
+    js = REPO / "website" / "js"
+    driver = tmp_path / "driver.mjs"
+    driver.write_text(
+        "import fs from 'fs'; import vm from 'vm'; import { webcrypto } from 'crypto';\n"
+        "const ctx = { console, TextEncoder, TextDecoder, crypto: webcrypto, Uint8Array, ArrayBuffer,"
+        " DataView, atob, btoa, setTimeout, Promise };\n"
+        "ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);\n"
+        f"for (const f of ['jszip.min.js', 'epi-manifest-preimage.js', 'epi-verify-core.js'])"
+        f" vm.runInContext(fs.readFileSync({json.dumps(str(js))} + '/' + f, 'utf8'), ctx);\n"
+        "for (const file of process.argv.slice(2)) {\n"
+        "  const r = await ctx.verifyEPI(new Blob([new Uint8Array(fs.readFileSync(file))]));\n"
+        "  console.log(JSON.stringify({ file, integrity: r.integrity, hashChain: r.hashChain }));\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    out = subprocess.run(
+        ["node", str(driver), str(good), str(old), str(bad)],
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    ).stdout
+    answers = [json.loads(line) for line in out.strip().splitlines()]
+    assert answers[0]["integrity"] is True and answers[0]["hashChain"] is True, answers[0]
+    assert answers[1]["integrity"] is True and answers[1]["hashChain"] is None, answers[1]
+    assert answers[2]["integrity"] is False and answers[2]["hashChain"] is False, answers[2]
 
 
 def test_core_rejects_non_object_manifest():

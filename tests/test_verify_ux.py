@@ -39,42 +39,28 @@ CHECK_LABELS = {
     "chk6": "06 · Full audit → CLI",
 }
 
-JS_EXTRACT = [
-    ("function tokenizeJSON(", "\nfunction parseJSONPreserveNumbers("),
-    ("function parseJSONPreserveNumbers(", "\nfunction sortedJSON("),
-    ("function sortedJSON(", "\n// JCS number encoding"),
-    ("function jcsNumberFromRaw(", "\n// Python-legacy number encoding"),
-    ("function legacyNumberFromRaw(", "\n// True when the artifact predates JCS"),
-    ("function isPreJcsSpecLocal(", "\nfunction epiUtcZ("),
-    ("async function canonicalStepHash(", "\nfunction unwrapNum("),
-    ("function unwrapNum(", "\nfunction auditStepSequence("),
-    ("async function auditStepChain(", "\nfunction auditStepCount("),
-    ("function epiUtcZ(", "\nfunction normalizeCreatedAt("),
-]
-
-
-def _node_prelude() -> str:
-    parts = []
-    for start_mark, end_mark in JS_EXTRACT:
-        start = HOME_VERIFY.index(start_mark)
-        end = HOME_VERIFY.index(end_mark, start)
-        parts.append(HOME_VERIFY[start:end])
-    return (
-        "import { webcrypto } from 'crypto';\n"
-        "async function sha256(buf){return Array.from(new Uint8Array("
-        "await webcrypto.subtle.digest('SHA-256',buf))).map(function(b)"
-        "{return b.toString(16).padStart(2,'0')}).join('')}\n" + "\n".join(parts)
-    )
-
-
-def _run_node(driver: str) -> str:
+def _run_core(driver: str) -> str:
+    """Run a driver with the browser verifier loaded: JSZip, the shared core and its step check."""
+    js = REPO / "website" / "js"
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "drv.mjs"
-        p.write_text(_node_prelude() + "\n" + driver, encoding="utf-8")
+        p.write_text(
+            "import fs from 'fs'; import vm from 'vm'; import { webcrypto } from 'crypto';\n"
+            "const ctx = { console, TextEncoder, TextDecoder, crypto: webcrypto, Uint8Array, ArrayBuffer,"
+            " DataView, atob, btoa, setTimeout, Promise };\n"
+            "ctx.globalThis = ctx; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);\n"
+            f"const JS_DIR = {json.dumps(str(js))};\n"
+            "for (const f of ['jszip.min.js', 'epi-manifest-preimage.js', 'epi-verify-core.js'])"
+            " vm.runInContext(fs.readFileSync(JS_DIR + '/' + f, 'utf8'), ctx);\n"
+            "const { JSZip, epiCheckSteps, epiExtractZipBytes } = ctx;\n"
+            "const crypto = webcrypto;\n"
+            + driver,
+            encoding="utf-8",
+        )
         out = subprocess.run(
             ["node", str(p)], capture_output=True, text=True, encoding="utf-8"
         )
-    assert out.returncode == 0, out.stderr[:800]
+    assert out.returncode == 0, out.stderr[:1200]
     return out.stdout
 
 
@@ -129,55 +115,99 @@ def test_core_verify_epi_rejects_tampered_viewer(tmp_path):
     assert "changed after it was sealed" in badr["message"], badr
 
 
-def test_legacy_numbers_match_python_repr():
-    import json as pyjson
+def test_legacy_numbers_match_python_repr(tmp_path):
+    """Python and the browser agree on how old (pre-JCS 4.4.1) steps are linked.
 
-    raws = ["89.0", "0.1", "3.14", "100.0", "-0.0", "42", "-7",
-            "1e16", "1e-05", "2.5e-7", "1e21", "0.0001", "1234567890123456.0",
-            "12345678901234567890123"]
-    want = {r: pyjson.dumps(float(r) if re.search(r"[.eE]", r) else int(r)) for r in raws}
-    driver = "const raws = %s;\nfor (const r of raws) console.log(r + '=>' + legacyNumberFromRaw(r));\n" % json.dumps(raws)
-    got = dict(line.split("=>", 1) for line in _run_node(driver).strip().splitlines())
-    for r in raws:
-        assert got[r] == want[r], f"{r}: node {got[r]!r} != python {want[r]!r}"
+    The numbers below cover Python's float repr (89.0 stays 89.0, 1e-05 has two digits),
+    negative zero and a 23-digit whole number that a JavaScript double cannot hold.
+    """
+    import zipfile
+
+    from epi_core.schemas import ManifestModel, StepModel
+    from epi_core.serialize import canonical_format_for, hash_normalized_dict, model_dict_for_hash
+    from epi_core.step_checks import verify_links
+
+    raws = [
+        89.0, 0.1, 3.14, 100.0, -0.0, 42, -7,
+        1e16, 1e-05, 2.5e-7, 1e21, 0.0001, 1234567890123456.0,
+        12345678901234567890123,
+    ]
+    values = {"values": raws}
+    fmt = canonical_format_for("4.4.0")
+    rows, before = [], "CHAIN_START"
+    for number in range(3):
+        row = {
+            "index": number,
+            "timestamp": f"2026-12-22T09:14:{number:02d}Z",
+            "kind": "agent.message",
+            "content": values if number == 0 else {"number": number},
+            "prev_hash": before,
+        }
+        before = hash_normalized_dict(model_dict_for_hash(StepModel(**row)), fmt)
+        rows.append(row)
+    assert verify_links(rows, "4.4.0") == (True, [])
+
+    def sealed(path: Path, steps: list[dict]) -> Path:
+        body = b"".join(json.dumps(row).encode() + b"\n" for row in steps)
+        manifest = ManifestModel(workflow_id="00000000-0000-4000-8000-000000000001", spec_version="4.4.0", total_steps=3)
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("mimetype", "application/vnd.epi+zip")
+            archive.writestr("manifest.json", manifest.model_dump_json())
+            archive.writestr("steps.jsonl", body)
+        return path
+
+    good, bad = sealed(tmp_path / "good.epi", rows), sealed(
+        tmp_path / "bad.epi", [dict(rows[0], content={"values": [89.5] + raws[1:]})] + rows[1:]
+    )
+    out = _run_core(
+        "const files = process.argv.slice(2);\n"
+        "(async () => {\n"
+        "  for (const f of [" + json.dumps(str(good)) + ", " + json.dumps(str(bad)) + "]) {\n"
+        "    const bytes = new Uint8Array(fs.readFileSync(f));\n"
+        "    const zip = await JSZip.loadAsync(bytes);\n"
+        "    const manifest = JSON.parse(await zip.file('manifest.json').async('string'));\n"
+        "    const r = await epiCheckSteps(zip, manifest);\n"
+        "    console.log(JSON.stringify({ links_ok: r.links_ok, problem: r.problem }));\n"
+        "  }\n"
+        "})();\n"
+    )
+    accepted, refused = [json.loads(line) for line in out.strip().splitlines()]
+    assert accepted == {"links_ok": True, "problem": ""}, accepted
+    assert refused["links_ok"] is False and "prev_hash mismatch" in refused["problem"], refused
 
 
 def test_chain_parity_with_cli_for_every_site_epi():
-    from epi_cli.verify import _verify_step_chain
+    from epi_core.container import EPIContainer
+    from epi_core.step_checks import verify_links
 
     files = sorted((REPO / "website" / "assets").rglob("*.epi"))
     assert files, "no corpus files found"
     cases = []
     for f in files:
-        import zipfile
-
-        with zipfile.ZipFile(f) as z:
-            names = z.namelist()
-            if "manifest.json" not in names or "steps.jsonl" not in names:
-                continue
-            manifest = json.loads(z.read("manifest.json"))
-            raw_lines = [
-                l for l in z.read("steps.jsonl").decode("utf-8").splitlines() if l.strip()
-            ]
-        py_steps = [json.loads(l) for l in raw_lines]
-        py_ok, _breaks = _verify_step_chain(py_steps, manifest.get("spec_version"))
-        cases.append({"spec": manifest.get("spec_version"), "lines": raw_lines, "py": py_ok})
+        try:
+            manifest = EPIContainer.read_manifest(f)
+            steps = EPIContainer.read_steps(f)
+        except Exception:
+            continue
+        py_ok, _breaks = verify_links(steps, getattr(manifest, "spec_version", None))
+        cases.append({"path": str(f), "py": py_ok})
     assert cases, "no viable corpus files"
     driver = (
-        "const cases = %s;\n(async () => {\n"
+        "const cases = " + json.dumps(cases) + ";\n"
+        "(async () => {\n"
         "  for (const c of cases) {\n"
-        "    const steps = [];\n"
-        "    for (const line of c.lines) {\n"
-        "      try { steps.push(parseJSONPreserveNumbers(line)); } catch (e) {}\n"
-        "    }\n"
-        "    console.log(c.spec + '|' + (await auditStepChain(steps, c.spec)));\n"
-        "  }\n})();\n" % json.dumps([{"spec": c["spec"], "lines": c["lines"]} for c in cases])
+        "    const bytes = new Uint8Array(fs.readFileSync(c.path));\n"
+        "    const zip = await JSZip.loadAsync(epiExtractZipBytes(bytes));\n"
+        "    const manifest = JSON.parse(await zip.file('manifest.json').async('string'));\n"
+        "    const r = await epiCheckSteps(zip, manifest);\n"
+        "    console.log(JSON.stringify({ py: c.py, js: r.links_ok, problem: r.problem }));\n"
+        "  }\n"
+        "})();\n"
     )
-    for line, case in zip(_run_node(driver).strip().splitlines(), cases):
-        _spec, js_ok = line.rsplit("|", 1)
-        assert (js_ok == "true") == case["py"], (
-            f"chain mismatch (spec={case['spec']}): browser={js_ok}, cli={case['py']}"
-        )
+    results = [json.loads(line) for line in _run_core(driver).strip().splitlines()]
+    assert len(results) == len(cases)
+    for result in results:
+        assert result["js"] == result["py"], result
 
 
 def test_reset_restores_original_labels():

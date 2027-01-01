@@ -34,6 +34,7 @@ from fastapi.staticfiles import StaticFiles
 from epi_core.aiuc1_mapping import aiuc1_summary, map_verification_to_aiuc1
 from epi_core.container import EPIContainer
 from epi_core.keys import KeyManager
+from epi_core.step_checks import StepCheck
 from epi_core.trust import (
     TrustRegistry,
     VerificationPolicy,
@@ -970,61 +971,27 @@ def _run_verification(epi_file: Path, aiuc1: bool = True) -> dict:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Cannot read manifest: {exc}")
 
-    integrity_ok, mismatches = EPIContainer.verify_integrity(epi_file)
+    integrity_ok, mismatches = EPIContainer.verify_members(epi_file)
 
-    # Load steps for forensic checks
-    sequence_ok = True
+    # Links, order, hash and number of the steps: the same check as `epi verify`.
     completeness_ok = True
-    chain_ok = True
-    chain_breaks = []
-    seq_comp_gaps = []
-    step_count_ok = True
-    transparency_ok = None
-
     try:
-        import hashlib as _hashlib
-        steps = EPIContainer.read_steps(epi_file)
+        from epi_cli.verify import _audit_step_sequence_completeness
 
+        step_check = EPIContainer.check_steps(epi_file, manifest)
+        steps = EPIContainer.read_steps(epi_file)
         if steps:
-            indices = [s.get("index", 0) for s in steps]
-            sequence_ok = (
-                (indices[0] == 0)
-                and all(indices[i] == indices[i - 1] + 1 for i in range(1, len(indices)))
-                if indices else True
-            )
-            times = []
-            for s in steps:
-                t_ns = s.get("content", {}).get("timestamp_ns")
-                times.append(t_ns if t_ns is not None else s.get("timestamp", ""))
-            is_time_monotonic = (
-                all(times[i] >= times[i - 1] for i in range(1, len(times))) if times else True
-            )
-            sequence_ok = sequence_ok and is_time_monotonic
-            from epi_cli.verify import _audit_step_sequence_completeness, _verify_step_chain
-            seq_comp_ok, seq_comp_gaps = _audit_step_sequence_completeness(steps)
-            completeness_ok = seq_comp_ok
-            chain_ok, chain_breaks = _verify_step_chain(
-                steps, spec_version=getattr(manifest, "spec_version", None)
-            )
-            actual_step_count = len(steps)
-            claimed_step_count = manifest.total_steps
-            if claimed_step_count is not None:
-                step_count_ok = actual_step_count == claimed_step_count
+            completeness_ok, _gaps = _audit_step_sequence_completeness(steps)
     except Exception as _forensic_err:
-        # Fail closed. A forensic pass that could not run is not a pass:
-        # leaving chain_ok/step_count_ok at their optimistic defaults
-        # would let a malformed steps.jsonl verify cleanly.
+        # Fail closed. A forensic pass that could not run is not a pass.
         import logging
         logging.getLogger(__name__).warning(
             "Step forensics failed (fail-closed): %s", _forensic_err
         )
-        chain_ok = False
-        step_count_ok = False
+        step_check = StepCheck()
         completeness_ok = False
-        chain_breaks = [f"forensics could not run: {_forensic_err}"]
-        seq_comp_gaps = [f"forensics could not run: {_forensic_err}"]
 
-    integrity_ok = integrity_ok and chain_ok and step_count_ok
+    integrity_ok = integrity_ok and step_check.fit_the_seal
 
     # Signature verification
     if manifest.signature:
@@ -1068,10 +1035,9 @@ def _run_verification(epi_file: Path, aiuc1: bool = True) -> dict:
         mismatches=mismatches,
         manifest=manifest,
         trusted_registry=registry,
-        sequence_ok=sequence_ok,
         completeness_ok=completeness_ok,
-        chain_ok=chain_ok,
         transparency_ok=transparency_ok,
+        **step_check.facts(),
     )
     apply_policy(report, VerificationPolicy.STANDARD)
 

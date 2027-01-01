@@ -18,6 +18,7 @@ from epi_core.container import (
     EPIContainer,
     EPI_CONTAINER_FORMAT_ENVELOPE,
     EPI_CONTAINER_FORMAT_LEGACY,
+    mismatch_summary,
 )
 
 def _is_interactive() -> bool:
@@ -949,11 +950,11 @@ def refresh_viewer(
 
             # Never re-seal evidence that no longer matches its seal: that
             # would turn an altered file into a freshly signed one.
-            _intact, _ = EPIContainer.verify_integrity(artifact)
+            _intact, _mismatches = EPIContainer.verify_integrity(artifact)
             if not _intact:
                 raise ValueError(
-                    "file was altered after sealing; refusing to refresh and re-sign it "
-                    "(epi verify shows what changed)"
+                    f"file does not fit its seal ({mismatch_summary(_mismatches)}); refusing to "
+                    "refresh and re-sign it (epi verify shows what changed)"
                 )
             if was_signed:
                 from epi_core.trust import verify_embedded_manifest_signature
@@ -1309,8 +1310,7 @@ def analyze(
 
     # Integrity gate (QA-008): analysis of a changed file describes content
     # that is not the original record, so refuse before analysing unless
-    # --allow-tampered was given for forensics. Reuses verify's own
-    # integrity + chain checks.
+    # --allow-tampered was given for forensics.
     _integrity_ok = True
     _integrity_detail = ""
     try:
@@ -1318,22 +1318,9 @@ def analyze(
         if not _ok:
             _integrity_ok = False
             _integrity_detail = "; ".join(
-                f"{name}: {msg}" for name, msg in sorted(_mismatches.items())
+                msg if name == "__steps__" else f"{name}: {msg}"
+                for name, msg in sorted(_mismatches.items())
             )
-        else:
-            from epi_cli.verify import _verify_step_chain
-
-            _spec = None
-            try:
-                _spec = EPIContainer.read_manifest(epi_path).spec_version
-            except Exception:
-                _spec = None
-            _chain_ok, _breaks = _verify_step_chain(
-                EPIContainer.read_steps(epi_path), spec_version=_spec
-            )
-            if not _chain_ok:
-                _integrity_ok = False
-                _integrity_detail = "; ".join(_breaks)
     except Exception as _exc:  # container-level failure is an integrity failure
         _integrity_ok = False
         _integrity_detail = str(_exc)

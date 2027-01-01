@@ -179,7 +179,8 @@
       problem('bad', other ? 'This is not an EPI file.' : 'This file is damaged or was changed after it was signed. Ask the sender for the original.');
     }
     else if (!seal.integrity || seal.signature === false) {
-      problem('bad', 'It was changed after it was signed. ' + (seal.viewer === false ? 'The page that opens with it is not the one that was signed. ' : '') + 'Ask the sender for the original.');
+      problem('bad', (seal.steps_problem && seal.signature !== false ? seal.steps_problem + '. ' : 'It was changed after it was signed. ') +
+        (seal.viewer === false ? 'The page that opens with it is not the one that was signed. ' : '') + 'Ask the sender for the original.');
     }
     if (found.problems.length) return found;
 
@@ -187,6 +188,7 @@
     var steps = zip.file('steps.jsonl') ? await zip.file('steps.jsonl').async('string') : '';
     found.manifest = JSON.parse(await zip.file('manifest.json').async('string'));
     found.steps = steps.split('\n').filter(function (l) { return l.trim(); }).length;
+    found.oldNoLinks = seal.integrity === true && seal.hashChain === null;
     if (seal.signature === true) found.signer = (await sha256(new TextEncoder().encode(String(found.manifest.public_key).trim().toLowerCase()))).slice(0, 16);
     else if (!found.manifest.signature) problem('warn', 'It is not signed. Anyone could have made it.');
     else problem('warn', 'This browser cannot check the signature. Use a current browser, or run epi verify.');
@@ -558,7 +560,7 @@
     var problems = problemsOf(f), gone = withdrawn(f);
     if (problems.length) return problems.map(function (x) { return told(x.state, esc(x.text)); }).join('');
     var knows = (f.heard || []).some(function (h) { return h.state === 'same'; });
-    return told('ok', 'Exactly as it was signed' + (f.found.decisions.some(function (d) { return d.done && d.answers.length; }) ? ', and what ran is what was approved' : '') + '.' + (knows ? ' The witness heard the same.' : '')) + (gone ? told(gone.state, esc(gone.text)) : '');
+    return told('ok', 'Exactly as it was signed' + (f.found.decisions.some(function (d) { return d.done && d.answers.length; }) ? ', and what ran is what was approved' : '') + '.' + (knows ? ' The witness heard the same.' : '') + (f.found.oldNoLinks ? ' The steps of this older file carry no links.' : '')) + (gone ? told(gone.state, esc(gone.text)) : '');
   }
 
   function plainHtml(f) {

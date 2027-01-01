@@ -97,6 +97,24 @@ ABSENT_OUTSIDE_RULES = (
         extensions=(".py",),
         allowed=("epi_core/_version.py", "epi_core/serialize.py"),
     ),
+    AbsentOutsideRule(
+        name="whole-file-check",
+        why=(
+            "verify_members() checks only the files and not the steps. A caller "
+            "that says a file is intact must ask verify_integrity() or "
+            "check_steps() too, or it calls a file with missing, moved or "
+            "changed steps whole."
+        ),
+        pattern=r"""verify_members\(""",
+        roots=("epi_core", "epi_cli", "epi_recorder", "verify_portal"),
+        extensions=(".py",),
+        allowed=(
+            "epi_core/container.py",
+            "epi_cli/verify.py",
+            "epi_cli/view.py",
+            "verify_portal/main.py",
+        ),
+    ),
 )
 
 PRESENT_IN_RULES = (
@@ -118,8 +136,8 @@ PRESENT_IN_RULES = (
         why=(
             "Pre-JCS artifacts signed json.dumps float text ('900.0'), so "
             "each MANIFEST preimage must dispatch on spec_version era. "
-            "home-verify.js is exempt: its own sortedJSON only hashes steps "
-            "(always JCS); manifests delegate to epi-manifest-preimage.js."
+            "home-verify.js is exempt: its sortedJSON is used for approvals, "
+            "not for steps or manifests; manifests delegate to epi-manifest-preimage.js."
         ),
         pattern=r"""\bisPreJcsSpec\b|\b_jcsNumbers\b|\b_epiJcsNumbers\b""",
         files=(

@@ -20,8 +20,9 @@ function showDamaged(e){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-// A signature made for other content says nothing good about this content.
-function signatureFits(f){return f.signature_valid===true&&f.integrity_ok!==false}
+// A signature made for other content says nothing good about this content. When only the steps are
+// wrong, the content is the signed one: the file was sealed with such steps.
+function signatureFits(f){return f.signature_valid===true&&(f.integrity_ok!==false||!!f.steps_problem)}
 
 // The reader can confirm a signer's fingerprint in this browser, just like on
 // a shared link: call the sender on a number you already know, compare the
@@ -69,17 +70,18 @@ function reportDOM(report){
   var idDisplay=idStatus==='UNKNOWN'?'NOT_PINNED':idStatus;
   chks.push('<strong>Identity: '+idDisplay+'</strong>'+(pinned?'':' <span style="color:var(--warn)">(not claim-ready)</span>'));
   if(f.structure_ok)chks.push('Structure valid');
-  if(f.integrity_ok)chks.push('Hashes match (seal)');
+  if(f.integrity_ok||f.steps_problem)chks.push('Hashes match (seal)');
   else chks.push('<span style="color:var(--tamper)">Hashes mismatch ('+Object.keys(f.mismatches||{}).length+')</span>');
+  if(f.steps_problem)chks.push('<span style="color:var(--tamper)">Steps: '+esc(f.steps_problem)+'</span>');
   if(f.completeness_ok===false)chks.push('<span style="color:var(--warn)">Capture completeness: gaps (not a broken seal)</span>');
-  if(f.chain_ok===false)chks.push('<span style="color:var(--tamper)">Step chain: broken</span>');
   if(f.has_signature){
     if(signatureFits(f))chks.push('Signature: VALID (Ed25519) — proves consistency, not who');
     else if(f.signature_valid===true)chks.push('<span style="color:var(--tamper)">Signature: INVALID for this content</span>');
     else if(f.signature_valid===false)chks.push('<span style="color:var(--tamper)">Signature: INVALID</span>');
     else chks.push('Signature: UNVERIFIED (browser Ed25519 limited — use epi verify)');
   }else{chks.push('Unsigned')}
-  chks.push('Chain: '+(f.chain_ok!==false?'intact':'<span style="color:var(--tamper)">broken</span>'));
+  var chainLine=f.chain_ok===false?'<span style="color:var(--tamper)">broken</span>':f.chain_present===false?'none, the steps of this older file carry no links':f.steps_problem?'links fit, but the steps fail their check':'intact';
+  chks.push('Chain: '+chainLine);
   if(f.content_truncated===true)chks.push('<span style="color:var(--tamper)">Payload: truncated before seal</span>');
   else if(f.content_truncated===false)chks.push('Payload: full strings sealed');
   else if(m.spec_version)chks.push('Payload: content_truncated not set (pre-4.4.2 seal)');
@@ -121,13 +123,15 @@ function fingerprintHTML(report){
 function updateChecks(report){
   function set(id,pass,text){var el=document.getElementById(id);if(!el)return;el.classList.toggle('pass',!!pass);el.innerHTML='<span class="check-dot"></span> '+text} // static-html: callers pass static markup + internal enum/count only (audited); file text never reaches set()
   var f=report.facts;
-  set('chk1',f.structure_ok,'01 · Structure '+(f.structure_ok?'Valid — valid EPI archive':'<span style="color:var(--tamper)">Invalid</span>'));
-  set('chk2',f.integrity_ok,'02 · Integrity '+(f.integrity_ok?'PASS — all file hashes match':'<span style="color:var(--tamper)">FAIL — '+Object.keys(f.mismatches||{}).length+' mismatch(es)</span>'));
+  set('chk1',f.structure_ok&&f.integrity_ok,'01 · Structure '+(f.structure_ok?'Valid — valid EPI archive':'<span style="color:var(--tamper)">Invalid</span>'));
+  set('chk2',f.integrity_ok,'02 · Integrity '+(f.integrity_ok?'PASS — all file hashes match':'<span style="color:var(--tamper)">FAIL — '+(f.steps_problem?'the steps do not fit the seal':Object.keys(f.mismatches||{}).length+' mismatch(es)')+'</span>'));
   if(f.has_signature){
-    // Only mark pass when crypto actually returned true — null is not a green check
-    set('chk3',signatureFits(f),'03 · Signature '+(signatureFits(f)?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — '+(f.signature_valid===true?'made for different content':'tampered')+'</span>'));
+    // Only mark pass when crypto actually returned true — null is not a green check.
+    var sigFits=signatureFits(f);
+    set('chk3',sigFits&&f.integrity_ok,'03 · Signature '+(sigFits?'VALID — Ed25519 verified':f.signature_valid===null?'CHECK — browser Ed25519 limited (use epi verify)':'<span style="color:var(--tamper)">INVALID — '+(f.signature_valid===true?'made for different content':'tampered')+'</span>'));
   }else{set('chk3',false,'03 · Signature — none present (unsigned)')}
-  set('chk4',f.chain_ok!==false,'04 · Chain '+(f.chain_ok!==false?'INTACT':'<span style="color:var(--tamper)">BROKEN</span>'));
+  var chainFits=f.chain_ok!==false&&f.chain_present!==false&&!f.steps_problem&&f.integrity_ok;
+  set('chk4',chainFits,'04 · Chain '+(f.chain_ok===false?'<span style="color:var(--tamper)">BROKEN</span>':f.chain_present===false?'— none, the steps of this older file carry no links':f.steps_problem?'— links fit, but the steps fail their check':'INTACT'));
   // Identity is confirmed only when the reader compared the fingerprint, never
   // from the public registry or the file itself.
   var idStatus=report.identity&&report.identity.status?report.identity.status:'UNKNOWN';
@@ -447,111 +451,11 @@ function jcsNumberFromRaw(raw){
   if(!isFinite(n))return'null';
   return String(n);
 }
-// Python-legacy number encoding (json.dumps sort_keys, for pre-JCS specs):
-// ints byte-exact from raw text; floats via Python float-repr layout
-// (89.0 stays "89.0"; exponents switch at the same magnitudes as repr).
-function legacyNumberFromRaw(raw){
-  if(/^-?(0|[1-9][0-9]*)$/.test(raw))return raw==='-0'?'0':raw;
-  var n=Number(raw);
-  if(!isFinite(n))return'null';
-  var neg=n<0||(n===0&&1/n===-Infinity);
-  var a=Math.abs(n);
-  if(a===0)return neg?'-0.0':'0.0';
-  var parts=a.toExponential().split('e');
-  var digits=parts[0].replace('.','').replace(/0+$/,'')||'0';
-  var decpt=parseInt(parts[1],10)+1;
-  var sign=neg?'-':'';
-  var out;
-  if(decpt<=-4||decpt>16){
-    var exp=decpt-1;
-    var expStr=(exp<0?'-':'+')+('0'+Math.abs(exp)).slice(-2);
-    out=sign+digits.charAt(0)+(digits.length>1?'.'+digits.slice(1):'')+'e'+expStr;
-  }else if(decpt<=0){
-    out=sign+'0.';for(var i=0;i<-decpt;i++)out+='0';out+=digits;
-  }else if(decpt>=digits.length){
-    out=sign+digits;for(var j=0;j<decpt-digits.length;j++)out+='0';out+='.0';
-  }else{
-    out=sign+digits.slice(0,decpt)+'.'+digits.slice(decpt);
-  }
-  return out;
-}
-// True when the artifact predates JCS canonicalization (mirrors
-// epi_core.serialize.canonical_format_for and epi-verify-core isPreJcsSpec:
-// anything below 4.4.1 hashes steps the legacy way).
-function isPreJcsSpecLocal(sv){
-  var s=String(sv||'').replace(/^v/i,'');
-  var a=s.split(/[^\d]+/).map(function(x){return parseInt(x,10)||0;});
-  var maj=a[0]||0,min=a[1]||0,pat=a[2]||0;
-  if(maj!==4)return maj<4&&maj>1?true:false;
-  if(min!==4)return min<4;
-  return pat<1;
-}
-// ISO-8601 -> UTC Z form (matches Python serialize.normalize_value).
-function epiUtcZ(s){
-  if(typeof s!=='string')return s;
-  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$/.exec(s);
-  if(!m||!m[8])return s;
-  var ms=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]);
-  var off=m[8];
-  if(off!=='Z'){
-    var sign=off[0]==='+'?1:-1;
-    var parts=off.slice(1).split(':');
-    ms-=((parseInt(parts[0],10)*60)+parseInt(parts[1]||'0',10))*sign*60000;
-  }
-  var d=new Date(ms);
-  function p(n){return(n<10?'0':'')+n;}
-  return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+'T'+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+'Z';
-}
-function normalizeCreatedAt(manifest){
-  (function walk(o){
-    if(!o||typeof o!=='object'||o.__num!==undefined)return;
-    if(Array.isArray(o)){for(var i=0;i<o.length;i++){if(typeof o[i]==='string')o[i]=epiUtcZ(o[i]);else walk(o[i]);}return;}
-    for(var k in o){if(typeof o[k]==='string')o[k]=epiUtcZ(o[k]);else walk(o[k]);}
-  })(manifest);
-  return manifest;
-}
 function computeManifestHash(rawManifestText){
   if(typeof globalThis.epiComputeManifestHash!=='function'){
     throw new Error('epi-manifest-preimage.js failed to load');
   }
   return globalThis.epiComputeManifestHash(rawManifestText);
-}
-
-async function canonicalStepHash(step,specVersion){
-  // Matches epi_core.serialize.hash_normalized_dict(model_dict_for_hash(step)):
-  // sort keys, no whitespace, exclude source_type, and normalize only the
-  // top-level datetime field (timestamp) the way Pydantic model_dump does.
-  // Pre-JCS specs (< 4.4.1) hash the legacy way (Python json sort_keys).
-  var fields=['index','timestamp','kind','content','trace_id','span_id','parent_span_id','prev_hash','governance'];
-  var canonical={};
-  for(var i=0;i<fields.length;i++){
-    var k=fields[i];
-    var v=step[k]!==undefined?step[k]:null;
-    if(k==='timestamp'&&typeof v==='string')v=epiUtcZ(v);
-    canonical[k]=v;
-  }
-  var legacy=isPreJcsSpecLocal(specVersion);
-  return sha256(new TextEncoder().encode(sortedJSON(canonical,legacy?legacyNumberFromRaw:jcsNumberFromRaw)));
-}
-
-function unwrapNum(v){
-  return (v && typeof v==='object' && v.__num!==undefined)?Number(v.__num):v;
-}
-function auditStepSequence(steps){
-  if(!steps||steps.length===0)return true;
-  var indices=steps.map(function(s){var n=unwrapNum(s.index);return n!==undefined?n:0});
-  if(indices[0]!==0)return false; // truncated prefix is monotonic but incomplete
-  for(var i=1;i<indices.length;i++){
-    if(indices[i]!==indices[i-1]+1)return false;
-  }
-  var times=steps.map(function(s){
-    var t_ns=unwrapNum((s.content||{}).timestamp_ns);
-    return t_ns!==undefined?t_ns:(s.timestamp||'');
-  });
-  for(var i=1;i<times.length;i++){
-    if(times[i]<times[i-1])return false;
-  }
-  return true;
 }
 
 function auditStepCompleteness(steps){
@@ -611,50 +515,6 @@ function auditStepCompleteness(steps){
     }
   }
   return pendingToolCalls.length===0&&pendingLlmRequests.length===0&&pendingApprovals.length===0;
-}
-
-async function auditStepChain(steps,specVersion){
-  if(!steps||steps.length===0)return true;
-  var first=unwrapNum(steps[0].prev_hash);
-  if(first!==null&&first!==undefined&&first!=='CHAIN_START')return false;
-  if(steps.length===1)return true;
-  var anyLink=false;
-  for(var j=1;j<steps.length;j++){var h=unwrapNum(steps[j].prev_hash);if(h!==null&&h!==undefined&&h!=='CHAIN_START'){anyLink=true;break;}}
-  if(!anyLink)return true; // pre-chain artifact: nothing verifiable
-  for(var i=1;i<steps.length;i++){
-    // Genesis marker mid-chain means restart (possible truncation)
-    var claimed=unwrapNum(steps[i].prev_hash);
-    if(claimed===null||claimed===undefined||claimed==='CHAIN_START')return false;
-    var expected=await canonicalStepHash(steps[i-1],specVersion);
-    if(claimed!==expected)return false;
-  }
-  return true;
-}
-
-function auditStepCount(steps,manifest,rawText,stepsHashOk){
-  var total=unwrapNum(manifest.total_steps);
-  if(total===undefined||total===null)return{ok:true,legacy:false};
-  if(steps.length===total)return{ok:true,legacy:false};
-  // Legacy miscount (pre-QA-009 writers): total_steps was computed with
-  // splitlines(), which also breaks on U+2028/U+2029/U+0085 inside step
-  // text. Accept only when steps.jsonl is hash-verified (stepsHashOk) and
-  // the legacy count over the raw text explains total exactly — the count
-  // is then a fixed function of signed bytes.
-  if(stepsHashOk&&typeof rawText==='string'){
-    var parts=rawText.split(/\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/);
-    var legacy=0;
-    for(var i=0;i<parts.length;i++){if(parts[i].trim())legacy++;}
-    if(legacy===total)return{ok:true,legacy:true};
-  }
-  return{ok:false,legacy:false};
-}
-
-async function auditSteps(steps,manifest,rawText,stepsHashOk){
-  var seq=auditStepSequence(steps);
-  var comp=auditStepCompleteness(steps);
-  var chain=await auditStepChain(steps,manifest&&manifest.spec_version);
-  var count=auditStepCount(steps,manifest,rawText,stepsHashOk);
-  return{sequence_ok:seq,completeness_ok:comp,chain_ok:chain,step_count_ok:count.ok,step_count_legacy_miscount:count.legacy};
 }
 
 // ── Signed approvals (review ledger, 1.2.0) ─────────────────────────────────
@@ -839,15 +699,20 @@ async function processFile(f){
     report.facts.mismatches=mismatches;
     if(viewerNote)report.facts.viewer_note=viewerNote;
 
-    // Check 5: forensic audits on the step timeline
-    var stepsHashOk=!mismatches['steps.jsonl'];
-    var forensic=await auditSteps(steps,manifest,stepsRawText,stepsHashOk);
-    report.facts.sequence_ok=forensic.sequence_ok;
-    report.facts.completeness_ok=forensic.completeness_ok;
-    report.facts.chain_ok=forensic.chain_ok;
-    report.facts.step_count_ok=forensic.step_count_ok;
-    report.facts.step_count_legacy_miscount=!!forensic.step_count_legacy_miscount;
-    // File-hash integrity only (matches Python). Completeness gaps are not a broken seal.
+    // Check 5: the steps (epi-verify-core.js holds the rules for every page).
+    var stepCheck=await window.epiCheckSteps(zip,signedList);
+    report.facts.sequence_ok=stepCheck.in_order;
+    report.facts.chain_ok=stepCheck.links_ok;
+    report.facts.chain_present=stepCheck.links_present;
+    report.facts.step_count_ok=stepCheck.number_ok;
+    report.facts.step_count_legacy_miscount=stepCheck.old_miscount;
+    if(stepCheck.problem){
+      // Said by itself only when nothing else is wrong: a changed file has changed steps too.
+      if(!viewerFail&&!Object.keys(mismatches).length)report.facts.steps_problem=stepCheck.problem;
+      if(!mismatches['steps.jsonl'])mismatches['steps.jsonl']=stepCheck.problem;
+    }
+    // A call without an answer is a gap in the record, not a broken seal.
+    report.facts.completeness_ok=auditStepCompleteness(steps);
     // Zero files checked is not a pass: an empty file_manifest proves nothing.
     var hashesOk=Object.keys(mismatches).length===0&&checked>0;
     if(checked===0)mismatches['(no files listed)']='Manifest lists no files to check';
@@ -896,7 +761,7 @@ async function processFile(f){
       applySignerConfirmation(report);
     }
     else if(report.facts.integrity_ok&&!report.facts.has_signature){report.trust_level='LOW';report.trust_message='Integrity intact \u00b7 no signature - anyone could have produced this file'}
-    else if(!report.facts.integrity_ok){report.trust_level='NONE';report.trust_message='Integrity compromised - do not trust this copy'}
+    else if(!report.facts.integrity_ok){report.trust_level='NONE';report.trust_message=report.facts.steps_problem?'The steps do not fit the seal - do not trust this file':'Integrity compromised - do not trust this copy'}
     else if(report.facts.signature_valid===false){report.trust_level='NONE';report.trust_message='Signature invalid - artifact may be tampered'}
     else{report.trust_level='NONE';report.trust_message='Verification incomplete in browser - not verified, use epi verify --policy strict offline for claim audit'}
 
@@ -1291,6 +1156,9 @@ function plainHeadline(report){
   if(report.trust_level==='LOW'&&!f.has_signature){
     return'This file has no signature — anyone could have made it. Don\'t rely on it for decisions.';
   }
+  if(f.steps_problem&&f.signature_valid!==false){
+    return f.steps_problem.split(' (')[0]+'. Don\'t rely on it.';
+  }
   if(f.signature_valid===false||f.integrity_ok===false){
     return'This file was changed after it was sealed. Don\'t rely on it.';
   }
@@ -1312,7 +1180,8 @@ function showReport(report,errMsg){
     var idOk=report.identity&&report.identity.status==='KNOWN';
     type=idOk?'pass':'warn';
   }
-  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+fingerprintHTML(report)+witnessLineHTML(report)+storyHTML(report.story,!!report.facts&&(report.facts.integrity_ok===false||report.facts.signature_valid===false))+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Technical details</summary>'+reportDOM(report)+'</details>');
+  var storyAltered=!!report.facts&&(report.facts.signature_valid===false||(report.facts.integrity_ok===false&&!report.facts.steps_problem));
+  showResult(type,'<div style="font-size:1rem;margin-bottom:0.6rem">'+esc(plainHeadline(report))+'</div>'+fingerprintHTML(report)+witnessLineHTML(report)+storyHTML(report.story,storyAltered)+'<details style="margin-top:0.4rem"><summary style="cursor:pointer;font-size:0.72rem;color:var(--ink-dim)">Technical details</summary>'+reportDOM(report)+'</details>');
   updateChecks(report);
 }
 

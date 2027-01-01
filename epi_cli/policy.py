@@ -24,7 +24,7 @@ from rich.table import Table
 from typer.models import OptionInfo
 
 from epi_cli.view import _cleanup_after_delay, _make_temp_dir, _open_in_browser
-from epi_core.container import EPIContainer, _html_safe_json_dumps
+from epi_core.container import EPIContainer, _html_safe_json_dumps, mismatch_summary
 from epi_core.policy import (
     EPIPolicy,
     POLICY_PROFILES,
@@ -620,6 +620,8 @@ def _init_from_run(
     only_tools=None,
 ) -> None:
     """``epi policy init --from RUN.epi``: build a rulebook from a real run."""
+    from rich.markup import escape as _markup_escape
+
     if not from_run_path.is_file():
         console.print(f"[red][FAIL][/red] Run file not found: {from_run_path}")
         raise typer.Exit(1)
@@ -631,7 +633,7 @@ def _init_from_run(
     if not integrity_ok:
         console.print(
             f"[red][FAIL][/red] {from_run_path} failed its integrity check "
-            f"({len(mismatches)} mismatch(es)) — refusing to build rules from an unverified run."
+            f"({_markup_escape(mismatch_summary(mismatches))}) — refusing to build rules from an unverified run."
         )
         raise typer.Exit(1)
     steps = EPIContainer.read_steps(from_run_path)
@@ -643,7 +645,6 @@ def _init_from_run(
     if not actions_seen:
         console.print("[red][FAIL][/red] No tool or decision actions were seen in this run, so no rules can be built from it.")
         raise typer.Exit(1)
-    from rich.markup import escape as _markup_escape
 
     console.print(f"[bold]Actions seen in this run:[/bold] {_markup_escape(', '.join(actions_seen))}")
     if fields_seen:
@@ -1408,7 +1409,7 @@ def _grade_policy_against_files(policy: EPIPolicy, policy_label: str, files) -> 
             skipped.append({
                 "file": str(path),
                 "status": "skipped_unverified",
-                "reason": f"integrity check failed ({len(mismatches)} mismatch(es))",
+                "reason": f"integrity check failed ({mismatch_summary(mismatches)})",
             })
             continue
         try:

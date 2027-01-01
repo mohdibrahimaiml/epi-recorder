@@ -5,258 +5,443 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EPI Decision Record - decision-example</title>
 <style>
-
+  /* The look of the page inside the .epi file (web_viewer/styles.css): white paper,
+     one typeface, black labels. tests/test_decision_record_look.py keeps the two the same. */
   :root {
     color-scheme: light;
-    --bg: #f5f1ea;
-    --paper: #fffdf8;
-    --ink: #1f2430;
-    --muted: #5a6170;
-    --line: #d7cdbf;
-    --approved: #dff1e8;
-    --approved-ink: #0d5b3f;
-    --warning: #fff0cf;
-    --warning-ink: #8a5b00;
-    --rejected: #f8dfd9;
-    --rejected-ink: #8b2414;
-    --neutral: #edf0f5;
-    --neutral-ink: #334155;
+    --bg: #f6f8fa;
+    --doc-bg: #ffffff;
+    --text: #000000;
+    --text-muted: #666666;
+    --text-faint: #6b6b6b;
+    --border: #000000;
+    --border-light: #e0e0e0;
+    --diag-bg: #f6f8fa;
+    --pass: #1a7f37;
+    --pass-bg: #dafbe1;
+    --fail: #cf222e;
+    --fail-bg: #ffebe9;
+    --warn: #9a6700;
+    --warn-bg: #fff8c5;
+    --amber: #bf8700;
+    --llm: #0969da;
+    --tool: #1a7f37;
+    --gray: #6b6b6b;
+    --tick: #888888;
+    --mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", "Roboto Mono", monospace;
   }
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    margin: 0;
     background: var(--bg);
-    color: var(--ink);
-    font-family: "Aptos", "Segoe UI", sans-serif;
-    line-height: 1.55;
+    color: var(--text);
+    font-family: var(--mono);
+    font-variant-ligatures: none; /* "--" and "://" as they are written */
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 100vh;
   }
   .page {
-    width: min(1080px, calc(100% - 48px));
-    margin: 0 auto;
-    padding: 28px 0 48px;
-  }
-  .record-card {
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 28px;
-    margin-bottom: 20px;
-    box-shadow: 0 18px 40px rgba(44, 37, 20, 0.06);
-  }
-  .cover { display: grid; gap: 16px; }
-  .cover-top { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
-  .eyebrow {
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-size: 0.78rem;
-    color: var(--muted);
-    font-weight: 700;
-  }
-  h1, h2, h3 {
-    margin: 0;
-    font-family: "Iowan Old Style", "Palatino Linotype", serif;
-    letter-spacing: -0.02em;
-  }
-  h1 { font-size: 2.6rem; }
-  h2 { font-size: 1.6rem; margin-bottom: 14px; }
-  h3 { font-size: 1.15rem; margin-bottom: 10px; }
-  p { margin: 0; }
-  .cover-copy { color: var(--muted); max-width: 760px; font-size: 1rem; }
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 34px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    border: 1px solid transparent;
-  }
-  .tone-approved { background: var(--approved); color: var(--approved-ink); }
-  .tone-warning { background: var(--warning); color: var(--warning-ink); }
-  .tone-rejected { background: var(--rejected); color: var(--rejected-ink); }
-  .tone-neutral { background: var(--neutral); color: var(--neutral-ink); }
-  .summary-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 18px;
+    grid-template-columns: 180px minmax(0, 960px);
+    gap: 24px;
+    padding: 48px 24px 80px;
   }
-  .summary-tile {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 16px;
-    background: #fffaf3;
-  }
-  .summary-tile strong { display: block; margin-top: 8px; font-size: 1.05rem; }
-  .section-copy { color: var(--muted); margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-  th, td {
-    border-bottom: 1px solid var(--line);
-    padding: 12px 10px;
-    text-align: left;
-    vertical-align: top;
-  }
-  th {
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-  .timeline-item {
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px 16px;
-    background: #fffaf3;
-    margin-bottom: 12px;
-  }
-  .timeline-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-  .detail-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-  }
-  .detail-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .detail-row dt {
-    color: var(--muted);
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-bottom: 5px;
-  }
-  .detail-row dd { margin: 0; font-weight: 600; }
-  details {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 14px 16px;
-    background: #fffaf3;
-  }
-  details summary { cursor: pointer; font-weight: 700; }
-  pre {
-    margin: 14px 0 0;
-    white-space: pre-wrap;
-    word-break: break-word;
-    background: #f6f1e9;
-    border-radius: 14px;
-    padding: 16px;
-    overflow-x: auto;
-    font-size: 0.88rem;
-  }
-  .proof-list { display: grid; gap: 12px; }
-  .footnote { margin-top: 12px; color: var(--muted); font-size: 0.92rem; }
-  .summary-tile strong, .detail-row dd, td { overflow-wrap: anywhere; }
+  .good { color: var(--pass); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--fail); }
+  .soft { color: var(--gray); }
 
-  /* Newer decision content shown in the same paper card style. */
-  .label {
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    font-size: 0.78rem;
-    color: var(--muted);
+  /* the list of parts */
+  .record-index {
+    position: sticky;
+    top: 48px;
+    align-self: start;
+    background: var(--doc-bg);
+    border: 2px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
     font-weight: 700;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.08);
+  }
+  .index-title {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 8px;
     margin-bottom: 6px;
   }
-  .notice {
-    border: 2px solid var(--rejected-ink);
-    background: var(--rejected);
-    color: var(--rejected-ink);
-    border-radius: 18px;
-    padding: 16px 20px;
-    margin-bottom: 20px;
-    font-weight: 700;
+  .record-index a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border-light);
+    padding: 5px 4px;
+    display: block;
   }
-  .cards { display: grid; gap: 12px; margin-bottom: 16px; }
-  .card {
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 16px 18px;
-    background: #fffaf3;
+  .record-index a:hover, .record-index a:focus-visible { background: var(--border); color: #fff; padding-left: 8px; }
+
+  /* the paper */
+  #document-root {
+    width: 100%;
+    max-width: 960px;
+    background: var(--doc-bg);
+    border: 2px solid var(--border);
+    padding: 48px;
+    box-shadow: 12px 12px 0 rgba(0,0,0,0.04);
   }
-  .card.good-edge { border-left: 4px solid var(--approved-ink); }
-  .card.warn-edge { border-left: 4px solid var(--warning-ink); }
-  .card.bad-edge { border-left: 4px solid var(--rejected-ink); }
-  .card h3 { font-family: "Aptos", "Segoe UI", sans-serif; font-weight: 700; }
-  .state { font-size: 0.92rem; font-weight: 700; color: var(--muted); margin: 4px 0; }
-  .state.good { color: var(--approved-ink); }
-  .state.warn { color: var(--warning-ink); }
-  .state.bad { color: var(--rejected-ink); }
-  .good { color: var(--approved-ink); }
-  .warn { color: var(--warning-ink); }
-  .bad { color: var(--rejected-ink); }
-  .soft { color: var(--muted); }
-  blockquote {
-    margin: 12px 0 8px;
-    padding: 12px 16px;
-    background: #fffaf3;
-    border-left: 3px solid var(--line);
-    border-radius: 8px;
-    font-family: "Iowan Old Style", "Palatino Linotype", serif;
-    font-size: 1.1rem;
+  #doc-header { border-bottom: 5px solid var(--border); padding-bottom: 24px; margin-bottom: 0; }
+  .doc-label {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
   }
-  dl {
+  #doc-header h1 {
+    font-size: 26px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    word-break: break-word;
+  }
+  .header-uuid { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 18px; word-break: break-all; }
+  .meta-grid {
     display: grid;
-    grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
-    gap: 0 18px;
-    margin: 12px 0 0;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+    font-size: 11px;
   }
-  dt, dd { padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
-  dt { color: var(--muted); }
-  dd { color: var(--ink); overflow-wrap: anywhere; }
-  .list { margin: 0; padding-left: 18px; }
-  .list.mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.88rem; }
-  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88rem; overflow-wrap: anywhere; }
-  ol.events {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 16px;
+  .meta-item { border-left: 4px solid var(--border); padding-left: 12px; }
+  .meta-key {
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+  .meta-val { font-weight: 700; word-break: break-all; color: var(--text); font-size: 12px; }
+  .header-status-pills { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: 1.5px solid currentColor;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    overflow-wrap: anywhere;
+  }
+  .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .notice {
+    border-left: 5px solid var(--fail);
+    background: var(--fail-bg);
+    color: var(--fail);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .notice.warn { border-left-color: var(--amber); background: none; color: var(--warn); padding: 3px 0 3px 14px; margin: 16px 0 0; }
+
+  /* the parts */
+  .section-label {
+    font-size: 11px;
+    font-weight: 900;
+    background: var(--border);
+    color: #fff;
+    padding: 5px 14px;
+    display: inline-block;
+    margin: 40px 0 18px 0;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .section-note { color: var(--text-muted); font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
+  .status-box {
+    border: 2px solid var(--border);
+    padding: 24px;
+    margin-bottom: 28px;
+    background: var(--doc-bg);
+    position: relative;
+  }
+  .sub-block { margin-top: 20px; border-top: 1px solid var(--border-light); padding-top: 18px; }
+  .context-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .context-field { border-left: 3px solid var(--border); padding-left: 12px; margin-bottom: 4px; }
+  .context-key {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .context-val { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.4; overflow-wrap: anywhere; }
+  .diagnostic-matrix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .diagnostic-matrix > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .diag-item {
+    padding: 9px 12px;
+    background: var(--diag-bg);
+    border: 1px solid var(--border-light);
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .diag-label {
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .diag-value { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .metrics-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .metrics-table td { padding: 5px 10px; border: 1px solid var(--border-light); overflow-wrap: anywhere; vertical-align: top; }
+  .metrics-table td:first-child {
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: 11px;
+    background: var(--diag-bg);
+    width: 40%;
+  }
+
+  /* the decision */
+  .verdict-box { border: 4px solid var(--border); padding: 28px; margin-bottom: 28px; }
+  .verdict-text {
+    font-size: 56px;
+    font-weight: 900;
+    letter-spacing: -3px;
+    line-height: 0.9;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .verdict-text.long { font-size: 34px; letter-spacing: -1px; line-height: 1.1; }
+  .verdict-text.longer { font-size: 24px; letter-spacing: -0.5px; line-height: 1.2; }
+  .verdict-source {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-faint);
+    line-height: 1.5;
+    flex-wrap: wrap;
+  }
+  .verdict-box .context-grid { margin-top: 20px; }
+
+  /* the rules */
+  .policy-item {
+    border-left: 5px solid var(--border-light);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    background: #fafafa;
+  }
+  .policy-item.passed { border-left-color: var(--pass); background: var(--pass-bg); }
+  .policy-item.failed { border-left-color: var(--fail); background: var(--fail-bg); }
+  .policy-item.not-checked { border-left-color: var(--amber); background: var(--warn-bg); }
+  .policy-item-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .policy-item-name { font-weight: 900; font-size: 12px; overflow-wrap: anywhere; }
+  .policy-item-status { font-size: 11px; font-weight: 900; text-transform: uppercase; padding: 2px 7px; border: 1.5px solid currentColor; }
+  .policy-item-status.passed { color: var(--pass); }
+  .policy-item-status.failed { color: var(--fail); }
+  .policy-item-status.not-checked { color: var(--warn); }
+  .policy-item-desc { margin-top: 6px; color: #555; line-height: 1.5; font-weight: 500; font-size: 11px; }
+  .risk-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    background: var(--border);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .diagnostic-matrix + .policy-item { margin-top: 18px; }
+
+  /* the steps */
+  .heatmap-bar {
+    height: 22px;
+    width: 100%;
+    background: var(--diag-bg);
+    border: 2px solid var(--border);
+    display: flex;
+    margin-bottom: 22px;
     overflow: hidden;
   }
-  ol.events li {
-    display: grid;
-    grid-template-columns: 92px minmax(0, 1fr) auto;
-    gap: 14px;
-    padding: 11px 14px;
-    border-top: 1px solid var(--line);
-    background: #fffaf3;
-    font-size: 0.95rem;
-  }
-  ol.events li:first-child { border-top: 0; }
-  ol.events time { color: var(--muted); font-size: 0.82rem; }
-  ol.events .state { margin: 0; text-align: right; }
-  ol.checks li { grid-template-columns: minmax(0, 1fr) auto; }
+  .heatmap-tick { flex: 1; border-right: 1px solid rgba(0,0,0,0.08); background: var(--tick); opacity: 0.5; }
+  .ht-llm { background: var(--llm); opacity: 0.8; }
+  .ht-tool { background: var(--tool); opacity: 0.8; }
+  .ht-pass { background: var(--pass); opacity: 0.8; }
+  .ht-fail { background: var(--fail); opacity: 0.9; }
+  .ht-warn { background: var(--amber); opacity: 0.8; }
+  .evidence-table { border: 2px solid var(--border); background: var(--doc-bg); list-style: none; }
+  .ev-row { border-bottom: 1px solid var(--border-light); }
+  .ev-row:last-child { border-bottom: none; }
+  .ev-row-main { display: flex; gap: 16px; padding: 10px 14px; font-size: 12px; align-items: flex-start; }
+  .ev-ts { min-width: 160px; flex-shrink: 0; color: var(--text-muted); font-size: 11px; font-weight: 600; padding-top: 1px; }
+  .ev-kind { font-weight: 900; min-width: 90px; flex-shrink: 0; text-transform: uppercase; font-size: 11px; padding-top: 1px; }
+  .ev-kind-llm { color: var(--llm); }
+  .ev-kind-tool { color: var(--tool); }
+  .ev-kind-pass { color: var(--pass); }
+  .ev-kind-fail { color: var(--fail); }
+  .ev-kind-warn { color: var(--warn); }
+  .ev-kind-gray { color: var(--gray); }
+  .ev-summary { flex: 1; color: #333; font-weight: 500; line-height: 1.4; word-break: break-word; }
+  .ev-state { max-width: 200px; font-size: 11px; font-weight: 700; text-align: right; padding-top: 1px; overflow-wrap: anywhere; }
 
-  @media (max-width: 760px) {
-    .page { width: calc(100% - 24px); padding: 12px 0 32px; }
-    .record-card { padding: 18px; border-radius: 18px; }
-    h1 { font-size: 2rem; }
-    h2 { font-size: 1.35rem; }
-    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .detail-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .cover-top { flex-direction: column-reverse; }
-    table { display: block; overflow-x: auto; }
-    .timeline-top { flex-wrap: wrap; }
-    dl { grid-template-columns: minmax(0, 1fr); }
-    ol.events li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-    ol.events .state { text-align: left; }
+  /* the people */
+  .sign-off { border: 6px double var(--border); padding: 24px; margin-bottom: 18px; background: var(--doc-bg); }
+  .sign-off h3 { font-size: 13px; font-weight: 900; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .sign-off .state { font-weight: 700; margin-bottom: 8px; }
+  .verdict-seal {
+    display: inline-block;
+    padding: 7px 18px;
+    border: 4px double;
+    font-weight: 900;
+    font-size: 22px;
+    text-transform: uppercase;
+    transform: rotate(-4deg);
+    margin: 8px 0 28px; /* a long stamp, turned, needs this much room */
+    letter-spacing: 1px;
   }
-  @media (max-width: 420px) {
-    .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  .review-content {
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.7;
+    color: #111;
+    margin-bottom: 18px;
+    border-left: 4px solid var(--border);
+    padding-left: 14px;
+    overflow-wrap: anywhere;
+  }
+  /* Many decisions in one file: the same boxes, closer together. */
+  .many .sign-off { border: 1.5px solid var(--border-light); padding: 14px 16px; margin-bottom: 12px; }
+  .many .verdict-seal { transform: none; border: 1.5px solid; font-size: 11px; padding: 2px 7px; margin: 0 0 8px; letter-spacing: 0.5px; }
+  .facts { display: grid; grid-template-columns: 186px minmax(0, 1fr); }
+  .facts dt, .facts dd { padding: 8px 0; border-top: 1px solid var(--border-light); }
+  .facts dt { padding-right: 16px; color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.65; }
+  .facts dd { min-width: 0; overflow-wrap: anywhere; }
+  .list { padding-left: 18px; }
+
+  /* the proof */
+  .indicator { font-size: 16px; font-weight: 900; text-transform: uppercase; line-height: 1.2; overflow-wrap: anywhere; }
+  .indicator.key { font-size: 13px; text-transform: none; }
+  .dl-row { display: flex; gap: 8px; align-items: baseline; margin-bottom: 14px; }
+  .dl-key { color: var(--text-faint); font-size: 11px; text-transform: uppercase; min-width: 80px; flex-shrink: 0; }
+  .verify-cmd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 10px 14px;
+    background: var(--diag-bg);
+    border: 1px solid var(--border-light);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .verify-cmd-label {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    flex-shrink: 0;
+    letter-spacing: 1px;
+    user-select: none;
+  }
+  .verify-cmd-text { min-width: 0; overflow-wrap: anywhere; }
+  code { font-family: var(--mono); overflow-wrap: anywhere; }
+  .footnote code { display: inline-block; }
+  .footnote { margin-top: 12px; color: var(--text-muted); font-size: 11px; line-height: 1.6; }
+  summary {
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 9px 14px;
+    margin-top: 18px;
+    background: var(--diag-bg);
+    border: 1.5px solid var(--border-light);
+  }
+  summary:hover { background: #eef3ff; }
+  pre {
+    padding: 18px;
+    background: var(--diag-bg);
+    border: 1.5px solid var(--border-light);
+    border-top: none;
+    font-size: 11px;
+    font-family: var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #444;
+    line-height: 1.6;
+  }
+  footer {
+    margin-top: 60px;
+    border-top: 2px solid var(--border);
+    padding-top: 22px;
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--text-faint);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    line-height: 1.8;
+  }
+
+  @media screen and (max-width: 1000px) {
+    .page { grid-template-columns: minmax(0, 1fr); }
+    .record-index { display: none; }
+  }
+  @media screen and (max-width: 760px) {
+    .page { padding: 12px 12px 32px; }
+    #document-root { padding: 28px 18px; }
+    .section-label { letter-spacing: 0.5px; padding: 5px 10px; max-width: 100%; overflow-wrap: anywhere; }
+    .status-box, .verdict-box, .sign-off { padding: 16px; }
+    .context-grid, .diagnostic-matrix { grid-template-columns: minmax(0, 1fr); }
+    .verdict-text { font-size: 36px; letter-spacing: -2px; line-height: 1; }
+    .verdict-text.long { font-size: 26px; }
+    .verdict-text.longer { font-size: 20px; }
+    .verdict-seal { font-size: 16px; padding: 6px 12px; margin: 4px 0 20px; }
+    .facts { grid-template-columns: minmax(0, 1fr); }
+    .facts dt { padding-bottom: 0; }
+    .facts dd { border-top: 0; padding-top: 2px; }
+    .ev-row-main { flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; }
+    .ev-ts, .ev-kind { min-width: 0; }
+    .ev-summary { flex: 1 0 100%; order: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ev-state { order: 2; max-width: 100%; text-align: left; }
+    .verify-cmd { flex-wrap: wrap; }
   }
   @media print {
-    body { background: white; }
-    .page { width: auto; margin: 0; padding: 0; }
-    .record-card {
-      box-shadow: none;
-      border-radius: 0;
-      border-left: none;
-      border-right: none;
-      page-break-inside: avoid;
-    }
-    details { break-inside: avoid; }
+    @page { margin: 12mm; }
+    /* Without this a printer leaves the black labels and the green rows out. */
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; min-height: 0; }
+    .page { display: block; padding: 0; }
+    .record-index { display: none; }
+    #document-root { max-width: none; border: none; padding: 0; box-shadow: none; }
+    /* A label never stays alone at the end of a page. Only a block can say that to the printer. */
+    .section-label { display: block; width: fit-content; margin: 28px 0 14px; break-after: avoid; }
+    .section-note, .heatmap-bar { break-after: avoid; }
+    .section-note, .heatmap-bar, .status-box, .verdict-box, .sign-off, .policy-item, .ev-row, .metrics-table tr { break-inside: avoid; }
+    .status-box, .verdict-box { margin-bottom: 0; }
+    footer { margin-top: 24px; padding-top: 14px; break-before: avoid; break-inside: avoid; }
   }
-
 </style>
 <meta name="description" content="Sample Decision Record: an AI denies a claim, and a person signs before the denial is carried out. Invented data.">
 <link rel="canonical" href="https://epilabs.org/assets/demo/decision-record-example">
@@ -273,265 +458,32 @@
 </head>
 <body>
 <nav class="site-bar" aria-label="Sample record"><div><p>Sample, everything in it is invented. The demo keys are already confirmed here, as a receiver does first.</p><a href="/decision-record/">About this sample</a><a href="/assets/demo/decision-example.epi" download>Download the signed file</a><a class="go" href="/verify/?demo=denial">Check it yourself</a></div></nav>
-  <div class="page">
-    
-    <section class="record-card cover">
-      <div class="cover-top">
-        <div>
-          <p class="eyebrow">EPI Decision Record</p>
-          <h1>Denied</h1>
-          <p class="cover-copy">
-            This document summarizes one sealed AI decision record in plain business language.
-            It includes the outcome, the controls that were evaluated, the human review trail,
-            and the cryptographic proof needed to verify the record later.
-          </p>
-        </div>
-        <span class="status-pill tone-rejected">Denied</span>
-      </div>
+<div class="page">
+<nav class="record-index" aria-label="Parts of this record">
+<p class="index-title">Record_Index</p><a href="#doc-header">§0 Summary</a><a href="#part-1">§1 Case</a><a href="#part-2">§2 Decision</a><a href="#part-3">§3 Policy</a><a href="#part-4">§4 Steps</a><a href="#part-5">§5 Approval</a><a href="#part-6">§6 Proof</a><a href="#part-7">§7 Appendix</a>
+</nav>
+<main id="document-root">
 
-      <div class="summary-grid">
-        <article class="summary-tile">
-          <p class="eyebrow">Workflow</p>
-          <strong>be33a990-5f80-4e30-bd65-f3ea98dd98ac</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Created</p>
-          <strong>2026-12-25 18:45 UTC</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Analysis</p>
-          <strong>complete</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Trust</p>
-          <strong>Record has not been modified</strong>
-        </article>
-      </div>
-    </section>
+<header id="doc-header">
+<p class="doc-label">Readable_Summary · EPI Decision Record</p>
+<h1>Adjudicate claim CLM-1001</h1>
+<p class="header-uuid">UUID: be33a990-5f80-4e30-bd65-f3ea98dd98ac</p>
+<p class="section-note">This document summarizes one sealed AI decision record in plain business language. It includes the outcome, the controls that were evaluated, the human review trail, and the cryptographic proof needed to verify the record later.</p>
+<div class="meta-grid">
+<div class="meta-item"><p class="meta-key">Created_At</p><p class="meta-val">2026-12-25 18:45:08 UTC</p></div>
+<div class="meta-item"><p class="meta-key">Evidence_File</p><p class="meta-val">decision-example.epi</p></div>
+<div class="meta-item"><p class="meta-key">Steps</p><p class="meta-val">25</p></div>
+</div>
+<div class="header-status-pills"><span class="pill bad"><span class="pill-dot"></span>Denied</span><span class="pill good"><span class="pill-dot"></span>Record has not been modified</span><span class="pill good"><span class="pill-dot"></span>Verified signature</span><span class="pill good"><span class="pill-dot"></span>Signer confirmed</span></div>
 
-    <section class="record-card">
-      <h2>Case Overview</h2>
-      <p class="section-copy">A short business summary of the case and the result that was sealed into the artifact.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Goal</dt><dd>Adjudicate claim CLM-1001</dd></div>
-        <div class="detail-row"><dt>Notes</dt><dd>SIMULATED DEMO - the model response is scripted; the record format, hashes, signature, release and approvals are real.</dd></div>
-        <div class="detail-row"><dt>Decision</dt><dd>Denied</dd></div>
-        <div class="detail-row"><dt>Headline</dt><dd>No fault detected in the recorded execution.</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Decision and Reasons</h2>
-      <p class="section-copy">What the AI decided, the principal reasons it gave, and the data and rules it relied on. This is the part a customer, regulator or affected person reads.</p>
-      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
-        <article class="summary-tile">
-          <p class="eyebrow">Outcome</p>
-          <strong><span class="status-pill tone-rejected">Denied</span></strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Model</p>
-          <strong>gpt-4o-2024-08-06 (requested gpt-4o)</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Decision action</p>
-          <strong>deny_claim({&quot;claim_id&quot;: &quot;CLM-1001&quot;, &quot;decision&quot;: &quot;deny&quot;, &quot;reason&quot;: &quot;Water damage exclusion HO3-4.2 applies to this per...</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Human approval</p>
-          <strong>Signed approval by DEMO KEY - Claims Adjuster (pinned)</strong>
-        </article>
-      </div>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Principal reasons</dt><dd>Water damage exclusion HO3-4.2 applies to this peril.</dd></div>
-        <div class="detail-row"><dt>Data and rules relied on</dt><dd>policy=HO3-4.2; data=claim:CLM-1001, policy:HO3-4.2#exclusion, peril:water damage</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Policy Compliance Summary</h2>
-      <p class="section-copy">These are the control results embedded in the artifact at the time it was sealed.</p>
-      <div class="summary-grid" style="margin-top: 0; margin-bottom: 18px;">
-        <article class="summary-tile">
-          <p class="eyebrow">Policy</p>
-          <strong>claims-rules</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Evaluated</p>
-          <strong>2</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Failed</p>
-          <strong>0</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Controls Not Checked</p>
-          <strong>0</strong>
-        </article>
-        <article class="summary-tile">
-          <p class="eyebrow">Human Review Needed</p>
-          <strong>No</strong>
-        </article>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Rule</th>
-            <th>Name</th>
-            <th>Business Label</th>
-            <th>Status</th>
-            <th>What It Means</th>
-          </tr>
-        </thead>
-        <tbody>
-          
-            <tr>
-              <td>R-WORDING</td>
-              <td>Read the policy wording before a denial</td>
-              <td>Required step rule</td>
-              <td><span class="status-pill tone-approved">Passed</span></td>
-              <td>No violation detected for rule R-WORDING (Read the policy wording before a denial).</td>
-            </tr>
-            
-            <tr>
-              <td>R-LIMIT</td>
-              <td>A payment above $15,000 needs a second approval</td>
-              <td>High-value approval rule</td>
-              <td><span class="status-pill tone-approved">Passed</span></td>
-              <td>No violation detected for rule R-LIMIT (A payment above $15,000 needs a second approval).</td>
-            </tr>
-            
-        </tbody>
-      </table>
-    </section>
-
-    <section class="record-card">
-      <h2>Key Decision Steps</h2>
-      <p class="section-copy">Only the material steps are shown here so a reviewer can follow the decision path quickly.</p>
-      
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Lookup claim</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state soft">Done</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Check policy</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state soft">Done</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>AI model asked (gpt-4o)</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state soft">Answer: deny claim</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Decision recorded</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state ">Denied</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>A person was asked for approval: deny claim</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>DEMO APPROVER answered and signed</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state ">Yes</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>The action: deny claim</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state soft">Done</p>
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Approval needed: issue denial notice</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>Run finished</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          
-        </article>
-        
-        <article class="timeline-item">
-          <div class="timeline-top">
-            <strong>DEMO KEY - Claims Adjuster signed the record</strong>
-            <span>2026-12-25 18:45 UTC</span>
-          </div>
-          <p class="state ">Signed</p>
-        </article>
-        
-    </section>
-
-    <section class="record-card">
-      <h2>Human Review and Approval</h2>
-      <p class="section-copy">This section records the human approval and any later attached review notes.</p>
-      <div class="cards"><article class="card good-edge"><h3>Signed approval by DEMO APPROVER</h3><p class="state good">Signed before the action</p><blockquote>“Demo approver checked the denial.”</blockquote><dl><dt>Signed for</dt><dd>Deny claim</dd><dt>Order</dt><dd>Confirmed by the receiver&#x27;s own witness log</dd><dt>Key</dt><dd><code>4800253d3b4bbedf</code> <span class="good">pinned: this key was confirmed before</span></dd></dl></article><article class="card good-edge"><h3>Signed approval by DEMO KEY - Claims Adjuster</h3><p class="state good">Signed the finished record</p><blockquote>“Checked against policy HO3-4.2; the exclusion applies.”</blockquote><dl><dt>Signed for</dt><dd>Issue denial notice</dd><dt>Signed at</dt><dd>25 December 2026, 18:45:09 UTC</dd><dt>Time stamp</dt><dd>25 December 2026, 18:45:09 UTC, from an independent time stamp service</dd><dt>Key</dt><dd><code>93f904a3a067764e</code> <span class="good">pinned: this key was confirmed before</span></dd></dl></article></div>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Human approval</dt><dd>Signed approval by DEMO KEY - Claims Adjuster (pinned)</dd></div>
-        <div class="detail-row"><dt>Approver</dt><dd>DEMO KEY - Claims Adjuster</dd></div>
-        <div class="detail-row"><dt>Approver key fingerprint</dt><dd>93f904a3a067764e</dd></div>
-        <div class="detail-row"><dt>Signed at</dt><dd>2026-12-25T18:45:09.010399+00:00</dd></div>
-        <div class="detail-row"><dt>Independent time</dt><dd>verified 2026-12-25T18:45:09Z</dd></div>
-        <div class="detail-row"><dt>Agent-reported step</dt><dd>None</dd></div>
-        <div class="detail-row"><dt>Review outcome</dt><dd>No final human review outcome recorded</dd></div>
-        <div class="detail-row"><dt>Reviewer</dt><dd>DEMO KEY - Claims Adjuster (not a real person)</dd></div>
-        <div class="detail-row"><dt>Review notes</dt><dd>Not recorded</dd></div>
-      </div>
-    </section>
-
-    <section class="record-card">
-      <h2>Cryptographic Proof and Verification</h2>
-      <p class="section-copy">Anyone can verify this record later and detect whether it was changed after the decision was made.</p>
-      <div class="proof-list">
-        <div class="detail-row"><dt>Integrity</dt><dd><span class="status-pill tone-approved">Record has not been modified</span></dd></div>
-        <div class="detail-row"><dt>Signature</dt><dd>Verified signature - a27401d7e820e663</dd></div>
-        <div class="detail-row"><dt>Archive SHA-256</dt><dd><code>56e8d9cd674476e99bf2a32dcccbeec6ecb19ad1fa395134cd8aff9da55e2903</code></dd></div>
-        <div class="detail-row"><dt>Verify locally</dt><dd>epi verify decision-example.epi --witness-log witness.jsonl --require-human-approval --require-pre-action-approval</dd></div>
-        <div class="detail-row"><dt>Verify in browser</dt><dd>https://epilabs.org/verify</dd></div>
-        <div class="detail-row"><dt>Approver key to pin</dt><dd>93f904a3a067764e</dd></div>
-        <div class="detail-row"><dt>Witness log</dt><dd>witness.jsonl was checked against the signed record.</dd></div>
-      </div>
-      
-      <p class="footnote">The raw execution record in <code>steps.jsonl</code> remains the ground truth. This Decision Record is a readable summary of the sealed artifact.</p>
-    </section>
-
-    <section class="record-card">
-      <h2>Appendix</h2>
-      <p class="section-copy">Technical detail for engineering, audit, or legal review when deeper inspection is needed.</p>
-      <div class="detail-list">
-        <div class="detail-row"><dt>Workflow ID</dt><dd>be33a990-5f80-4e30-bd65-f3ea98dd98ac</dd></div><div class="detail-row"><dt>Created at</dt><dd>2026-12-25 18:45 UTC</dd></div><div class="detail-row"><dt>Signer</dt><dd>a27401d7e820e663</dd></div><div class="detail-row"><dt>Analysis status</dt><dd>complete</dd></div><div class="detail-row"><dt>Analysis error</dt><dd>None</dd></div><div class="detail-row"><dt>Files sealed in manifest</dt><dd>10</dd></div><div class="detail-row"><dt>Policy profile</dt><dd>Not recorded</dd></div><div class="detail-row"><dt>Rule count</dt><dd>2</dd></div><div class="detail-row"><dt>Primary finding</dt><dd>No fault detected in the recorded execution.</dd></div>
-      </div>
-      <details>
-        <summary>Open technical payload</summary>
-        <pre>{
+</header>
+<section id="part-1"><h2 class="section-label" aria-label="Case Overview">1.0 Case_Overview</h2><p class="section-note">A short business summary of the case and the result that was sealed into the artifact.</p><div class="status-box"><div class="context-grid"><div class="context-field"><p class="context-key">Goal</p><p class="context-val">Adjudicate claim CLM-1001</p></div><div class="context-field"><p class="context-key">Notes</p><p class="context-val">SIMULATED DEMO - the model response is scripted; the record format, hashes, signature, release and approvals are real.</p></div><div class="context-field"><p class="context-key">Decision</p><p class="context-val">Denied</p></div><div class="context-field"><p class="context-key">Headline</p><p class="context-val">No fault detected in the recorded execution.</p></div></div></div></section>
+<section id="part-2"><h2 class="section-label" aria-label="Decision and Reasons">2.0 Decision_and_Reasons</h2><p class="section-note">What the AI decided, the principal reasons it gave, and the data and rules it relied on. This is the part a customer, regulator or affected person reads.</p><div class="verdict-box"><p class="verdict-text bad">Denied</p><p class="verdict-source"><span class="pill good"><span class="pill-dot"></span>Signed approval by DEMO KEY - Claims Adjuster (pinned)</span></p><div class="diagnostic-matrix"><div class="diag-item"><span class="diag-label">Model</span><span class="diag-value ">gpt-4o-2024-08-06 (requested gpt-4o)</span></div><div class="diag-item"><span class="diag-label">Decision action</span><span class="diag-value ">deny_claim({&quot;claim_id&quot;: &quot;CLM-1001&quot;, &quot;decision&quot;: &quot;deny&quot;, &quot;reason&quot;: &quot;Water damage exclusion HO3-4.2 applies to this per...</span></div></div><div class="context-grid"><div class="context-field"><p class="context-key">Principal reasons</p><p class="context-val">Water damage exclusion HO3-4.2 applies to this peril.</p></div><div class="context-field"><p class="context-key">Data and rules relied on</p><p class="context-val">policy=HO3-4.2; data=claim:CLM-1001, policy:HO3-4.2#exclusion, peril:water damage</p></div></div></div></section>
+<section id="part-3"><h2 class="section-label" aria-label="Policy Compliance Summary">3.0 Policy_Compliance_Summary</h2><p class="section-note">These are the control results embedded in the artifact at the time it was sealed.</p><div class="diagnostic-matrix"><div class="diag-item"><span class="diag-label">Policy</span><span class="diag-value ">claims-rules</span></div><div class="diag-item"><span class="diag-label">Controls evaluated</span><span class="diag-value ">2</span></div><div class="diag-item"><span class="diag-label">Controls failed</span><span class="diag-value ">0</span></div><div class="diag-item"><span class="diag-label">Controls not checked</span><span class="diag-value ">0</span></div><div class="diag-item"><span class="diag-label">Human review needed</span><span class="diag-value ">No</span></div></div><div class="policy-item passed"><div class="policy-item-header"><span class="policy-item-name">R-WORDING: Read the policy wording before a denial<span class="risk-badge">Required step rule</span></span><span class="policy-item-status passed">Passed</span></div><p class="policy-item-desc">No violation detected for rule R-WORDING (Read the policy wording before a denial).</p></div><div class="policy-item passed"><div class="policy-item-header"><span class="policy-item-name">R-LIMIT: A payment above $15,000 needs a second approval<span class="risk-badge">High-value approval rule</span></span><span class="policy-item-status passed">Passed</span></div><p class="policy-item-desc">No violation detected for rule R-LIMIT (A payment above $15,000 needs a second approval).</p></div></section>
+<section id="part-4"><h2 class="section-label" aria-label="Key Decision Steps">4.0 Key_Decision_Steps</h2><p class="section-note">Only the material steps are shown here so a reviewer can follow the decision path quickly. All times are UTC.</p><div class="heatmap-bar" aria-hidden="true"><span class="heatmap-tick ht-tool"></span><span class="heatmap-tick ht-tool"></span><span class="heatmap-tick ht-llm"></span><span class="heatmap-tick ht-fail"></span><span class="heatmap-tick ht-gray"></span><span class="heatmap-tick ht-gray"></span><span class="heatmap-tick ht-gray"></span><span class="heatmap-tick ht-gray"></span><span class="heatmap-tick ht-gray"></span><span class="heatmap-tick ht-gray"></span></div><ol class="evidence-table"><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-tool">Tool</span><span class="ev-summary">Lookup claim</span><span class="ev-state soft">Done</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-tool">Tool</span><span class="ev-summary">Check policy</span><span class="ev-state soft">Done</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-llm">AI model</span><span class="ev-summary">AI model asked (gpt-4o)</span><span class="ev-state soft">Answer: deny claim</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-fail">Decision</span><span class="ev-summary">Decision recorded</span><span class="ev-state strong">Denied</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-default">Approval</span><span class="ev-summary">A person was asked for approval: deny claim</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-default">Approval</span><span class="ev-summary">DEMO APPROVER answered and signed</span><span class="ev-state strong">Yes</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-default">Action</span><span class="ev-summary">The action: deny claim</span><span class="ev-state soft">Done</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-default">Approval</span><span class="ev-summary">Approval needed: issue denial notice</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:08 UTC</span><span class="ev-kind ev-kind-gray">Run</span><span class="ev-summary">Run finished</span></div></li><li class="ev-row"><div class="ev-row-main"><span class="ev-ts">2026-12-25 18:45:09 UTC</span><span class="ev-kind ev-kind-default">Signature</span><span class="ev-summary">DEMO KEY - Claims Adjuster signed the record</span><span class="ev-state strong">Signed</span></div></li></ol></section>
+<section id="part-5"><h2 class="section-label" aria-label="Human Review and Approval">5.0 Human_Review_and_Approval</h2><p class="section-note">This section records the human approval and any later attached review notes.</p><article class="sign-off"><p class="verdict-seal good">Signed before the action</p><h3>Signed approval by DEMO APPROVER</h3><blockquote class="review-content">“Demo approver checked the denial.”</blockquote><dl class="facts"><dt>Signed for</dt><dd>Deny claim</dd><dt>Signed at</dt><dd>2026-12-25 18:45:08 UTC</dd><dt>Order</dt><dd>Confirmed by the receiver&#x27;s own witness log</dd><dt>Key</dt><dd><code>4800253d3b4bbedf</code> <span class="good">pinned: this key was confirmed before</span></dd></dl></article><article class="sign-off"><p class="verdict-seal good">Signed the finished record</p><h3>Signed approval by DEMO KEY - Claims Adjuster</h3><blockquote class="review-content">“Checked against policy HO3-4.2; the exclusion applies.”</blockquote><dl class="facts"><dt>Signed for</dt><dd>Issue denial notice</dd><dt>Signed at</dt><dd>2026-12-25 18:45:09 UTC</dd><dt>Time stamp</dt><dd>2026-12-25 18:45:09 UTC, from an independent time stamp service</dd><dt>Key</dt><dd><code>93f904a3a067764e</code> <span class="good">pinned: this key was confirmed before</span></dd></dl></article><table class="metrics-table"><tbody><tr><td>Review outcome</td><td>No final human review outcome recorded</td></tr><tr><td>Reviewer</td><td>DEMO KEY - Claims Adjuster (not a real person)</td></tr></tbody></table></section>
+<section id="part-6"><h2 class="section-label" aria-label="Cryptographic Proof and Verification">6.0 Cryptographic_Proof_and_Verification</h2><p class="section-note">Anyone can verify this record later and detect whether it was changed after the decision was made.</p><div class="status-box"><p class="dl-row"><span class="dl-key">Integrity</span><span class="indicator good">Record has not been modified</span></p><p class="dl-row"><span class="dl-key">Signature</span><span class="indicator good">Verified signature</span></p><p class="dl-row"><span class="dl-key">Signer</span><span class="indicator key">a27401d7e820e663</span></p><p class="verify-cmd"><span class="verify-cmd-label">Verify locally</span><span class="verify-cmd-text">epi verify decision-example.epi --witness-log witness.jsonl --require-human-approval --require-pre-action-approval</span></p><div class="sub-block"><table class="metrics-table"><tbody><tr><td>Archive SHA-256</td><td><code>56e8d9cd674476e99bf2a32dcccbeec6ecb19ad1fa395134cd8aff9da55e2903</code></td></tr><tr><td>Verify in browser</td><td>https://epilabs.org/verify</td></tr><tr><td>Approver key to pin</td><td>93f904a3a067764e</td></tr><tr><td>Witness log</td><td>witness.jsonl was checked against the signed record.</td></tr></tbody></table></div><p class="footnote">The raw execution record in <code>steps.jsonl</code> remains the ground truth. This Decision Record is a readable summary of the sealed artifact.</p></div></section>
+<section id="part-7"><h2 class="section-label" aria-label="Appendix">7.0 Appendix</h2><p class="section-note">Technical detail for engineering, audit, or legal review when deeper inspection is needed.</p><div class="status-box"><table class="metrics-table"><tbody><tr><td>Workflow ID</td><td>be33a990-5f80-4e30-bd65-f3ea98dd98ac</td></tr><tr><td>Created at</td><td>2026-12-25 18:45:08 UTC</td></tr><tr><td>Signer</td><td>a27401d7e820e663</td></tr><tr><td>Analysis status</td><td>complete</td></tr><tr><td>Files sealed in manifest</td><td>10</td></tr><tr><td>Rule count</td><td>2</td></tr><tr><td>Primary finding</td><td>No fault detected in the recorded execution.</td></tr></tbody></table><details><summary>Open technical payload</summary><pre>{
   &quot;manifest&quot;: {
     &quot;spec_version&quot;: &quot;4.13.1&quot;,
     &quot;producer_version&quot;: &quot;4.13.1&quot;,
@@ -680,9 +632,10 @@
       &quot;streaming&quot;: false
     }
   }
-}</pre>
-      </details>
-    </section>
-  </div>
+}</pre></details></div></section>
+
+<footer>EPI Decision Record + Create evidence files at epilabs.org<br>A record shows what was written down and signed. It does not show that the decision was right.</footer>
+</main>
+</div>
 </body>
 </html>

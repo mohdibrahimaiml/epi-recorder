@@ -369,7 +369,7 @@
 
   <script src="/js/jszip.min.js"></script>
   <script src="/js/epi-manifest-preimage.js?v=38"></script>
-  <script src="/js/epi-verify-core.js?v=41"></script>
+  <script src="/js/epi-verify-core.js?v=42"></script>
 <script>
 (function(){
   'use strict';
@@ -446,18 +446,19 @@
     // Real verdict from the actual crypto result — never a presence check.
     var state, label, desc;
     if(!artifact.structure||!artifact.integrity){
-      state='error'; label='Seal failed'; desc='Integrity check failed — do not trust this copy.';
+      state='error'; label='Seal failed'; desc=(artifact.steps_problem||'Integrity check failed')+' — do not trust this copy.';
     }else if(artifact.signature===false){
       state='tampered'; label='Tampered case'; desc='Signature invalid — the artifact may have been modified after sealing.';
     }else if(!artifact.signer){
       state='warning'; label='Unsigned case'; desc='Integrity intact but no signature present — anyone could have produced this file.';
     }else if(artifact.signature===true){
-      // Valid seal, but the signer is not pinned in this browser — and the
-      // step chain is not recomputed here. Never a plain "Verified".
+      // Valid seal, but the signer is not pinned in this browser. Never a
+      // plain "Verified".
       state='warning'; label='Seal valid · signer not pinned'; desc='Signature valid, but the signer is not pinned in this browser — anyone can re-sign a rebuilt chain. For claim-ready verification run: epi verify FILE --policy strict --witness-log received.jsonl --offline';
     }else{
       state='warning'; label='Not fully verified in browser'; desc='The signature could not be checked here ('+(artifact.message||'unverified')+'). Run epi verify FILE --policy strict --witness-log received.jsonl --offline.';
     }
+    if(artifact.integrity&&artifact.hashChain===null)desc+=' The steps of this older file carry no links.';
     setStatus(state,label,desc);
     pageCopy.textContent='This hosted page reads the raw .epi bytes and renders the case timeline without executing the artifact\u2019s embedded viewer.';
 

@@ -261,6 +261,7 @@ decision:
 | `! Intact — but not fully proven` | WARN |
 | `✘ Intact, but the requirement was not met` | FAIL: seal intact, a requirement failed |
 | `✘ Changed after sealing — do not rely on it` | FAIL: integrity or signature |
+| `✘ Steps missing or out of order — do not rely on it` | FAIL: the steps are missing or out of order |
 
 `Signer:`, `Result:` (the decision and reason; long lines wrap),
 `Timestamp:` and `Next step:` follow. A `Witness:` line appears when
@@ -302,10 +303,11 @@ not a fixed identity sentence.
 ### Browser verifier parity
 
 Authoritative verify is `epi verify` (CLI). The browser verifier
-(`website/js/epi-verify-core.js`) checks file hashes + Ed25519-over-manifest
-only — no chain, SCITT, TSA validation, policy, `content_truncated`, or
-header-transplant checks. Its labels map onto the CLI scale and must never
-exceed the CLI result for the same bytes:
+(`website/js/epi-verify-core.js`) checks file hashes, the links, order,
+number and hash of the steps, and Ed25519-over-manifest - no SCITT, TSA
+validation, policy, `content_truncated`, or header-transplant checks. Its
+labels map onto the CLI scale and must never exceed the CLI result for the
+same bytes:
 
 | Browser `trust_level` | CLI equivalent | Meaning |
 |-----------------------|----------------|---------|

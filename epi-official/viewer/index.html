@@ -102,7 +102,7 @@
         </div>
         <!-- Right: diagnostic matrix -->
         <div>
-          <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:10px;">Diagnostic Matrix</div>
+          <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:10px;">Diagnostic Matrix</div>
           <div class="diagnostic-matrix">
             <div class="diag-item">
               <span class="diag-label">File Integrity</span>
@@ -122,7 +122,7 @@
             </div>
             <div class="diag-item">
               <span class="diag-label">Public Key</span>
-              <span id="diag-pubkey" class="diag-status unknown" style="font-size:9px; word-break:break-all;">—</span>
+              <span id="diag-pubkey" class="diag-status unknown">—</span>
             </div>
           </div>
           <div id="verify-cmd-block" class="verify-cmd" title="Click to copy" data-copy-verify>
@@ -134,7 +134,7 @@
       </div>
       <!-- Notarization / Timestamp sub-section -->
       <div id="notarization-block" class="hidden" style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:18px;">
-        <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">RFC 3161 Timestamp &amp; Envelope</div>
+        <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">RFC 3161 Timestamp &amp; Envelope</div>
         <div class="diagnostic-matrix">
           <div class="diag-item">
             <span class="diag-label">RFC 3161 TSA</span>
@@ -143,12 +143,12 @@
           <!-- T4-S3: shown when a token is present but this page did not validate it -->
           <div id="diag-ts-note" class="diag-item" style="display:none;">
             <span class="diag-label"></span>
-            <span id="diag-ts-note-text" style="font-size:10px; color:var(--color-warn, #b45309);"></span>
+            <span id="diag-ts-note-text" style="font-size:11px; color:var(--color-warn, #b45309);"></span>
           </div>
           <!-- T4-S4: shown when timestamp is valid but contents-only -->
           <div id="diag-ts-contents-only" class="diag-item" style="display:none;">
             <span class="diag-label"></span>
-            <span id="diag-ts-contents-only-text" style="font-size:10px; color:var(--color-warn, #b45309);"></span>
+            <span id="diag-ts-contents-only-text" style="font-size:11px; color:var(--color-warn, #b45309);"></span>
           </div>
           <div class="diag-item">
             <span class="diag-label">Bitcoin (OTS)</span>
@@ -156,11 +156,11 @@
           </div>
           <div class="diag-item">
             <span class="diag-label">Envelope UUID</span>
-            <span id="diag-envelope-uuid" class="diag-status unknown" style="font-size:9px; word-break:break-all;">—</span>
+            <span id="diag-envelope-uuid" class="diag-status unknown" style="font-size:11px; word-break:break-all;">—</span>
           </div>
           <div class="diag-item">
             <span class="diag-label">Payload Hash</span>
-            <span id="diag-payload-hash" class="diag-status unknown" style="font-size:9px; word-break:break-all;">—</span>
+            <span id="diag-payload-hash" class="diag-status unknown" style="font-size:11px; word-break:break-all;">—</span>
           </div>
           <!-- T4-S2: SCITT transparency row (hidden unless SCITT data present) -->
           <div id="diag-scitt-row" class="diag-item" style="display:none;">
@@ -170,13 +170,13 @@
           <!-- T4-S2: self-issued caveat (shown when receipt is local) -->
           <div id="diag-scitt-self-issued" class="diag-item" style="display:none;">
             <span class="diag-label"></span>
-            <span id="diag-scitt-self-issued-text" style="font-size:10px; color:var(--color-warn, #b45309);"></span>
+            <span id="diag-scitt-self-issued-text" style="font-size:11px; color:var(--color-warn, #b45309);"></span>
           </div>
         </div>
       </div>
       <!-- Capture Manifest sub-section (Feature 1: stated scope, not unfalsifiable claims) -->
       <div id="capture-block" class="hidden" style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:18px;">
-        <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">Capture Manifest (stated scope)</div>
+        <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">Capture Manifest (stated scope)</div>
         <div class="diagnostic-matrix">
           <div class="diag-item">
             <span class="diag-label">Capture Path</span>
@@ -299,7 +299,7 @@
   <section id="appendix-section">
     <h2 class="section-label">8.0 Technical_Appendix</h2>
     <div class="status-box">
-      <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">Execution Environment</div>
+      <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); margin-bottom:12px;">Execution Environment</div>
       <div id="env-block" class="appendix-block">—</div>
 
       <div class="collapsible-toggle" id="manifest-toggle">
@@ -313,7 +313,7 @@
   </section>
 
   <footer>
-Verified by EPI + Create evidence files at epilabs.org + __EPI_VERSION__<br>
+EPI Viewer + Create evidence files at epilabs.org + __EPI_VERSION__<br>
 A record shows what was written down and signed. It does not show that the decision was right.
   </footer>
 

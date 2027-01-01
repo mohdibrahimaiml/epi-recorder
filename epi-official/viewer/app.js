@@ -680,118 +680,6 @@ function epiDeepEqual(a, b) {
 }
 
 
-/** RFC 8785 (JCS) canonical JSON for already-parsed values. Throws if a value
- *  cannot be represented exactly (so a check is skipped, never guessed). */
-function epiJcs(v) {
-  if (v === null) return 'null';
-  switch (typeof v) {
-    case 'string': return JSON.stringify(v);
-    case 'boolean': return v ? 'true' : 'false';
-    case 'number':
-      if (!Number.isFinite(v)) throw new Error('non-finite number');
-      if (Number.isInteger(v) && !Number.isSafeInteger(v)) throw new Error('integer beyond 2^53');
-      return JSON.stringify(v);
-    case 'object': {
-      if (Array.isArray(v)) return '[' + v.map(epiJcs).join(',') + ']';
-      const keys = Object.keys(v).sort();
-      return '{' + keys.map((k) => JSON.stringify(k) + ':' + epiJcs(v[k])).join(',') + '}';
-    }
-    default: throw new Error('unsupported value');
-  }
-}
-
-/** Mirror of epi_core.serialize.canonical_format_for: which canonical form a
- *  spec_version was signed with. The browser only recomputes the current one. */
-function epiCanonicalFormat(spec) {
-  const parts = String(spec == null ? '' : spec).replace(/^v+/, '').split('.');
-  if (!/^\d+$/.test(parts[0] || '')) return 'cbor';
-  const major = parseInt(parts[0], 10);
-  if (major <= 1) return 'cbor';
-  let minor = 0;
-  let patch = 0;
-  try {
-    if (parts.length > 1 && parts[1]) {
-      if (!/^\d+$/.test(parts[1])) throw new Error('bad minor');
-      minor = parseInt(parts[1], 10);
-    }
-    const tok = (parts.length > 2 ? parts[2] : '0').split('-')[0];
-    patch = /^\d+$/.test(tok) ? parseInt(tok, 10) : 0;
-  } catch (e) { minor = 0; patch = 0; }
-  const cur = [major, minor, patch];
-  const jcs = [4, 4, 1];
-  for (let i = 0; i < 3; i++) {
-    if (cur[i] < jcs[i]) return 'legacy';
-    if (cur[i] > jcs[i]) return 'jcs';
-  }
-  return 'jcs';
-}
-
-/** Step timestamp exactly as the signing preimage normalizes it: UTC, whole
- *  seconds, naive values read as UTC (the recorder's convention). */
-function epiNormStepTime(ts) {
-  if (typeof ts !== 'string') throw new Error('timestamp is not a string');
-  let s = ts.trim().replace(/^(\d{4}-\d\d-\d\d) (?=\d)/, '$1T');
-  if (!/(z|[+-]\d\d:?\d\d)$/i.test(s)) s += 'Z';
-  const d = new Date(s);
-  if (isNaN(d.getTime())) throw new Error('unparseable timestamp');
-  return d.toISOString().slice(0, 19) + 'Z';
-}
-
-/** The dict a step's prev_hash commits to: every StepModel field except the two
- *  derived labels (source_type, verification_class), absent optionals as null. */
-function epiStepHashDict(st) {
-  if (st == null || typeof st !== 'object' || !Number.isInteger(st.index) || typeof st.kind !== 'string') {
-    throw new Error('step is missing index/kind');
-  }
-  const opt = (x) => (x === undefined ? null : x);
-  return {
-    index: st.index,
-    timestamp: epiNormStepTime(st.timestamp),
-    kind: st.kind,
-    content: st.content === undefined || st.content === null ? {} : st.content,
-    trace_id: opt(st.trace_id),
-    span_id: opt(st.span_id),
-    parent_span_id: opt(st.parent_span_id),
-    prev_hash: opt(st.prev_hash),
-    governance: opt(st.governance),
-  };
-}
-
-/** Recompute the prev_hash chain in this browser. Returns
- *  {status: 'ok'|'broken'|'none'|'unchecked', reason?, links?}. Anything the
- *  browser cannot recompute exactly is 'unchecked' -- never reported as OK. */
-async function epiVerifyStepChain(steps, specVersion) {
-  if (epiCanonicalFormat(specVersion) !== 'jcs') {
-    return { status: 'unchecked', reason: 'This file uses an older canonical format that the browser does not recompute. Run: epi verify <file>.epi' };
-  }
-  if (!Array.isArray(steps) || steps.length === 0) return { status: 'ok', links: 0 };
-  const isLink = (h) => h !== undefined && h !== null && h !== 'CHAIN_START';
-  const genesisOk = !isLink(steps[0].prev_hash);
-  if (steps.length === 1) {
-    return genesisOk ? { status: 'ok', links: 0 }
-      : { status: 'broken', reason: 'step 1: invalid genesis marker (expected CHAIN_START)' };
-  }
-  if (!steps.some((s) => isLink(s.prev_hash)) && !steps.some((s) => s.prev_hash === 'CHAIN_START')) {
-    return { status: 'none', reason: 'No step carries a prev_hash link (older artifact); there is no chain to check.' };
-  }
-  const breaks = [];
-  if (!genesisOk) breaks.push('step 1: invalid genesis marker (expected CHAIN_START)');
-  try {
-    for (let i = 1; i < steps.length; i++) {
-      const claimed = steps[i].prev_hash;
-      if (!isLink(claimed)) {
-        breaks.push('step ' + (i + 1) + ': chain restarted with a genesis marker (possible truncation)');
-        continue;
-      }
-      const expected = await sha256Hex(new TextEncoder().encode(epiJcs(epiStepHashDict(steps[i - 1]))));
-      if (claimed !== expected) breaks.push('step ' + (i + 1) + ': prev_hash does not match the previous step');
-    }
-  } catch (e) {
-    return { status: 'unchecked', reason: 'The browser could not recompute this chain exactly (' + (e && e.message ? e.message : e) + '). Run: epi verify <file>.epi' };
-  }
-  return breaks.length ? { status: 'broken', reason: breaks[0], breaks } : { status: 'ok', links: steps.length - 1 };
-}
-
 /** Port of epi verify's step-sequence audit: every tool call, model request and
  *  approval request has a matching response. This is NOT a claim that the
  *  record captured everything -- it only finds calls that never got an answer. */
@@ -1056,11 +944,14 @@ async function verifyCaseInBrowser(caseData) {
           caseData.steps = sealed;
           result.client_verified = true;
           // Recompute from the hashed bytes, never from baked flags.
-          result.chain = await epiVerifyStepChain(sealed, manifest.spec_version);
           result.sequence = epiAuditSequence(sealed);
-          if (result.chain.status === 'broken') {
-            result.integrity_ok = false;
-            result.integrity_reason = 'The step hash-chain is broken: ' + result.chain.reason;
+          if (zip) {
+            // The same questions as epi verify: links, order, hash and number (crypto.js).
+            result.chain = await globalThis.epiCheckSteps(zip, manifest);
+            if (result.chain.problem) {
+              result.integrity_ok = false;
+              result.integrity_reason = result.integrity_reason || result.chain.problem + '.';
+            }
           }
         }
       } else if (zip || (caseData.files && Object.keys(caseData.files).length > 0)) {
@@ -1304,23 +1195,31 @@ function renderIntegrity(caseData, context) {
     el.title = title || '';
   };
 
-  // Chain: recomputed here when possible; otherwise say it was not checked.
+  // Chain: recomputed here when possible, else what the verifier that prepared
+  // this page reported; otherwise say it was not checked. A failure that was
+  // reported always wins, so an altered file never gets a green line here.
   const chainEl = document.getElementById('diag-chain');
   const liveChain = context && context.chain;
-  const reportedChain = (context?.facts?.sequence_ok != null) ? context.facts.sequence_ok
-    : (caseData.facts?.sequence_ok != null) ? caseData.facts.sequence_ok : null;
-  if (liveChain && liveChain.status === 'ok') {
+  const reported = (name) => context?.facts?.[name] ?? caseData.facts?.[name] ?? null;
+  const byVerifier = 'Reported by the verifier that prepared this page; not recomputed here.';
+  const noLinks = 'The steps carry no links to each other (older file), so nothing here proves their order.';
+  if (liveChain && liveChain.problem) {
+    setDiag(chainEl, !liveChain.links_ok ? 'BROKEN' : !liveChain.in_order ? 'OUT OF ORDER' : 'STEPS CHANGED',
+      'flagged', liveChain.problem + '.');
+  } else if (reported('chain_ok') === false) {
+    setDiag(chainEl, 'BROKEN', 'flagged', 'A step does not fit the one before it: a step was changed, moved, added or removed. ' + byVerifier);
+  } else if (reported('sequence_ok') === false) {
+    setDiag(chainEl, 'OUT OF ORDER', 'flagged', 'The steps are not numbered in order, or their times run backwards. ' + byVerifier);
+  } else if (liveChain && liveChain.links_present) {
     setDiag(chainEl, 'OK', 'ok', 'Recomputed in this page: ' + liveChain.links + ' prev_hash link' + (liveChain.links === 1 ? '' : 's') + ' match.');
-  } else if (liveChain && liveChain.status === 'broken') {
-    setDiag(chainEl, 'BROKEN', 'flagged', liveChain.reason);
-  } else if (liveChain && liveChain.status === 'none') {
-    setDiag(chainEl, 'NO LINKS', 'unknown', liveChain.reason);
-  } else if (reportedChain != null) {
-    setDiag(chainEl, reportedChain ? 'OK (reported)' : 'BROKEN', reportedChain ? 'ok' : 'flagged',
-      'Reported by the verifier that prepared this page; not recomputed here.');
+  } else if (liveChain) {
+    setDiag(chainEl, 'NO LINKS', 'unknown', noLinks);
+  } else if (reported('chain_present') === false) {
+    setDiag(chainEl, 'NO LINKS', 'unknown', noLinks + ' ' + byVerifier);
+  } else if (reported('sequence_ok') != null) {
+    setDiag(chainEl, 'OK (reported)', 'ok', byVerifier);
   } else {
-    setDiag(chainEl, 'NOT CHECKED HERE', 'unknown',
-      (liveChain && liveChain.reason) || 'This page could not recompute the chain. Run: epi verify <file>.epi');
+    setDiag(chainEl, 'NOT CHECKED HERE', 'unknown', 'This page could not recompute the chain. Run: epi verify <file>.epi');
   }
 
   // Pairing audit (what this row has always measured): every call has a response.
@@ -1401,7 +1300,8 @@ function renderIntegrity(caseData, context) {
 
   const pkEl = document.getElementById('diag-pubkey');
   if (m.public_key) {
-    pkEl.textContent = m.public_key.slice(0, 16) + '...';
+    // In a narrow tile the key goes on in the next line after 8 digits, not after any digit.
+    pkEl.replaceChildren(m.public_key.slice(0, 8), document.createElement('wbr'), m.public_key.slice(8, 16) + '...');
     pkEl.className = 'diag-status ok';
   } else {
     pkEl.textContent = '(unsigned)';
@@ -1524,12 +1424,13 @@ function renderIntegrity(caseData, context) {
         const pathEl = document.getElementById('diag-capture-path');
         if (pathEl) {
           pathEl.textContent = cap.capture_path || 'unknown';
-          pathEl.className = 'diag-status ok';
+          // Green is for something that was stated or done, not for "unknown".
+          pathEl.className = 'diag-status ' + (pathEl.textContent === 'unknown' ? 'unknown' : 'ok');
         }
         const enfEl = document.getElementById('diag-capture-enforcement');
         if (enfEl) {
           enfEl.textContent = cap.gateway_enforcement || 'not_applicable';
-          enfEl.className = 'diag-status ok';
+          enfEl.className = 'diag-status ' + (enfEl.textContent === 'not_applicable' ? 'unknown' : 'ok');
         }
         const gaps = Array.isArray(cap.known_gaps) ? cap.known_gaps : [];
         const gapsEl = document.getElementById('diag-capture-gaps');
@@ -3269,6 +3170,9 @@ async function init() {
   // must never drop a server-baked envelope verdict (__envelope_header__ /
   // __polyglot_viewer__) or flip baked failure to green.
   const bakedIntegrityFailed = !!(caseData.integrity && caseData.integrity.ok === false);
+  // When epi view found a problem, a pass here must not turn it green.
+  const hostIntegrityFailed = context.integrity_ok === false || context.facts?.integrity_ok === false ||
+    context.facts?.sequence_ok === false;
   const bakedEnvelopeMismatches = (() => {
     const mis = caseData.integrity && Array.isArray(caseData.integrity.mismatches)
       ? caseData.integrity.mismatches
@@ -3286,7 +3190,7 @@ async function init() {
           context.signature_valid = live.signature_valid;
         }
         if (live.integrity_ok !== null && live.integrity_ok !== undefined) {
-          context.integrity_ok = bakedIntegrityFailed ? false : live.integrity_ok;
+          context.integrity_ok = (bakedIntegrityFailed || hostIntegrityFailed) ? false : live.integrity_ok;
         }
         if (live.signature_reason) context.signature_reason = live.signature_reason;
         if (live.integrity_reason) context.integrity_reason = live.integrity_reason;
@@ -3308,6 +3212,11 @@ async function init() {
     if (live && live.authoritative) context.authoritative = true;
   } catch (e) {
     console.warn('[epi] client-side verification failed:', e);
+  }
+  if (hostIntegrityFailed) {
+    context.integrity_ok = false;
+    context.integrity_reason = context.integrity_reason ||
+      'This file is not what was sealed. For the reason run: epi verify <file>.epi -v';
   }
   if (bakedIntegrityFailed) {
     context.integrity_ok = false;
@@ -3385,17 +3294,32 @@ function hideSection(sectionId) {
   if (nav) nav.classList.add('hidden');
 }
 
-/** Number the numbered sections in the order they are actually shown. */
+/**
+ * Number the numbered sections in the order they are actually shown.
+ * "2.1 Signed decisions" belongs under "2.0 Case context". When a file has no
+ * case context it is a section of its own: 1.0, 2.0, 3.0 and never 1.0, 2.1, 2.0.
+ */
 function renumberSections() {
-  let n = 0;
+  let main = 0;
+  let sub = 0;
+  let parentShown = false;
   document.querySelectorAll('#document-root section[id]').forEach((sec) => {
     const label = sec.querySelector('.section-label');
-    if (!label || !/^\d+\.0 /.test(label.textContent)) return;
-    if (sec.classList.contains('hidden')) return;
-    n += 1;
-    label.textContent = label.textContent.replace(/^\d+\.0 /, `${n}.0 `);
+    const was = label && /^\d+\.(\d+) /.exec(label.textContent);
+    if (!was) return;
+    const shown = !sec.classList.contains('hidden');
+    const isMain = was[1] === '0';
+    if (isMain) parentShown = shown;
+    if (!shown) return;
+    if (isMain || !parentShown) {
+      main += 1;
+      sub = 0;
+    } else {
+      sub += 1;
+    }
+    label.textContent = label.textContent.replace(/^\d+\.\d+/, `${main}.${sub}`);
     const nav = document.querySelector(`#forensic-index a[href="#${sec.id}"]`);
-    if (nav) nav.textContent = nav.textContent.replace(/^\u00a7\d+/, `\u00a7${n}`);
+    if (nav) nav.textContent = nav.textContent.replace(/^\u00a7[\d.]+/, `\u00a7${sub ? `${main}.${sub}` : main}`);
   });
 }
 
@@ -3409,12 +3333,12 @@ function showViewerFailure(err) {
   box.id = 'epi-viewer-failure';
   box.style.cssText =
     'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;' +
-    'justify-content:center;padding:32px;background:#000;color:#fafafa;' +
-    'font:16px/1.6 Inter,system-ui,sans-serif;text-align:center';
+    'justify-content:center;padding:32px;background:#0b0b0b;color:#f5f5f5;' +
+    'font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;text-align:center';
   const inner = document.createElement('div');
   inner.style.maxWidth = '680px';
   const title = document.createElement('div');
-  title.style.cssText = 'font-size:26px;margin-bottom:12px;color:#fb7185';
+  title.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:12px;color:#ff6b6b';
   title.textContent = 'This file is damaged or was altered.';
   const body = document.createElement('div');
   body.textContent =

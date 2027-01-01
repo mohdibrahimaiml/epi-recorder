@@ -186,6 +186,7 @@ Full detail: add -v
 | `! Intact — but not fully proven` | WARN |
 | `✘ Intact, but the requirement was not met` | FAIL: seal fine, a requirement failed (unpinned or untrusted signer, incomplete evidence, missing timestamp, …) |
 | `✘ Changed after sealing — do not rely on it` | FAIL: the file was altered |
+| `✘ Steps missing or out of order — do not rely on it` | FAIL: the steps are missing or out of order (the file bytes match) |
 
 The `Signer:` line says `— pinned`, `— key on this computer, not pinned`, or
 `— not pinned`. Long lines wrap. When you pass `--witness-log`, a `Witness:`

@@ -8,7 +8,7 @@
   --doc-bg:       #ffffff;
   --text:         #000000;
   --text-muted:   #666666;
-  --text-faint:   #999999;
+  --text-faint:   #6b6b6b;  /* the palest text: still 4.5:1 on every light background here */
   --border:       #000000;
   --border-light: #e0e0e0;
   --diag-bg:      #f6f8fa;
@@ -19,12 +19,13 @@
   --fail-bg:      #ffebe9;
   --warn:         #9a6700;
   --warn-bg:      #fff8c5;
-  --amber:        #bf8700;
+  --amber:        #bf8700;  /* lines and ticks only; amber words use --warn, which can be read */
 
   --llm:          #0969da;
   --tool:         #1a7f37;
   --policy:       #8250df;
-  --gray:         #888888;
+  --gray:         #6b6b6b;
+  --tick:         #888888;  /* the bar above the timeline; no text uses it */
 
   --mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", "Roboto Mono", monospace;
 
@@ -126,14 +127,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   z-index: 100;
   box-shadow: 4px 4px 0 rgba(0,0,0,0.08);
 }
 
 .index-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 1.5px;
@@ -187,7 +188,7 @@ body {
 }
 
 .box-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   background: var(--border);
@@ -215,7 +216,7 @@ body {
 }
 
 .doc-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   color: var(--text);
   text-transform: uppercase;
@@ -258,7 +259,7 @@ body {
   font-weight: 900;
   text-transform: uppercase;
   color: var(--text-faint);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1px;
   margin-bottom: 3px;
 }
@@ -283,7 +284,7 @@ body {
   gap: 5px;
   padding: 4px 10px;
   border: 1.5px solid currentColor;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -332,7 +333,7 @@ body {
 
 .details-list .dl-key {
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   min-width: 80px;
   flex-shrink: 0;
@@ -357,7 +358,7 @@ body {
   padding: 9px 12px;
   background: var(--diag-bg);
   border: 1px solid var(--border-light);
-  font-size: 10px;
+  font-size: 11px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -368,13 +369,13 @@ body {
   font-weight: 900;
   text-transform: uppercase;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.5px;
 }
 
 .diag-status {
   font-weight: 900;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
@@ -400,7 +401,7 @@ body {
 .verify-cmd:hover { background: #eef3ff; }
 
 .verify-cmd-label {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -412,7 +413,7 @@ body {
 .verify-cmd-text { color: var(--text); font-family: var(--mono); }
 
 .copy-hint {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-left: auto;
   flex-shrink: 0;
@@ -433,7 +434,7 @@ body {
 }
 
 .context-key {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -465,7 +466,7 @@ body {
   font-weight: 900;
   text-transform: uppercase;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
   background: var(--diag-bg);
   width: 40%;
 }
@@ -482,7 +483,7 @@ body {
   padding: 2px 8px;
   background: var(--diag-bg);
   border: 1px solid var(--border-light);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -518,6 +519,11 @@ body {
   flex-wrap: wrap;
 }
 
+/* A verdict must never lose a word at the edge of a phone: "NOT TRUSTED"
+   without its "NOT" says the opposite. So it wraps instead of being cut. */
+.verdict-meta > * { min-width: 0; max-width: 100%; }
+.verdict-text, .verdict-source, .verdict-analysis-note { overflow-wrap: anywhere; }
+
 .compliance-stats {
   font-size: 11px;
   font-weight: 900;
@@ -540,6 +546,7 @@ body {
 
 .verdict-analysis-note {
   text-align: right;
+  margin-left: auto; /* a long verdict pushes it to a line of its own: it stays on the right */
   font-size: 11px;
   color: var(--text-muted);
   max-width: 380px;
@@ -562,7 +569,7 @@ body {
   border-right: 1px solid rgba(0,0,0,0.08);
   cursor: pointer;
   transition: transform 0.1s;
-  background: var(--gray);
+  background: var(--tick);
   opacity: 0.5;
 }
 
@@ -579,7 +586,7 @@ body {
 .ht-pass   { background: var(--pass);   opacity: 0.8; }
 .ht-fail   { background: var(--fail);   opacity: 0.9; }
 .ht-warn   { background: var(--amber);  opacity: 0.8; }
-.ht-gray   { background: var(--gray);   opacity: 0.5; }
+.ht-gray   { background: var(--tick);   opacity: 0.5; }
 
 .evidence-table {
   border: 2px solid var(--border);
@@ -618,15 +625,15 @@ body {
 
 .ev-ts-delta {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 2px;
 }
 
 .ev-chain {
   display: block;
-  font-size: 9px;
-  color: #bbb;
+  font-size: 11px;
+  color: var(--text-faint);
   margin-top: 3px;
   font-family: var(--mono);
 }
@@ -634,8 +641,8 @@ body {
 .ev-chain-id {
   background: #f0f0f0;
   padding: 1px 4px;
-  color: #888;
-  font-size: 9px;
+  color: var(--text-faint);
+  font-size: 11px;
 }
 
 .ev-kind {
@@ -656,7 +663,7 @@ body {
 }
 
 .ev-expand-hint {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-faint);
   flex-shrink: 0;
   padding-top: 2px;
@@ -704,7 +711,7 @@ body {
 .ev-kind-policy  { color: var(--policy); }
 .ev-kind-pass    { color: var(--pass); }
 .ev-kind-fail    { color: var(--fail); }
-.ev-kind-warn    { color: var(--amber); }
+.ev-kind-warn    { color: var(--warn); }
 .ev-kind-gray    { color: var(--gray); }
 .ev-kind-default { color: var(--text); }
 
@@ -754,7 +761,7 @@ body {
 }
 
 .policy-item-status {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   padding: 2px 7px;
@@ -763,7 +770,7 @@ body {
 
 .policy-item-status.passed { color: var(--pass); }
 .policy-item-status.failed { color: var(--fail); }
-.policy-item-status.not-checked { color: var(--amber); }
+.policy-item-status.not-checked { color: var(--warn); }
 
 .policy-item-desc {
   margin-top: 6px;
@@ -849,7 +856,7 @@ body {
   display: block;
   font-weight: 900;
   text-transform: uppercase;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 1px;
   margin-bottom: 7px;
   color: var(--text);
@@ -903,7 +910,7 @@ body {
 
 .v-btn.selected.approve  { background: var(--pass); color: #fff; border-color: var(--pass); }
 .v-btn.selected.reject   { background: var(--fail); color: #fff; border-color: var(--fail); }
-.v-btn.selected.escalate { background: var(--amber); color: #fff; border-color: var(--amber); }
+.v-btn.selected.escalate { background: var(--warn); color: #fff; border-color: var(--warn); }
 
 .sign-button {
   width: 100%;
@@ -949,7 +956,7 @@ body {
 
 .verdict-seal.approved  { color: var(--pass); border-color: var(--pass); }
 .verdict-seal.rejected  { color: var(--fail); border-color: var(--fail); }
-.verdict-seal.escalated { color: var(--amber); border-color: var(--amber); }
+.verdict-seal.escalated { color: var(--warn); border-color: var(--warn); }
 
 .review-content {
   font-size: 13px;
@@ -1006,7 +1013,7 @@ body {
 .collapsible-toggle:hover { background: #eef3ff; }
 
 .collapsible-toggle .toggle-arrow {
-  font-size: 10px;
+  font-size: 11px;
   transition: transform 0.2s;
   display: inline-block;
 }
@@ -1039,7 +1046,7 @@ body {
   padding: 2px 7px;
   background: var(--border);
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1048,19 +1055,20 @@ body {
 }
 
 .risk-badge.high   { background: var(--fail); }
-.risk-badge.medium { background: var(--amber); }
+.risk-badge.medium { background: var(--warn); }
 .risk-badge.low    { background: var(--pass); }
 
 .risk-level-badge {
   display: inline-block;
   margin-top: 8px;
   padding: 3px 10px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 1px;
   border: 2px solid var(--border);
 }
+.risk-level-badge:empty  { display: none; }  /* no risk level: no empty frame */
 .risk-level-badge.high   { background: var(--fail-bg); color: var(--fail); border-color: var(--fail); }
 .risk-level-badge.medium { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
 .risk-level-badge.low    { background: var(--pass-bg); color: var(--pass); border-color: var(--pass); }
@@ -1070,7 +1078,7 @@ footer {
   margin-top: 60px;
   border-top: 2px solid var(--border);
   padding-top: 22px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   color: var(--text-faint);
   text-align: center;
@@ -1159,6 +1167,8 @@ footer {
 
   .verdict-text { font-size: 36px; }
 
+  .verdict-analysis-note { text-align: left; margin-left: 0; }
+
   .ev-kind { min-width: 100px; }
 
   .ev-row-main { gap: 10px; }
@@ -1166,7 +1176,7 @@ footer {
 
 /* ── Signed decisions (newer data, same forensic look) ──── */
 .box-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 1px;

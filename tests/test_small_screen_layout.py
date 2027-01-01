@@ -19,15 +19,16 @@ SITE = REPO / "website"
 def test_decision_record_template_stacks_on_phones() -> None:
     from epi_cli.record_page import STYLE
 
-    assert "@media (max-width: 760px)" in STYLE
-    assert ".record-card { padding: 18px; border-radius: 18px; }" in STYLE
+    phone = STYLE.split("(max-width: 760px)", 1)[1].split("@media print", 1)[0]
+    assert ".context-grid, .diagnostic-matrix { grid-template-columns: minmax(0, 1fr); }" in phone
+    assert "#document-root" in phone
     assert "overflow-wrap: anywhere" in STYLE
 
 
 def test_published_example_records_have_the_phone_layout() -> None:
     for name in ("decision-record-example.html", "naic-claim-override.html"):
         html = (SITE / "assets" / "demo" / name).read_text(encoding="utf-8")
-        assert "@media (max-width: 760px)" in html, name
+        assert "@media screen and (max-width: 760px)" in html, name
 
 
 def test_card_grids_cannot_be_stretched_by_wide_code() -> None:

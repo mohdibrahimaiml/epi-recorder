@@ -622,7 +622,10 @@ A conformant verifier MUST perform checks in this order:
 ### Pass 4: Step Chain Integrity
 - `steps.jsonl` is valid NDJSON.
 - Step indices are monotonically increasing starting from 0.
-- Step timestamps are in non-decreasing order.
+- Step timestamps are in non-decreasing order. A step is earlier only when its time is
+  earlier both as text and as a real moment; `timestamp_ns` values are compared only with
+  each other. Steps whose content carries `_epi_provenance` or `_epi_import` are left out
+  of this rule, because somebody else told their times.
 - For each step N > 0, `prev_hash` matches the canonical hash of step N-1.
 
 ### Pass 5: Completeness

@@ -26,6 +26,7 @@ from epi_core.container import (
     EPIContainer,
     EPI_CONTAINER_FORMAT_ENVELOPE,
     EPI_CONTAINER_FORMAT_LEGACY,
+    mismatch_summary,
 )
 from epi_core.jsonl import iter_jsonl_lines
 from epi_core.schemas import ManifestModel
@@ -92,7 +93,7 @@ def _verify_recording(epi_file: Path) -> tuple[bool, str]:
         integrity_ok, mismatches = EPIContainer.verify_integrity(epi_file)
         
         if not integrity_ok:
-            return False, f"Integrity check failed ({len(mismatches)} mismatches)"
+            return False, f"Integrity check failed ({mismatch_summary(mismatches)})"
         
         signature_valid, _signer_name, msg = verify_embedded_manifest_signature(manifest)
         if signature_valid is True:

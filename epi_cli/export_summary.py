@@ -17,6 +17,9 @@ from epi_core.trust import verify_embedded_manifest_signature
 
 console = Console()
 
+#: What a record can never show, however good its signatures are. Said on every one.
+HONEST_LIMIT = "A record shows what was written down and signed. It does not show that the decision was right."
+
 
 def _resolve_option_value(value, default=None):
     """Normalize Typer Option/Argument defaults when calling functions in-process."""
@@ -30,26 +33,25 @@ def _resolve_option_value(value, default=None):
     return value
 
 
-def _format_ts(ts: str | None) -> str:
-    if not ts:
-        return "Unknown"
-    try:
-        from datetime import datetime
-
-        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-        return dt.strftime("%Y-%m-%d %H:%M UTC")
-    except Exception:
-        return str(ts)
+def _format_ts(ts: str | None, *, seconds: bool = False) -> str:
+    """`2026-12-22 09:19 UTC`. With seconds where the order matters: signed 09:19:53, done 09:19:57."""
+    return _in_utc(ts, "%Y-%m-%d %H:%M:%S UTC" if seconds else "%Y-%m-%d %H:%M UTC")
 
 
 def _format_ts_short(ts: str | None) -> str:
+    return _in_utc(ts, "%H:%M:%S")
+
+
+def _in_utc(ts: str | None, look: str) -> str:
     if not ts:
         return "Unknown"
     try:
-        from datetime import datetime
+        from datetime import datetime, timezone
 
         dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-        return dt.strftime("%H:%M:%S")
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc)
+        return dt.strftime(look)
     except Exception:
         return str(ts)
 
@@ -92,7 +94,8 @@ def _decision_label(value: str | None) -> str:
         return "Approved"
     if "escalat" in text or "review" in text:
         return "Escalated"
-    return _titleize(text)
+    raw = str(value).strip()
+    return _titleize(text if raw.isupper() else raw)  # "ED_now" is the emergency department, not a person called Ed
 
 
 _AMOUNT_KEYS = (
@@ -290,12 +293,21 @@ def _decision_detail(steps: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _approval_detail(epi_path: Path, steps: list[dict[str, Any]]) -> dict[str, Any]:
+def _approval_detail(
+    epi_path: Path,
+    steps: list[dict[str, Any]],
+    before_action: dict[str, Any] | None = None,
+    sealing_key: str | None = None,
+) -> dict[str, Any]:
     """Who approved it, exactly as `epi verify` classifies it.
 
     A signature that exists but whose key is not pinned is still a signature:
     the summary says so and names the fingerprint to pin, instead of calling it
     "not a signed approval" while every other surface reports it signed.
+
+    People sign in two places: on the finished file (an attached approval), or
+    inside it, before the action. ``before_action`` is what `epi verify` found
+    about the second. Without an attached approval, those signatures are named.
     """
     approval_step = _extract_latest_approval(steps)
     agent_reported = _describe_step(approval_step) if approval_step else None
@@ -311,6 +323,9 @@ def _approval_detail(epi_path: Path, steps: list[dict[str, Any]]) -> dict[str, A
         "agent_reported": agent_reported,
     }
     if not approvals:
+        from epi_cli.record_page import approval_in_the_file
+
+        detail.update(approval_in_the_file(before_action or {}, steps, sealing_key))
         return detail
     latest = approvals[-1]
     classification = latest.get("classification")
@@ -319,7 +334,7 @@ def _approval_detail(epi_path: Path, steps: list[dict[str, Any]]) -> dict[str, A
             "classification": classification,
             "name": latest.get("approver_name"),
             "fingerprint": latest.get("key_fingerprint"),
-            "signed_at": latest.get("signed_at"),
+            "signed_at": _format_ts(latest["signed_at"], seconds=True) if latest.get("signed_at") else None,
             "signed": classification in ("human_signed", "signed_unknown_key"),
             "timestamp": latest.get("timestamp"),
         }
@@ -328,6 +343,8 @@ def _approval_detail(epi_path: Path, steps: list[dict[str, Any]]) -> dict[str, A
 
 
 def _approval_headline(detail: dict[str, Any]) -> str:
+    if detail.get("headline"):
+        return str(detail["headline"])
     classification = detail.get("classification")
     name = detail.get("name") or "an approver"
     if classification == "human_signed":
@@ -553,7 +570,7 @@ def _describe_step(step: dict[str, Any]) -> str:
         reviewer = content.get("reviewer") or "Reviewer"
         status = "approved" if content.get("approved") else "did not approve"
         return (
-            f"Agent-reported: {reviewer} {status} "
+            f"Agent-reported: {reviewer} {status}: "
             f"{_titleize(content.get('action') or 'the requested action')} — "
             "not signed by a person."
         )
@@ -564,7 +581,7 @@ def _describe_step(step: dict[str, Any]) -> str:
     if kind.endswith(".end"):
         return "Workflow completed."
 
-    return _titleize(kind.replace(".", " "))
+    return _titleize(kind.replace(".", " ")) if kind else "The file does not say what this step was."
 
 
 def _material_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -592,20 +609,26 @@ def _build_text_summary(
     signer_name: str | None,
     steps: list[dict[str, Any]],
     context: dict[str, Any],
+    before_action: dict[str, Any] | None = None,
 ) -> str:
+    from epi_cli.record_page import approval_outcome
+
     analysis = context.get("analysis") or {}
     policy_eval = context.get("policy_evaluation") or {}
     review_info = context.get("review") or {}
     human_signed = _has_human_signed_approval(epi_path)
-    approval_detail = _approval_detail(epi_path, steps)
-    signed = bool(approval_detail.get("signed"))
-    outcome, _ = _derive_outcome(
-        manifest, steps, review_info, human_signed=human_signed, signed=signed
+    sealing_key = getattr(manifest, "public_key", None)
+    approval = _approval_detail(epi_path, steps, before_action, sealing_key)
+    outcome, state = _derive_outcome(
+        manifest, steps, review_info, human_signed=human_signed, signed=bool(approval.get("signed"))
     )
 
     latest_review = review_info.get("reviews")[-1] if isinstance(review_info.get("reviews"), list) and review_info["reviews"] else {}
     decision = _decision_detail(steps)
-    approval = _approval_detail(epi_path, steps)
+    only_approval = approval_outcome(before_action or {}, steps, sealing_key) if state == "captured" else None
+    if only_approval:
+        outcome = only_approval["title"]
+        decision["rationale"] = decision.get("rationale") or only_approval["reason"]
     timeline = _material_steps(steps)
 
     if signature_valid is True:
@@ -685,8 +708,9 @@ def _build_text_summary(
         f"Integrity: {integrity_line}",
         f"Signature: {signature_line}",
         f"Archive SHA-256: {_archive_sha256(epi_path)}",
-        f"Verify locally: epi verify {epi_path.name} --require-human-approval",
+        f"Verify locally: epi verify {epi_path.name}{' --require-human-approval' if approval.get('classification') else ''}",
         "Verify in browser: https://epilabs.org/verify",
+        HONEST_LIMIT,
         "",
         "APPENDIX",
         "-" * 8,
@@ -852,11 +876,16 @@ def _export_decision_record(
         console.print(f"[red][FAIL][/red] Could not read manifest: {exc}")
         raise typer.Exit(1)
 
-    integrity_ok, _ = EPIContainer.verify_integrity(epi_path)
+    try:
+        integrity_ok, _ = EPIContainer.verify_integrity(epi_path)
+        steps = _read_steps(epi_path)
+        context = _read_artifact_context(epi_path)
+    except Exception as exc:
+        # A damaged zip has nothing to summarize, not even with --allow-invalid.
+        console.print(f"[red][FAIL][/red] This file is damaged and cannot be read: {exc}")
+        raise typer.Exit(1)
     signature_valid, signer_name, _ = verify_embedded_manifest_signature(manifest)
     fingerprint, pinned, revoked, local_self, trust_source = _signer_trust(manifest)
-    steps = _read_steps(epi_path)
-    context = _read_artifact_context(epi_path)
 
     # A Decision Record is the document a reviewer forwards. It must not lead
     # with "Outcome: Approved" for a file whose contents were changed after
@@ -896,6 +925,7 @@ def _export_decision_record(
             signer_name,
             steps,
             context,
+            _before_action(epi_path, manifest, witness_log),
         )
         if banner:
             body = "\n".join(banner + ["", body])

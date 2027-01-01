@@ -138,7 +138,7 @@ def test_unanswered_tool_call_is_shown_as_a_pairing_gap(monkeypatch, tmp_path):
     assert "no matching tool.response" in r["pairing_title"]
 
 
-def test_older_format_is_never_shown_as_a_verified_chain(tmp_path):
+def test_the_links_of_an_older_format_are_recomputed_too(tmp_path):
     from epi_cli.view import _create_decision_ops_viewer
     from epi_core.container import EPIContainer
 
@@ -146,7 +146,7 @@ def test_older_format_is_never_shown_as_a_verified_chain(tmp_path):
     ext = Path(tempfile.mkdtemp())
     EPIContainer.unpack(legacy, ext)
     r = _render(_create_decision_ops_viewer(ext, legacy), tmp_path)
-    assert r["chain"] == "NOT CHECKED HERE"
+    assert r["chain"] == "OK" and "Recomputed in this page" in r["chain_title"]
 
 
 def test_current_format_golden_chain_is_recomputed_and_ok(tmp_path):
